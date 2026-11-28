@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+type CancellationRegistration = { tournamentId: number; registrationNumber: string }
+
 type FixtureData = {
   registration_tournament_id: number
   payment_tournament_id: number
@@ -9,6 +11,7 @@ type FixtureData = {
   waitlist_refund_tournament_id: number
   payment_resubmission: { tournament_id: number; registration_number: string; staff_id: string }
   staff_id: string
+  cancellationRefunds: { owner: CancellationRegistration; staffCancellation: CancellationRegistration }
 }
 
 export function fixtureData(): FixtureData {
