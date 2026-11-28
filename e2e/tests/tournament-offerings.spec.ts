@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { fixturePassword } from '../fixture-data'
+import { capture } from '../visual-evidence'
 
 async function signIn(page: Page, account: string) {
   await page.goto('/account/sign-in')
@@ -72,7 +73,7 @@ async function register(page: Page, account: string, name: string) {
   return registration.locator('strong').innerText()
 }
 
-test('staff manage shared offerings while registrations keep their original terms', async ({ browser }) => {
+test('staff manage shared offerings while registrations keep their original terms', async ({ browser }, testInfo) => {
   test.setTimeout(180000)
   const contexts: BrowserContext[] = []
   try {
@@ -97,6 +98,7 @@ test('staff manage shared offerings while registrations keep their original term
     const oldNumber = await register(a, 'offering-a', 'E2E Shared 85')
     await expect(a.getByRole('region', { name: 'Sua inscrição' })).toContainText('Benefícios originais')
     await expect(a.getByRole('region', { name: 'Pagamento da inscrição' })).toContainText('R$ 100,00')
+    await capture(a, testInfo, '01-registration-original-offering-terms')
 
     await staff.goto(`/staff/tournaments/${first}`)
     const shared = staff.locator('article').filter({ has: staff.getByRole('heading', { name: /E2E Shared 85/ }) })
@@ -107,6 +109,7 @@ test('staff manage shared offerings while registrations keep their original term
     const review = shared.getByRole('region', { name: 'Confirmar alteração compartilhada' })
     await expect(review).toContainText('E2E Offerings First')
     await expect(review).toContainText('E2E Offerings Second')
+    await capture(staff, testInfo, '02-shared-offering-change-affects-both-tournaments')
     await review.getByRole('button', { name: 'Confirmar alteração' }).click()
     await expect(staff.getByRole('heading', { name: /E2E Shared Revised/ })).toBeVisible()
     const revised = staff.locator('article').filter({ has: staff.getByRole('heading', { name: /E2E Shared Revised/ }) })
@@ -122,6 +125,7 @@ test('staff manage shared offerings while registrations keep their original term
     await expect(b.getByRole('radio', { name: /E2E Second Only/ })).toBeVisible()
     await expect(b.getByRole('radio', { name: /E2E First Only/ })).toHaveCount(0)
     await expect(b.getByRole('radio', { name: /E2E Shared Revised.*125,00/ })).toBeVisible()
+    await capture(b, testInfo, '03-second-tournament-revised-price-and-local-offering')
     await register(b, 'offering-b', 'E2E Shared Revised')
     const c = await participant(browser, contexts, 'offering-c', first)
     await expect(c.getByRole('radio', { name: /E2E Shared Revised.*125,00/ })).toBeVisible()
@@ -131,11 +135,13 @@ test('staff manage shared offerings while registrations keep their original term
     await expect(old).toContainText('E2E Shared 85')
     await expect(old).toContainText('Benefícios originais')
     await expect(a.getByRole('region', { name: 'Pagamento da inscrição' })).toContainText('R$ 100,00')
+    await capture(a, testInfo, '04-existing-registration-retains-original-terms')
 
     await staff.goto(`/staff/tournaments/${first}/athletes`)
     await expect(staff.getByText(/Inscrições totais: 2/).locator('..')).toContainText('Confirmadas: 0 · Capacidade: 5')
     await expect(staff.getByRole('row').filter({ hasText: oldNumber })).toContainText('E2E Shared 85')
     await expect(staff.getByRole('row').filter({ hasText: 'Fixture offering-c' })).toContainText('E2E Shared Revised')
+    await capture(staff, testInfo, '05-athlete-roster-original-and-revised-offerings')
     const search = staff.getByLabel('Buscar por nome ou número da inscrição')
     await search.fill(oldNumber)
     await expect(staff.getByRole('row').filter({ hasText: oldNumber })).toBeVisible()
@@ -151,6 +157,7 @@ test('staff manage shared offerings while registrations keep their original term
     await expect(product.getByRole('region', { name: 'Confirmar alteração compartilhada' })).toContainText('E2E Offerings Second')
     await product.getByRole('button', { name: 'Confirmar alteração' }).click()
     await expect(product.getByRole('heading', { level: 3 })).toContainText('Inativo')
+    await capture(staff, testInfo, '06-shared-offering-deactivated')
     for (const [account, event] of [['offering-d', first], ['offering-e', second]] as const) {
       const page = await participant(browser, contexts, account, event)
       await expect(page.getByRole('radio', { name: /E2E Shared Revised/ })).toHaveCount(0)

@@ -51,7 +51,7 @@ flowchart LR
   Stack --> Migrate["Migrate and seed"]
   Migrate --> Browser["Host: Playwright and Chromium"]
   Browser --> Cleanup["Remove containers and volumes"]
-  Browser --> Artifacts["Report and failure artifacts"]
+  Browser --> Artifacts["Report, journey screenshots, and failure artifacts"]
 ```
 
 The runner uses a fresh disposable stack and cleans it up after success or
@@ -91,6 +91,7 @@ reuse existing project resources. Fixed host ports prevent concurrent E2E runs.
 | Artifact | Location |
 | --- | --- |
 | HTML report | `e2e/playwright-report/` |
+| Named journey screenshots, including successful tests | Attachments in the HTML report and `e2e/test-results/` |
 | Failure traces | `e2e/test-results/` |
 | Service logs after failure | `e2e/artifacts/services.log` |
 
@@ -99,6 +100,17 @@ These artifacts are ignored by Git. Open the report with:
 ```sh
 ./e2e/node_modules/.bin/playwright show-report e2e/playwright-report
 ```
+
+Open a test in the report and inspect its numbered screenshot attachments to
+review meaningful states in journey order. Screenshots follow assertions for
+visible outcomes, including registration terms, payment review, capacity, and
+refunds. Compare the images with the assertions and test steps when investigating
+a possible false positive. A screenshot is evidence of the rendered state at that
+moment. It does not establish persistence, authorization, or hidden service
+behavior. The journeys keep their automated checks for those outcomes.
+
+These images use synthetic fixture data. Runs replace the report and test output,
+so copy artifacts elsewhere before the next run if you need to keep them.
 
 ## Playwright agents
 

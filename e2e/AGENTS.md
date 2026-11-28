@@ -10,6 +10,14 @@ setup only when using that workflow.
   `scripts/e2e/seeds/`. Keep its shape and consumers in sync with the seeds.
 - Use synthetic data and isolate stateful journeys so tests can run concurrently.
   Exercise real service boundaries and assert user-visible outcomes.
+- Attach named screenshots at meaningful verified states in successful journeys.
+  Use `visual-evidence.ts` after assertions settle the visible outcome. Choose
+  checkpoints that let a person inspect the selected tournament, changed status,
+  amounts, capacity, or the effect across participant and staff views. Use ordered
+  names that explain the state. Avoid capturing every click or sign-in screen.
+  Screenshots supplement assertions. They do not prove persistence, authorization,
+  or hidden service behavior. Preserve those checks and independent contexts.
+  Capture only synthetic fixture data and never open real payment proofs.
 - Run `make test-e2e` from the repository root for the complete suite. For a
   focused run, use `./scripts/e2e/run.sh tests/<name>.spec.ts`. Both use a fresh
   disposable stack and clean it up. The fixed E2E host ports prevent concurrent
