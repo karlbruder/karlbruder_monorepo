@@ -18,6 +18,9 @@ setup only when using that workflow.
   Screenshots supplement assertions. They do not prove persistence, authorization,
   or hidden service behavior. Preserve those checks and independent contexts.
   Capture only synthetic fixture data and never open real payment proofs.
+- Name fixtures and their metadata for the scenario or use case they support.
+  Do not use issue numbers in their names. Apply this rule when planning and
+  implementing E2E tests.
 - Run `make test-e2e` from the repository root for the complete suite. For a
   focused run, use `./scripts/e2e/run.sh tests/<name>.spec.ts`. Both use a fresh
   disposable stack and clean it up. The fixed E2E host ports prevent concurrent
