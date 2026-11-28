@@ -68,3 +68,136 @@ test('staff persist tournament edits without changing another tournament and del
   await expect(page.getByRole('link', { name: 'E2E Administration Updated' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'E2E Administration Sentinel' })).toBeVisible()
 })
+
+test('staff capacity and closure safeguards preserve existing registrations', async ({ browser }) => {
+  test.setTimeout(120000)
+  const data = fixtureData().tournament_administration
+  const id = data.capacity_tournament_id
+  const contexts = await Promise.all(Array.from({ length: 3 }, () => browser.newContext({ baseURL: 'http://localhost:5174' })))
+  const [staff, applicant, owner] = await Promise.all(contexts.map(context => context.newPage()))
+  async function signIn(page: typeof staff, account: string) {
+    await page.goto('/account/sign-in')
+    await page.getByLabel('E-mail', { exact: true }).fill(`${account}@example.test`)
+    await page.getByLabel('Senha', { exact: true }).fill(fixturePassword)
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+    await expect(page.getByRole('link', { name: 'Minhas inscrições' })).toBeVisible()
+  }
+  try {
+    await signIn(applicant, 'capacity-applicant')
+    await applicant.goto(`/tournaments/registration?tournament_id=${id}`)
+    const form = applicant.getByRole('form', { name: 'Formulário de inscrição' })
+    await expect(form).toBeVisible()
+    await form.getByRole('radio', { name: /Capacity entry/ }).check()
+    await form.getByLabel('Nome completo *', { exact: true }).fill('Fixture Capacity Applicant')
+    await form.getByLabel('Telefone *', { exact: true }).fill('+55 11 9999-0000')
+    await form.getByLabel('Documento *', { exact: true }).selectOption('passport')
+    await form.getByLabel('Número do documento *').fill('E2E-CAPACITY-APPLICANT')
+    await form.getByLabel('Data de nascimento *').fill('2000-01-01')
+    await form.getByLabel('País *').fill('Brasil')
+    await form.getByLabel('Cidade *').fill('São Paulo')
+    await form.getByLabel('Tempo de prática em HEMA').fill('3 anos')
+    await form.getByLabel('Torneios anteriores *').fill('0')
+    await form.getByLabel('Contato de emergência *').fill('Fixture Contact')
+    await form.getByLabel('Telefone de emergência *').fill('+55 11 9999-0001')
+    for (const box of await form.getByRole('checkbox').all()) await box.check()
+    let stalePayload: unknown
+    const endpoint = `**/api/tournaments/${id}/registrations`
+    await applicant.route(endpoint, async route => {
+      if (route.request().method() !== 'POST') return route.continue()
+      stalePayload = route.request().postDataJSON()
+      await route.abort()
+    })
+    await form.getByRole('button', { name: 'Enviar minha inscrição' }).click()
+    await expect.poll(() => stalePayload).toBeTruthy()
+    await applicant.unroute(endpoint)
+
+    await signIn(staff, 'administration-staff')
+    await staff.goto(`/staff/tournaments/${id}`)
+    await staff.getByLabel('Capacidade de participantes').fill('1')
+    await staff.getByLabel('Chave Pix').fill('capacity-rejected@example.test')
+    const rejected = staff.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PUT')
+    await staff.getByRole('button', { name: 'Salvar torneio' }).click()
+    expect((await rejected).status()).toBe(409)
+    await expect(staff.getByRole('alert')).toContainText('A capacidade não pode ser menor')
+    await staff.reload()
+    await expect(staff.getByLabel('Capacidade de participantes')).toHaveValue('2')
+    await expect(staff.getByLabel('Chave Pix')).toHaveValue('capacity-original@example.test')
+    await staff.getByRole('link', { name: 'Gerenciar atletas' }).click()
+    for (const number of data.confirmed_registration_numbers) {
+      await expect(staff.getByRole('row').filter({ hasText: number })).toContainText('Confirmada')
+    }
+    await expect(staff.getByText(/Confirmadas: 2 · Capacidade: 2/)).toBeVisible()
+    await staff.goto(`/staff/tournaments/${id}`)
+    await staff.getByLabel('Capacidade de participantes').fill('3')
+    await staff.getByLabel('Chave Pix').fill('capacity-updated@example.test')
+    const saved = staff.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PUT')
+    await staff.getByRole('button', { name: 'Salvar torneio' }).click()
+    expect((await saved).ok()).toBeTruthy()
+    await staff.goto(`/staff/tournaments/${id}`)
+    await staff.reload()
+    await expect(staff.getByLabel('Capacidade de participantes')).toHaveValue('3')
+    await expect(staff.getByLabel('Chave Pix')).toHaveValue('capacity-updated@example.test')
+    await staff.getByRole('link', { name: 'Gerenciar atletas' }).click()
+    for (const number of data.confirmed_registration_numbers) {
+      await expect(staff.getByRole('row').filter({ hasText: number })).toContainText('Confirmada')
+    }
+    await expect(staff.getByText(/Confirmadas: 2 · Capacidade: 3/)).toBeVisible()
+    await expect(staff.getByRole('row').filter({ hasText: data.unpaid_registration_number })).toContainText('Aguardando pagamento')
+
+    await signIn(owner, 'capacity-unpaid')
+    await owner.goto(`/tournaments/registration?tournament_id=${id}&registration_number=${data.unpaid_registration_number}`)
+    await expect(owner.getByRole('region', { name: 'Pagamento da inscrição' })).toContainText('capacity-updated@example.test')
+    await owner.reload()
+    await expect(owner.getByRole('region', { name: 'Pagamento da inscrição' })).toContainText('capacity-updated@example.test')
+
+    await staff.goto(`/staff/tournaments/${id}`)
+    await staff.getByRole('checkbox', { name: 'Inscrições encerradas' }).check()
+    const closed = staff.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PUT')
+    await staff.getByRole('button', { name: 'Salvar torneio' }).click()
+    expect((await closed).ok()).toBeTruthy()
+    const tokenResponse = await contexts[1].request.post('http://localhost:54331/auth/v1/token?grant_type=password', {
+      headers: { apikey: 'sb_publishable_e2e' }, data: { email: 'capacity-applicant@example.test', password: fixturePassword },
+    })
+    expect(tokenResponse.ok()).toBeTruthy()
+    const token = (await tokenResponse.json()).access_token
+    const submission = await contexts[1].request.post(`/api/tournaments/${id}/registrations`, {
+      headers: { Authorization: `Bearer ${token}` }, data: stalePayload,
+    })
+    expect(submission.status()).toBe(400)
+    expect((await submission.json()).detail).toBe('Registration is closed')
+    const own = await contexts[1].request.get(`/api/tournaments/${id}/registrations`, { headers: { Authorization: `Bearer ${token}` } })
+    expect(own.ok()).toBeTruthy()
+    expect(await own.json()).toEqual([])
+    const confirmedLogin = await contexts[1].request.post('http://localhost:54331/auth/v1/token?grant_type=password', {
+      headers: { apikey: 'sb_publishable_e2e' }, data: { email: 'capacity-confirmed-a@example.test', password: fixturePassword },
+    })
+    expect(confirmedLogin.ok()).toBeTruthy()
+    const confirmedToken = (await confirmedLogin.json()).access_token
+    const existing = await contexts[1].request.get(`/api/tournaments/${id}/registrations/${data.confirmed_registration_numbers[0]}`, {
+      headers: { Authorization: `Bearer ${confirmedToken}` },
+    })
+    expect(existing.ok()).toBeTruthy()
+    expect((await existing.json()).registration_status).toBe('confirmed')
+    await applicant.reload()
+    await expect(applicant.getByRole('status').filter({ hasText: 'Novas inscrições estão encerradas pela organização.' })).toBeVisible()
+    await expect(applicant.getByRole('form', { name: 'Formulário de inscrição' })).toHaveCount(0)
+    await owner.reload()
+    await expect(owner.getByRole('region', { name: 'Sua inscrição' })).toContainText(data.unpaid_registration_number)
+
+    await staff.goto(`/staff/tournaments/${id}`)
+    const deletion = staff.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'DELETE')
+    await staff.getByRole('button', { name: 'Excluir torneio' }).click()
+    await staff.getByRole('button', { name: 'Confirmar exclusão' }).click()
+    expect((await deletion).status()).toBe(409)
+    await expect(staff.getByRole('alert')).toContainText('Este torneio possui inscrições e não pode ser excluído.')
+    await staff.reload()
+    await expect(staff.getByLabel('Capacidade de participantes')).toHaveValue('3')
+    await expect(staff.getByRole('checkbox', { name: 'Inscrições encerradas' })).toBeChecked()
+    await staff.getByRole('link', { name: 'Gerenciar atletas' }).click()
+    for (const number of data.confirmed_registration_numbers) {
+      await expect(staff.getByRole('row').filter({ hasText: number })).toContainText('Confirmada')
+    }
+  } finally {
+    await Promise.all(contexts.map(context => context.close()))
+  }
+})
