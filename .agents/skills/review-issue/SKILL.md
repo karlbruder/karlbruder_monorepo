@@ -40,7 +40,7 @@ State the intended outcome and any established acceptance criteria before judgin
 - Hidden coupling: shared state, import cycles, assumptions about callers or ordering.
 - Authorization and data handling: backend enforcement, ownership checks, leaked fields, personal data in logs.
 - Database: missing constraints, N+1 queries, unsafe migrations, transaction scope.
-- Tests: new behavior with no test, tests that assert the implementation instead of the rule, missing failure cases.
+- Tests: missing coverage for new or preserved behavior, regressions, and failure paths, or tests that assert implementation details instead of the rule. Assess unit, integration, and E2E coverage together against concrete risk and existing coverage. Inspect relevant E2E journeys when affected. Identify the behavior left unprotected. Do not require every level or redundant tests.
 - Performance and resource use when the path is hot or unbounded.
 - Naming, duplication, and misplaced responsibility when they hide bugs or raise the cost of the next change.
 
