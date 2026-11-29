@@ -4,6 +4,7 @@ from collections.abc import Callable
 
 from sqlalchemy.orm import Session
 
+from seeds.staff_athlete_management import seed_staff_athlete_management
 from seeds.authorization import seed_authorization
 from seeds.cancellation_refunds import seed_cancellation_refunds
 from seeds.payment_resubmission import seed_payment_resubmission
@@ -19,6 +20,7 @@ FEATURE_SEEDS: tuple[tuple[str | None, Callable[[Session, dict], dict]], ...] = 
     ('cancellationRefunds', seed_cancellation_refunds),
     ('authorization', seed_authorization),
     ('tournament_administration', seed_tournament_administration),
+    ('staff_athlete_management', seed_staff_athlete_management),
 )
 
 
