@@ -45,6 +45,7 @@ test.describe('Tournament registration', () => {
     await capture(page, testInfo, '02-registration-awaiting-payment')
 
     await page.getByRole('link', { name: 'Minhas inscrições' }).click()
+    await page.reload()
     const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'E2E Registration' }) })
     await expect(card.getByText(number)).toBeVisible()
     await expect(card.getByText('Aguardando pagamento')).toBeVisible()

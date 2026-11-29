@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { fixtureData, fixturePassword } from '../fixture-data'
+import { capture } from '../visual-evidence'
 
 test.use({ trace: 'off' })
 
@@ -25,7 +26,7 @@ async function openProof(page: Page, context: BrowserContext, name: string, expe
   expect(await response.body()).toEqual(expected)
 }
 
-test('Rejected proof remains available after replacement and approval', async ({ browser }) => {
+test('Rejected proof remains available after replacement and approval', async ({ browser }, testInfo) => {
   test.setTimeout(90000)
   const data = fixtureData().payment_resubmission
   const registrationUrl = `/tournaments/registration?tournament_id=${data.tournament_id}&registration_number=${data.registration_number}`
@@ -76,6 +77,7 @@ test('Rejected proof remains available after replacement and approval', async ({
     await expect(registration.getByText('Aguardando pagamento', { exact: true })).toBeVisible()
     await expect(registration.getByText('Confirmada', { exact: true })).toHaveCount(0)
     await expect(payment.getByText(reason)).toBeVisible()
+    await capture(owner, testInfo, '01-owner-rejected-proof-and-reason')
     await staff.reload()
     await expect(staff.getByText(reason)).toBeVisible()
     await expect(confirmedCount).toHaveText('0')
@@ -97,6 +99,8 @@ test('Rejected proof remains available after replacement and approval', async ({
     await staff.getByText('Histórico de documentos').click()
     await openProof(staff, staffContext, 'proof-a.pdf', proofA)
     await openProof(staff, staffContext, 'proof-b.pdf', proofB)
+    await expect(staff.getByText(reason)).toBeVisible()
+    await capture(staff, testInfo, '02-staff-replacement-and-rejected-proof-history')
     await staff.getByLabel('Valor recebido (BRL)').fill('100,00')
     await staff.getByRole('checkbox', { name: 'Conferi o recebimento e o valor do pagamento.' }).check()
     await staff.getByRole('checkbox', { name: 'Conferi os requisitos de participação e a documentação aplicável.' }).check()
@@ -111,6 +115,8 @@ test('Rejected proof remains available after replacement and approval', async ({
     await staff.getByText('Histórico de documentos').click()
     await openProof(staff, staffContext, 'proof-a.pdf', proofA)
     await openProof(staff, staffContext, 'proof-b.pdf', proofB)
+    await expect(staff.getByText(reason)).toBeVisible()
+    await capture(staff, testInfo, '03-staff-approved-replacement-retains-proof-history')
 
     const ownerRequest = owner.waitForResponse(response => response.request().method() === 'GET' && response.url().includes(`/registrations/${data.registration_number}/payment`))
     await owner.reload()
@@ -118,6 +124,10 @@ test('Rejected proof remains available after replacement and approval', async ({
     expect(authorization).toBeTruthy()
     await expect(registration.getByText('Confirmada', { exact: true })).toBeVisible()
     await expect(payment.getByText(/Último comprovante enviado: proof-b.pdf/)).toBeVisible()
+    await expect(payment).not.toContainText('proof-a.pdf')
+    await expect(payment.getByText(reason)).toHaveCount(0)
+    await expect(owner.getByRole('form', { name: 'Comprovante de pagamento' })).toHaveCount(0)
+    await capture(owner, testInfo, '04-owner-confirmed-with-latest-proof-only')
     const download = await ownerContext.request.get(`/api/tournaments/${data.tournament_id}/registrations/${data.registration_number}/payment-proof`, { headers: { authorization } })
     expect(download.ok()).toBeTruthy()
     const stored = await ownerContext.request.get((await download.json()).download_url)

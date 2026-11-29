@@ -109,7 +109,7 @@ test('staff manage shared offerings while registrations keep their original term
     const review = shared.getByRole('region', { name: 'Confirmar alteração compartilhada' })
     await expect(review).toContainText('E2E Offerings First')
     await expect(review).toContainText('E2E Offerings Second')
-    await capture(staff, testInfo, '02-shared-offering-change-affects-both-tournaments')
+    await capture(staff, testInfo, '02-shared-offering-change-preview-lists-both-tournaments')
     await review.getByRole('button', { name: 'Confirmar alteração' }).click()
     await expect(staff.getByRole('heading', { name: /E2E Shared Revised/ })).toBeVisible()
     const revised = staff.locator('article').filter({ has: staff.getByRole('heading', { name: /E2E Shared Revised/ }) })
@@ -145,6 +145,7 @@ test('staff manage shared offerings while registrations keep their original term
     const search = staff.getByLabel('Buscar por nome ou número da inscrição')
     await search.fill(oldNumber)
     await expect(staff.getByRole('row').filter({ hasText: oldNumber })).toBeVisible()
+    await expect(staff.getByRole('row').filter({ hasText: 'Fixture offering-c' })).toHaveCount(0)
     await expect(staff.getByText(/Inscrições totais: 2/)).toBeVisible()
     await search.fill('no match')
     await expect(staff.getByText('Nenhum atleta encontrado para esta busca.')).toBeVisible()
@@ -160,6 +161,7 @@ test('staff manage shared offerings while registrations keep their original term
     await capture(staff, testInfo, '06-shared-offering-deactivated')
     for (const [account, event] of [['offering-d', first], ['offering-e', second]] as const) {
       const page = await participant(browser, contexts, account, event)
+      await expect(page.getByRole('radio', { name: event === first ? /E2E First Only/ : /E2E Second Only/ })).toBeVisible()
       await expect(page.getByRole('radio', { name: /E2E Shared Revised/ })).toHaveCount(0)
     }
     await a.reload()

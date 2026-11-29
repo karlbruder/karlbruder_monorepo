@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { fixtureData, fixturePassword } from '../fixture-data'
+import { capture } from '../visual-evidence'
 
 // Authorization tokens and presigned URLs stay out of failure traces.
 test.use({ trace: 'off' })
@@ -90,7 +91,7 @@ test('Real roles enforce staff, private-record, and catalog access through the p
   }
 })
 
-test('Browser guards and sign-out prevent private data from reaching another session', async ({ browser, request }) => {
+test('Browser guards and sign-out prevent private data from reaching another session', async ({ browser, request }, testInfo) => {
   const data = fixtureData().authorization
   const context = await browser.newContext({ baseURL: 'http://localhost:5174' })
   const page = await context.newPage()
@@ -109,6 +110,7 @@ test('Browser guards and sign-out prevent private data from reaching another ses
         await expect(page.locator('body')).not.toContainText(sentinel)
         await expect(page.locator('body')).not.toContainText('authorization-private-proof.pdf')
       }
+      await capture(page, testInfo, `01-${account}-staff-access-denied`)
       if (account === 'other') {
         const result = await page.evaluate(async ({ accountId, number }) => {
           const modulePath = '/src/lib/api-client.ts'
@@ -155,14 +157,16 @@ test('Browser guards and sign-out prevent private data from reaching another ses
     await signInCurrentPage(page, 'other')
     await expect(page.locator('body')).toContainText(data.other_registration_number)
     await expect(page.locator('body')).not.toContainText(data.owner_registration_number)
+    await capture(page, testInfo, '02-next-account-own-registrations-only')
     await page.evaluate(url => {
       history.pushState({}, '', url)
       dispatchEvent(new PopStateEvent('popstate'))
     }, registrationUrl)
-    await expect(page.getByRole('alert')).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveText('Inscrição não encontrada ou sem acesso para esta conta.')
     await expect(page.locator('body')).not.toContainText(data.owner_registration_number)
     await expect(page.locator('body')).not.toContainText(sentinel)
     await expect(page.locator('body')).not.toContainText('authorization-private-proof.pdf')
+    await capture(page, testInfo, '03-next-account-foreign-registration-unavailable')
     expect(await page.evaluate(() => (window as any).__cacheAudit.length)).toBe(1)
     const otherToken = await token(request, 'other')
     const rows = await (await request.get(`${api}/tournaments/registrations`, { headers: { Authorization: `Bearer ${otherToken}` } })).json()

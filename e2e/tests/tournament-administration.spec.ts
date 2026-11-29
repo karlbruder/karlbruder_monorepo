@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { fixtureData, fixturePassword } from '../fixture-data'
+import { capture } from '../visual-evidence'
 
 function dateOffset(days: number) {
   const date = new Date()
@@ -7,7 +8,7 @@ function dateOffset(days: number) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
 }
 
-test('staff persist tournament edits without changing another tournament and delete an empty tournament', async ({ page }) => {
+test('staff persist tournament edits without changing another tournament and delete an empty tournament', async ({ page }, testInfo) => {
   const sentinelId = fixtureData().tournament_administration.sentinel_tournament_id
   await page.goto('/account/sign-in')
   await page.getByLabel('E-mail', { exact: true }).fill('administration-staff@example.test')
@@ -51,12 +52,14 @@ test('staff persist tournament edits without changing another tournament and del
     ['Abertura das inscrições', opens], ['Encerramento das inscrições', closes],
     ['Chave Pix', 'administration-updated@example.test'],
   ]) await expect((label === 'Descrição' ? page.getByRole('textbox', { name: label, exact: true }) : page.getByLabel(label, { exact: true }))).toHaveValue(value)
+  await capture(page, testInfo, '01-tournament-edits-reloaded')
   await page.getByRole('link', { name: 'Torneios', exact: true }).last().click()
   await page.getByRole('link', { name: 'E2E Administration Sentinel' }).click()
   await expect(page).toHaveURL(new RegExp(`/staff/tournaments/${sentinelId}$`))
   await expect(page.getByLabel('Local', { exact: true })).toHaveValue('Sentinel venue')
   await expect(page.getByRole('textbox', { name: 'Descrição', exact: true })).toHaveValue('Sentinel description')
   await expect(page.getByLabel('Chave Pix', { exact: true })).toHaveValue('sentinel@example.test')
+  await capture(page, testInfo, '02-other-tournament-unchanged')
   await page.getByRole('link', { name: 'Torneios', exact: true }).last().click()
   await page.getByRole('link', { name: 'E2E Administration Updated' }).click()
   const deletion = page.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'DELETE')
@@ -65,11 +68,12 @@ test('staff persist tournament edits without changing another tournament and del
   expect((await deletion).ok()).toBeTruthy()
   await expect(page).toHaveURL(/\/staff\/tournaments$/)
   await page.reload()
-  await expect(page.getByRole('link', { name: 'E2E Administration Updated' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'E2E Administration Sentinel' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'E2E Administration Updated' })).toHaveCount(0)
+  await capture(page, testInfo, '03-empty-tournament-deleted-sentinel-retained')
 })
 
-test('staff capacity and closure safeguards preserve existing registrations', async ({ browser }) => {
+test('staff capacity and closure safeguards preserve existing registrations', async ({ browser }, testInfo) => {
   test.setTimeout(120000)
   const data = fixtureData().tournament_administration
   const id = data.capacity_tournament_id
@@ -119,6 +123,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     await staff.getByRole('button', { name: 'Salvar torneio' }).click()
     expect((await rejected).status()).toBe(409)
     await expect(staff.getByRole('alert')).toContainText('A capacidade não pode ser menor')
+    await capture(staff, testInfo, '01-capacity-below-confirmed-rejected')
     await staff.reload()
     await expect(staff.getByLabel('Capacidade de participantes')).toHaveValue('2')
     await expect(staff.getByLabel('Chave Pix')).toHaveValue('capacity-original@example.test')
@@ -127,6 +132,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
       await expect(staff.getByRole('row').filter({ hasText: number })).toContainText('Confirmada')
     }
     await expect(staff.getByText(/Confirmadas: 2 · Capacidade: 2/)).toBeVisible()
+    await capture(staff, testInfo, '02-rejected-edit-preserves-confirmed-roster')
     await staff.goto(`/staff/tournaments/${id}`)
     await staff.getByLabel('Capacidade de participantes').fill('3')
     await staff.getByLabel('Chave Pix').fill('capacity-updated@example.test')
@@ -144,11 +150,15 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     await expect(staff.getByText(/Confirmadas: 2 · Capacidade: 3/)).toBeVisible()
     await expect(staff.getByRole('row').filter({ hasText: data.unpaid_registration_number })).toContainText('Aguardando pagamento')
 
+    await capture(staff, testInfo, '03-capacity-increased-existing-statuses-retained')
+
     await signIn(owner, 'capacity-unpaid')
     await owner.goto(`/tournaments/registration?tournament_id=${id}&registration_number=${data.unpaid_registration_number}`)
     await expect(owner.getByRole('region', { name: 'Pagamento da inscrição' })).toContainText('capacity-updated@example.test')
     await owner.reload()
     await expect(owner.getByRole('region', { name: 'Pagamento da inscrição' })).toContainText('capacity-updated@example.test')
+
+    await capture(owner, testInfo, '04-owner-sees-updated-payment-destination')
 
     await staff.goto(`/staff/tournaments/${id}`)
     await staff.getByRole('checkbox', { name: 'Inscrições encerradas' }).check()
@@ -181,6 +191,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     await applicant.reload()
     await expect(applicant.getByRole('status').filter({ hasText: 'Novas inscrições estão encerradas pela organização.' })).toBeVisible()
     await expect(applicant.getByRole('form', { name: 'Formulário de inscrição' })).toHaveCount(0)
+    await capture(applicant, testInfo, '05-new-registration-closed')
     await owner.reload()
     await expect(owner.getByRole('region', { name: 'Sua inscrição' })).toContainText(data.unpaid_registration_number)
 
@@ -190,6 +201,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     await staff.getByRole('button', { name: 'Confirmar exclusão' }).click()
     expect((await deletion).status()).toBe(409)
     await expect(staff.getByRole('alert')).toContainText('Este torneio possui inscrições e não pode ser excluído.')
+    await capture(staff, testInfo, '06-tournament-with-registrations-deletion-rejected')
     await staff.reload()
     await expect(staff.getByLabel('Capacidade de participantes')).toHaveValue('3')
     await expect(staff.getByRole('checkbox', { name: 'Inscrições encerradas' })).toBeChecked()

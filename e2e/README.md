@@ -1,7 +1,7 @@
 # End-to-end tests
 
 **Created**: 2026-11-20
-**Last updated**: 2026-11-28
+**Last updated**: 2026-11-29
 
 Browser journeys exercise the application across real service boundaries with
 synthetic data. For rules about changing E2E tests and fixtures, also read
@@ -87,6 +87,23 @@ accounts and uses a no-op mailer.
 Each run uses a unique Compose project beginning with `kb-e2e-`. You can set
 `E2E_PROJECT` to another unique name with that prefix. The runner refuses to
 reuse existing project resources. Fixed host ports prevent concurrent E2E runs.
+
+## Maintaining feature seeds
+
+The runner checks the seeder contract with `unittest` before seeding.
+Accounts are created and verified before domain fixtures. The ordered
+`FEATURE_SEEDS` list in [seeder.py](../scripts/e2e/seeds/seeder.py)
+declares each feature function and its metadata namespace. Add a feature there
+and keep [fixture-data.ts](fixture-data.ts) aligned. The tournament seed retains
+its existing top-level metadata keys. Other features return a dictionary under
+their declared key. Duplicate metadata keys fail instead of replacing fixtures.
+
+Features currently depend only on accounts, not on one another's results.
+Execution stays sequential in the listed order. Keep commits in the feature and
+application services that already own them. There is no outer SQL transaction
+covering Auth and S3 writes. A failure names the feature, preserves the original
+exception, and stops before JSON metadata is printed. The runner removes the
+whole disposable stack after failure, including previously committed fixtures.
 
 ## Reports and troubleshooting
 
