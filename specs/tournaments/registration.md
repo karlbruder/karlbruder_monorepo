@@ -1,7 +1,7 @@
 # Tournament registration
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-26
+**Last updated**: 2026-11-29
 
 | Field | Value |
 | --- | --- |
@@ -81,7 +81,9 @@ registration and its purpose. The domain record contains `registration_id`,
 `file_id`, `document_type`, and `submitted_at`. The shared StoredFile contains
 storage metadata and does not grant access by itself. Tournament services own
 owner/admin retrieval, accepted types and sizes, proof history and latest-proof
-visibility. Creation saves the registration, any required parental document,
+visibility. The owner registration response indicates whether a parental form is attached.
+The registration status view lets the owner open the attached form in a new tab.
+Each activation requests a fresh authorized URL. An error leaves a retry control. Creation saves the registration, any required parental document,
 and its file metadata in one transaction.
 
 ## Tournament documents and declarations

@@ -126,6 +126,7 @@ export type RegistrationCreated = {
 
 export type OwnerRegistration = RegistrationCreated & {
   parental_consent_required?: boolean;
+  parental_consent_form_available?: boolean;
   user_id?: string;
   rules_version_id?: number | null;
   cancellation_policy_version_id?: number | null;
@@ -409,6 +410,7 @@ function isOwnerRegistration(value: unknown): value is OwnerRegistration {
   const accountIdIsOptional = !("user_id" in record) || typeof record.user_id === "string";
   return (
     accountIdIsOptional &&
+    (record.parental_consent_form_available === undefined || typeof record.parental_consent_form_available === "boolean") &&
     (record.rules_version_id == null || isVersionId(record.rules_version_id)) &&
     (record.cancellation_policy_version_id == null || isVersionId(record.cancellation_policy_version_id)) &&
     (record.product_name === undefined || isNullableString(record.product_name)) &&
@@ -611,4 +613,24 @@ export async function listPersonalRegistrations(userId: string, signal?: AbortSi
   const body: unknown = await response.json();
   if (!Array.isArray(body) || !body.every(item => item && Number.isSafeInteger(item.tournament_id) && typeof item.tournament_name === "string" && typeof item.registration_number === "string" && typeof item.registration_status === "string")) throw new Error("invalid-registration-list");
   return body as PersonalRegistrationSummary[];
+}
+
+export async function downloadParentalConsentForm(tournamentId: number, number: string, userId: string): Promise<Blob> {
+  const scope = captureSessionScope();
+  const response = await apiFetch(
+    `/tournaments/${tournamentId}/registrations/${encodeURIComponent(number)}/parental-consent-form`,
+    {}, { authentication: "required", expectedAccountId: userId },
+  );
+  if (!response.ok) throw new Error(`http-${response.status}`);
+  const body = await response.json();
+  if (typeof body?.download_url !== "string" || !["application/pdf", "image/jpeg", "image/png"].includes(body?.content_type)) throw new Error("invalid-parental-consent-url");
+  const url = new URL(body.download_url);
+  if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("invalid-parental-consent-url");
+  scope.throwIfChanged();
+  const download = await fetch(url.href, { credentials: "omit", signal: scope.signal });
+  if (!download.ok) throw new Error(`parental-consent-download-${download.status}`);
+  const file = new Blob([await download.arrayBuffer()], { type: body.content_type });
+  scope.throwIfChanged();
+  if (!file.size) throw new Error("invalid-parental-consent-file");
+  return file;
 }

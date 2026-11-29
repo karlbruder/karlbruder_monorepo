@@ -159,7 +159,7 @@ services:
       start_period: 60s
 
   ministack:
-    image: ministackorg/ministack:1.5.27
+    image: ministackorg/ministack:1.5.28
     container_name: kb-ministack
     restart: unless-stopped
 
@@ -168,6 +168,7 @@ services:
 
     environment:
       <<: *ministack-environment
+      AUTH: "true"
 
     volumes:
       - ./ministack/data/s3:/mnt/ministack/s3

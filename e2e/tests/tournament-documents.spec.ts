@@ -1,0 +1,178 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { fixtureData, fixturePassword } from '../fixture-data'
+import { capture } from '../visual-evidence'
+
+// The headless shell does not expose PDF blob navigation in the popup.
+test.use({ channel: 'chromium' })
+
+const fixture = (name: string) => join(__dirname, '../fixtures/tournament-documents', `${name}.pdf`)
+
+async function signIn(page: Page, account: string) {
+  await page.goto('/account/sign-in')
+  await page.getByLabel('E-mail', { exact: true }).fill(`${account}@example.test`)
+  await page.getByLabel('Senha', { exact: true }).fill(fixturePassword)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Minhas inscrições' })).toBeVisible()
+}
+
+async function openFile(page: Page, button: Locator, name: string) {
+  const popupPromise = page.waitForEvent('popup')
+  const urlPromise = page.waitForResponse(response => response.url().includes('/download-url') && response.request().method() === 'GET')
+  const storagePromise = page.waitForResponse(response => response.url().includes('localhost:4567') && response.request().method() === 'GET')
+  await button.click()
+  const [popup, urlResponse, storage] = await Promise.all([popupPromise, urlPromise, storagePromise])
+  try {
+    expect(urlResponse.ok()).toBeTruthy()
+    expect(storage.url()).toBe((await urlResponse.json()).download_url)
+    expect(storage.ok()).toBeTruthy()
+    expect(await storage.body()).toEqual(readFileSync(fixture(name)))
+    await expect.poll(() => popup.url()).toMatch(/^blob:/)
+  } finally {
+    await popup.close()
+  }
+}
+
+async function fillForm(page: Page, name: string) {
+  const form = page.getByRole('form', { name: 'Formulário de inscrição' })
+  await expect(form).toBeVisible()
+  await form.getByRole('radio', { name: /Documents entry/ }).check()
+  for (const [label, value] of [
+    ['Nome completo *', `Fixture ${name}`], ['Telefone *', '+55 11 9999-0000'],
+    ['Número do documento *', `E2E-${name}`], ['Data de nascimento *', '2000-01-01'],
+    ['País *', 'Brasil'], ['Cidade *', 'São Paulo'], ['Tempo de prática em HEMA', '3 anos'],
+    ['Torneios anteriores *', '0'], ['Contato de emergência *', 'Fixture Contact'],
+    ['Telefone de emergência *', '+55 11 9999-0001'],
+  ]) await form.getByLabel(label, { exact: true }).fill(value)
+  await form.getByLabel('Documento *', { exact: true }).selectOption('passport')
+  const boxes = form.getByRole('checkbox')
+  await expect(boxes).toHaveCount(7)
+  for (const box of await boxes.all()) await box.check()
+  return form
+}
+
+async function publish(page: Page, heading: string, name: string, replacement = false) {
+  const section = page.locator('section').filter({ has: page.getByRole('heading', { name: heading, exact: true }) }).last()
+  await section.getByRole('button', { name: heading === 'Documentos adicionais' ? 'Adicionar documento' : replacement ? 'Substituir' : 'Enviar arquivo' }).click()
+  if (heading === 'Documentos adicionais') await section.getByLabel('Título do documento').fill('Referência adicional')
+  await section.getByLabel('Arquivo', { exact: true }).setInputFiles(fixture(name))
+  await section.getByRole('button', { name: heading === 'Documentos adicionais' ? 'Adicionar arquivo' : 'Publicar documento' }).click()
+  await expect(section.getByText('Documento publicado.')).toBeVisible()
+  await expect(section.getByText(`${name}.pdf`)).toBeVisible()
+}
+
+async function tokenFor(page: Page, account: string) {
+  const login = await page.context().request.post('http://localhost:54331/auth/v1/token?grant_type=password', {
+    headers: { apikey: 'sb_publishable_e2e' }, data: { email: `${account}@example.test`, password: fixturePassword },
+  })
+  expect(login.ok()).toBeTruthy()
+  return (await login.json()).access_token as string
+}
+
+async function registration(page: Page, id: number, number: string, account: string) {
+  const token = await tokenFor(page, account)
+  const response = await page.context().request.get(`/api/tournaments/${id}/registrations/${number}`, { headers: { Authorization: `Bearer ${token}` } })
+  expect(response.ok()).toBeTruthy()
+  return response.json()
+}
+
+function assertAcceptedDeclarations(registration: Record<string, unknown>) {
+  expect(registration).toMatchObject({
+    declares_truthful_information: true,
+    declares_has_required_equipment: true,
+    declares_physically_fit: true,
+    accepts_rules: true,
+    accepts_data_processing: true,
+    acknowledges_inherent_risks: true,
+    accepts_cancellation_policy: true,
+  })
+  expect(typeof registration.accepted_at).toBe('string')
+  expect(Date.parse(registration.accepted_at as string)).not.toBeNaN()
+}
+
+test('published documents retain accepted versions after rules are replaced', async ({ browser }, testInfo) => {
+  test.setTimeout(180000)
+  const id = fixtureData().tournament_documents.tournament_id
+  const contexts = await Promise.all(Array.from({ length: 3 }, () => browser.newContext({ baseURL: 'http://localhost:5174' })))
+  const [staff, a, b] = await Promise.all(contexts.map(context => context.newPage()))
+  try {
+    await signIn(staff, 'document-staff')
+    await staff.goto(`/staff/tournaments/${id}`)
+    await publish(staff, 'Regulamento', 'rules-a')
+    await publish(staff, 'Política de cancelamento', 'cancellation-a')
+    const token = await tokenFor(staff, 'document-staff')
+    const tournament = async () => {
+      const response = await staff.context().request.get(`/api/tournaments/${id}`, { headers: { Authorization: `Bearer ${token}` } })
+      expect(response.ok()).toBeTruthy()
+      return response.json()
+    }
+    const policiesBeforeAdditional = await tournament()
+    await publish(staff, 'Documentos adicionais', 'additional')
+    const policiesAfterAdditional = await tournament()
+    expect(policiesAfterAdditional.acceptance_tokens).toEqual(policiesBeforeAdditional.acceptance_tokens)
+    expect(policiesAfterAdditional.acceptance_content).toEqual(policiesBeforeAdditional.acceptance_content)
+    await capture(staff, testInfo, '01-staff-published-documents')
+
+    await signIn(a, 'document-owner-a')
+    await a.goto(`/tournaments/registration?tournament_id=${id}`)
+    const form = await fillForm(a, 'Owner A')
+    const formValues = await form.evaluate(node => Array.from(new FormData(node as HTMLFormElement).entries()))
+    const assertFormPreserved = async () => {
+      expect(await form.evaluate(node => Array.from(new FormData(node as HTMLFormElement).entries()))).toEqual(formValues)
+      for (const box of await form.getByRole('checkbox').all()) await expect(box).toBeChecked()
+    }
+    const documentCard = a.getByRole('region', { name: 'Documentos do torneio' })
+    for (const [label, name] of [['Regulamento', 'rules-a'], ['Política de cancelamento', 'cancellation-a'], ['Referência adicional', 'additional']]) {
+      await openFile(a, documentCard.getByRole('button', { name: new RegExp(label) }), name)
+      await assertFormPreserved()
+    }
+    await openFile(a, form.getByRole('button', { name: /^Regulamento \(abre/ }), 'rules-a')
+    await assertFormPreserved()
+    await openFile(a, form.getByRole('button', { name: /^Política de cancelamento \(abre/ }), 'cancellation-a')
+    await assertFormPreserved()
+    await capture(a, testInfo, '02-owner-form-preserved')
+    await form.getByRole('button', { name: 'Enviar minha inscrição' }).click()
+    const region = a.getByRole('region', { name: 'Sua inscrição' })
+    await expect(region.getByText('Aguardando pagamento')).toBeVisible()
+    const numberA = await region.locator('strong').innerText()
+    const before = await registration(a, id, numberA, 'document-owner-a')
+    assertAcceptedDeclarations(before)
+    expect(before.rules_version_id).toEqual(expect.any(Number))
+    expect(before.cancellation_policy_version_id).toEqual(expect.any(Number))
+    expect(before.rules_version_id).toBe(policiesAfterAdditional.acceptance_content.pt.policies.rules.document.version_id)
+    expect(before.cancellation_policy_version_id).toBe(policiesAfterAdditional.acceptance_content.pt.policies.cancellation_policy.document.version_id)
+
+    await publish(staff, 'Regulamento', 'rules-b', true)
+    await a.reload()
+    await a.getByRole('button', { name: 'Editar dados da inscrição' }).click()
+    await a.getByText('Rever minhas declarações').click()
+    await expect(a.getByText('Regulamento: Aceita')).toBeVisible()
+    await openFile(a, a.getByRole('button', { name: /regulamento aceito/ }), 'rules-a')
+    await openFile(a, a.getByRole('button', { name: /política de cancelamento aceita/ }), 'cancellation-a')
+    expect(await registration(a, id, numberA, 'document-owner-a')).toEqual(before)
+    await capture(a, testInfo, '03-owner-recorded-versions-retained')
+
+    await signIn(b, 'document-owner-b')
+    await b.goto(`/tournaments/registration?tournament_id=${id}`)
+    const formB = await fillForm(b, 'Owner B')
+    const cardB = b.getByRole('region', { name: 'Documentos do torneio' })
+    await openFile(b, cardB.getByRole('button', { name: /Regulamento/ }), 'rules-b')
+    await openFile(b, cardB.getByRole('button', { name: /Política de cancelamento/ }), 'cancellation-a')
+    await openFile(b, cardB.getByRole('button', { name: /Referência adicional/ }), 'additional')
+    await capture(b, testInfo, '04-new-owner-current-versions')
+    await formB.getByRole('button', { name: 'Enviar minha inscrição' }).click()
+    const regionB = b.getByRole('region', { name: 'Sua inscrição' })
+    await expect(regionB.getByText('Aguardando pagamento')).toBeVisible()
+    const numberB = await regionB.locator('strong').innerText()
+    const after = await registration(b, id, numberB, 'document-owner-b')
+    assertAcceptedDeclarations(after)
+    const current = await tournament()
+    expect(after.rules_version_id).toBe(current.acceptance_content.pt.policies.rules.document.version_id)
+    expect(after.rules_version_id).toEqual(expect.any(Number))
+    expect(after.rules_version_id).not.toBe(before.rules_version_id)
+    expect(after.cancellation_policy_version_id).toBe(before.cancellation_policy_version_id)
+  } finally {
+    await Promise.all(contexts.map(context => context.close()))
+  }
+})

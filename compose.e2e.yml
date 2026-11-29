@@ -42,12 +42,13 @@ services:
       - ./scripts/e2e/nginx.conf:/etc/nginx/nginx.conf:ro
       - ${E2E_DIR:?}:/run/e2e:ro
   ministack:
-    image: ministackorg/ministack:1.5.27
+    image: ministackorg/ministack:1.5.28
     environment:
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
       AWS_DEFAULT_REGION: us-east-2
       S3_PERSIST: '0'
+      AUTH: 'true'
     ports:
       - '127.0.0.1:4567:4566'
     volumes:

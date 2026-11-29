@@ -505,6 +505,10 @@
   border-color: var(--control-line);
 }
 
+.registration-consent-document {
+  margin-top: 1rem;
+}
+
 .registration-card > form {
   display: grid;
   gap: 12px;

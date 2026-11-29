@@ -404,6 +404,7 @@ class RegistrationRead(BaseModel):
     product_name: str | None = None
     product_description: str | None = None
     parental_consent_required: bool
+    parental_consent_form_available: bool
     full_name: str
     social_name: str | None
     birth_date: date
