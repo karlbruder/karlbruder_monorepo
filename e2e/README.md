@@ -23,6 +23,7 @@ make test-e2e
 | Run the full suite | `make test-e2e` |
 | Run one journey | `./scripts/e2e/run.sh tests/payment-approval.spec.ts` |
 | Run the waitlist journeys | `./scripts/e2e/run.sh tests/waitlist.spec.ts` |
+| Run the cancellation and refund journeys | `./scripts/e2e/run.sh tests/cancellation-refund.spec.ts` |
 | Start an agent exploration stack | `E2E_MODE=explore make test-e2e` |
 
 ## Watch and debug tests
