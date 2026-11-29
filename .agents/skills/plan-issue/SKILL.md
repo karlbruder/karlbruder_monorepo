@@ -55,7 +55,9 @@ Step design rules:
 - State dependencies between steps in the step itself.
 - Add an Out of scope note when nearby work could leak into the plan.
 
-For each step, record a suggested commit subject, the intended change and affected area, how to verify it, when it is done, and what it depends on. Name the files, functions, endpoints, or tables when they are known. Include tests for changed behavior in the same checkpoint. Add a final end-to-end check when separate step checks leave an integration or acceptance gap. Use documentation checks for documentation-only work. Keep the write-up short by recording each decision or check where it is used.
+For each step, record a suggested commit subject, the intended change and affected area, how to verify it, when it is done, and what it depends on. Name the files, functions, endpoints, or tables when they are known. Include tests for behavior available in the same checkpoint and human commit. Add a final end-to-end check when separate step checks leave an integration or acceptance gap. Use documentation checks for documentation-only work. Keep the write-up short by recording each decision or check where it is used.
+
+For features, fixes, and refactors, assess unit, integration, and E2E coverage together. Choose checks from the affected behavior, failure paths, existing coverage, and concrete risk. Reuse adequate coverage. Add or update tests at the levels needed to close gaps without requiring every level or duplicating checks. Inspect affected E2E journeys and follow the [E2E guide](../../../e2e/README.md) when relevant. Record the selected checks and a brief rationale in the affected steps. Put a cross-step E2E journey in the first checkpoint where the complete journey can run. Do not defer required coverage for available behavior to a later testing checkpoint. A final E2E or integration verification run can follow the implementation checkpoints without a separate commit.
 
 Make concrete design decisions in the plan. Do not leave parallel options open unless the developer must choose before implementation. Leave only trivial coding choices, such as local variable names, to implementation.
 

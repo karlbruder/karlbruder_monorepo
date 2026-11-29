@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { fixtureData, fixturePassword } from '../fixture-data'
+import { capture } from '../visual-evidence'
 
 async function signIn(page: Page, email: string) {
   await page.goto('/account/sign-in')
@@ -10,7 +11,7 @@ async function signIn(page: Page, email: string) {
 }
 
 test.describe('Payment review', () => {
-  test('Owner submits proof and staff confirms the available seat', async ({ browser }) => {
+  test('Owner submits proof and staff confirms the available seat', async ({ browser }, testInfo) => {
     test.setTimeout(90000)
     const data = fixtureData()
     const registrationUrl = `http://localhost:5174/tournaments/registration?tournament_id=${data.payment_tournament_id}&registration_number=${data.payment_registration_number}`
@@ -41,6 +42,7 @@ test.describe('Payment review', () => {
       await expect(registration.getByText('Aguardando confirmação do pagamento')).toBeVisible()
       await expect(payment.getByText('proof.pdf')).toBeVisible()
       await expect(registration.getByText('Confirmada', { exact: true })).toHaveCount(0)
+      await capture(owner, testInfo, '01-owner-proof-persisted-awaiting-review')
 
       await signIn(staff, 'staff@example.test')
       await staff.goto('http://localhost:5174/staff/payment-reviews')
@@ -61,6 +63,7 @@ test.describe('Payment review', () => {
       const downloaded = await staffContext.request.get(proofUrl!)
       expect(downloaded.ok()).toBeTruthy()
       expect((await downloaded.body()).subarray(0, 5).toString()).toBe('%PDF-')
+      await capture(staff, testInfo, '02-staff-proof-review-and-available-seat')
 
       await staff.getByLabel('Valor recebido (BRL)').fill('100,00')
       await staff.getByRole('checkbox', { name: 'Conferi o recebimento e o valor do pagamento.' }).check()
@@ -80,9 +83,12 @@ test.describe('Payment review', () => {
       await expect(confirmedCount).toHaveText('1')
       await expect(capacityCount).toHaveText('1')
 
+      await capture(staff, testInfo, '03-staff-payment-approved-seat-filled')
+
       await owner.reload()
       await expect(registration.getByText('Confirmada', { exact: true })).toBeVisible()
       await expect(registration.getByRole('status')).toContainText('Sua participação está confirmada')
+      await capture(owner, testInfo, '04-owner-participation-confirmed')
     } finally {
       await ownerContext.close()
       await staffContext.close()

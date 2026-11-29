@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { fixtureData, fixturePassword } from '../fixture-data'
+import { capture } from '../visual-evidence'
 
 test.describe('Tournament registration', () => {
-  test('Guest signs in and registers for the selected tournament', async ({ page }) => {
+  test('Guest signs in and registers for the selected tournament', async ({ page }, testInfo) => {
     const { registration_tournament_id: tournamentId } = fixtureData()
 
     await page.goto(`/tournaments/registration?tournament_id=${tournamentId}`)
     await expect(page.getByRole('heading', { name: 'E2E Registration' })).toBeVisible()
+    await capture(page, testInfo, '01-guest-selected-tournament')
     await page.getByRole('link', { name: 'Entrar com e-mail' }).click()
 
     await page.getByLabel('E-mail', { exact: true }).fill('participant@example.test')
@@ -40,10 +42,12 @@ test.describe('Tournament registration', () => {
     const number = await registration.locator('strong').innerText()
     expect(number).toMatch(/^T\d+-\d+-\d+$/)
     await expect(page.getByText('O envio da inscrição não confirma uma vaga.')).toBeVisible()
+    await capture(page, testInfo, '02-registration-awaiting-payment')
 
     await page.getByRole('link', { name: 'Minhas inscrições' }).click()
     const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'E2E Registration' }) })
     await expect(card.getByText(number)).toBeVisible()
     await expect(card.getByText('Aguardando pagamento')).toBeVisible()
+    await capture(page, testInfo, '03-account-registration-persisted')
   })
 })

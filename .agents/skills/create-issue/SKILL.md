@@ -63,6 +63,7 @@ Body rules:
 - Write for a junior developer. Use short sentences. Do not join clauses with semicolons or dashes.
 - Keep each checkbox to one idea. If one checkbox is becoming a mini project, propose a split.
 - When the issue depends on another, link it in the body with wording like "depends on #N" or "do after #N".
+- Consider unit, integration, and E2E coverage together against the scoped outcome, failure paths, existing coverage, and risk. Include focused test work when needed. Do not require every level or redundant tests. Leave detailed test placement to planning.
 - Include at least one acceptance check for how the slice fails or is rejected, when failure is possible. The check should name the condition and the expected outcome, such as an invalid payload or a missing permission.
 - Add an Out of scope list when nearby work could leak into the issue. Name the other issue when known.
 - Keep the body short. Cut anything the developer does not need to start.

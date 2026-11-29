@@ -1,5 +1,6 @@
-import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { fixtureData, fixturePassword } from '../fixture-data'
+import { capture } from '../visual-evidence'
 
 async function signIn(page: Page, account: string) {
   await page.goto('/account/sign-in')
@@ -51,12 +52,6 @@ async function approve(staff: Page, number: string, outcome: 'confirmed' | 'wait
   expect((await saved.json()).registration_status).toBe(outcome)
 }
 
-async function capture(page: Page, testInfo: TestInfo, name: string) {
-  const file = testInfo.outputPath(`${name}.png`)
-  await page.screenshot({ path: file, fullPage: true })
-  await testInfo.attach(name, { path: file, contentType: 'image/png' })
-}
-
 test('staff selects a waitlisted participant after a seat is released and cancels another without a refund', async ({ browser }, testInfo) => {
   test.setTimeout(180000)
   const id = fixtureData().waitlist_tournament_id
@@ -73,17 +68,19 @@ test('staff selects a waitlisted participant after a seat is released and cancel
     await approve(staff, c.number, 'waitlist')
     await b.page.reload()
     await expect(b.page.getByRole('region', { name: 'Sua inscrição' }).getByText('Lista de espera')).toBeVisible()
+    await capture(b.page, testInfo, '01-owner-waitlisted')
     await staff.goto(`/staff/tournaments/${id}/waitlist`)
     const bRow = staff.getByRole('row').filter({ hasText: b.number })
     const cRow = staff.getByRole('row').filter({ hasText: c.number })
     await expect(bRow.getByRole('button', { name: 'Confirmar participação' })).toBeDisabled()
-    await capture(staff, testInfo, 'waitlist-full')
+    await capture(staff, testInfo, '02-staff-waitlist-full')
     await cRow.getByRole('button', { name: 'Cancelar inscrição' }).click()
     const noRefund = staff.waitForResponse(r => r.request().method() === 'GET' && r.url().endsWith(`/registrations/${c.number}/refund`))
     await staff.getByRole('button', { name: 'Confirmar cancelamento' }).click()
     expect(await (await noRefund).json()).toBeNull()
     await expect(staff.getByRole('status')).toContainText('sem reembolso pendente')
     await expect(cRow).toHaveCount(0)
+    await capture(staff, testInfo, '03-waitlist-cancelled-without-refund')
     await staff.goto(`/staff/tournaments/${id}/athletes/${a.number}`)
     await staff.getByRole('button', { name: 'Cancelar participação' }).click()
     await staff.getByRole('button', { name: 'Confirmar cancelamento' }).click()
@@ -95,7 +92,7 @@ test('staff selects a waitlisted participant after a seat is released and cancel
     const availableSeats = staff.getByText('Vagas disponíveis', { exact: true }).locator('..')
     await expect(confirmedSeats).toContainText('0 / 1')
     await expect(availableSeats).toContainText('1')
-    await capture(staff, testInfo, 'waitlist-seat-available')
+    await capture(staff, testInfo, '04-waitlist-seat-available')
     await bRow.getByRole('button', { name: 'Confirmar participação' }).click()
     const decision = staff.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith(`/registrations/${b.number}/confirm`))
     await staff.getByRole('heading', { name: 'Confirmar participação?' }).locator('..').getByRole('button', { name: 'Confirmar participação' }).click()
@@ -104,9 +101,10 @@ test('staff selects a waitlisted participant after a seat is released and cancel
     await expect(bRow).toHaveCount(0)
     await expect(confirmedSeats).toContainText('1 / 1')
     await expect(availableSeats).toContainText('0')
-    await capture(staff, testInfo, 'waitlist-seat-filled')
+    await capture(staff, testInfo, '05-waitlist-seat-filled')
     await b.page.reload()
     await expect(b.page.getByRole('region', { name: 'Sua inscrição' }).getByText('Confirmada', { exact: true })).toBeVisible()
+    await capture(b.page, testInfo, '06-owner-selected-from-waitlist-confirmed')
   } finally { await Promise.all(contexts.map(context => context.close())) }
 })
 
@@ -131,11 +129,12 @@ test('staff cancellation of a waitlisted registration exposes an awaiting refund
     expect(refundRecord.amount_owed).toBe('100.00')
     expect(refundRecord.completed_at).toBeNull()
     await expect(staff.getByRole('status')).toContainText('reembolso aguardando processamento')
-    await capture(staff, testInfo, 'waitlist-refund-awaiting')
+    await capture(staff, testInfo, '01-waitlist-cancelled-awaiting-refund')
     await staff.getByRole('link', { name: 'Abrir fila de reembolsos' }).click()
     await expect(staff).toHaveURL(/\/staff\/refunds$/)
     const refund = staff.getByRole('row').filter({ hasText: b.number })
     await expect(refund).toContainText('R$ 100,00')
     await expect(refund.getByRole('button', { name: `Registrar reembolso realizado ${b.number}` })).toBeVisible()
+    await capture(staff, testInfo, '02-refund-queue-amount-owed')
   } finally { await Promise.all(contexts.map(context => context.close())) }
 })

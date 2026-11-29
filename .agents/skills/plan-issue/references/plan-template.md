@@ -36,9 +36,9 @@ Write the complete populated template to `.local/plan-issue/issue-<number>-<shor
 - Starting HEAD: not started
 - Depends on: [none, or Step N]
 - Change: [one outcome, named files, functions, endpoints, or tables, and applicable rules]
-- Failure paths and edge cases: [cases to handle and test in this step, or none for non-behavior changes]
+- Failure paths and edge cases: [relevant failure paths and edge cases to preserve or change and verify, or none with a reason]
 - Done when: [observable result that ends the step]
-- Verification: [criteria covered, tests in this commit if applicable, and checks with expected results]
+- Verification: [criteria covered, selected checks at appropriate test levels and brief rationale, existing coverage reused, test changes in this commit, and commands with expected results]
 - Results: not run
 - Actual commit: none
 
