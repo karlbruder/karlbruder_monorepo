@@ -31,11 +31,15 @@ def seed_accounts() -> dict:
             ('resubmission-owner', 'regular_user'), ('resubmission-staff', 'admin'),
             ('cancellation-owner', 'regular_user'), ('cancellation-staff-owner', 'regular_user'),
             ('cancellation-admin', 'admin'),
+            ('staff-role-manager', 'admin'), ('staff-role-target', 'regular_user'),
         ]:
             email = f'{name}@example.test'
+            metadata = {'karlbruder_role': role}
+            if name == 'staff-role-target':
+                metadata['staff_role_marker'] = 'preserve-me'
             response = auth.post('admin/users', headers={'Authorization': f'Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}'}, json={
                 'email': email, 'password': PASSWORD, 'email_confirm': True,
-                'app_metadata': {'karlbruder_role': role},
+                'app_metadata': metadata,
             })
             response.raise_for_status()
             account = response.json()
@@ -46,5 +50,8 @@ def seed_accounts() -> dict:
             me.raise_for_status()
             assert me.json()['id'] == account['id']
             assert me.json()['app_metadata']['karlbruder_role'] == role
+            if name == 'staff-role-target':
+                assert account['app_metadata']['staff_role_marker'] == 'preserve-me'
+                assert me.json()['app_metadata']['staff_role_marker'] == 'preserve-me'
             accounts[name] = account
     return accounts
