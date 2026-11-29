@@ -17,6 +17,8 @@ def seed_accounts() -> dict:
             ('waitlist-a', 'regular_user'), ('waitlist-b', 'regular_user'),
             ('waitlist-c', 'regular_user'), ('refund-a', 'regular_user'),
             ('refund-b', 'regular_user'), ('staff', 'admin'),
+            ('document-staff', 'admin'), ('document-owner-a', 'regular_user'),
+            ('document-owner-b', 'regular_user'),
             ('administration-staff', 'admin'),
             ('athlete-management-staff', 'admin'), ('athlete-management-owner', 'regular_user'),
             ('athlete-management-unrelated', 'regular_user'),
