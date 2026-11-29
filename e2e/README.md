@@ -24,6 +24,7 @@ make test-e2e
 | Run one journey | `./scripts/e2e/run.sh tests/payment-approval.spec.ts` |
 | Run the waitlist journeys | `./scripts/e2e/run.sh tests/waitlist.spec.ts` |
 | Run the cancellation and refund journeys | `./scripts/e2e/run.sh tests/cancellation-refund.spec.ts` |
+| Run the staff role changes journey | `./scripts/e2e/run.sh tests/staff-role-changes.spec.ts` |
 | Run the authorization journey | `./scripts/e2e/run.sh tests/authorization.spec.ts` |
 | Start an agent exploration stack | `E2E_MODE=explore make test-e2e` |
 
@@ -87,6 +88,9 @@ accounts and uses a no-op mailer.
 Each run uses a unique Compose project beginning with `kb-e2e-`. You can set
 `E2E_PROJECT` to another unique name with that prefix. The runner refuses to
 reuse existing project resources. Fixed host ports prevent concurrent E2E runs.
+
+The staff role changes journey checks persisted roles, fresh Auth sessions, and
+access across dedicated public and internal tournaments.
 
 ## Maintaining feature seeds
 

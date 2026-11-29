@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { fixtureData, fixturePassword } from '../fixture-data'
 import { capture } from '../visual-evidence'
 
@@ -6,6 +6,20 @@ function dateOffset(days: number) {
   const date = new Date()
   date.setDate(date.getDate() + days)
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+}
+
+async function findTournament(page: Page, name: string) {
+  const link = page.getByRole('link', { name, exact: true })
+  const next = page.getByRole('button', { name: 'Próxima', exact: true })
+  await expect(next).toBeVisible()
+  while (await link.count() === 0 && await next.isEnabled()) {
+    const response = page.waitForResponse(response => response.url().includes('/api/staff/tournaments?') && response.request().method() === 'GET')
+    await next.click()
+    const result = await (await response).json()
+    if (result.items.length) await expect(page.locator(`a[href="/staff/tournaments/${result.items[0].id}"]`)).toBeVisible()
+  }
+  await expect(link).toBeVisible()
+  return link
 }
 
 test('staff persist tournament edits without changing another tournament and delete an empty tournament', async ({ page }, testInfo) => {
@@ -44,7 +58,7 @@ test('staff persist tournament edits without changing another tournament and del
   await page.getByRole('button', { name: 'Salvar torneio' }).click()
   expect((await update).ok()).toBeTruthy()
   await expect(page).toHaveURL(/\/staff\/tournaments$/)
-  await page.getByRole('link', { name: 'E2E Administration Updated' }).click()
+  await (await findTournament(page, 'E2E Administration Updated')).click()
   await page.reload()
   for (const [label, value] of [
     ['Nome', 'E2E Administration Updated'], ['Local', 'Updated venue'],
@@ -54,22 +68,28 @@ test('staff persist tournament edits without changing another tournament and del
   ]) await expect((label === 'Descrição' ? page.getByRole('textbox', { name: label, exact: true }) : page.getByLabel(label, { exact: true }))).toHaveValue(value)
   await capture(page, testInfo, '01-tournament-edits-reloaded')
   await page.getByRole('link', { name: 'Torneios', exact: true }).last().click()
-  await page.getByRole('link', { name: 'E2E Administration Sentinel' }).click()
+  await (await findTournament(page, 'E2E Administration Sentinel')).click()
   await expect(page).toHaveURL(new RegExp(`/staff/tournaments/${sentinelId}$`))
   await expect(page.getByLabel('Local', { exact: true })).toHaveValue('Sentinel venue')
   await expect(page.getByRole('textbox', { name: 'Descrição', exact: true })).toHaveValue('Sentinel description')
   await expect(page.getByLabel('Chave Pix', { exact: true })).toHaveValue('sentinel@example.test')
   await capture(page, testInfo, '02-other-tournament-unchanged')
   await page.getByRole('link', { name: 'Torneios', exact: true }).last().click()
-  await page.getByRole('link', { name: 'E2E Administration Updated' }).click()
+  await (await findTournament(page, 'E2E Administration Updated')).click()
   const deletion = page.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'DELETE')
   await page.getByRole('button', { name: 'Excluir torneio' }).click()
   await page.getByRole('button', { name: 'Confirmar exclusão' }).click()
   expect((await deletion).ok()).toBeTruthy()
   await expect(page).toHaveURL(/\/staff\/tournaments$/)
   await page.reload()
-  await expect(page.getByRole('link', { name: 'E2E Administration Sentinel' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'E2E Administration Updated' })).toHaveCount(0)
+  await findTournament(page, 'E2E Administration Sentinel')
+  // The browser detail route provides an authenticated check after deletion.
+  const missing = page.waitForResponse(response => response.url().endsWith(`/api/staff/tournaments/${id}`))
+  await page.goto(`/staff/tournaments/${id}`)
+  expect((await missing).status()).toBe(404)
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.goto('/staff/tournaments')
+  await findTournament(page, 'E2E Administration Sentinel')
   await capture(page, testInfo, '03-empty-tournament-deleted-sentinel-retained')
 })
 
