@@ -22,6 +22,10 @@ type FixtureData = {
   tournament_administration: { sentinel_tournament_id: number; capacity_tournament_id: number; confirmed_registration_numbers: string[]; unpaid_registration_number: string }
   staff_id: string
   cancellationRefunds: { owner: CancellationRegistration; staffCancellation: CancellationRegistration }
+  staff_athlete_management: {
+    tournament_id: number; registration_number: string; owner_id: string
+    other_tournament_id: number; other_registration_number: string; other_tag_id: number
+  }
 }
 
 export function fixtureData(): FixtureData {
