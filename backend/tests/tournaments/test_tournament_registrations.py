@@ -1656,6 +1656,7 @@ def test_rescheduled_minor_can_attach_missing_consent_to_confirmed_registration(
     admin = _headers(key, role="admin")
     assert client.get(registrations_path, headers=admin).json()[0]["parental_consent_required"] is True
     assert client.get(base, headers=owner).json()["parental_consent_required"] is True
+    assert client.get(base, headers=owner).json()["parental_consent_form_available"] is False
     assert client.get(f"/api/tournaments/{event_id}/registrations", headers=owner).json()[0]["parental_consent_required"] is True
     assert "parental_consent_required" not in client.get(f"{base}/payment", headers=owner).json()
     upload = client.post(
@@ -1674,7 +1675,15 @@ def test_rescheduled_minor_can_attach_missing_consent_to_confirmed_registration(
     assert saved.json()["registration_status"] == "confirmed"
     assert client.get(registrations_path, headers=admin).json()[0]["parental_consent_required"] is False
     assert client.get(base, headers=owner).json()["parental_consent_required"] is False
-    assert client.get(f"{base}/parental-consent-form", headers=owner).status_code == 200
+    assert client.get(base, headers=owner).json()["parental_consent_form_available"] is True
+    document = session.scalar(select(TournamentRegistrationDocument).where(
+        TournamentRegistrationDocument.registration_id == registration.id,
+        TournamentRegistrationDocument.document_type == "parental_consent_form",
+    ))
+    storage.objects[document.file.storage_key] = (_pdf_bytes(), "application/octet-stream")
+    downloaded = client.get(f"{base}/parental-consent-form", headers=owner)
+    assert downloaded.status_code == 200
+    assert downloaded.json()["content_type"] == "application/pdf"
     assert client.post(f"{base}/parental-consent-form", headers=owner, json=payload).status_code == 409
 
 

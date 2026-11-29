@@ -354,9 +354,10 @@ def read_tournament_registration_parental_consent_form_download(
     )
     if file_row is None:
         raise RegistrationResourceNotFoundError("Parental consent form not found")
-    return create_parental_consent_form_download_url(
+    download_url, _storage_type, expires_in = create_parental_consent_form_download_url(
         file_storage, file_row.file.storage_key
     )
+    return download_url, file_row.file.content_type, expires_in
 
 
 def is_duplicate_tournament_registration(exc: IntegrityError) -> bool:
@@ -457,11 +458,14 @@ def build_tournament_registration_read(registration: TournamentRegistration, *, 
     }
     values = {
         name: getattr(snapshot if name in evidence_fields else registration, name)
-        for name in schema.model_fields if name not in {"parental_consent_required", "product_name", "product_description"}
+        for name in schema.model_fields if name not in {"parental_consent_required", "parental_consent_form_available", "product_name", "product_description"}
     }
     values["product_name"] = registration.order_item.product_name if registration.order_item else None
     values["product_description"] = registration.order_item.product_description if registration.order_item else None
     values["parental_consent_required"] = is_registration_parental_consent_required(registration)
+    values["parental_consent_form_available"] = any(
+        document.document_type == "parental_consent_form" for document in registration.documents
+    )
     return schema(**values)
 
 

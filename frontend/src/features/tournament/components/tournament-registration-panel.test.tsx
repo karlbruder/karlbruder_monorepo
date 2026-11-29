@@ -275,3 +275,28 @@ it("hides cancellation for a non-refundable tournament and still displays existi
   render(panel("T42-2"));
   expect(await screen.findByText("Refund completed")).toBeVisible();
 });
+
+it("opens an attached parental form with a fresh authorized download and permits retry after an error", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", "/api");
+  const tab = { opener: window, location: { replace: vi.fn() }, close: vi.fn(), closed: false };
+  vi.stubGlobal("open", vi.fn(() => tab));
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:term"), revokeObjectURL: vi.fn() }));
+  let attempts = 0;
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.endsWith("/parental-consent-form")) {
+      attempts++;
+      return attempts === 1 ? { ok: false, status: 503 } : { ok: true, json: async () => ({ download_url: "https://storage.test/term", content_type: "application/pdf" }) };
+    }
+    if (url === "https://storage.test/term") return { ok: true, arrayBuffer: async () => new TextEncoder().encode("term").buffer };
+    if (url.endsWith("/payment")) return { ok: true, json: async () => payment };
+    return { ok: true, json: async () => ({ ...registration, parental_consent_required: false, parental_consent_form_available: true }) };
+  }));
+  render(<TournamentRegistrationPanel tournament={tournament} user={session.user} registrationNumber="T42-1" language="en" />);
+  const open = await screen.findByRole("button", { name: "Open signed parental consent form (opens in a new tab)" });
+  fireEvent.click(open);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not open the form. Try again.");
+  expect(tab.close).toHaveBeenCalledOnce();
+  fireEvent.click(open);
+  await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith("blob:term"));
+  expect(attempts).toBe(2);
+});

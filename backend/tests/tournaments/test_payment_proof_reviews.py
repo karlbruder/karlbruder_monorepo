@@ -68,6 +68,7 @@ def _pending(setup, *, internal=False, tournament_id=None):
         session.add(document)
         documents.append(document)
     session.flush()
+    session.expire(registration, ["documents"])
     return registration, documents
 
 
@@ -205,6 +206,7 @@ def test_parental_form_is_visible_to_staff_and_missing_proof_has_no_queue_entry(
     )
     session.add(form)
     session.flush()
+    session.expire(registration, ["documents"])
     headers = _headers(key, role="admin")
     path = f"{BASE}/{registration.registration_number}"
     body = client.get(path, headers=headers).json()

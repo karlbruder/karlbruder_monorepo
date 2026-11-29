@@ -77,6 +77,20 @@ async function registration(page: Page, id: number, number: string, account: str
   return response.json()
 }
 
+function assertAcceptedDeclarations(registration: Record<string, unknown>) {
+  expect(registration).toMatchObject({
+    declares_truthful_information: true,
+    declares_has_required_equipment: true,
+    declares_physically_fit: true,
+    accepts_rules: true,
+    accepts_data_processing: true,
+    acknowledges_inherent_risks: true,
+    accepts_cancellation_policy: true,
+  })
+  expect(typeof registration.accepted_at).toBe('string')
+  expect(Date.parse(registration.accepted_at as string)).not.toBeNaN()
+}
+
 test('published documents retain accepted versions after rules are replaced', async ({ browser }, testInfo) => {
   test.setTimeout(180000)
   const id = fixtureData().tournament_documents.tournament_id
@@ -123,6 +137,7 @@ test('published documents retain accepted versions after rules are replaced', as
     await expect(region.getByText('Aguardando pagamento')).toBeVisible()
     const numberA = await region.locator('strong').innerText()
     const before = await registration(a, id, numberA, 'document-owner-a')
+    assertAcceptedDeclarations(before)
     expect(before.rules_version_id).toEqual(expect.any(Number))
     expect(before.cancellation_policy_version_id).toEqual(expect.any(Number))
     expect(before.rules_version_id).toBe(policiesAfterAdditional.acceptance_content.pt.policies.rules.document.version_id)
@@ -151,6 +166,7 @@ test('published documents retain accepted versions after rules are replaced', as
     await expect(regionB.getByText('Aguardando pagamento')).toBeVisible()
     const numberB = await regionB.locator('strong').innerText()
     const after = await registration(b, id, numberB, 'document-owner-b')
+    assertAcceptedDeclarations(after)
     const current = await tournament()
     expect(after.rules_version_id).toBe(current.acceptance_content.pt.policies.rules.document.version_id)
     expect(after.rules_version_id).toEqual(expect.any(Number))

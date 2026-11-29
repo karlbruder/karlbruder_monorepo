@@ -11,6 +11,7 @@ from seeds.payment_resubmission import seed_payment_resubmission
 from seeds.tournament_administration import seed_tournament_administration
 from seeds.tournaments import seed_tournaments
 from seeds.tournament_documents import seed_tournament_documents
+from seeds.minor_consent import seed_minor_consent
 
 
 # All features depend on accounts. None currently consumes another feature's output.
@@ -23,6 +24,7 @@ FEATURE_SEEDS: tuple[tuple[str | None, Callable[[Session, dict], dict]], ...] = 
     ('tournament_administration', seed_tournament_administration),
     ('staff_athlete_management', seed_staff_athlete_management),
     ('tournament_documents', seed_tournament_documents),
+    ('minor_consent', seed_minor_consent),
 )
 
 

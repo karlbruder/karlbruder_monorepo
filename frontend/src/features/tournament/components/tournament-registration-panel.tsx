@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { User } from "@supabase/supabase-js";
-import { getOwnRegistration, stageParentalConsentForm, submitParentalConsentForm } from "@/features/tournament/api/tournaments";
+import { downloadParentalConsentForm, getOwnRegistration, stageParentalConsentForm, submitParentalConsentForm } from "@/features/tournament/api/tournaments";
 import type { OwnerRegistration, Tournament } from "@/features/tournament/api/tournaments";
 import { ownTournamentRegistrationsQueryKey } from "@/features/tournament/api/use-own-tournament-registrations";
 import TournamentPaymentPanel from "@/features/tournament/components/tournament-payment-panel";
@@ -36,6 +36,9 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
   });
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [openingConsent, setOpeningConsent] = useState(false);
+  const [openConsentFailed, setOpenConsentFailed] = useState(false);
+  const opening = useRef(false);
   const [confirmCancellation, setConfirmCancellation] = useState(false);
   const [editing, setEditing] = useState(false);
   const confirmingCancellation = tournament.refunds_allowed === true && confirmCancellation;
@@ -98,6 +101,32 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
       await Promise.all([query.refetch(), client.invalidateQueries({ queryKey: ownTournamentRegistrationsQueryKey(tournament.id) })]);
     } catch { if (scope.isCurrent()) setFailed(true); } finally { busy.current = false; setPending(false); }
   }
+  async function openConsent() {
+    if (opening.current) return;
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) { setOpenConsentFailed(true); return; }
+    tab.opener = null;
+    opening.current = true; setOpeningConsent(true); setOpenConsentFailed(false);
+    const scope = captureSessionScope();
+    let objectUrl: string | undefined;
+    try {
+      const file = await downloadParentalConsentForm(tournament.id, registrationNumber, user.id);
+      scope.throwIfChanged();
+      if (tab.closed) throw new Error("consent-tab-closed");
+      const url = URL.createObjectURL(file);
+      objectUrl = url;
+      tab.location.replace(url);
+      const release = window.setInterval(() => {
+        if (!tab.closed) return;
+        window.clearInterval(release);
+        URL.revokeObjectURL(url);
+      }, 1000);
+    } catch {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      tab.close();
+      if (scope.isCurrent()) setOpenConsentFailed(true);
+    } finally { opening.current = false; setOpeningConsent(false); }
+  }
   if (query.isPending) return <p role="status">{t("Carregando informações do torneio...")}</p>;
   const transientRefreshError = query.isError && Boolean(registration) && isTransientRefreshError(query.error);
   if ((query.isError && !transientRefreshError) || !registration || (registration.user_id && registration.user_id !== user.id)) return <section className="registration-card"><p role="alert">{t(query.error instanceof Error && query.error.message === "http-404" || registration?.user_id && registration.user_id !== user.id ? "Inscrição não encontrada ou sem acesso para esta conta." : "Não foi possível carregar sua inscrição.")}</p><button onClick={() => void query.refetch()}>{t("Tentar novamente")}</button></section>;
@@ -114,6 +143,13 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
       </dl>
       {registration.product_description && <p>{registration.product_description}</p>}
       {!cancelled && <button type="button" onClick={() => setEditing(true)}>{language === "en" ? "Edit registration details" : "Editar dados da inscrição"}</button>}
+      {registration.parental_consent_form_available && <div className="registration-consent-document">
+        <p>{language === "en" ? "Signed parental consent form submitted." : "Termo de responsabilidade assinado enviado."}</p>
+        <button type="button" disabled={openingConsent} onClick={() => void openConsent()}>
+          {openingConsent ? (language === "en" ? "Opening form..." : "Abrindo termo...") : (language === "en" ? "Open signed parental consent form (opens in a new tab)" : "Consultar termo assinado (abre em outra aba)")}
+        </button>
+        {openConsentFailed && <p role="alert">{language === "en" ? "Could not open the form. Try again." : "Não foi possível abrir o termo. Tente novamente."}</p>}
+      </div>}
       {!cancelled && !confirmingCancellation && registration.parental_consent_required && <form onSubmit={submitConsent}>
         <p role="status">{t("O termo assinado pelo responsável é necessário para participar. Envie-o antes do evento.")}</p>
         <label htmlFor="parental_consent_form_existing">{t("Termo de responsabilidade assinado")}</label>
