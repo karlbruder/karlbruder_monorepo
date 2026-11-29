@@ -19,6 +19,7 @@ type FixtureData = {
   waitlist_tournament_id: number
   waitlist_refund_tournament_id: number
   payment_resubmission: { tournament_id: number; registration_number: string; staff_id: string }
+  tournament_administration: { sentinel_tournament_id: number; capacity_tournament_id: number; confirmed_registration_numbers: string[]; unpaid_registration_number: string }
   staff_id: string
   cancellationRefunds: { owner: CancellationRegistration; staffCancellation: CancellationRegistration }
 }
