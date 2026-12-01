@@ -1,0 +1,416 @@
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- heading "Österreichische Meisterschaft 2026" [level=1]
+- heading "Final Results" [level=2]
+- tablist:
+  - tab "+ Event Description":
+    - text: +
+    - heading "Event Description" [level=3]
+  - tab "+ Fun Stats":
+    - text: +
+    - heading "Fun Stats" [level=3]
+  - tab "– Tournament Placings" [expanded] [selected]:
+    - text: –
+    - heading "Tournament Placings" [level=3]
+  - tabpanel "– Tournament Placings":
+    - table:
+      - rowgroup:
+        - row "Longsword - Open Hide ↑":
+          - cell "Longsword - Open Hide ↑":
+            - text: Longsword - Open
+            - generic: Hide ↑
+        - row "1 Muhammad Adam Ferdin INDES WIEN":
+          - cell "1"
+          - cell "Muhammad Adam Ferdin":
+            - strong: Muhammad Adam Ferdin
+          - cell "INDES WIEN":
+            - emphasis: INDES WIEN
+        - row "2 Max Kaser Kunst des Historischen Fechtens Tirol":
+          - cell "2"
+          - cell "Max Kaser":
+            - strong: Max Kaser
+          - cell "Kunst des Historischen Fechtens Tirol":
+            - emphasis: Kunst des Historischen Fechtens Tirol
+        - row "3 Pepin Marshall Langes Schwert München":
+          - cell "3"
+          - cell "Pepin Marshall":
+            - strong: Pepin Marshall
+          - cell "Langes Schwert München":
+            - emphasis: Langes Schwert München
+        - row "4 Adrian Patzelt Equinox":
+          - cell "4"
+          - cell "Adrian Patzelt":
+            - strong: Adrian Patzelt
+          - cell "Equinox":
+            - emphasis: Equinox
+        - row "5 Gerhard Reich INDES Linz":
+          - cell "5"
+          - cell "Gerhard Reich":
+            - strong: Gerhard Reich
+          - cell "INDES Linz":
+            - emphasis: INDES Linz
+        - row "6 Marco Puschmann Armizarre":
+          - cell "6"
+          - cell "Marco Puschmann":
+            - strong: Marco Puschmann
+          - cell "Armizarre":
+            - emphasis: Armizarre
+        - row "7 Maximilian Tauss INDES, Graz":
+          - cell "7"
+          - cell "Maximilian Tauss":
+            - strong: Maximilian Tauss
+          - cell "INDES, Graz":
+            - emphasis: INDES, Graz
+        - row "8 Georg Mauerhofer INDES, Feldbach":
+          - cell "8"
+          - cell "Georg Mauerhofer":
+            - strong: Georg Mauerhofer
+          - cell "INDES, Feldbach":
+            - emphasis: INDES, Feldbach
+        - row "9 Davyd Kozhyn INDES Kärnten":
+          - cell "9"
+          - cell "Davyd Kozhyn":
+            - strong: Davyd Kozhyn
+          - cell "INDES Kärnten":
+            - emphasis: INDES Kärnten
+        - row "10 Martin Schnider INDES, Graz":
+          - cell "10"
+          - cell "Martin Schnider":
+            - strong: Martin Schnider
+          - cell "INDES, Graz":
+            - emphasis: INDES, Graz
+        - row "11 David Högele Historisches Fechten DJK Rosenheim":
+          - cell "11"
+          - cell "David Högele":
+            - strong: David Högele
+          - cell "Historisches Fechten DJK Rosenheim":
+            - emphasis: Historisches Fechten DJK Rosenheim
+        - row "12 Georg Czerny Historisches Fechten Rosenheim":
+          - cell "12"
+          - cell "Georg Czerny":
+            - strong: Georg Czerny
+          - cell "Historisches Fechten Rosenheim":
+            - emphasis: Historisches Fechten Rosenheim
+        - row "13 Benedikt Bockisch INDES, Regensburg":
+          - cell "13"
+          - cell "Benedikt Bockisch":
+            - strong: Benedikt Bockisch
+          - cell "INDES, Regensburg":
+            - emphasis: INDES, Regensburg
+        - row "14 Vladimir Vladkov INDES WIEN":
+          - cell "14"
+          - cell "Vladimir Vladkov":
+            - strong: Vladimir Vladkov
+          - cell "INDES WIEN":
+            - emphasis: INDES WIEN
+        - row "15 Peter Zicker Schwabenfedern":
+          - cell "15"
+          - cell "Peter Zicker":
+            - strong: Peter Zicker
+          - cell "Schwabenfedern":
+            - emphasis: Schwabenfedern
+        - row "16 Katharina Anna Putz INDES, Feldbach":
+          - cell "16"
+          - cell "Katharina Anna Putz":
+            - strong: Katharina Anna Putz
+          - cell "INDES, Feldbach":
+            - emphasis: INDES, Feldbach
+        - row "17 Sebastian Höglinger Historisches Fechten DJK Rosenheim":
+          - cell "17"
+          - cell "Sebastian Höglinger":
+            - strong: Sebastian Höglinger
+          - cell "Historisches Fechten DJK Rosenheim":
+            - emphasis: Historisches Fechten DJK Rosenheim
+        - row "18 Marcus Abbott INDES, Salzburg":
+          - cell "18"
+          - cell "Marcus Abbott":
+            - strong: Marcus Abbott
+          - cell "INDES, Salzburg":
+            - emphasis: INDES, Salzburg
+        - row "19 Jan Jenič INDES Kärnten":
+          - cell "19"
+          - cell "Jan Jenič":
+            - strong: Jan Jenič
+          - cell "INDES Kärnten":
+            - emphasis: INDES Kärnten
+        - row "20 Gernot Froschauer INDES Linz":
+          - cell "20"
+          - cell "Gernot Froschauer":
+            - strong: Gernot Froschauer
+          - cell "INDES Linz":
+            - emphasis: INDES Linz
+        - row "21 Kelvin Sparr Schildwall Voralberg":
+          - cell "21"
+          - cell "Kelvin Sparr":
+            - strong: Kelvin Sparr
+          - cell "Schildwall Voralberg":
+            - emphasis: Schildwall Voralberg
+        - row "22 René Frederik Bartelds Kunst des Historischen Fechtens Tirol":
+          - cell "22"
+          - cell "René Frederik Bartelds":
+            - strong: René Frederik Bartelds
+          - cell "Kunst des Historischen Fechtens Tirol":
+            - emphasis: Kunst des Historischen Fechtens Tirol
+        - row "23 Jan Froschauer INDES WIEN":
+          - cell "23"
+          - cell "Jan Froschauer":
+            - strong: Jan Froschauer
+          - cell "INDES WIEN":
+            - emphasis: INDES WIEN
+        - row "24 Peter Grassl INDES, Feldbach":
+          - cell "24"
+          - cell "Peter Grassl":
+            - strong: Peter Grassl
+          - cell "INDES, Feldbach":
+            - emphasis: INDES, Feldbach
+        - row "25 Barbara Denicolò INDES, Salzburg":
+          - cell "25"
+          - cell "Barbara Denicolò":
+            - strong: Barbara Denicolò
+          - cell "INDES, Salzburg":
+            - emphasis: INDES, Salzburg
+        - row "26 David Kmet INDES WIEN":
+          - cell "26"
+          - cell "David Kmet":
+            - strong: David Kmet
+          - cell "INDES WIEN":
+            - emphasis: INDES WIEN
+        - row "27 Valentin Huber INDES, Graz":
+          - cell "27"
+          - cell "Valentin Huber":
+            - strong: Valentin Huber
+          - cell "INDES, Graz":
+            - emphasis: INDES, Graz
+        - row "28 Sebastian Gabel INDES WIEN":
+          - cell "28"
+          - cell "Sebastian Gabel":
+            - strong: Sebastian Gabel
+          - cell "INDES WIEN":
+            - emphasis: INDES WIEN
+        - row "29 Susanne Popp-Kohlweiss INDES Himmelberg":
+          - cell "29"
+          - cell "Susanne Popp-Kohlweiss":
+            - strong: Susanne Popp-Kohlweiss
+          - cell "INDES Himmelberg":
+            - emphasis: INDES Himmelberg
+        - row "30 Constantin Loibl Ochs, München":
+          - cell "30"
+          - cell "Constantin Loibl":
+            - strong: Constantin Loibl
+          - cell "Ochs, München":
+            - emphasis: Ochs, München
+        - row "31 Maximilian Graf Europäische Schwertkunst":
+          - cell "31"
+          - cell "Maximilian Graf":
+            - strong: Maximilian Graf
+          - cell "Europäische Schwertkunst":
+            - emphasis: Europäische Schwertkunst
+        - row "32 Markus Gadenz INDES, Salzburg":
+          - cell "32"
+          - cell "Markus Gadenz":
+            - strong: Markus Gadenz
+          - cell "INDES, Salzburg":
+            - emphasis: INDES, Salzburg
+        - row "33 Martin Maderböck KDHF Tirol":
+          - cell "33"
+          - cell "Martin Maderböck":
+            - strong: Martin Maderböck
+          - cell "KDHF Tirol":
+            - emphasis: KDHF Tirol
+        - row "34 Etienne Bidermann Ochs, München":
+          - cell "34"
+          - cell "Etienne Bidermann":
+            - strong: Etienne Bidermann
+          - cell "Ochs, München":
+            - emphasis: Ochs, München
+        - row "35 Thomas Mader KDHF Tirol":
+          - cell "35"
+          - cell "Thomas Mader":
+            - strong: Thomas Mader
+          - cell "KDHF Tirol":
+            - emphasis: KDHF Tirol
+        - row "36 Daniel Laszlo-Fux KDHF Tirol":
+          - cell "36"
+          - cell "Daniel Laszlo-Fux":
+            - strong: Daniel Laszlo-Fux
+          - cell "KDHF Tirol":
+            - emphasis: KDHF Tirol
+        - row "37 Kathrin Schützenhöfer INDES, Graz":
+          - cell "37"
+          - cell "Kathrin Schützenhöfer":
+            - strong: Kathrin Schützenhöfer
+          - cell "INDES, Graz":
+            - emphasis: INDES, Graz
+        - row "38 Michael Marginter INDES Himmelberg":
+          - cell "38"
+          - cell "Michael Marginter":
+            - strong: Michael Marginter
+          - cell "INDES Himmelberg":
+            - emphasis: INDES Himmelberg
+        - row "39 Simon Kadisch Schildwall Voralberg":
+          - cell "39"
+          - cell "Simon Kadisch":
+            - strong: Simon Kadisch
+          - cell "Schildwall Voralberg":
+            - emphasis: Schildwall Voralberg
+        - row "40 Niklas Markun KDHF Tirol":
+          - cell "40"
+          - cell "Niklas Markun":
+            - strong: Niklas Markun
+          - cell "KDHF Tirol":
+            - emphasis: KDHF Tirol
+        - row "41 Klara Balic Ochs, München":
+          - cell "41"
+          - cell "Klara Balic":
+            - strong: Klara Balic
+          - cell "Ochs, München":
+            - emphasis: Ochs, München
+        - row "42 Reinhard Schernthanner INDES Linz":
+          - cell "42"
+          - cell "Reinhard Schernthanner":
+            - strong: Reinhard Schernthanner
+          - cell "INDES Linz":
+            - emphasis: INDES Linz
+        - row "43 Sabine Kreuzgruber INDES Linz":
+          - cell "43"
+          - cell "Sabine Kreuzgruber":
+            - strong: Sabine Kreuzgruber
+          - cell "INDES Linz":
+            - emphasis: INDES Linz
+        - row "44 Clemens Orlik KDHF Tirol":
+          - cell "44"
+          - cell "Clemens Orlik":
+            - strong: Clemens Orlik
+          - cell "KDHF Tirol":
+            - emphasis: KDHF Tirol
+        - row "45 Barnabás Holtay Blood and Iron Martial Arts":
+          - cell "45"
+          - cell "Barnabás Holtay":
+            - strong: Barnabás Holtay
+          - cell "Blood and Iron Martial Arts":
+            - emphasis: Blood and Iron Martial Arts
+        - row "46 Kateryna Natarova Langes Schwert München":
+          - cell "46"
+          - cell "Kateryna Natarova":
+            - strong: Kateryna Natarova
+          - cell "Langes Schwert München":
+            - emphasis: Langes Schwert München
+        - row:
+          - cell
+    - table:
+      - rowgroup:
+        - row "Longsword - Women's Show All ↓ (14)":
+          - cell "Longsword - Women's Show All ↓ (14)":
+            - text: Longsword - Women's
+            - generic: Show All ↓ (14)
+        - row "1 Anna Straif KDHF Tirol":
+          - cell "1"
+          - cell "Anna Straif":
+            - strong: Anna Straif
+          - cell "KDHF Tirol":
+            - emphasis: KDHF Tirol
+        - row "2 Janina Junghans Europäische Schwertkunst":
+          - cell "2"
+          - cell "Janina Junghans":
+            - strong: Janina Junghans
+          - cell "Europäische Schwertkunst":
+            - emphasis: Europäische Schwertkunst
+        - row "3 Anjali Singh Historisches Fechten Rosenheim":
+          - cell "3"
+          - cell "Anjali Singh":
+            - strong: Anjali Singh
+          - cell "Historisches Fechten Rosenheim":
+            - emphasis: Historisches Fechten Rosenheim
+        - row "4 Jessica Karkheck INDES, Graz":
+          - cell "4"
+          - cell "Jessica Karkheck":
+            - strong: Jessica Karkheck
+          - cell "INDES, Graz":
+            - emphasis: INDES, Graz
+        - row:
+          - cell
+    - table:
+      - rowgroup:
+        - row "Saber - Open":
+          - cell "Saber - Open": Saber - Open
+        - row "The event organizer has not finalized the tournament placings.":
+          - cell "The event organizer has not finalized the tournament placings."
+        - row:
+          - cell
+    - table:
+      - rowgroup:
+        - row "Rapier (Single) - Open":
+          - cell "Rapier (Single) - Open": Rapier (Single) - Open
+        - row "The event organizer has not finalized the tournament placings.":
+          - cell "The event organizer has not finalized the tournament placings."
+        - row:
+          - cell
+    - table:
+      - rowgroup:
+        - row "Messer - Open":
+          - cell "Messer - Open": Messer - Open
+        - row "The event organizer has not finalized the tournament placings.":
+          - cell "The event organizer has not finalized the tournament placings."
+        - row:
+          - cell
+    - table:
+      - rowgroup:
+        - row "Sword and Buckler - Open":
+          - cell "Sword and Buckler - Open": Sword and Buckler - Open
+        - row "The event organizer has not finalized the tournament placings.":
+          - cell "The event organizer has not finalized the tournament placings."
+        - row:
+          - cell
+    - table:
+      - rowgroup:
+        - row "Sidesword - Open Show All ↓ (8)":
+          - cell "Sidesword - Open Show All ↓ (8)":
+            - text: Sidesword - Open
+            - generic: Show All ↓ (8)
+        - row "1 Gerhard Reich INDES Linz":
+          - cell "1"
+          - cell "Gerhard Reich":
+            - strong: Gerhard Reich
+          - cell "INDES Linz":
+            - emphasis: INDES Linz
+        - row "2 Michael Wallace Andorfer Freifechter":
+          - cell "2"
+          - cell "Michael Wallace":
+            - strong: Michael Wallace
+          - cell "Andorfer Freifechter":
+            - emphasis: Andorfer Freifechter
+        - row "3 Kristóf Lajber Blood & Iron Martial Arts Hungary":
+          - cell "3"
+          - cell "Kristóf Lajber":
+            - strong: Kristóf Lajber
+          - cell "Blood & Iron Martial Arts Hungary":
+            - emphasis: Blood & Iron Martial Arts Hungary
+        - row "4 Marcus Abbott INDES, Salzburg":
+          - cell "4"
+          - cell "Marcus Abbott":
+            - strong: Marcus Abbott
+          - cell "INDES, Salzburg":
+            - emphasis: INDES, Salzburg
+        - row:
+          - cell
+  - tab "+ Team Awards":
+    - text: +
+    - heading "Team Awards" [level=3]
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/

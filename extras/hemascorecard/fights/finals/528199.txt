@@ -1,0 +1,273 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=528199#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Bracket":
+  - /url: finalsBracket.php#anchor528199
+- generic: Longsword - Open (Finals Bracket, Top 32)
+- text: "RED: Muhammad Adam Ferdin"
+- generic: INDES WIEN
+- generic: "10"
+- text: "BLUE: Markus Gadenz"
+- generic: INDES
+- generic: "2"
+- heading "Winner" [level=4]
+- heading "RED" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 1:15 2":
+      - cell "#1"
+      - cell "1:15"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#2 1:19 1":
+      - cell "#2"
+      - cell "1:19"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#3 1:25 (2) (2)":
+      - cell "#3"
+      - cell "1:25"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#4 1:30 (2) (2)":
+      - cell "#4"
+      - cell "1:30"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#5 1:45 1":
+      - cell "#5"
+      - cell "1:45"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#6 2:00 1":
+      - cell "#6"
+      - cell "2:00"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#7 2:07 (2) (2)":
+      - cell "#7"
+      - cell "2:07"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#8 2:21 2":
+      - cell "#8"
+      - cell "2:21"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#9 2:29 1":
+      - cell "#9"
+      - cell "2:29"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#10 2:35 1":
+      - cell "#10"
+      - cell "2:35"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#11 2:55 2":
+      - cell "#11"
+      - cell "2:55"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#12 1:08 1":
+      - cell "#12"
+      - cell "1:08"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#13 1:08 Win":
+      - cell "#13"
+      - cell "1:08"
+      - cell
+      - cell "Win":
+        - emphasis: Win
+      - cell
+      - cell
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Bracket":
+  - /url: finalsBracket.php#anchor528199
+- generic: Longsword - Open (Finals Bracket, Top 32)
+- text: "RED: Muhammad Adam Ferdin"
+- generic: INDES WIEN
+- generic: "10"
+- text: "BLUE: Markus Gadenz"
+- generic: INDES
+- generic: "2"
+- heading "Winner" [level=4]
+- heading "RED" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 1:15 2":
+      - cell "#1"
+      - cell "1:15"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#2 1:19 1":
+      - cell "#2"
+      - cell "1:19"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#3 1:25 (2) (2)":
+      - cell "#3"
+      - cell "1:25"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#4 1:30 (2) (2)":
+      - cell "#4"
+      - cell "1:30"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#5 1:45 1":
+      - cell "#5"
+      - cell "1:45"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#6 2:00 1":
+      - cell "#6"
+      - cell "2:00"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#7 2:07 (2) (2)":
+      - cell "#7"
+      - cell "2:07"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#8 2:21 2":
+      - cell "#8"
+      - cell "2:21"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#9 2:29 1":
+      - cell "#9"
+      - cell "2:29"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#10 2:35 1":
+      - cell "#10"
+      - cell "2:35"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#11 2:55 2":
+      - cell "#11"
+      - cell "2:55"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#12 1:08 1":
+      - cell "#12"
+      - cell "1:08"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#13 1:08 Win":
+      - cell "#13"
+      - cell "1:08"
+      - cell
+      - cell "Win":
+        - emphasis: Win
+      - cell
+      - cell
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table:
+    - rowgroup:
+      - row "Referee Jakob Schinnerl":
+        - cell "Referee"
+        - cell "Jakob Schinnerl"
+      - row "Referee - Assistant Ekaterina Rybina":
+        - cell "Referee - Assistant"
+        - cell "Ekaterina Rybina"
+      - row "Table - Lead Daniel Mevec":
+        - cell "Table - Lead"
+        - cell "Daniel Mevec"
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

@@ -1,0 +1,236 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=527958#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527958
+- generic: Longsword - Open (Pool 5)
+- text: "RED: Martin Maderböck"
+- generic: KDHF Tirol
+- generic: "7"
+- text: "BLUE: Markus Gadenz"
+- generic: INDES
+- generic: "6"
+- heading "Winner" [level=4]
+- heading "RED" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:05 1":
+      - cell "#1"
+      - cell "0:05"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#2 0:17 2":
+      - cell "#2"
+      - cell "0:17"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#3 0:25 1":
+      - cell "#3"
+      - cell "0:25"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#4 0:31 (1) (1)":
+      - cell "#4"
+      - cell "0:31"
+      - cell
+      - cell "(1)"
+      - cell
+      - cell "(1)"
+    - row "#5 0:44 2":
+      - cell "#5"
+      - cell "0:44"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#6 0:54 2":
+      - cell "#6"
+      - cell "0:54"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#7 1:04 No Q":
+      - cell "#7"
+      - cell "1:04"
+      - cell
+      - cell
+      - cell "No"
+      - cell "Q"
+    - row "#8 1:07 2":
+      - cell "#8"
+      - cell "1:07"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#9 1:12 1":
+      - cell "#9"
+      - cell "1:12"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#10 1:15 2":
+      - cell "#10"
+      - cell "1:15"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#11 1:15 Win":
+      - cell "#11"
+      - cell "1:15"
+      - cell
+      - cell "Win":
+        - emphasis: Win
+      - cell
+      - cell
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527958
+- generic: Longsword - Open (Pool 5)
+- text: "RED: Martin Maderböck"
+- generic: KDHF Tirol
+- generic: "7"
+- text: "BLUE: Markus Gadenz"
+- generic: INDES
+- generic: "6"
+- heading "Winner" [level=4]
+- heading "RED" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:05 1":
+      - cell "#1"
+      - cell "0:05"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#2 0:17 2":
+      - cell "#2"
+      - cell "0:17"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#3 0:25 1":
+      - cell "#3"
+      - cell "0:25"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#4 0:31 (1) (1)":
+      - cell "#4"
+      - cell "0:31"
+      - cell
+      - cell "(1)"
+      - cell
+      - cell "(1)"
+    - row "#5 0:44 2":
+      - cell "#5"
+      - cell "0:44"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#6 0:54 2":
+      - cell "#6"
+      - cell "0:54"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#7 1:04 No Q":
+      - cell "#7"
+      - cell "1:04"
+      - cell
+      - cell
+      - cell "No"
+      - cell "Q"
+    - row "#8 1:07 2":
+      - cell "#8"
+      - cell "1:07"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#9 1:12 1":
+      - cell "#9"
+      - cell "1:12"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#10 1:15 2":
+      - cell "#10"
+      - cell "1:15"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#11 1:15 Win":
+      - cell "#11"
+      - cell "1:15"
+      - cell
+      - cell "Win":
+        - emphasis: Win
+      - cell
+      - cell
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table
+  - generic: No staff have been entered for this match.
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

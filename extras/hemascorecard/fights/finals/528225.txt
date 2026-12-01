@@ -1,0 +1,96 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=528225#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Bracket":
+  - /url: finalsBracket.php#anchor528225
+- generic: Longsword - Open (Finals Bracket, Quarter-Finals)
+- text: "RED: Pepin Marshall"
+- generic: Langes Schwert München
+- generic: /
+- text: "BLUE: Georg Mauerhofer"
+- generic: INDES
+- generic: /
+- heading "Winner" [level=4]
+- heading "RED" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 1:00 Win":
+      - cell "#1"
+      - cell "1:00"
+      - cell
+      - cell "Win":
+        - emphasis: Win
+      - cell
+      - cell
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Bracket":
+  - /url: finalsBracket.php#anchor528225
+- generic: Longsword - Open (Finals Bracket, Quarter-Finals)
+- text: "RED: Pepin Marshall"
+- generic: Langes Schwert München
+- generic: /
+- text: "BLUE: Georg Mauerhofer"
+- generic: INDES
+- generic: /
+- heading "Winner" [level=4]
+- heading "RED" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 1:00 Win":
+      - cell "#1"
+      - cell "1:00"
+      - cell
+      - cell "Win":
+        - emphasis: Win
+      - cell
+      - cell
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table
+  - generic: No staff have been entered for this match.
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

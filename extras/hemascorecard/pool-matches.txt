@@ -1,0 +1,1098 @@
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- heading "Österreichische Meisterschaft 2026" [level=1]
+- heading "Pool Matches" [level=2]
+- menubar:
+  - menuitem "Browse Tournament":
+    - link "Browse Tournament":
+      - /url: "#"
+- menubar:
+  - 'menuitem "Jump to Pool : Longsword - Open"':
+    - 'button "Jump to Pool : Longsword - Open"'
+- heading "Pool 1 (Kampfplatz 1)" [level=5]:
+  - text: Pool 1
+  - emphasis: (Kampfplatz 1)
+- link "Match 1":
+  - /url: javascript:document.goToMatch527913.submit();
+- list:
+  - heading "René Frederik Bartelds" [level=6]:
+    - text: René Frederik
+    - text: Bartelds
+  - heading "4" [level=6]
+  - listitem: vs
+  - heading "Georg Mauerhofer" [level=5]:
+    - text: Georg
+    - text: Mauerhofer
+  - heading "8" [level=5]
+- link "Match 2":
+  - /url: javascript:document.goToMatch527914.submit();
+- list:
+  - heading "Barnabás Holtay" [level=6]:
+    - text: Barnabás
+    - text: Holtay
+  - heading "0" [level=6]
+  - listitem: vs
+  - heading "Marco Puschmann" [level=5]:
+    - text: Marco
+    - text: Puschmann
+  - heading "8" [level=5]
+- link "Match 3":
+  - /url: javascript:document.goToMatch527915.submit();
+- list:
+  - heading "Daniel Laszlo-Fux" [level=6]:
+    - text: Daniel
+    - text: Laszlo-Fux
+  - heading "2" [level=6]
+  - listitem: vs
+  - heading "Georg Mauerhofer" [level=5]:
+    - text: Georg
+    - text: Mauerhofer
+  - heading "8" [level=5]
+- link "Match 4":
+  - /url: javascript:document.goToMatch527916.submit();
+- list:
+  - heading "Barnabás Holtay" [level=6]:
+    - text: Barnabás
+    - text: Holtay
+  - heading "4" [level=6]
+  - listitem: vs
+  - heading "René Frederik Bartelds" [level=5]:
+    - text: René Frederik
+    - text: Bartelds
+  - heading "9" [level=5]
+- link "Match 5":
+  - /url: javascript:document.goToMatch527917.submit();
+- list:
+  - heading "Daniel Laszlo-Fux" [level=6]:
+    - text: Daniel
+    - text: Laszlo-Fux
+  - heading "1" [level=6]
+  - listitem: vs
+  - heading "Marco Puschmann" [level=5]:
+    - text: Marco
+    - text: Puschmann
+  - heading "8" [level=5]
+- link "Match 6":
+  - /url: javascript:document.goToMatch527918.submit();
+- list:
+  - heading "Barnabás Holtay" [level=6]:
+    - text: Barnabás
+    - text: Holtay
+  - heading "0" [level=6]
+  - listitem: vs
+  - heading "Georg Mauerhofer" [level=5]:
+    - text: Georg
+    - text: Mauerhofer
+  - heading "8" [level=5]
+- link "Match 7":
+  - /url: javascript:document.goToMatch527919.submit();
+- list:
+  - heading "René Frederik Bartelds" [level=6]:
+    - text: René Frederik
+    - text: Bartelds
+  - heading "4" [level=6]
+  - listitem: vs
+  - heading "Marco Puschmann" [level=5]:
+    - text: Marco
+    - text: Puschmann
+  - heading "8" [level=5]
+- link "Match 8":
+  - /url: javascript:document.goToMatch527920.submit();
+- list:
+  - heading "Barnabás Holtay" [level=6]:
+    - text: Barnabás
+    - text: Holtay
+  - heading "3" [level=6]
+  - listitem: vs
+  - heading "Daniel Laszlo-Fux" [level=5]:
+    - text: Daniel
+    - text: Laszlo-Fux
+  - heading "9" [level=5]
+- link "Match 9":
+  - /url: javascript:document.goToMatch527921.submit();
+- list:
+  - heading "Georg Mauerhofer" [level=6]:
+    - text: Georg
+    - text: Mauerhofer
+  - heading "2" [level=6]
+  - listitem: vs
+  - heading "Marco Puschmann" [level=5]:
+    - text: Marco
+    - text: Puschmann
+  - heading "8" [level=5]
+- link "Match 10":
+  - /url: javascript:document.goToMatch527922.submit();
+- list:
+  - heading "René Frederik Bartelds" [level=5]:
+    - text: René Frederik
+    - text: Bartelds
+  - heading "9" [level=5]
+  - listitem: vs
+  - heading "Daniel Laszlo-Fux" [level=6]:
+    - text: Daniel
+    - text: Laszlo-Fux
+  - heading "1" [level=6]
+- link "Back to Top":
+  - /url: "#topOfPage"
+- separator
+- heading "Pool 2 (Kampfplatz 2)" [level=5]:
+  - text: Pool 2
+  - emphasis: (Kampfplatz 2)
+- link "Match 1":
+  - /url: javascript:document.goToMatch527923.submit();
+- list:
+  - heading "Gernot Froschauer" [level=6]:
+    - text: Gernot
+    - text: Froschauer
+  - heading "1" [level=6]
+  - listitem: vs
+  - heading "Adrian Patzelt" [level=5]:
+    - text: Adrian
+    - text: Patzelt
+  - heading "7" [level=5]
+- link "Match 2":
+  - /url: javascript:document.goToMatch527924.submit();
+- list:
+  - heading "Davyd Kozhyn" [level=5]:
+    - text: Davyd
+    - text: Kozhyn
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Kateryna Natarova" [level=6]:
+    - text: Kateryna
+    - text: Natarova
+  - heading "0" [level=6]
+- link "Match 3":
+  - /url: javascript:document.goToMatch527925.submit();
+- list:
+  - heading "Thomas Mader" [level=6]:
+    - text: Thomas
+    - text: Mader
+  - heading "1" [level=6]
+  - listitem: vs
+  - heading "Adrian Patzelt" [level=5]:
+    - text: Adrian
+    - text: Patzelt
+  - heading "7" [level=5]
+- link "Match 4":
+  - /url: javascript:document.goToMatch527926.submit();
+- list:
+  - heading "Davyd Kozhyn" [level=5]:
+    - text: Davyd
+    - text: Kozhyn
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Gernot Froschauer" [level=6]:
+    - text: Gernot
+    - text: Froschauer
+  - heading "4" [level=6]
+- link "Match 5":
+  - /url: javascript:document.goToMatch527927.submit();
+- list:
+  - heading "Thomas Mader" [level=5]:
+    - text: Thomas
+    - text: Mader
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Kateryna Natarova" [level=6]:
+    - text: Kateryna
+    - text: Natarova
+  - heading "1" [level=6]
+- link "Match 6":
+  - /url: javascript:document.goToMatch527928.submit();
+- list:
+  - heading "Davyd Kozhyn" [level=6]:
+    - text: Davyd
+    - text: Kozhyn
+  - heading "1" [level=6]
+  - listitem: vs
+  - heading "Adrian Patzelt" [level=5]:
+    - text: Adrian
+    - text: Patzelt
+  - heading "7" [level=5]
+- link "Match 7":
+  - /url: javascript:document.goToMatch527929.submit();
+- list:
+  - heading "Gernot Froschauer" [level=5]:
+    - text: Gernot
+    - text: Froschauer
+  - heading "8" [level=5]
+  - listitem: vs
+  - heading "Kateryna Natarova" [level=6]:
+    - text: Kateryna
+    - text: Natarova
+  - heading "0" [level=6]
+- link "Match 8":
+  - /url: javascript:document.goToMatch527930.submit();
+- list:
+  - heading "Davyd Kozhyn" [level=5]:
+    - text: Davyd
+    - text: Kozhyn
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Thomas Mader" [level=6]:
+    - text: Thomas
+    - text: Mader
+  - heading "1" [level=6]
+- link "Match 9":
+  - /url: javascript:document.goToMatch527931.submit();
+- list:
+  - heading "Adrian Patzelt" [level=5]:
+    - text: Adrian
+    - text: Patzelt
+  - heading "8" [level=5]
+  - listitem: vs
+  - heading "Kateryna Natarova" [level=6]:
+    - text: Kateryna
+    - text: Natarova
+  - heading "2" [level=6]
+- link "Match 10":
+  - /url: javascript:document.goToMatch527932.submit();
+- list:
+  - heading "Gernot Froschauer" [level=5]:
+    - text: Gernot
+    - text: Froschauer
+  - heading "8" [level=5]
+  - listitem: vs
+  - heading "Thomas Mader" [level=6]:
+    - text: Thomas
+    - text: Mader
+  - heading "0" [level=6]
+- link "Back to Top":
+  - /url: "#topOfPage"
+- separator
+- heading "Pool 3 (Kampfplatz 3)" [level=5]:
+  - text: Pool 3
+  - emphasis: (Kampfplatz 3)
+- link "Match 1":
+  - /url: javascript:document.goToMatch527933.submit();
+- list:
+  - heading "Barbara Denicolò" [level=6]:
+    - text: Barbara
+    - text: Denicolò
+  - heading "4" [level=6]
+  - listitem: vs
+  - heading "Martin Schnider" [level=5]:
+    - text: Martin
+    - text: Schnider
+  - heading "8" [level=5]
+- link "Match 2":
+  - /url: javascript:document.goToMatch527934.submit();
+- list:
+  - heading "Niklas Markun" [level=6]:
+    - text: Niklas
+    - text: Markun
+  - heading "6" [level=6]
+  - listitem: vs
+  - heading "Peter Grassl" [level=5]:
+    - text: Peter
+    - text: Grassl
+  - heading "7" [level=5]
+- link "Match 3":
+  - /url: javascript:document.goToMatch527935.submit();
+- list:
+  - heading "Muhammad Adam Ferdin" [level=5]:
+    - text: Muhammad Adam
+    - text: Ferdin
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Martin Schnider" [level=6]:
+    - text: Martin
+    - text: Schnider
+  - heading "1" [level=6]
+- link "Match 4":
+  - /url: javascript:document.goToMatch527936.submit();
+- list:
+  - heading "Niklas Markun" [level=6]:
+    - text: Niklas
+    - text: Markun
+  - heading "2" [level=6]
+  - listitem: vs
+  - heading "Barbara Denicolò" [level=5]:
+    - text: Barbara
+    - text: Denicolò
+  - heading "7" [level=5]
+- link "Match 5":
+  - /url: javascript:document.goToMatch527937.submit();
+- list:
+  - heading "Muhammad Adam Ferdin" [level=5]:
+    - text: Muhammad Adam
+    - text: Ferdin
+  - heading "8" [level=5]
+  - listitem: vs
+  - heading "Peter Grassl" [level=6]:
+    - text: Peter
+    - text: Grassl
+  - heading "1" [level=6]
+- link "Match 6":
+  - /url: javascript:document.goToMatch527938.submit();
+- list:
+  - heading "Niklas Markun" [level=6]:
+    - text: Niklas
+    - text: Markun
+  - heading "6" [level=6]
+  - listitem: vs
+  - heading "Martin Schnider" [level=5]:
+    - text: Martin
+    - text: Schnider
+  - heading "7" [level=5]
+- link "Match 7":
+  - /url: javascript:document.goToMatch527939.submit();
+- list:
+  - heading "Barbara Denicolò" [level=5]:
+    - text: Barbara
+    - text: Denicolò
+  - heading "8" [level=5]
+  - listitem: vs
+  - heading "Peter Grassl" [level=6]:
+    - text: Peter
+    - text: Grassl
+  - heading "6" [level=6]
+- link "Match 8":
+  - /url: javascript:document.goToMatch527940.submit();
+- list:
+  - heading "Niklas Markun" [level=6]:
+    - text: Niklas
+    - text: Markun
+  - heading "0" [level=6]
+  - listitem: vs
+  - heading "Muhammad Adam Ferdin" [level=5]:
+    - text: Muhammad Adam
+    - text: Ferdin
+  - heading "7" [level=5]
+- link "Match 9":
+  - /url: javascript:document.goToMatch527941.submit();
+- list:
+  - heading "Martin Schnider" [level=6]:
+    - text: Martin
+    - text: Schnider
+  - heading "1" [level=6]
+  - listitem: vs
+  - heading "Peter Grassl" [level=5]:
+    - text: Peter
+    - text: Grassl
+  - heading "7" [level=5]
+- link "Match 10":
+  - /url: javascript:document.goToMatch527942.submit();
+- list:
+  - heading "Barbara Denicolò" [level=6]:
+    - text: Barbara
+    - text: Denicolò
+  - heading "0" [level=6]
+  - listitem: vs
+  - heading "Muhammad Adam Ferdin" [level=5]:
+    - text: Muhammad Adam
+    - text: Ferdin
+  - heading "7" [level=5]
+- link "Back to Top":
+  - /url: "#topOfPage"
+- separator
+- heading "Pool 4 (Kampfplatz 4)" [level=5]:
+  - text: Pool 4
+  - emphasis: (Kampfplatz 4)
+- link "Match 1":
+  - /url: javascript:document.goToMatch527943.submit();
+- list:
+  - heading "David Kmet" [level=5]:
+    - text: David
+    - text: Kmet
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Kathrin Schützenhöfer" [level=6]:
+    - text: Kathrin
+    - text: Schützenhöfer
+  - heading "1" [level=6]
+- link "Match 2":
+  - /url: javascript:document.goToMatch527944.submit();
+- list:
+  - heading "Reinhard Schernthanner" [level=6]:
+    - text: Reinhard
+    - text: Schernthanner
+  - heading "3" [level=6]
+  - listitem: vs
+  - heading "Marcus Abbott" [level=5]:
+    - text: Marcus
+    - text: Abbott
+  - heading "7" [level=5]
+- link "Match 3":
+  - /url: javascript:document.goToMatch527945.submit();
+- list:
+  - heading "Pepin Marshall" [level=5]:
+    - text: Pepin
+    - text: Marshall
+  - heading "8" [level=5]
+  - listitem: vs
+  - heading "Kathrin Schützenhöfer" [level=6]:
+    - text: Kathrin
+    - text: Schützenhöfer
+  - heading "1" [level=6]
+- link "Match 4":
+  - /url: javascript:document.goToMatch527946.submit();
+- list:
+  - heading "Reinhard Schernthanner" [level=6]:
+    - text: Reinhard
+    - text: Schernthanner
+  - heading "5" [level=6]
+  - listitem: vs
+  - heading "David Kmet" [level=5]:
+    - text: David
+    - text: Kmet
+  - heading "7" [level=5]
+- link "Match 5":
+  - /url: javascript:document.goToMatch527947.submit();
+- list:
+  - heading "Pepin Marshall" [level=5]:
+    - text: Pepin
+    - text: Marshall
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Marcus Abbott" [level=6]:
+    - text: Marcus
+    - text: Abbott
+  - heading "4" [level=6]
+- link "Match 6":
+  - /url: javascript:document.goToMatch527948.submit();
+- list:
+  - heading "Reinhard Schernthanner" [level=6]:
+    - text: Reinhard
+    - text: Schernthanner
+  - heading "4" [level=6]
+  - listitem: vs
+  - heading "Kathrin Schützenhöfer" [level=5]:
+    - text: Kathrin
+    - text: Schützenhöfer
+  - heading "7" [level=5]
+- link "Match 7":
+  - /url: javascript:document.goToMatch527949.submit();
+- list:
+  - heading "David Kmet" [level=6]:
+    - text: David
+    - text: Kmet
+  - heading "4" [level=6]
+  - listitem: vs
+  - heading "Marcus Abbott" [level=5]:
+    - text: Marcus
+    - text: Abbott
+  - heading "8" [level=5]
+- link "Match 8":
+  - /url: javascript:document.goToMatch527950.submit();
+- list:
+  - heading "Reinhard Schernthanner" [level=6]:
+    - text: Reinhard
+    - text: Schernthanner
+  - heading "0" [level=6]
+  - listitem: vs
+  - heading "Pepin Marshall" [level=5]:
+    - text: Pepin
+    - text: Marshall
+  - heading "7" [level=5]
+- link "Match 9":
+  - /url: javascript:document.goToMatch527951.submit();
+- list:
+  - heading "Kathrin Schützenhöfer" [level=6]:
+    - text: Kathrin
+    - text: Schützenhöfer
+  - heading "1" [level=6]
+  - listitem: vs
+  - heading "Marcus Abbott" [level=5]:
+    - text: Marcus
+    - text: Abbott
+  - heading "8" [level=5]
+- link "Match 10":
+  - /url: javascript:document.goToMatch527952.submit();
+- list:
+  - heading "David Kmet" [level=6]:
+    - text: David
+    - text: Kmet
+  - heading "0" [level=6]
+  - listitem: vs
+  - heading "Pepin Marshall" [level=5]:
+    - text: Pepin
+    - text: Marshall
+  - heading "8" [level=5]
+- link "Back to Top":
+  - /url: "#topOfPage"
+- separator
+- heading "Pool 5 (Kampfplatz 5)" [level=5]:
+  - text: Pool 5
+  - emphasis: (Kampfplatz 5)
+- link "Match 1":
+  - /url: javascript:document.goToMatch527953.submit();
+- list:
+  - heading "Gerhard Reich" [level=5]:
+    - text: Gerhard
+    - text: Reich
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Markus Gadenz" [level=6]:
+    - text: Markus
+    - text: Gadenz
+  - heading "1" [level=6]
+- link "Match 2":
+  - /url: javascript:document.goToMatch527954.submit();
+- list:
+  - heading "Martin Maderböck" [level=6]:
+    - text: Martin
+    - text: Maderböck
+  - heading "3" [level=6]
+  - listitem: vs
+  - heading "Etienne Bidermann" [level=5]:
+    - text: Etienne
+    - text: Bidermann
+  - heading "7" [level=5]
+- link "Match 3":
+  - /url: javascript:document.goToMatch527955.submit();
+- list:
+  - heading "Katharina Anna Putz" [level=5]:
+    - text: Katharina
+    - text: Anna Putz
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Markus Gadenz" [level=6]:
+    - text: Markus
+    - text: Gadenz
+  - heading "4" [level=6]
+- link "Match 4":
+  - /url: javascript:document.goToMatch527956.submit();
+- list:
+  - heading "Martin Maderböck" [level=6]:
+    - text: Martin
+    - text: Maderböck
+  - heading "4" [level=6]
+  - listitem: vs
+  - heading "Gerhard Reich" [level=5]:
+    - text: Gerhard
+    - text: Reich
+  - heading "7" [level=5]
+- link "Match 5":
+  - /url: javascript:document.goToMatch527957.submit();
+- list:
+  - heading "Katharina Anna Putz" [level=5]:
+    - text: Katharina
+    - text: Anna Putz
+  - heading "8" [level=5]
+  - listitem: vs
+  - heading "Etienne Bidermann" [level=6]:
+    - text: Etienne
+    - text: Bidermann
+  - heading "1" [level=6]
+- link "Match 6":
+  - /url: javascript:document.goToMatch527958.submit();
+- list:
+  - heading "Martin Maderböck" [level=5]:
+    - text: Martin
+    - text: Maderböck
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Markus Gadenz" [level=6]:
+    - text: Markus
+    - text: Gadenz
+  - heading "6" [level=6]
+- link "Match 7":
+  - /url: javascript:document.goToMatch527959.submit();
+- list:
+  - heading "Gerhard Reich" [level=5]:
+    - text: Gerhard
+    - text: Reich
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Etienne Bidermann" [level=6]:
+    - text: Etienne
+    - text: Bidermann
+  - heading "3" [level=6]
+- link "Match 8":
+  - /url: javascript:document.goToMatch527960.submit();
+- list:
+  - heading "Martin Maderböck" [level=6]:
+    - text: Martin
+    - text: Maderböck
+  - heading "5" [level=6]
+  - listitem: vs
+  - heading "Katharina Anna Putz" [level=5]:
+    - text: Katharina
+    - text: Anna Putz
+  - heading "7" [level=5]
+- link "Match 9":
+  - /url: javascript:document.goToMatch527961.submit();
+- list:
+  - heading "Markus Gadenz" [level=5]:
+    - text: Markus
+    - text: Gadenz
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Etienne Bidermann" [level=6]:
+    - text: Etienne
+    - text: Bidermann
+  - heading "2" [level=6]
+- link "Match 10":
+  - /url: javascript:document.goToMatch527962.submit();
+- list:
+  - heading "Gerhard Reich" [level=5]:
+    - text: Gerhard
+    - text: Reich
+  - heading "8" [level=5]
+  - listitem: vs
+  - heading "Katharina Anna Putz" [level=6]:
+    - text: Katharina
+    - text: Anna Putz
+  - heading "3" [level=6]
+- link "Back to Top":
+  - /url: "#topOfPage"
+- separator
+- heading "Pool 6 (Kampfplatz 1)" [level=5]:
+  - text: Pool 6
+  - emphasis: (Kampfplatz 1)
+- link "Match 1":
+  - /url: javascript:document.goToMatch528180.submit();
+- list:
+  - heading "David Högele" [level=5]:
+    - text: David
+    - text: Högele
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Sebastian Gabel" [level=6]:
+    - text: Sebastian
+    - text: Gabel
+  - heading "2" [level=6]
+- link "Match 2":
+  - /url: javascript:document.goToMatch527965.submit();
+- list:
+  - heading "David Högele" [level=5]:
+    - text: David
+    - text: Högele
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Clemens Orlik" [level=6]:
+    - text: Clemens
+    - text: Orlik
+  - heading "1" [level=6]
+- link "Match 3":
+  - /url: javascript:document.goToMatch527971.submit();
+- list:
+  - heading "Vladimir Vladkov" [level=5]:
+    - text: Vladimir
+    - text: Vladkov
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Clemens Orlik" [level=6]:
+    - text: Clemens
+    - text: Orlik
+  - heading "2" [level=6]
+- link "Match 4":
+  - /url: javascript:document.goToMatch528181.submit();
+- list:
+  - heading "Vladimir Vladkov" [level=5]:
+    - text: Vladimir
+    - text: Vladkov
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Sebastian Gabel" [level=6]:
+    - text: Sebastian
+    - text: Gabel
+  - heading "2" [level=6]
+- link "Match 5":
+  - /url: javascript:document.goToMatch528182.submit();
+- list:
+  - heading "Clemens Orlik" [level=6]:
+    - text: Clemens
+    - text: Orlik
+  - heading "0" [level=6]
+  - listitem: vs
+  - heading "Sebastian Gabel" [level=5]:
+    - text: Sebastian
+    - text: Gabel
+  - heading "8" [level=5]
+- link "Match 6":
+  - /url: javascript:document.goToMatch527967.submit();
+- list:
+  - heading "David Högele" [level=6]:
+    - text: David
+    - text: Högele
+  - heading "1" [level=6]
+  - listitem: vs
+  - heading "Vladimir Vladkov" [level=5]:
+    - text: Vladimir
+    - text: Vladkov
+  - heading "7" [level=5]
+- link "Back to Top":
+  - /url: "#topOfPage"
+- separator
+- heading "Pool 7 (Kampfplatz 2)" [level=5]:
+  - text: Pool 7
+  - emphasis: (Kampfplatz 2)
+- link "Match 1":
+  - /url: javascript:document.goToMatch527975.submit();
+- list:
+  - heading "Jan Jenič" [level=6]:
+    - text: Jan
+    - text: Jenič
+  - heading "5" [level=6]
+  - listitem: vs
+  - heading "Max Kaser" [level=5]:
+    - text: Max
+    - text: Kaser
+  - heading "7" [level=5]
+- link "Match 2":
+  - /url: javascript:document.goToMatch527977.submit();
+- list:
+  - heading "Jan Jenič" [level=5]:
+    - text: Jan
+    - text: Jenič
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Valentin Huber" [level=6]:
+    - text: Valentin
+    - text: Huber
+  - heading "6" [level=6]
+- link "Match 3":
+  - /url: javascript:document.goToMatch527979.submit();
+- list:
+  - heading "Michael Marginter" [level=6]:
+    - text: Michael
+    - text: Marginter
+  - heading "4" [level=6]
+  - listitem: vs
+  - heading "Valentin Huber" [level=5]:
+    - text: Valentin
+    - text: Huber
+  - heading "7" [level=5]
+- link "Match 4":
+  - /url: javascript:document.goToMatch527973.submit();
+- list:
+  - heading "Michael Marginter" [level=6]:
+    - text: Michael
+    - text: Marginter
+  - heading "4" [level=6]
+  - listitem: vs
+  - heading "Max Kaser" [level=5]:
+    - text: Max
+    - text: Kaser
+  - heading "7" [level=5]
+- link "Match 5":
+  - /url: javascript:document.goToMatch527981.submit();
+- list:
+  - heading "Valentin Huber" [level=6]:
+    - text: Valentin
+    - text: Huber
+  - heading "5" [level=6]
+  - listitem: vs
+  - heading "Max Kaser" [level=5]:
+    - text: Max
+    - text: Kaser
+  - heading "7" [level=5]
+- link "Match 6":
+  - /url: javascript:document.goToMatch527982.submit();
+- list:
+  - heading "Jan Jenič" [level=5]:
+    - text: Jan
+    - text: Jenič
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Michael Marginter" [level=6]:
+    - text: Michael
+    - text: Marginter
+  - heading "6" [level=6]
+- link "Back to Top":
+  - /url: "#topOfPage"
+- separator
+- heading "Pool 8 (Kampfplatz 3)" [level=5]:
+  - text: Pool 8
+  - emphasis: (Kampfplatz 3)
+- link "Match 1":
+  - /url: javascript:document.goToMatch527983.submit();
+- list:
+  - heading "Maximilian Graf" [level=5]:
+    - text: Maximilian
+    - text: Graf
+  - heading "8" [level=5]
+  - listitem: vs
+  - heading "Constantin Loibl" [level=6]:
+    - text: Constantin
+    - text: Loibl
+  - heading "6" [level=6]
+- link "Match 2":
+  - /url: javascript:document.goToMatch527984.submit();
+- list:
+  - heading "Maximilian Graf" [level=6]:
+    - text: Maximilian
+    - text: Graf
+  - heading "1" [level=6]
+  - listitem: vs
+  - heading "Susanne Popp-Kohlweiss" [level=5]:
+    - text: Susanne
+    - text: Popp-Kohlweiss
+  - heading "7" [level=5]
+- link "Match 3":
+  - /url: javascript:document.goToMatch527985.submit();
+- list:
+  - heading "Maximilian Tauss" [level=5]:
+    - text: Maximilian
+    - text: Tauss
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Susanne Popp-Kohlweiss" [level=6]:
+    - text: Susanne
+    - text: Popp-Kohlweiss
+  - heading "2" [level=6]
+- link "Match 4":
+  - /url: javascript:document.goToMatch527986.submit();
+- list:
+  - heading "Maximilian Tauss" [level=5]:
+    - text: Maximilian
+    - text: Tauss
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Constantin Loibl" [level=6]:
+    - text: Constantin
+    - text: Loibl
+  - heading "0" [level=6]
+- link "Match 5":
+  - /url: javascript:document.goToMatch527987.submit();
+- list:
+  - heading "Susanne Popp-Kohlweiss" [level=6]:
+    - text: Susanne
+    - text: Popp-Kohlweiss
+  - heading "3" [level=6]
+  - listitem: vs
+  - heading "Constantin Loibl" [level=5]:
+    - text: Constantin
+    - text: Loibl
+  - heading "7" [level=5]
+- link "Match 6":
+  - /url: javascript:document.goToMatch527988.submit();
+- list:
+  - heading "Maximilian Graf" [level=6]:
+    - text: Maximilian
+    - text: Graf
+  - heading "4" [level=6]
+  - listitem: vs
+  - heading "Maximilian Tauss" [level=5]:
+    - text: Maximilian
+    - text: Tauss
+  - heading "8" [level=5]
+- link "Back to Top":
+  - /url: "#topOfPage"
+- separator
+- heading "Pool 9 (Kampfplatz 4)" [level=5]:
+  - text: Pool 9
+  - emphasis: (Kampfplatz 4)
+- link "Match 1":
+  - /url: javascript:document.goToMatch527992.submit();
+- list:
+  - heading "Georg Czerny" [level=5]:
+    - text: Georg
+    - text: Czerny
+  - heading "8" [level=5]
+  - listitem: vs
+  - heading "Jan Froschauer" [level=6]:
+    - text: Jan
+    - text: Froschauer
+  - heading "2" [level=6]
+- link "Match 2":
+  - /url: javascript:document.goToMatch528047.submit();
+- list:
+  - heading "Peter Zicker" [level=5]:
+    - text: Peter
+    - text: Zicker
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Kelvin Sparr" [level=6]:
+    - text: Kelvin
+    - text: Sparr
+  - heading "4" [level=6]
+- link "Match 3":
+  - /url: javascript:document.goToMatch527989.submit();
+- list:
+  - heading "Sabine Kreuzgruber" [level=6]:
+    - text: Sabine
+    - text: Kreuzgruber
+  - heading "3" [level=6]
+  - listitem: vs
+  - heading "Jan Froschauer" [level=5]:
+    - text: Jan
+    - text: Froschauer
+  - heading "7" [level=5]
+- link "Match 4":
+  - /url: javascript:document.goToMatch528048.submit();
+- list:
+  - heading "Peter Zicker" [level=5]:
+    - text: Peter
+    - text: Zicker
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Georg Czerny" [level=6]:
+    - text: Georg
+    - text: Czerny
+  - heading "2" [level=6]
+- link "Match 5":
+  - /url: javascript:document.goToMatch527990.submit();
+- list:
+  - heading "Sabine Kreuzgruber" [level=6]:
+    - text: Sabine
+    - text: Kreuzgruber
+  - heading "2" [level=6]
+  - listitem: vs
+  - heading "Kelvin Sparr" [level=5]:
+    - text: Kelvin
+    - text: Sparr
+  - heading "7" [level=5]
+- link "Match 6":
+  - /url: javascript:document.goToMatch528049.submit();
+- list:
+  - heading "Peter Zicker" [level=5]:
+    - text: Peter
+    - text: Zicker
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Jan Froschauer" [level=6]:
+    - text: Jan
+    - text: Froschauer
+  - heading "5" [level=6]
+- link "Match 7":
+  - /url: javascript:document.goToMatch527991.submit();
+- list:
+  - heading "Georg Czerny" [level=6]:
+    - text: Georg
+    - text: Czerny
+  - heading "0" [level=6]
+  - listitem: vs
+  - heading "Kelvin Sparr" [level=5]:
+    - text: Kelvin
+    - text: Sparr
+  - heading "8" [level=5]
+- link "Match 8":
+  - /url: javascript:document.goToMatch528050.submit();
+- list:
+  - heading "Peter Zicker" [level=5]:
+    - text: Peter
+    - text: Zicker
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Sabine Kreuzgruber" [level=6]:
+    - text: Sabine
+    - text: Kreuzgruber
+  - heading "2" [level=6]
+- link "Match 9":
+  - /url: javascript:document.goToMatch527993.submit();
+- list:
+  - heading "Jan Froschauer" [level=5]:
+    - text: Jan
+    - text: Froschauer
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Kelvin Sparr" [level=6]:
+    - text: Kelvin
+    - text: Sparr
+  - heading "4" [level=6]
+- link "Match 10":
+  - /url: javascript:document.goToMatch527994.submit();
+- list:
+  - heading "Georg Czerny" [level=5]:
+    - text: Georg
+    - text: Czerny
+  - heading "8" [level=5]
+  - listitem: vs
+  - heading "Sabine Kreuzgruber" [level=6]:
+    - text: Sabine
+    - text: Kreuzgruber
+  - heading "1" [level=6]
+- link "Back to Top":
+  - /url: "#topOfPage"
+- separator
+- heading "Pool 10 (Kampfplatz 5)" [level=5]:
+  - text: Pool 10
+  - emphasis: (Kampfplatz 5)
+- link "Match 1":
+  - /url: javascript:document.goToMatch527995.submit();
+- list:
+  - heading "Simon Kadisch" [level=6]:
+    - text: Simon
+    - text: Kadisch
+  - heading "4" [level=6]
+  - listitem: vs
+  - heading "Sebastian Höglinger" [level=5]:
+    - text: Sebastian
+    - text: Höglinger
+  - heading "7" [level=5]
+- link "Match 2":
+  - /url: javascript:document.goToMatch527996.submit();
+- list:
+  - heading "Simon Kadisch" [level=6]:
+    - text: Simon
+    - text: Kadisch
+  - heading "5" [level=6]
+  - listitem: vs
+  - heading "Klara Balic" [level=6]:
+    - text: Klara
+    - text: Balic
+  - heading "5" [level=6]
+- link "Match 3":
+  - /url: javascript:document.goToMatch527997.submit();
+- list:
+  - heading "Benedikt Bockisch" [level=5]:
+    - text: Benedikt
+    - text: Bockisch
+  - heading "7" [level=5]
+  - listitem: vs
+  - heading "Klara Balic" [level=6]:
+    - text: Klara
+    - text: Balic
+  - heading "2" [level=6]
+- link "Match 4":
+  - /url: javascript:document.goToMatch527998.submit();
+- list:
+  - heading "Benedikt Bockisch" [level=6]:
+    - text: Benedikt
+    - text: Bockisch
+  - heading "4" [level=6]
+  - listitem: vs
+  - heading "Sebastian Höglinger" [level=5]:
+    - text: Sebastian
+    - text: Höglinger
+  - heading "8" [level=5]
+- link "Match 5":
+  - /url: javascript:document.goToMatch527999.submit();
+- list:
+  - heading "Klara Balic" [level=6]:
+    - text: Klara
+    - text: Balic
+  - heading "0" [level=6]
+  - listitem: vs
+  - heading "Sebastian Höglinger" [level=5]:
+    - text: Sebastian
+    - text: Höglinger
+  - heading "7" [level=5]
+- link "Match 6":
+  - /url: javascript:document.goToMatch528000.submit();
+- list:
+  - heading "Simon Kadisch" [level=6]:
+    - text: Simon
+    - text: Kadisch
+  - heading "1" [level=6]
+  - listitem: vs
+  - heading "Benedikt Bockisch" [level=5]:
+    - text: Benedikt
+    - text: Bockisch
+  - heading "8" [level=5]
+- link "Back to Top":
+  - /url: "#topOfPage"
+- separator
+- generic: Create Filter
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/

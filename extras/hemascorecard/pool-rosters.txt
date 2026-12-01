@@ -1,0 +1,147 @@
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- heading "Österreichische Meisterschaft 2026" [level=1]
+- generic: Longsword - Open
+- heading "Pool Rosters" [level=2]
+- list:
+  - link "Tournament Roster":
+    - /url: participantsTournament.php
+  - link "Pool Rosters":
+    - /url: poolRosters.php
+  - link "Pool Matches":
+    - /url: poolMatches.php
+  - link "Pool Standings":
+    - /url: poolStandings.php
+  - link "Finals Bracket":
+    - /url: finalsBracket.php
+- strong: Pool 1
+- emphasis: Kampfplatz 1
+- text: Daniel Laszlo-Fux
+- emphasis: (KDHF)
+- text: René Frederik Bartelds
+- emphasis: (KdHF)
+- text: Marco Puschmann
+- emphasis: (Armizar)
+- text: Georg Mauerhofer
+- emphasis: (INDES)
+- text: Barnabás Holtay
+- emphasis: (BNI)
+- strong: Pool 2
+- emphasis: Kampfplatz 2
+- text: Thomas Mader
+- emphasis: (KDHF)
+- text: Gernot Froschauer
+- emphasis: (indesl)
+- text: Kateryna Natarova
+- emphasis: (LSM)
+- text: Adrian Patzelt
+- emphasis: (Equinox)
+- text: Davyd Kozhyn
+- emphasis: (IND Kär)
+- strong: Pool 3
+- emphasis: Kampfplatz 3
+- text: Muhammad Adam Ferdin
+- emphasis: (indesw)
+- text: Barbara Denicolò
+- emphasis: (INDES)
+- text: Peter Grassl
+- emphasis: (INDES)
+- text: Martin Schnider
+- emphasis: (INDES)
+- text: Niklas Markun
+- emphasis: (KDHF)
+- strong: Pool 4
+- emphasis: Kampfplatz 4
+- text: Pepin Marshall
+- emphasis: (LSM)
+- text: David Kmet
+- emphasis: (indesw)
+- text: Marcus Abbott
+- emphasis: (INDES)
+- text: Kathrin Schützenhöfer
+- emphasis: (INDES)
+- text: Reinhard Schernthanner
+- emphasis: (indesl)
+- strong: Pool 5
+- emphasis: Kampfplatz 5
+- text: Katharina Anna Putz
+- emphasis: (INDES)
+- text: Gerhard Reich
+- emphasis: (indesl)
+- text: Etienne Bidermann
+- emphasis: (OM)
+- text: Markus Gadenz
+- emphasis: (INDES)
+- text: Martin Maderböck
+- emphasis: (KDHF)
+- strong: Pool 6
+- emphasis: Kampfplatz 1
+- text: David Högele
+- emphasis: (DJKRos)
+- text: Vladimir Vladkov
+- emphasis: (indesw)
+- text: Clemens Orlik
+- emphasis: (KDHF)
+- text: Sebastian Gabel
+- emphasis: (indesw)
+- strong: Pool 7
+- emphasis: Kampfplatz 2
+- text: Jan Jenič
+- emphasis: (IND Kär)
+- text: Michael Marginter
+- emphasis: (IND Him)
+- text: Valentin Huber
+- emphasis: (INDES)
+- text: Max Kaser
+- emphasis: (KdHF)
+- strong: Pool 8
+- emphasis: Kampfplatz 3
+- text: Maximilian Graf
+- emphasis: (ESK)
+- text: Maximilian Tauss
+- emphasis: (INDES)
+- text: Susanne Popp-Kohlweiss
+- emphasis: (IND Him)
+- text: Constantin Loibl
+- emphasis: (OM)
+- strong: Pool 9
+- emphasis: Kampfplatz 4
+- text: Sabine Kreuzgruber
+- emphasis: (indesl)
+- text: Georg Czerny
+- emphasis: (HFR)
+- text: Kelvin Sparr
+- emphasis: (SWVo)
+- text: Jan Froschauer
+- emphasis: (indesw)
+- text: Peter Zicker
+- emphasis: (SchwFed)
+- strong: Pool 10
+- emphasis: Kampfplatz 5
+- text: Simon Kadisch
+- emphasis: (SWVo)
+- text: Benedikt Bockisch
+- emphasis: (INDES)
+- text: Klara Balic
+- emphasis: (OM)
+- text: Sebastian Höglinger
+- emphasis: (DJKRos)
+- generic: Create Filter
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/

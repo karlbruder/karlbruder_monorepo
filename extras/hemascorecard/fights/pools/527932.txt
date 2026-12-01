@@ -1,0 +1,180 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=527932#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527932
+- generic: Longsword - Open (Pool 2)
+- text: "RED: Gernot Froschauer"
+- generic: INDES Linz
+- generic: "8"
+- text: "BLUE: Thomas Mader"
+- generic: KDHF Tirol
+- generic: "0"
+- heading "Winner" [level=4]
+- heading "RED" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:19 2":
+      - cell "#1"
+      - cell "0:19"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#2 0:27 2":
+      - cell "#2"
+      - cell "0:27"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#3 0:31 1":
+      - cell "#3"
+      - cell "0:31"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#4 0:38 1":
+      - cell "#4"
+      - cell "0:38"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#5 0:48 / /":
+      - cell "#5"
+      - cell "0:48"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#6 1:06 2":
+      - cell "#6"
+      - cell "1:06"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#7 1:06 Win":
+      - cell "#7"
+      - cell "1:06"
+      - cell
+      - cell "Win":
+        - emphasis: Win
+      - cell
+      - cell
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527932
+- generic: Longsword - Open (Pool 2)
+- text: "RED: Gernot Froschauer"
+- generic: INDES Linz
+- generic: "8"
+- text: "BLUE: Thomas Mader"
+- generic: KDHF Tirol
+- generic: "0"
+- heading "Winner" [level=4]
+- heading "RED" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:19 2":
+      - cell "#1"
+      - cell "0:19"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#2 0:27 2":
+      - cell "#2"
+      - cell "0:27"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#3 0:31 1":
+      - cell "#3"
+      - cell "0:31"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#4 0:38 1":
+      - cell "#4"
+      - cell "0:38"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#5 0:48 / /":
+      - cell "#5"
+      - cell "0:48"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#6 1:06 2":
+      - cell "#6"
+      - cell "1:06"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#7 1:06 Win":
+      - cell "#7"
+      - cell "1:06"
+      - cell
+      - cell "Win":
+        - emphasis: Win
+      - cell
+      - cell
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table
+  - generic: No staff have been entered for this match.
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

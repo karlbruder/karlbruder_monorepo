@@ -1,0 +1,273 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=528218#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Bracket":
+  - /url: finalsBracket.php#anchor528218
+- generic: Longsword - Open (Finals Bracket, Top 16)
+- text: "RED: Davyd Kozhyn"
+- generic: INDES Kärnten
+- generic: "6"
+- text: "BLUE: Adrian Patzelt"
+- generic: Equinox
+- generic: "10"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 1:08 2 (2) (0)":
+      - cell "#1"
+      - cell "1:08"
+      - cell "2"
+      - cell "(2)"
+      - cell
+      - cell "(0)"
+    - row "#2 1:13 1":
+      - cell "#2"
+      - cell "1:13"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#3 1:21 2":
+      - cell "#3"
+      - cell "1:21"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#4 1:24 1":
+      - cell "#4"
+      - cell "1:24"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#5 1:37 / /":
+      - cell "#5"
+      - cell "1:37"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#6 1:43 1":
+      - cell "#6"
+      - cell "1:43"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#7 1:48 2":
+      - cell "#7"
+      - cell "1:48"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#8 1:56 (0) 2 (2)":
+      - cell "#8"
+      - cell "1:56"
+      - cell
+      - cell "(0)"
+      - cell "2"
+      - cell "(2)"
+    - row "#9 2:04 2":
+      - cell "#9"
+      - cell "2:04"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#10 2:12 2":
+      - cell "#10"
+      - cell "2:12"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#11 2:19 (2) (2)":
+      - cell "#11"
+      - cell "2:19"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#12 2:22 1":
+      - cell "#12"
+      - cell "2:22"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#13 2:22 Win":
+      - cell "#13"
+      - cell "2:22"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Bracket":
+  - /url: finalsBracket.php#anchor528218
+- generic: Longsword - Open (Finals Bracket, Top 16)
+- text: "RED: Davyd Kozhyn"
+- generic: INDES Kärnten
+- generic: "6"
+- text: "BLUE: Adrian Patzelt"
+- generic: Equinox
+- generic: "10"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 1:08 2 (2) (0)":
+      - cell "#1"
+      - cell "1:08"
+      - cell "2"
+      - cell "(2)"
+      - cell
+      - cell "(0)"
+    - row "#2 1:13 1":
+      - cell "#2"
+      - cell "1:13"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#3 1:21 2":
+      - cell "#3"
+      - cell "1:21"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#4 1:24 1":
+      - cell "#4"
+      - cell "1:24"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#5 1:37 / /":
+      - cell "#5"
+      - cell "1:37"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#6 1:43 1":
+      - cell "#6"
+      - cell "1:43"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#7 1:48 2":
+      - cell "#7"
+      - cell "1:48"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#8 1:56 (0) 2 (2)":
+      - cell "#8"
+      - cell "1:56"
+      - cell
+      - cell "(0)"
+      - cell "2"
+      - cell "(2)"
+    - row "#9 2:04 2":
+      - cell "#9"
+      - cell "2:04"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#10 2:12 2":
+      - cell "#10"
+      - cell "2:12"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#11 2:19 (2) (2)":
+      - cell "#11"
+      - cell "2:19"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#12 2:22 1":
+      - cell "#12"
+      - cell "2:22"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#13 2:22 Win":
+      - cell "#13"
+      - cell "2:22"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table:
+    - rowgroup:
+      - row "Referee Jakob Schinnerl":
+        - cell "Referee"
+        - cell "Jakob Schinnerl"
+      - row "Referee - Assistant Ekaterina Rybina":
+        - cell "Referee - Assistant"
+        - cell "Ekaterina Rybina"
+      - row "Table - Lead Daniel Mevec":
+        - cell "Table - Lead"
+        - cell "Daniel Mevec"
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

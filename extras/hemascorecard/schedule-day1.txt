@@ -1,0 +1,249 @@
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- heading "Österreichische Meisterschaft 2026" [level=1]
+- heading "Event Schedule" [level=2]
+- text: "Showing:"
+- generic: Tournament Rings
+- generic: Classrooms
+- generic: Staffing Locations
+- tablist:
+  - tab "Day 1 (Saturday)" [active] [selected]
+  - tab "Day 2 (Sunday)"
+- tabpanel "Day 1 (Saturday)":
+  - table:
+    - rowgroup:
+      - row "Time Kampfplatz 1 Kampfplatz 2 Kampfplatz 3 Kampfplatz 4 Kampfplatz 5":
+        - columnheader "Time"
+        - columnheader "Kampfplatz 1"
+        - columnheader "Kampfplatz 2"
+        - columnheader "Kampfplatz 3"
+        - columnheader "Kampfplatz 4"
+        - columnheader "Kampfplatz 5"
+      - row "9:00 am Hall opens":
+        - rowheader "9:00 am"
+        - cell "Hall opens":
+          - strong: Hall opens
+      - row "Waffencheck":
+        - columnheader
+        - cell
+        - cell
+        - cell
+        - cell
+        - cell "Waffencheck":
+          - strong: Waffencheck
+      - row:
+        - columnheader
+        - cell
+        - cell
+        - cell
+        - cell
+      - row:
+        - columnheader
+        - cell
+        - cell
+        - cell
+        - cell
+      - row "10:00 am":
+        - columnheader "10:00 am"
+        - cell
+        - cell
+        - cell
+        - cell
+      - row "Rede":
+        - rowheader
+        - cell "Rede":
+          - strong: Rede
+      - row:
+        - columnheader
+      - row:
+        - columnheader
+        - cell
+        - cell
+        - cell
+        - cell
+        - cell
+      - 'row "11:00 am Longsword - Open: Pool 1-10"':
+        - rowheader "11:00 am"
+        - 'cell "Longsword - Open: Pool 1-10"':
+          - strong: Longsword - Open
+          - text: ":"
+          - emphasis: Pool 1-10
+      - row:
+        - columnheader
+      - row:
+        - columnheader
+      - row:
+        - columnheader
+      - row "12:00 pm":
+        - columnheader "12:00 pm"
+      - row:
+        - columnheader
+      - row:
+        - columnheader
+      - row:
+        - columnheader
+      - row "1:00 pm":
+        - columnheader "1:00 pm"
+      - row:
+        - columnheader
+      - 'row "Longsword - Women''s: Pool 1-3"':
+        - columnheader
+        - cell
+        - cell
+        - 'cell "Longsword - Women''s: Pool 1-3"':
+          - strong: Longsword - Women's
+          - text: ":"
+          - emphasis: Pool 1-3
+      - row:
+        - columnheader
+        - cell
+        - cell
+      - row "2:00 pm":
+        - columnheader "2:00 pm"
+        - cell
+        - cell
+      - row:
+        - columnheader
+        - cell
+        - cell
+      - row:
+        - columnheader
+        - cell
+        - cell
+      - row:
+        - columnheader
+        - cell
+        - cell
+        - cell
+        - cell
+        - cell
+      - row "3:00 pm":
+        - columnheader "3:00 pm"
+        - cell
+        - cell
+        - cell
+        - cell
+        - cell
+      - 'row "Longsword - Open: Eliminations Sidesword - Open: Pool 1+2"':
+        - rowheader
+        - 'cell "Longsword - Open: Eliminations"':
+          - strong: Longsword - Open
+          - text: ":"
+          - emphasis: Eliminations
+        - 'cell "Sidesword - Open: Pool 1+2"':
+          - strong: Sidesword - Open
+          - text: ":"
+          - emphasis: Pool 1+2
+      - row:
+        - columnheader
+      - row:
+        - columnheader
+      - row "4:00 pm":
+        - columnheader "4:00 pm"
+      - row:
+        - columnheader
+      - 'row "Longsword - Women''s: Eliminations"':
+        - rowheader
+        - 'cell "Longsword - Women''s: Eliminations"':
+          - strong: Longsword - Women's
+          - text: ":"
+          - emphasis: Eliminations
+      - row:
+        - columnheader
+      - row "5:00 pm":
+        - columnheader "5:00 pm"
+      - 'row "Sidesword - Open: Eliminations"':
+        - rowheader
+        - 'cell "Sidesword - Open: Eliminations"':
+          - strong: Sidesword - Open
+          - text: ":"
+          - emphasis: Eliminations
+      - row:
+        - columnheader
+        - cell
+        - cell
+        - cell
+      - row:
+        - columnheader
+        - cell
+        - cell
+        - cell
+      - 'row "6:00 pm Sidesword - Open: Finale"':
+        - columnheader "6:00 pm"
+        - cell
+        - 'cell "Sidesword - Open: Finale"':
+          - strong: Sidesword - Open
+          - text: ":"
+          - emphasis: Finale
+        - cell
+        - cell
+        - cell
+      - 'row "Longsword - Women''s: Finale"':
+        - columnheader
+        - cell
+        - 'cell "Longsword - Women''s: Finale"':
+          - strong: Longsword - Women's
+          - text: ":"
+          - emphasis: Finale
+        - cell
+        - cell
+        - cell
+      - 'row "Longsword - Open: Finale"':
+        - columnheader
+        - cell
+        - 'cell "Longsword - Open: Finale"':
+          - strong: Longsword - Open
+          - text: ":"
+          - emphasis: Finale
+        - cell
+        - cell
+        - cell
+      - row:
+        - columnheader
+        - cell
+        - cell
+        - cell
+        - cell
+        - cell
+      - row "7:00 pm Sieger:innen Ehrung":
+        - rowheader "7:00 pm"
+        - cell "Sieger:innen Ehrung":
+          - strong: Sieger:innen Ehrung
+      - row:
+        - columnheader
+        - cell
+        - cell
+        - cell
+        - cell
+        - cell
+      - row:
+        - columnheader
+        - cell
+        - cell
+        - cell
+        - cell
+        - cell
+      - row "Halle schließt":
+        - rowheader
+        - cell "Halle schließt":
+          - strong: Halle schließt
+- link "View Number of Matches Judged":
+  - /url: logisticsParticipantHours.php
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/

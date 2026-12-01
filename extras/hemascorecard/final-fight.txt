@@ -1,0 +1,99 @@
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Bracket":
+  - /url: finalsBracket.php#anchor528229
+- generic: Longsword - Open (Finals Bracket, 1st Place)
+- text: "RED: Muhammad Adam Ferdin"
+- generic: INDES WIEN
+- generic: "13"
+- text: "BLUE: Max Kaser"
+- generic: Kunst des Historischen Fechtens Tirol
+- generic: "3"
+- heading "Winner" [level=4]
+- heading "RED" [level=3]
+- text: View Match Staff
+- generic "1:15 RED clean [2|0], Attack, Head":
+  - generic: "#1"
+  - generic: 1:15
+  - generic: "2"
+- generic "1:24 BLUE clean [2|0], Attack, Deep":
+  - generic: "#2"
+  - generic: 1:24
+  - generic: "2"
+- generic "1:29 RED noExchange [0|0]":
+  - generic: "#3"
+  - generic: 1:29
+  - generic: /
+  - generic: /
+- generic "1:38 RED clean [2|0], Attack, Head":
+  - generic: "#4"
+  - generic: 1:38
+  - generic: "2"
+- generic "1:54 RED clean [2|0], Attack, Head":
+  - generic: "#5"
+  - generic: 1:54
+  - generic: "2"
+- generic "2:03 BLUE clean [1|0], Attack, Shallow":
+  - generic: "#6"
+  - generic: 2:03
+  - generic: "1"
+- generic "2:12 RED clean [1|0], Attack, Shallow":
+  - generic: "#7"
+  - generic: 2:12
+  - generic: "1"
+- generic "2:23 RED clean [1|0], Attack, Shallow":
+  - generic: "#8"
+  - generic: 2:23
+  - generic: "1"
+- generic "2:32 RED clean [1|0], Attack, Shallow":
+  - generic: "#9"
+  - generic: 2:32
+  - generic: "1"
+- generic "2:53 RED noExchange [0|0]":
+  - generic: "#10"
+  - generic: 2:53
+  - generic: /
+  - generic: /
+- generic "3:00 RED clean [2|0], Attack, Deep":
+  - generic: "#11"
+  - generic: 3:00
+  - generic: "2"
+- generic "1:11 RED noExchange [0|0]":
+  - generic: "#12"
+  - generic: 1:11
+  - generic: /
+  - generic: /
+- generic "1:18 RED clean [2|0], Attack, Head":
+  - generic: "#13"
+  - generic: 1:18
+  - generic: "2"
+- generic "1:18 RED winner [0|0]":
+  - generic: "#14"
+  - generic: 1:18
+  - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table
+  - generic: No staff have been entered for this match.
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

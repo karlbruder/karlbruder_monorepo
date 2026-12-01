@@ -1,0 +1,236 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=528213#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Bracket":
+  - /url: finalsBracket.php#anchor528213
+- generic: Longsword - Open (Finals Bracket, Top 32)
+- text: "RED: Benedikt Bockisch"
+- generic: INDES
+- generic: "10"
+- text: "BLUE: Gernot Froschauer"
+- generic: INDES Linz
+- generic: "5"
+- heading "Winner" [level=4]
+- heading "RED" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 1:05 2":
+      - cell "#1"
+      - cell "1:05"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#2 1:10 / /":
+      - cell "#2"
+      - cell "1:10"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#3 1:16 / /":
+      - cell "#3"
+      - cell "1:16"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#4 1:24 2":
+      - cell "#4"
+      - cell "1:24"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#5 1:32 2":
+      - cell "#5"
+      - cell "1:32"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#6 1:37 1":
+      - cell "#6"
+      - cell "1:37"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#7 1:46 2":
+      - cell "#7"
+      - cell "1:46"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#8 1:51 2":
+      - cell "#8"
+      - cell "1:51"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#9 1:56 2":
+      - cell "#9"
+      - cell "1:56"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#10 2:07 2":
+      - cell "#10"
+      - cell "2:07"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#11 2:07 Win":
+      - cell "#11"
+      - cell "2:07"
+      - cell
+      - cell "Win":
+        - emphasis: Win
+      - cell
+      - cell
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Bracket":
+  - /url: finalsBracket.php#anchor528213
+- generic: Longsword - Open (Finals Bracket, Top 32)
+- text: "RED: Benedikt Bockisch"
+- generic: INDES
+- generic: "10"
+- text: "BLUE: Gernot Froschauer"
+- generic: INDES Linz
+- generic: "5"
+- heading "Winner" [level=4]
+- heading "RED" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 1:05 2":
+      - cell "#1"
+      - cell "1:05"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#2 1:10 / /":
+      - cell "#2"
+      - cell "1:10"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#3 1:16 / /":
+      - cell "#3"
+      - cell "1:16"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#4 1:24 2":
+      - cell "#4"
+      - cell "1:24"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#5 1:32 2":
+      - cell "#5"
+      - cell "1:32"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#6 1:37 1":
+      - cell "#6"
+      - cell "1:37"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#7 1:46 2":
+      - cell "#7"
+      - cell "1:46"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#8 1:51 2":
+      - cell "#8"
+      - cell "1:51"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#9 1:56 2":
+      - cell "#9"
+      - cell "1:56"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#10 2:07 2":
+      - cell "#10"
+      - cell "2:07"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#11 2:07 Win":
+      - cell "#11"
+      - cell "2:07"
+      - cell
+      - cell "Win":
+        - emphasis: Win
+      - cell
+      - cell
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table
+  - generic: No staff have been entered for this match.
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

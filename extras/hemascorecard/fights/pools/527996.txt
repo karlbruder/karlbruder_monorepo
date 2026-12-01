@@ -1,0 +1,280 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=527996#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527996
+- generic: Longsword - Open (Pool 10)
+- text: "RED: Simon Kadisch"
+- generic: Schildwall Voralberg
+- generic: "5"
+- text: "BLUE: Klara Balic"
+- generic: Ochs
+- generic: "5"
+- heading [level=4]
+- heading "Tie" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:15 2":
+      - cell "#1"
+      - cell "0:15"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#2 0:26 (0) (0)":
+      - cell "#2"
+      - cell "0:26"
+      - cell
+      - cell "(0)"
+      - cell
+      - cell "(0)"
+    - row "#3 0:36 1":
+      - cell "#3"
+      - cell "0:36"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#4 1:05 1":
+      - cell "#4"
+      - cell "1:05"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#5 1:17 1":
+      - cell "#5"
+      - cell "1:17"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#6 1:30 2":
+      - cell "#6"
+      - cell "1:30"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#7 1:42 (2) (2)":
+      - cell "#7"
+      - cell "1:42"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#8 1:59 / /":
+      - cell "#8"
+      - cell "1:59"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#9 2:03 1":
+      - cell "#9"
+      - cell "2:03"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#10 2:07 No Q":
+      - cell "#10"
+      - cell "2:07"
+      - cell "No"
+      - cell "Q"
+      - cell
+      - cell
+    - row "#11 2:14 1":
+      - cell "#11"
+      - cell "2:14"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#12 2:22 (2) (2)":
+      - cell "#12"
+      - cell "2:22"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#13 2:39 1":
+      - cell "#13"
+      - cell "2:39"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#14 3:00 Tie Tie":
+      - cell "#14"
+      - cell "3:00"
+      - cell
+      - cell "Tie":
+        - emphasis: Tie
+      - cell
+      - cell "Tie":
+        - emphasis: Tie
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527996
+- generic: Longsword - Open (Pool 10)
+- text: "RED: Simon Kadisch"
+- generic: Schildwall Voralberg
+- generic: "5"
+- text: "BLUE: Klara Balic"
+- generic: Ochs
+- generic: "5"
+- heading [level=4]
+- heading "Tie" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:15 2":
+      - cell "#1"
+      - cell "0:15"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#2 0:26 (0) (0)":
+      - cell "#2"
+      - cell "0:26"
+      - cell
+      - cell "(0)"
+      - cell
+      - cell "(0)"
+    - row "#3 0:36 1":
+      - cell "#3"
+      - cell "0:36"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#4 1:05 1":
+      - cell "#4"
+      - cell "1:05"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#5 1:17 1":
+      - cell "#5"
+      - cell "1:17"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#6 1:30 2":
+      - cell "#6"
+      - cell "1:30"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#7 1:42 (2) (2)":
+      - cell "#7"
+      - cell "1:42"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#8 1:59 / /":
+      - cell "#8"
+      - cell "1:59"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#9 2:03 1":
+      - cell "#9"
+      - cell "2:03"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#10 2:07 No Q":
+      - cell "#10"
+      - cell "2:07"
+      - cell "No"
+      - cell "Q"
+      - cell
+      - cell
+    - row "#11 2:14 1":
+      - cell "#11"
+      - cell "2:14"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#12 2:22 (2) (2)":
+      - cell "#12"
+      - cell "2:22"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#13 2:39 1":
+      - cell "#13"
+      - cell "2:39"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#14 3:00 Tie Tie":
+      - cell "#14"
+      - cell "3:00"
+      - cell
+      - cell "Tie":
+        - emphasis: Tie
+      - cell
+      - cell "Tie":
+        - emphasis: Tie
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table
+  - generic: No staff have been entered for this match.
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

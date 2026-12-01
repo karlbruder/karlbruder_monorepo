@@ -1,0 +1,189 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=527917#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527917
+- generic: Longsword - Open (Pool 1)
+- text: "RED: Daniel Laszlo-Fux"
+- generic: KDHF Tirol
+- generic: "1"
+- text: "BLUE: Marco Puschmann"
+- generic: Armizarre
+- generic: "8"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:07 1":
+      - cell "#1"
+      - cell "0:07"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#2 0:27 2":
+      - cell "#2"
+      - cell "0:27"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#3 0:43 2":
+      - cell "#3"
+      - cell "0:43"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#4 0:45 1":
+      - cell "#4"
+      - cell "0:45"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#5 0:56 1":
+      - cell "#5"
+      - cell "0:56"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#6 1:02 2":
+      - cell "#6"
+      - cell "1:02"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#7 1:02 Win":
+      - cell "#7"
+      - cell "1:02"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527917
+- generic: Longsword - Open (Pool 1)
+- text: "RED: Daniel Laszlo-Fux"
+- generic: KDHF Tirol
+- generic: "1"
+- text: "BLUE: Marco Puschmann"
+- generic: Armizarre
+- generic: "8"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:07 1":
+      - cell "#1"
+      - cell "0:07"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#2 0:27 2":
+      - cell "#2"
+      - cell "0:27"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#3 0:43 2":
+      - cell "#3"
+      - cell "0:43"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#4 0:45 1":
+      - cell "#4"
+      - cell "0:45"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#5 0:56 1":
+      - cell "#5"
+      - cell "0:56"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#6 1:02 2":
+      - cell "#6"
+      - cell "1:02"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#7 1:02 Win":
+      - cell "#7"
+      - cell "1:02"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table:
+    - rowgroup:
+      - row "Referee Jakob Schinnerl":
+        - cell "Referee"
+        - cell "Jakob Schinnerl"
+      - row "Referee - Assistant Ekaterina Rybina":
+        - cell "Referee - Assistant"
+        - cell "Ekaterina Rybina"
+      - row "Table - Lead Daniel Mevec":
+        - cell "Table - Lead"
+        - cell "Daniel Mevec"
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

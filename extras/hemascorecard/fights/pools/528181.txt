@@ -1,0 +1,189 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=528181#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor528181
+- generic: Longsword - Open (Pool 6)
+- text: "RED: Vladimir Vladkov"
+- generic: INDES WIEN
+- generic: "7"
+- text: "BLUE: Sebastian Gabel"
+- generic: INDES WIEN
+- generic: "2"
+- heading "Winner" [level=4]
+- heading "RED" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:12 2":
+      - cell "#1"
+      - cell "0:12"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#2 0:19 2":
+      - cell "#2"
+      - cell "0:19"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#3 0:30 (1) (1)":
+      - cell "#3"
+      - cell "0:30"
+      - cell
+      - cell "(1)"
+      - cell
+      - cell "(1)"
+    - row "#4 0:32 2":
+      - cell "#4"
+      - cell "0:32"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#5 0:48 2":
+      - cell "#5"
+      - cell "0:48"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#6 0:52 1":
+      - cell "#6"
+      - cell "0:52"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#7 0:52 Win":
+      - cell "#7"
+      - cell "0:52"
+      - cell
+      - cell "Win":
+        - emphasis: Win
+      - cell
+      - cell
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor528181
+- generic: Longsword - Open (Pool 6)
+- text: "RED: Vladimir Vladkov"
+- generic: INDES WIEN
+- generic: "7"
+- text: "BLUE: Sebastian Gabel"
+- generic: INDES WIEN
+- generic: "2"
+- heading "Winner" [level=4]
+- heading "RED" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:12 2":
+      - cell "#1"
+      - cell "0:12"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#2 0:19 2":
+      - cell "#2"
+      - cell "0:19"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#3 0:30 (1) (1)":
+      - cell "#3"
+      - cell "0:30"
+      - cell
+      - cell "(1)"
+      - cell
+      - cell "(1)"
+    - row "#4 0:32 2":
+      - cell "#4"
+      - cell "0:32"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#5 0:48 2":
+      - cell "#5"
+      - cell "0:48"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#6 0:52 1":
+      - cell "#6"
+      - cell "0:52"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#7 0:52 Win":
+      - cell "#7"
+      - cell "0:52"
+      - cell
+      - cell "Win":
+        - emphasis: Win
+      - cell
+      - cell
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table:
+    - rowgroup:
+      - row "Table - Lead Daniel Mevec":
+        - cell "Table - Lead"
+        - cell "Daniel Mevec"
+      - row "Referee Jakob Schinnerl":
+        - cell "Referee"
+        - cell "Jakob Schinnerl"
+      - row "Referee - Assistant Ekaterina Rybina":
+        - cell "Referee - Assistant"
+        - cell "Ekaterina Rybina"
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

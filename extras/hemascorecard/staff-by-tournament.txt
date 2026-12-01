@@ -1,0 +1,333 @@
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- heading "Österreichische Meisterschaft 2026" [level=1]
+- heading "Total Staffing Hours" [level=2]
+- tablist:
+  - tab "Confirmed Matches by Role"
+  - tab "Confirmed Matches by Tournament" [active] [selected]
+- tabpanel "Confirmed Matches by Tournament":
+  - text: This table displays data from all roles equally (table, judge, director, etc.)
+  - text: Show
+  - combobox "Show entries":
+    - option "10"
+    - option "25"
+    - option "50"
+    - option "100" [selected]
+  - text: entries
+  - text: "Search:"
+  - searchbox "Search:"
+  - grid:
+    - rowgroup:
+      - 'row "Staff Name: activate to sort column descending Longsword - Open: activate to sort column ascending Longsword - Women''s: activate to sort column ascending Saber - Open: activate to sort column ascending Rapier (Single) - Open: activate to sort column ascending Messer - Open: activate to sort column ascending Sword and Buckler - Open: activate to sort column ascending Sidesword - Open: activate to sort column ascending TOTAL: activate to sort column ascending"':
+        - 'columnheader "Staff Name: activate to sort column descending"': Staff Name
+        - 'columnheader "Longsword - Open: activate to sort column ascending"': Longsword - Open
+        - 'columnheader "Longsword - Women''s: activate to sort column ascending"': Longsword - Women's
+        - 'columnheader "Saber - Open: activate to sort column ascending"': Saber - Open
+        - 'columnheader "Rapier (Single) - Open: activate to sort column ascending"': Rapier (Single) - Open
+        - 'columnheader "Messer - Open: activate to sort column ascending"': Messer - Open
+        - 'columnheader "Sword and Buckler - Open: activate to sort column ascending"': Sword and Buckler - Open
+        - 'columnheader "Sidesword - Open: activate to sort column ascending"': Sidesword - Open
+        - 'columnheader "TOTAL: activate to sort column ascending"': TOTAL
+    - rowgroup:
+      - row "Barbara Denicolò 1 1 2":
+        - gridcell "Barbara Denicolò"
+        - gridcell
+        - gridcell
+        - gridcell "1"
+        - gridcell "1"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "2"
+      - row "Charlotte Herbert 7 1 1 2 11":
+        - gridcell "Charlotte Herbert"
+        - gridcell "7"
+        - gridcell
+        - gridcell "1"
+        - gridcell "1"
+        - gridcell "2"
+        - gridcell
+        - gridcell
+        - gridcell "11"
+      - row "Daniel Legenstein 3 2 5":
+        - gridcell "Daniel Legenstein"
+        - gridcell "3"
+        - gridcell "2"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "5"
+      - row "Daniel Mevec 29 2 1 2 34":
+        - gridcell "Daniel Mevec"
+        - gridcell "29"
+        - gridcell "2"
+        - gridcell "1"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "2"
+        - gridcell "34"
+      - row "David Teißl 2 2":
+        - gridcell "David Teißl"
+        - gridcell "2"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "2"
+      - row "Ekaterina Rybina 28 1 29":
+        - gridcell "Ekaterina Rybina"
+        - gridcell "28"
+        - gridcell
+        - gridcell "1"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "29"
+      - row "Francesca Kastner 2 1 1 4":
+        - gridcell "Francesca Kastner"
+        - gridcell
+        - gridcell
+        - gridcell "2"
+        - gridcell "1"
+        - gridcell "1"
+        - gridcell
+        - gridcell
+        - gridcell "4"
+      - row "Franziska Babinetz 1 1":
+        - gridcell "Franziska Babinetz"
+        - gridcell "1"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "1"
+      - row "Georg Mauerhofer 1 1 2":
+        - gridcell "Georg Mauerhofer"
+        - gridcell
+        - gridcell
+        - gridcell "1"
+        - gridcell "1"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "2"
+      - row "Gregor Lanz 1 2 3":
+        - gridcell "Gregor Lanz"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "1"
+        - gridcell "2"
+        - gridcell
+        - gridcell
+        - gridcell "3"
+      - row "Grigorii Kobzarenko 4 4":
+        - gridcell "Grigorii Kobzarenko"
+        - gridcell "4"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "4"
+      - row "Jacqueline Kohler 3 9 12":
+        - gridcell "Jacqueline Kohler"
+        - gridcell
+        - gridcell "3"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "9"
+        - gridcell "12"
+      - row "Jakob Schinnerl 29 2 2 33":
+        - gridcell "Jakob Schinnerl"
+        - gridcell "29"
+        - gridcell "2"
+        - gridcell "2"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "33"
+      - row "Judith Weber 13 9 11 33":
+        - gridcell "Judith Weber"
+        - gridcell "13"
+        - gridcell "9"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "11"
+        - gridcell "33"
+      - row "Katharina Anna Putz 1 1 2":
+        - gridcell "Katharina Anna Putz"
+        - gridcell
+        - gridcell
+        - gridcell "1"
+        - gridcell "1"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "2"
+      - row "Leon Roob 4 4":
+        - gridcell "Leon Roob"
+        - gridcell "4"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "4"
+      - row "Lorenz Handstanger 13 9 1 1 11 35":
+        - gridcell "Lorenz Handstanger"
+        - gridcell "13"
+        - gridcell "9"
+        - gridcell
+        - gridcell
+        - gridcell "1"
+        - gridcell "1"
+        - gridcell "11"
+        - gridcell "35"
+      - row "Madita Radl 14 11 11 36":
+        - gridcell "Madita Radl"
+        - gridcell "14"
+        - gridcell "11"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "11"
+        - gridcell "36"
+      - row "Mara Seifert 3 1 4":
+        - gridcell "Mara Seifert"
+        - gridcell "3"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "1"
+        - gridcell
+        - gridcell "4"
+      - row "Marcus Abbott 1 1":
+        - gridcell "Marcus Abbott"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "1"
+        - gridcell
+        - gridcell "1"
+      - row "Maria Grundner 1 1":
+        - gridcell "Maria Grundner"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "1"
+        - gridcell
+        - gridcell
+        - gridcell "1"
+      - row "Max Kaser 2 1 3":
+        - gridcell "Max Kaser"
+        - gridcell
+        - gridcell
+        - gridcell "2"
+        - gridcell "1"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "3"
+      - row "Michaela Mayr 2 1 1 4":
+        - gridcell "Michaela Mayr"
+        - gridcell
+        - gridcell
+        - gridcell "2"
+        - gridcell "1"
+        - gridcell "1"
+        - gridcell
+        - gridcell
+        - gridcell "4"
+      - row "Michaela Puchner 2 1 3":
+        - gridcell "Michaela Puchner"
+        - gridcell "2"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "1"
+        - gridcell
+        - gridcell "3"
+      - row "Nils Baumgart 3 2 1 1 7":
+        - gridcell "Nils Baumgart"
+        - gridcell "3"
+        - gridcell
+        - gridcell "2"
+        - gridcell "1"
+        - gridcell "1"
+        - gridcell
+        - gridcell
+        - gridcell "7"
+      - row "Nora Maria Schwarz 3 1 1 2 7":
+        - gridcell "Nora Maria Schwarz"
+        - gridcell "3"
+        - gridcell
+        - gridcell "1"
+        - gridcell "1"
+        - gridcell "2"
+        - gridcell
+        - gridcell
+        - gridcell "7"
+      - row "Oliver Seiwald 1 1 2":
+        - gridcell "Oliver Seiwald"
+        - gridcell
+        - gridcell
+        - gridcell "1"
+        - gridcell "1"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "2"
+      - row "Silas Wassmer 4 1 5":
+        - gridcell "Silas Wassmer"
+        - gridcell "4"
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell
+        - gridcell "1"
+        - gridcell "5"
+  - status: Showing 1 to 28 of 28 entries
+  - list:
+    - listitem: Previous
+    - listitem: Next
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/

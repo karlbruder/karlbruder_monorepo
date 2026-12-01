@@ -1,0 +1,194 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=527984#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527984
+- generic: Longsword - Open (Pool 8)
+- text: "RED: Maximilian Graf"
+- generic: Europäische Schwertkunst
+- generic: "1"
+- text: "BLUE: Susanne Popp-Kohlweiss"
+- generic: INDES Himmelberg
+- generic: "7"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:03 2":
+      - cell "#1"
+      - cell "0:03"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#2 0:06 / /":
+      - cell "#2"
+      - cell "0:06"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#3 0:10 1":
+      - cell "#3"
+      - cell "0:10"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#4 0:12 2":
+      - cell "#4"
+      - cell "0:12"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#5 0:24 1":
+      - cell "#5"
+      - cell "0:24"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#6 0:27 (2) (2)":
+      - cell "#6"
+      - cell "0:27"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#7 0:27 2":
+      - cell "#7"
+      - cell "0:27"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#8 0:27 Win":
+      - cell "#8"
+      - cell "0:27"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527984
+- generic: Longsword - Open (Pool 8)
+- text: "RED: Maximilian Graf"
+- generic: Europäische Schwertkunst
+- generic: "1"
+- text: "BLUE: Susanne Popp-Kohlweiss"
+- generic: INDES Himmelberg
+- generic: "7"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:03 2":
+      - cell "#1"
+      - cell "0:03"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#2 0:06 / /":
+      - cell "#2"
+      - cell "0:06"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#3 0:10 1":
+      - cell "#3"
+      - cell "0:10"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#4 0:12 2":
+      - cell "#4"
+      - cell "0:12"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#5 0:24 1":
+      - cell "#5"
+      - cell "0:24"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#6 0:27 (2) (2)":
+      - cell "#6"
+      - cell "0:27"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#7 0:27 2":
+      - cell "#7"
+      - cell "0:27"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#8 0:27 Win":
+      - cell "#8"
+      - cell "0:27"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table
+  - generic: No staff have been entered for this match.
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

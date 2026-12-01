@@ -1,0 +1,231 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=527915#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527915
+- generic: Longsword - Open (Pool 1)
+- text: "RED: Daniel Laszlo-Fux"
+- generic: KDHF Tirol
+- generic: "2"
+- text: "BLUE: Georg Mauerhofer"
+- generic: INDES
+- generic: "8"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:08 2":
+      - cell "#1"
+      - cell "0:08"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#2 0:13 2":
+      - cell "#2"
+      - cell "0:13"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#3 0:17 2":
+      - cell "#3"
+      - cell "0:17"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#4 0:21 (0) (0)":
+      - cell "#4"
+      - cell "0:21"
+      - cell
+      - cell "(0)"
+      - cell
+      - cell "(0)"
+    - row "#5 0:27 (0) (0)":
+      - cell "#5"
+      - cell "0:27"
+      - cell
+      - cell "(0)"
+      - cell
+      - cell "(0)"
+    - row "#6 0:34 2":
+      - cell "#6"
+      - cell "0:34"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#7 0:39 (1) (1)":
+      - cell "#7"
+      - cell "0:39"
+      - cell
+      - cell "(1)"
+      - cell
+      - cell "(1)"
+    - row "#8 0:43 (2) (2)":
+      - cell "#8"
+      - cell "0:43"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#9 0:48 2":
+      - cell "#9"
+      - cell "0:48"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#10 0:48 Win":
+      - cell "#10"
+      - cell "0:48"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527915
+- generic: Longsword - Open (Pool 1)
+- text: "RED: Daniel Laszlo-Fux"
+- generic: KDHF Tirol
+- generic: "2"
+- text: "BLUE: Georg Mauerhofer"
+- generic: INDES
+- generic: "8"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:08 2":
+      - cell "#1"
+      - cell "0:08"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#2 0:13 2":
+      - cell "#2"
+      - cell "0:13"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#3 0:17 2":
+      - cell "#3"
+      - cell "0:17"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#4 0:21 (0) (0)":
+      - cell "#4"
+      - cell "0:21"
+      - cell
+      - cell "(0)"
+      - cell
+      - cell "(0)"
+    - row "#5 0:27 (0) (0)":
+      - cell "#5"
+      - cell "0:27"
+      - cell
+      - cell "(0)"
+      - cell
+      - cell "(0)"
+    - row "#6 0:34 2":
+      - cell "#6"
+      - cell "0:34"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#7 0:39 (1) (1)":
+      - cell "#7"
+      - cell "0:39"
+      - cell
+      - cell "(1)"
+      - cell
+      - cell "(1)"
+    - row "#8 0:43 (2) (2)":
+      - cell "#8"
+      - cell "0:43"
+      - cell
+      - cell "(2)"
+      - cell
+      - cell "(2)"
+    - row "#9 0:48 2":
+      - cell "#9"
+      - cell "0:48"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#10 0:48 Win":
+      - cell "#10"
+      - cell "0:48"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table:
+    - rowgroup:
+      - row "Referee Jakob Schinnerl":
+        - cell "Referee"
+        - cell "Jakob Schinnerl"
+      - row "Referee - Assistant Ekaterina Rybina":
+        - cell "Referee - Assistant"
+        - cell "Ekaterina Rybina"
+      - row "Table - Lead Daniel Mevec":
+        - cell "Table - Lead"
+        - cell "Daniel Mevec"
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

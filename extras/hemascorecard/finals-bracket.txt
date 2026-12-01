@@ -1,0 +1,161 @@
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- heading "Österreichische Meisterschaft 2026" [level=1]
+- generic: Longsword - Open
+- heading "Finals Bracket" [level=2]
+- menubar:
+  - menuitem "Browse Tournament":
+    - link "Browse Tournament":
+      - /url: "#"
+- heading "Top 32" [level=3]
+- emphasis: KP1
+- button "Go"
+- generic: 10 Muhammad Adam Ferdin
+- generic: 2 Markus Gadenz
+- emphasis: KP1
+- button "Go"
+- generic: 4 Jan Jenič
+- generic: 10 David Högele
+- emphasis: KP1
+- button "Go"
+- generic: 11 Peter Zicker
+- generic: 4 Barbara Denicolò
+- emphasis: KP1
+- button "Go"
+- generic: 2 David Kmet
+- generic: 11 Gerhard Reich
+- emphasis: KP1
+- button "Go"
+- generic: 10 Maximilian Tauss
+- generic: 1 Sebastian Gabel
+- emphasis: KP1
+- button "Go"
+- generic: 10 Georg Czerny
+- generic: 7 Marcus Abbott
+- emphasis: KP3
+- button "Go"
+- generic: 11 Davyd Kozhyn
+- generic: 9 René Frederik Bartelds
+- emphasis: KP3
+- button "Go"
+- generic: 2 Susanne Popp-Kohlweiss
+- generic: 10 Adrian Patzelt
+- emphasis: KP3
+- button "Go"
+- generic: 10 Pepin Marshall
+- generic: 6 Constantin Loibl
+- emphasis: KP3
+- button "Go"
+- generic: 7 Kelvin Sparr
+- generic: 11 Katharina Anna Putz
+- emphasis: KP2
+- button "Go"
+- generic: 10 Georg Mauerhofer
+- generic: 2 Jan Froschauer
+- emphasis: KP2
+- button "Go"
+- generic: 7 Valentin Huber
+- generic: 10 Vladimir Vladkov
+- emphasis: KP2
+- button "Go"
+- generic: 9 Sebastian Höglinger
+- generic: 11 Martin Schnider
+- emphasis: KP2
+- button "Go"
+- generic: 3 Peter Grassl
+- generic: 11 Max Kaser
+- emphasis: KP2
+- button "Go"
+- generic: 10 Benedikt Bockisch
+- generic: 5 Gernot Froschauer
+- emphasis: KP2
+- button "Go"
+- generic: 0 Maximilian Graf
+- generic: 10 Marco Puschmann
+- heading "Top 16" [level=3]
+- emphasis: KP1
+- button "Go"
+- generic: 11 Muhammad Adam Ferdin
+- generic: 4 David Högele
+- emphasis: KP1
+- button "Go"
+- generic: 1 Peter Zicker
+- generic: 11 Gerhard Reich
+- emphasis: KP1
+- button "Go"
+- generic: 10 Maximilian Tauss
+- generic: 4 Georg Czerny
+- emphasis: KP1
+- button "Go"
+- generic: 6 Davyd Kozhyn
+- generic: 10 Adrian Patzelt
+- emphasis: KP2
+- button "Go"
+- generic: 2 Pepin Marshall
+- generic: 2 Katharina Anna Putz
+- emphasis: KP2
+- button "Go"
+- generic: 10 Georg Mauerhofer
+- generic: 2 Vladimir Vladkov
+- emphasis: KP2
+- button "Go"
+- generic: 5 Martin Schnider
+- generic: 10 Max Kaser
+- emphasis: KP2
+- button "Go"
+- generic: 2 Benedikt Bockisch
+- generic: 10 Marco Puschmann
+- heading "Quarter-Finals" [level=3]
+- emphasis: KP1
+- button "Go"
+- generic: 10 Muhammad Adam Ferdin
+- generic: 9 Gerhard Reich
+- emphasis: KP1
+- button "Go"
+- generic: 4 Maximilian Tauss
+- generic: 10 Adrian Patzelt
+- emphasis: KP2
+- button "Go"
+- generic: Pepin Marshall
+- generic: Georg Mauerhofer
+- emphasis: KP2
+- button "Go"
+- generic: 11 Max Kaser
+- generic: 6 Marco Puschmann
+- heading "Semi-Finals" [level=3]
+- emphasis: KP1
+- button "Go"
+- generic: 10 Muhammad Adam Ferdin
+- generic: 3 Adrian Patzelt
+- emphasis: KP2
+- button "Go"
+- generic: 4 Pepin Marshall
+- generic: 10 Max Kaser
+- heading "3rd Place" [level=3]
+- emphasis: KP2
+- button "Go"
+- generic: 7 Adrian Patzelt
+- generic: 12 Pepin Marshall
+- heading "1st Place" [level=3]
+- emphasis: KP2
+- button "Go"
+- generic: 13 Muhammad Adam Ferdin
+- generic: 3 Max Kaser
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/

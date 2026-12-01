@@ -1,0 +1,217 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=528222#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Bracket":
+  - /url: finalsBracket.php#anchor528222
+- generic: Longsword - Open (Finals Bracket, Top 16)
+- text: "RED: Peter Zicker"
+- generic: Schwabenfedern
+- generic: "1"
+- text: "BLUE: Gerhard Reich"
+- generic: INDES Linz
+- generic: "11"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 1:08 / /":
+      - cell "#1"
+      - cell "1:08"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#2 1:17 2":
+      - cell "#2"
+      - cell "1:17"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#3 1:21 1":
+      - cell "#3"
+      - cell "1:21"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#4 1:26 2":
+      - cell "#4"
+      - cell "1:26"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#5 1:32 2":
+      - cell "#5"
+      - cell "1:32"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#6 1:36 1":
+      - cell "#6"
+      - cell "1:36"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#7 1:45 2":
+      - cell "#7"
+      - cell "1:45"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#8 1:54 (0) 2 (2)":
+      - cell "#8"
+      - cell "1:54"
+      - cell
+      - cell "(0)"
+      - cell "2"
+      - cell "(2)"
+    - row "#9 1:54 Win":
+      - cell "#9"
+      - cell "1:54"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Bracket":
+  - /url: finalsBracket.php#anchor528222
+- generic: Longsword - Open (Finals Bracket, Top 16)
+- text: "RED: Peter Zicker"
+- generic: Schwabenfedern
+- generic: "1"
+- text: "BLUE: Gerhard Reich"
+- generic: INDES Linz
+- generic: "11"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 1:08 / /":
+      - cell "#1"
+      - cell "1:08"
+      - cell
+      - cell /
+      - cell /
+      - cell
+    - row "#2 1:17 2":
+      - cell "#2"
+      - cell "1:17"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#3 1:21 1":
+      - cell "#3"
+      - cell "1:21"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#4 1:26 2":
+      - cell "#4"
+      - cell "1:26"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#5 1:32 2":
+      - cell "#5"
+      - cell "1:32"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#6 1:36 1":
+      - cell "#6"
+      - cell "1:36"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#7 1:45 2":
+      - cell "#7"
+      - cell "1:45"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#8 1:54 (0) 2 (2)":
+      - cell "#8"
+      - cell "1:54"
+      - cell
+      - cell "(0)"
+      - cell "2"
+      - cell "(2)"
+    - row "#9 1:54 Win":
+      - cell "#9"
+      - cell "1:54"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table:
+    - rowgroup:
+      - row "Referee Jakob Schinnerl":
+        - cell "Referee"
+        - cell "Jakob Schinnerl"
+      - row "Referee - Assistant Ekaterina Rybina":
+        - cell "Referee - Assistant"
+        - cell "Ekaterina Rybina"
+      - row "Table - Lead Daniel Mevec":
+        - cell "Table - Lead"
+        - cell "Daniel Mevec"
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

@@ -1,0 +1,325 @@
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- heading "Österreichische Meisterschaft 2026" [level=1]
+- heading "Event Roster" [level=2]
+- table:
+  - rowgroup:
+    - 'row "Total Event Participants : 94 Total Event Fighters : 72 Total Tournament Registrations : 132"':
+      - 'cell "Total Event Participants : 94"':
+        - text: Total Event Participants
+        - text: ":"
+        - strong: "94"
+      - 'cell "Total Event Fighters : 72"':
+        - text: Total Event Fighters
+        - text: ":"
+        - strong: "72"
+      - 'cell "Total Tournament Registrations : 132"':
+        - text: Total Tournament Registrations
+        - text: ":"
+        - strong: "132"
+- table:
+  - rowgroup:
+    - row "Name ↓ School":
+      - columnheader "Name ↓"
+      - columnheader "School"
+  - rowgroup:
+    - row "Adrian Patzelt Equinox":
+      - cell "Adrian Patzelt"
+      - cell "Equinox"
+    - row "Alexander Kalywas Die Lange Schneyd Burgenland":
+      - cell "Alexander Kalywas"
+      - cell "Die Lange Schneyd Burgenland"
+    - row "Anjali Singh Historisches Fechten Rosenheim":
+      - cell "Anjali Singh"
+      - cell "Historisches Fechten Rosenheim"
+    - row "Anna Straif KDHF Tirol":
+      - cell "Anna Straif"
+      - cell "KDHF Tirol"
+    - row "Anna-Maria Gmoser INDES, Graz":
+      - cell "Anna-Maria Gmoser"
+      - cell "INDES, Graz"
+    - row "Barbara Denicolò INDES, Salzburg":
+      - cell "Barbara Denicolò"
+      - cell "INDES, Salzburg"
+    - row "Barnabás Holtay Blood and Iron Martial Arts":
+      - cell "Barnabás Holtay"
+      - cell "Blood and Iron Martial Arts"
+    - row "Benedikt Bockisch INDES, Regensburg":
+      - cell "Benedikt Bockisch"
+      - cell "INDES, Regensburg"
+    - row "Benedikt Hitzler Ochs, München":
+      - cell "Benedikt Hitzler"
+      - cell "Ochs, München"
+    - row "Charlotte Herbert Kunst des Historischen Fechtens Tirol":
+      - cell "Charlotte Herbert"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Christian Mayer Kunst des Historischen Fechtens Tirol":
+      - cell "Christian Mayer"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Clemens Orlik KDHF Tirol":
+      - cell "Clemens Orlik"
+      - cell "KDHF Tirol"
+    - row "Constantin Loibl Ochs, München":
+      - cell "Constantin Loibl"
+      - cell "Ochs, München"
+    - row "Daniel Laszlo-Fux KDHF Tirol":
+      - cell "Daniel Laszlo-Fux"
+      - cell "KDHF Tirol"
+    - row "Daniel Legenstein INDES, Graz":
+      - cell "Daniel Legenstein"
+      - cell "INDES, Graz"
+    - row "Daniel Mevec INDES, Graz":
+      - cell "Daniel Mevec"
+      - cell "INDES, Graz"
+    - row "David Baumann Andorfer Freifechter":
+      - cell "David Baumann"
+      - cell "Andorfer Freifechter"
+    - row "David Brosmann INDES Kärnten":
+      - cell "David Brosmann"
+      - cell "INDES Kärnten"
+    - row "David Högele DJK Rosenheim":
+      - cell "David Högele"
+      - cell "DJK Rosenheim"
+    - row "David Kmet INDES Wien":
+      - cell "David Kmet"
+      - cell "INDES Wien"
+    - row "David Meier Equinox":
+      - cell "David Meier"
+      - cell "Equinox"
+    - row "David Teißl Kunst des Historischen Fechtens Tirol":
+      - cell "David Teißl"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Davyd Kozhyn INDES Kärnten":
+      - cell "Davyd Kozhyn"
+      - cell "INDES Kärnten"
+    - row "Ekaterina Rybina":
+      - cell "Ekaterina Rybina"
+      - cell
+    - row "Etienne Bidermann Ochs, München":
+      - cell "Etienne Bidermann"
+      - cell "Ochs, München"
+    - row "Felix Hartmann Sprezzatura":
+      - cell "Felix Hartmann"
+      - cell "Sprezzatura"
+    - row "Francesca Kastner INDES Wien":
+      - cell "Francesca Kastner"
+      - cell "INDES Wien"
+    - row "Franziska Babinetz Kunst des Historischen Fechtens Tirol":
+      - cell "Franziska Babinetz"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Georg Czerny Historisches Fechten Rosenheim":
+      - cell "Georg Czerny"
+      - cell "Historisches Fechten Rosenheim"
+    - row "Georg Mauerhofer INDES, Feldbach":
+      - cell "Georg Mauerhofer"
+      - cell "INDES, Feldbach"
+    - row "Gerhard Reich INDES Linz":
+      - cell "Gerhard Reich"
+      - cell "INDES Linz"
+    - row "Gernot Froschauer INDES Linz":
+      - cell "Gernot Froschauer"
+      - cell "INDES Linz"
+    - row "Gloria Gurdon":
+      - cell "Gloria Gurdon"
+      - cell
+    - row "Gregor Lanz INDES Wien":
+      - cell "Gregor Lanz"
+      - cell "INDES Wien"
+    - row "Grigorii Kobzarenko FFG":
+      - cell "Grigorii Kobzarenko"
+      - cell "FFG"
+    - row "Ilja Ortner INDES, Graz":
+      - cell "Ilja Ortner"
+      - cell "INDES, Graz"
+    - row "Jacqueline Kohler Kunst des Historischen Fechtens Tirol":
+      - cell "Jacqueline Kohler"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Jakob Schinnerl Kunst des Historischen Fechtens Tirol":
+      - cell "Jakob Schinnerl"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Jan Froschauer INDES Wien":
+      - cell "Jan Froschauer"
+      - cell "INDES Wien"
+    - row "Jan Jenič INDES Kärnten":
+      - cell "Jan Jenič"
+      - cell "INDES Kärnten"
+    - row "Janina Junghans Europäische Schwertkunst":
+      - cell "Janina Junghans"
+      - cell "Europäische Schwertkunst"
+    - row "Jessica Karkheck INDES, Graz":
+      - cell "Jessica Karkheck"
+      - cell "INDES, Graz"
+    - row "Johannes Grieb Kunst des Historischen Fechtens Tirol":
+      - cell "Johannes Grieb"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Judith Weber INDES Wien":
+      - cell "Judith Weber"
+      - cell "INDES Wien"
+    - row "Kateryna Natarova Langes Schwert München":
+      - cell "Kateryna Natarova"
+      - cell "Langes Schwert München"
+    - row "Katharina Anna Putz INDES, Feldbach":
+      - cell "Katharina Anna Putz"
+      - cell "INDES, Feldbach"
+    - row "Kathrin Schützenhöfer INDES, Graz":
+      - cell "Kathrin Schützenhöfer"
+      - cell "INDES, Graz"
+    - row "Kelvin Sparr Schildwall Voralberg":
+      - cell "Kelvin Sparr"
+      - cell "Schildwall Voralberg"
+    - row "Klara Balic Ochs, München":
+      - cell "Klara Balic"
+      - cell "Ochs, München"
+    - row "Klaus Ronny Schulze Armizarre":
+      - cell "Klaus Ronny Schulze"
+      - cell "Armizarre"
+    - row "Kristóf Lajber Blood&Iron Hungary":
+      - cell "Kristóf Lajber"
+      - cell "Blood&Iron Hungary"
+    - row "Leon Roob Ochs, München":
+      - cell "Leon Roob"
+      - cell "Ochs, München"
+    - row "Lorenz Handstanger INDES Wien":
+      - cell "Lorenz Handstanger"
+      - cell "INDES Wien"
+    - row "Lukas Krois INDES, Graz":
+      - cell "Lukas Krois"
+      - cell "INDES, Graz"
+    - row "Madita Radl INDES, Graz":
+      - cell "Madita Radl"
+      - cell "INDES, Graz"
+    - row "Mara Seifert Kunst des Historischen Fechtens Tirol":
+      - cell "Mara Seifert"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Marc Karl INDES Linz":
+      - cell "Marc Karl"
+      - cell "INDES Linz"
+    - row "Marco Puschmann Armizarre":
+      - cell "Marco Puschmann"
+      - cell "Armizarre"
+    - row "Marcus Abbott INDES, Salzburg":
+      - cell "Marcus Abbott"
+      - cell "INDES, Salzburg"
+    - row "Maria Grundner INDES, Graz":
+      - cell "Maria Grundner"
+      - cell "INDES, Graz"
+    - row "Marius Rafoshei Kunst des Historischen Fechtens Tirol":
+      - cell "Marius Rafoshei"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Markus Gadenz INDES, Salzburg":
+      - cell "Markus Gadenz"
+      - cell "INDES, Salzburg"
+    - row "Martin Maderböck KDHF Tirol":
+      - cell "Martin Maderböck"
+      - cell "KDHF Tirol"
+    - row "Martin Schnider INDES, Graz":
+      - cell "Martin Schnider"
+      - cell "INDES, Graz"
+    - row "Max Kaser Kunst des Historischen Fechtens Tirol":
+      - cell "Max Kaser"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Maximilian Graf Europäische Schwertkunst":
+      - cell "Maximilian Graf"
+      - cell "Europäische Schwertkunst"
+    - row "Maximilian Tauss INDES, Graz":
+      - cell "Maximilian Tauss"
+      - cell "INDES, Graz"
+    - row "Michael Marginter INDES Himmelberg":
+      - cell "Michael Marginter"
+      - cell "INDES Himmelberg"
+    - row "Michael Wallace Andorfer Freifechter":
+      - cell "Michael Wallace"
+      - cell "Andorfer Freifechter"
+    - row "Michaela Mayr Kunst des Historischen Fechtens Tirol":
+      - cell "Michaela Mayr"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Michaela Puchner INDES, Salzburg":
+      - cell "Michaela Puchner"
+      - cell "INDES, Salzburg"
+    - row "Muhammad Adam Ferdin INDES Wien":
+      - cell "Muhammad Adam Ferdin"
+      - cell "INDES Wien"
+    - row "Nico Freiler Kunst des Historischen Fechtens Tirol":
+      - cell "Nico Freiler"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Niklas Markun KDHF Tirol":
+      - cell "Niklas Markun"
+      - cell "KDHF Tirol"
+    - row "Nils Baumgart Schwertspiel Dresden":
+      - cell "Nils Baumgart"
+      - cell "Schwertspiel Dresden"
+    - row "Noah Rauchegger Kunst des Historischen Fechtens Tirol":
+      - cell "Noah Rauchegger"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Nora Maria Schwarz Schwertspiel Dresden":
+      - cell "Nora Maria Schwarz"
+      - cell "Schwertspiel Dresden"
+    - row "Oliver Seiwald Kunst des Historischen Fechtens Tirol":
+      - cell "Oliver Seiwald"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Patrick Steigerwald Schwabenfedern":
+      - cell "Patrick Steigerwald"
+      - cell "Schwabenfedern"
+    - row "Pepin Marshall Langes Schwert München":
+      - cell "Pepin Marshall"
+      - cell "Langes Schwert München"
+    - row "Peter Grassl INDES, Feldbach":
+      - cell "Peter Grassl"
+      - cell "INDES, Feldbach"
+    - row "Peter Zicker Schwabenfedern":
+      - cell "Peter Zicker"
+      - cell "Schwabenfedern"
+    - row "Reinhard Schernthanner INDES Linz":
+      - cell "Reinhard Schernthanner"
+      - cell "INDES Linz"
+    - row "René Frederik Bartelds Kunst des Historischen Fechtens Tirol":
+      - cell "René Frederik Bartelds"
+      - cell "Kunst des Historischen Fechtens Tirol"
+    - row "Sabine Kreuzgruber INDES Linz":
+      - cell "Sabine Kreuzgruber"
+      - cell "INDES Linz"
+    - row "Sebastian Gabel INDES Wien":
+      - cell "Sebastian Gabel"
+      - cell "INDES Wien"
+    - row "Sebastian Höglinger DJK Rosenheim":
+      - cell "Sebastian Höglinger"
+      - cell "DJK Rosenheim"
+    - row "Silas Wassmer INDES Wien":
+      - cell "Silas Wassmer"
+      - cell "INDES Wien"
+    - row "Simon Kadisch Schildwall Voralberg":
+      - cell "Simon Kadisch"
+      - cell "Schildwall Voralberg"
+    - row "Susanne Popp-Kohlweiss INDES Himmelberg":
+      - cell "Susanne Popp-Kohlweiss"
+      - cell "INDES Himmelberg"
+    - row "Thomas Mader KDHF Tirol":
+      - cell "Thomas Mader"
+      - cell "KDHF Tirol"
+    - row "Valentin Huber INDES, Graz":
+      - cell "Valentin Huber"
+      - cell "INDES, Graz"
+    - row "Vladimir Vladkov INDES Wien":
+      - cell "Vladimir Vladkov"
+      - cell "INDES Wien"
+    - row "Vladislav Cheremukhin Equinox":
+      - cell "Vladislav Cheremukhin"
+      - cell "Equinox"
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/

@@ -1,0 +1,234 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=527934#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527934
+- generic: Longsword - Open (Pool 3)
+- text: "RED: Niklas Markun"
+- generic: KDHF Tirol
+- generic: "6"
+- text: "BLUE: Peter Grassl"
+- generic: INDES
+- generic: "7"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:08 2":
+      - cell "#1"
+      - cell "0:08"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#2 0:20 2":
+      - cell "#2"
+      - cell "0:20"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#3 0:25 1":
+      - cell "#3"
+      - cell "0:25"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#4 0:40 2":
+      - cell "#4"
+      - cell "0:40"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#5 0:44 1":
+      - cell "#5"
+      - cell "0:44"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#6 0:54 1":
+      - cell "#6"
+      - cell "0:54"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#7 1:00 2":
+      - cell "#7"
+      - cell "1:00"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#8 1:08 1":
+      - cell "#8"
+      - cell "1:08"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#9 1:11 1":
+      - cell "#9"
+      - cell "1:11"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#10 1:11 Win":
+      - cell "#10"
+      - cell "1:11"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Match List":
+  - /url: poolMatches.php#anchor527934
+- generic: Longsword - Open (Pool 3)
+- text: "RED: Niklas Markun"
+- generic: KDHF Tirol
+- generic: "6"
+- text: "BLUE: Peter Grassl"
+- generic: INDES
+- generic: "7"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 0:08 2":
+      - cell "#1"
+      - cell "0:08"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#2 0:20 2":
+      - cell "#2"
+      - cell "0:20"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#3 0:25 1":
+      - cell "#3"
+      - cell "0:25"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#4 0:40 2":
+      - cell "#4"
+      - cell "0:40"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#5 0:44 1":
+      - cell "#5"
+      - cell "0:44"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#6 0:54 1":
+      - cell "#6"
+      - cell "0:54"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#7 1:00 2":
+      - cell "#7"
+      - cell "1:00"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#8 1:08 1":
+      - cell "#8"
+      - cell "1:08"
+      - cell "1"
+      - cell
+      - cell
+      - cell
+    - row "#9 1:11 1":
+      - cell "#9"
+      - cell "1:11"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#10 1:11 Win":
+      - cell "#10"
+      - cell "1:11"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table:
+    - rowgroup:
+      - row "Judge Nora Maria Schwarz":
+        - cell "Judge"
+        - cell "Nora Maria Schwarz"
+      - row "Judge Nils Baumgart":
+        - cell "Judge"
+        - cell "Nils Baumgart"
+      - row "Table Mara Seifert":
+        - cell "Table"
+        - cell "Mara Seifert"
+      - row "Table Charlotte Herbert":
+        - cell "Table"
+        - cell "Charlotte Herbert"
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×

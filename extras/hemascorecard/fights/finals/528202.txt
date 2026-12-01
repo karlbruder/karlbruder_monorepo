@@ -1,0 +1,208 @@
+https://hemascorecard.com/scoreMatch.php?e=1262&t=5164&m=528202#
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Bracket":
+  - /url: finalsBracket.php#anchor528202
+- generic: Longsword - Open (Finals Bracket, Top 32)
+- text: "RED: Susanne Popp-Kohlweiss"
+- generic: INDES Himmelberg
+- generic: "2"
+- text: "BLUE: Adrian Patzelt"
+- generic: Equinox
+- generic: "10"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 1:13 1":
+      - cell "#1"
+      - cell "1:13"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#2 1:19 1":
+      - cell "#2"
+      - cell "1:19"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#3 1:38 2":
+      - cell "#3"
+      - cell "1:38"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#4 1:46 1":
+      - cell "#4"
+      - cell "1:46"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#5 1:53 2":
+      - cell "#5"
+      - cell "1:53"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#6 2:01 2":
+      - cell "#6"
+      - cell "2:01"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#7 2:06 2":
+      - cell "#7"
+      - cell "2:06"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#8 2:09 1":
+      - cell "#8"
+      - cell "2:09"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#9 2:09 Win":
+      - cell "#9"
+      - cell "2:09"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+STAFF
+- button "Menu":
+  - generic: Menu
+- link "Login":
+  - /url: adminLogIn.php
+- link "Back To Bracket":
+  - /url: finalsBracket.php#anchor528202
+- generic: Longsword - Open (Finals Bracket, Top 32)
+- text: "RED: Susanne Popp-Kohlweiss"
+- generic: INDES Himmelberg
+- generic: "2"
+- text: "BLUE: Adrian Patzelt"
+- generic: Equinox
+- generic: "10"
+- heading "Winner" [level=4]
+- heading "BLUE" [level=3]
+- text: View Match Staff
+- table "Match Exchanges":
+  - caption: Match Exchanges
+  - rowgroup:
+    - row "#1 1:13 1":
+      - cell "#1"
+      - cell "1:13"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#2 1:19 1":
+      - cell "#2"
+      - cell "1:19"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#3 1:38 2":
+      - cell "#3"
+      - cell "1:38"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#4 1:46 1":
+      - cell "#4"
+      - cell "1:46"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#5 1:53 2":
+      - cell "#5"
+      - cell "1:53"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#6 2:01 2":
+      - cell "#6"
+      - cell "2:01"
+      - cell "2"
+      - cell
+      - cell
+      - cell
+    - row "#7 2:06 2":
+      - cell "#7"
+      - cell "2:06"
+      - cell
+      - cell
+      - cell "2"
+      - cell
+    - row "#8 2:09 1":
+      - cell "#8"
+      - cell "2:09"
+      - cell
+      - cell
+      - cell "1"
+      - cell
+    - row "#9 2:09 Win":
+      - cell "#9"
+      - cell "2:09"
+      - cell
+      - cell
+      - cell
+      - cell "Win":
+        - emphasis: Win
+- link "HEMA Scorecard":
+  - /url: index.php
+- text: Developed by Sean Franklin
+- text: A
+- link "SwordSTEM":
+  - /url: http://www.swordstem.com/
+- text: project
+- link "you found me":
+  - /url: http://www.seanfranklin.ca/talenttree
+- link:
+  - /url: http://www.swordstem.com/
+- text: Supported by the
+- link "HEMA Alliance":
+  - /url: https://www.hemaalliance.com/
+- link:
+  - /url: https://www.hemaalliance.com/
+- dialog [active]:
+  - heading "Match Staff" [level=4]
+  - emphasis: "Note: This page is as accurate as the table was at checking in the correct staff for this match."
+  - table
+  - generic: No staff have been entered for this match.
+  - separator
+  - button "Close modal": Close
+  - button "Close modal": ×
