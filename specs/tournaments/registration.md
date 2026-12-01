@@ -1,7 +1,7 @@
 # Tournament registration
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-29
+**Last updated**: 2026-11-30
 
 | Field | Value |
 | --- | --- |
@@ -15,6 +15,8 @@
 Allow an authenticated user to register for a tournament, retain a registration number, and follow their registration through review and confirmation.
 
 ## Rules
+
+Seat allocation and full-event waitlisting below apply only to capacity-consuming offerings under [CAP-011](capacity-and-waitlist.md#rules). A capacity-exempt offering can be confirmed after the ordinary payment and eligibility checks even when competitor capacity is full.
 
 - **REG-001:** Users register only themselves through the frontend route `/tournaments/registration`, which submits a POST request to `/api/tournaments/{tournament_id}/registrations`. The backend derives ownership from verified identity rather than trusting a caller-supplied owner identifier. Public/internal tournament access follows the [product rules](../product.md).
 - **REG-002:** The backend validates required fields, required declarations including a separate truthful-information choice, the registration window, duplicate rules, and the applicable capacity policy.

@@ -79,20 +79,27 @@ class TournamentCreate(BaseModel):
         return self
 
 
+class OfferingProductDraft(ProductDraft):
+    consumes_capacity: bool = True
+
+
 class StaffTournamentCreate(TournamentCreate):
     existing_product_ids: list[int] = Field(default_factory=list)
-    new_products: list[ProductDraft] = Field(default_factory=list)
+    new_products: list[OfferingProductDraft] = Field(default_factory=list)
 
 
 class OfferingInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     existing_product_ids: list[int] = Field(default_factory=list)
-    new_products: list[ProductDraft] = Field(default_factory=list)
+    new_products: list[OfferingProductDraft] = Field(default_factory=list)
 
 
 class LinkedTournamentRead(BaseModel):
     id: int
     name: str
+    offering_id: int
+    consumes_capacity: bool
+    capacity_editable: bool
 
 
 class StaffProductRead(BaseModel):
@@ -488,6 +495,7 @@ class StaffReviewDocumentRead(BaseModel):
 
 
 class StaffPaymentReviewDetail(BaseModel):
+    consumes_capacity: bool
     registration: StaffRegistrationRead
     tournament_name: str
     registration_fee_amount: Decimal | None
@@ -538,6 +546,8 @@ class PaymentReviewDecisionRead(BaseModel):
 
 
 class TournamentProductRead(BaseModel):
+    capacity_full: bool = False
+    consumes_capacity: bool = True
     id: int
     product_id: int
     name: str
@@ -565,6 +575,7 @@ class TagSelection(BaseModel):
 
 
 class StaffRegistrationSummaryRead(BaseModel):
+    consumes_capacity: bool
     product_name: str | None
     parental_consent_required: bool
     registration_number: str
@@ -631,3 +642,51 @@ class PolicyDocumentRead(BaseModel):
 def policy_document_read(document) -> PolicyDocumentRead:
     file = document.archive.file
     return PolicyDocumentRead(id=document.id, purpose=document.document.purpose, original_file_name=file.original_file_name, content_type=file.content_type, size_bytes=file.size_bytes)
+
+
+class SummaryCounts(BaseModel):
+    total: int
+    confirmed: int
+    cancelled: int
+    occupied_seats: int
+
+
+class SummaryMetric(BaseModel):
+    amount: str
+    complete: bool
+    missing_registration_count: int
+
+
+class SummaryMoney(BaseModel):
+    currency: Literal["BRL"]
+    registration_prices: SummaryMetric
+    received: SummaryMetric
+
+
+class SummaryProduct(BaseModel):
+    consumes_capacity: bool
+    tournament_product_id: int | None
+    name: str | None
+    available_for_registration: bool
+    counts: SummaryCounts
+    money: SummaryMoney
+
+
+class RegistrationSummaryRead(BaseModel):
+    tournament_id: int
+    generated_at: datetime
+    counts: SummaryCounts
+    capacity: int | None
+    remaining_seats: int | None
+    money: SummaryMoney
+    products: list[SummaryProduct]
+
+
+class OfferingCapacityUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    consumes_capacity: bool
+
+
+class OfferingCapacityRead(BaseModel):
+    id: int
+    consumes_capacity: bool

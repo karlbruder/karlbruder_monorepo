@@ -35,6 +35,9 @@ from app.tournaments.schemas import (
     TournamentCreate,
     StaffTournamentCreate,
     OfferingInput,
+    OfferingCapacityUpdate,
+    OfferingCapacityRead,
+    RegistrationSummaryRead,
     StaffProductRead,
     StaffRegistrationTotals,
     TournamentRead,
@@ -44,6 +47,7 @@ from app.tournaments.services import tournament_products, waitlist, payment_proo
 from app.tournaments.services.tournament_administration import (
     create_tournament_configuration,
 )
+from app.tournaments.services.registration_summary import read_tournament_registration_summary
 from config import settings
 
 router = APIRouter(prefix="/api/staff/tournaments")
@@ -374,3 +378,13 @@ def add_offerings(tournament_id: int, payload: OfferingInput, admin: Annotated[U
 @router.get("/{tournament_id}/registration-totals", response_model=StaffRegistrationTotals)
 def registration_totals(tournament_id: int, admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)]):
     return tournament_registrations.registration_totals(session, admin, tournament_id)
+
+
+@router.get("/{tournament_id}/registration-summary", response_model=RegistrationSummaryRead)
+def get_registration_summary(tournament_id: int, admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)]):
+    return read_tournament_registration_summary(session, admin, tournament_id)
+
+
+@router.patch("/{tournament_id}/products/{offering_id}/capacity", response_model=OfferingCapacityRead)
+def update_offering_capacity(tournament_id: int, offering_id: int, payload: OfferingCapacityUpdate, admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)]):
+    return tournament_products.update_offering_capacity(session, admin, tournament_id, offering_id, payload.consumes_capacity)

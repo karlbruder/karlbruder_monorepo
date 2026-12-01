@@ -20,6 +20,7 @@ from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
 from app.core.files import FileStorage
+from app.tournaments.services.capacity import count_occupied_seats, registration_consumes_capacity
 from app.tournaments.exceptions import (
     RegistrationResourceNotFoundError,
     RegistrationConflictError,
@@ -143,18 +144,9 @@ def read_payment_review(
         .where(PaymentProofReview.document_id.in_(proof_ids))
         .order_by(PaymentProofReview.id)
     )
-    confirmed_count = (
-        session.scalar(
-            select(func.count())
-            .select_from(TournamentRegistration)
-            .where(
-                TournamentRegistration.tournament_id == tournament.id,
-                TournamentRegistration.registration_status == "confirmed",
-            )
-        )
-        or 0
-    )
+    confirmed_count = count_occupied_seats(session, tournament.id)
     return StaffPaymentReviewDetail(
+        consumes_capacity=registration_consumes_capacity(session, registration),
         registration=build_tournament_registration_read(registration, staff=True),
         tournament_name=tournament.name,
         registration_fee_amount=session.scalar(
@@ -314,20 +306,11 @@ def _approve_registration_payment(
                               obligated_at=registration.refundable_cancelled_at,
                               due_on=refund_due_date(registration.refundable_cancelled_at))
         return
-    confirmed = (
-        session.scalar(
-            select(func.count())
-            .select_from(TournamentRegistration)
-            .where(
-                TournamentRegistration.tournament_id == tournament.id,
-                TournamentRegistration.registration_status == "confirmed",
-            )
-        )
-        or 0
-    )
+    confirmed = count_occupied_seats(session, tournament.id)
     registration.registration_status = (
         "confirmed"
-        if tournament.competitor_capacity is None
+        if not registration_consumes_capacity(session, registration)
+        or tournament.competitor_capacity is None
         or confirmed < tournament.competitor_capacity
         else "waitlist"
     )

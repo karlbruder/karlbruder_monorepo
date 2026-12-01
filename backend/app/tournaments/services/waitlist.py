@@ -1,6 +1,6 @@
 """Staff selection from a tournament's waitlist."""
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.exceptions import AdminAccessRequiredException
@@ -11,6 +11,7 @@ from app.tournaments.exceptions import (
     RegistrationConflictError,
 )
 from app.tournaments.models import Tournament, TournamentRegistration, TournamentRegistrationDocument
+from app.tournaments.services.capacity import count_occupied_seats, registration_consumes_capacity
 from app.tournaments.services.tournament_local_dates import is_minor_at_tournament_start
 from app.tournaments.services.tournament_registrations import list_tournament_registrations_for_staff
 
@@ -20,22 +21,13 @@ def _require_admin(actor: User) -> None:
         raise AdminAccessRequiredException()
 
 
-def _confirmed_count(session: Session, tournament_id: int) -> int:
-    return session.scalar(
-        select(func.count()).select_from(TournamentRegistration).where(
-            TournamentRegistration.tournament_id == tournament_id,
-            TournamentRegistration.registration_status == "confirmed",
-        )
-    ) or 0
-
-
 def read_waitlist(session: Session, tournament_id: int, actor: User) -> dict:
     _require_admin(actor)
     registrations = list_tournament_registrations_for_staff(session, tournament_id, actor)
     tournament = session.get(Tournament, tournament_id)
     return {
         "competitor_capacity": tournament.competitor_capacity,
-        "confirmed_count": _confirmed_count(session, tournament_id),
+        "confirmed_count": count_occupied_seats(session, tournament_id),
         "registrations": [row for row in registrations if row["registration_status"] == "waitlist"],
     }
 
@@ -65,7 +57,7 @@ def confirm_waitlist_registration(
         )
         if parental_form is None:
             raise ParentalConsentFormRequiredError("Parental consent form required")
-    if tournament.competitor_capacity is not None and _confirmed_count(session, tournament_id) >= tournament.competitor_capacity:
+    if registration_consumes_capacity(session, registration) and tournament.competitor_capacity is not None and count_occupied_seats(session, tournament_id) >= tournament.competitor_capacity:
         raise RegistrationConflictError("No seat is available")
     registration.registration_status = "confirmed"
     session.commit()

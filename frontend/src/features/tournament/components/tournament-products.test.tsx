@@ -127,8 +127,8 @@ it("refreshes a conflicting attachment and saves the remaining selection and ret
   fireEvent.click(screen.getByRole("button", { name: "Add to tournament" }));
   expect(await screen.findByText("Products added.")).toBeInTheDocument();
   expect(payloads).toEqual([
-    { existing_product_ids: [7, 8], new_products: [{ name: "Plus", description: "Entry and gifts", amount: "125.50" }] },
-    { existing_product_ids: [8], new_products: [{ name: "Plus", description: "Entry and gifts", amount: "125.50" }] },
+    { existing_product_ids: [7, 8], new_products: [{ name: "Plus", description: "Entry and gifts", amount: "125.50", consumes_capacity: true }] },
+    { existing_product_ids: [8], new_products: [{ name: "Plus", description: "Entry and gifts", amount: "125.50", consumes_capacity: true }] },
   ]);
 });
 
@@ -223,4 +223,14 @@ it("does not finish a tournament creation after the staff session changes", asyn
   finish(json({ id: 42 }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Salvar torneio" })).not.toBeDisabled());
   expect(onSaved).not.toHaveBeenCalled();
+});
+
+it("changes capacity only for the selected tournament offering before its first purchase", async () => {
+  const offered = { ...product, tournaments: [{ id: 1, name: "Primeiro", offering_id: 17, consumes_capacity: true, capacity_editable: true }, { id: 2, name: "Segundo", offering_id: 18, consumes_capacity: true, capacity_editable: false }] };
+  fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "PATCH" ? json({ id: 17, consumes_capacity: false }) : json([offered]));
+  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" language="en" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Change capacity setting" }));
+  expect(screen.getByText(/This applies to this tournament offering/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm change" }));
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => url === "/api/staff/tournaments/1/products/17/capacity" && JSON.parse(String(init.body)).consumes_capacity === false)).toBe(true));
 });

@@ -33,7 +33,7 @@ def test_list_and_confirm_waitlist_without_changing_other_registrations(setup):
     result = client.get(f'{base}/waitlist', headers=headers)
     assert result.status_code == 200
     assert result.json()['registrations'][0]['registration_number'] == registration.registration_number
-    assert set(result.json()['registrations'][0]) == {'registration_number', 'full_name', 'social_name', 'registration_status', 'parental_consent_required', 'product_name', 'tags'}
+    assert set(result.json()['registrations'][0]) == {'registration_number', 'full_name', 'social_name', 'registration_status', 'parental_consent_required', 'product_name', 'tags', 'consumes_capacity'}
     result = client.post(f'{base}/registrations/{registration.registration_number}/confirm', headers=headers)
     assert result.status_code == 200, result.text
     assert result.json() == {'registration_status': 'confirmed'}
@@ -137,3 +137,21 @@ def test_cancelling_confirmed_registration_does_not_promote_waitlist(setup):
     path = f'/api/tournaments/{first.tournament_id}/registrations/{first.registration_number}/cancel'
     assert client.post(path, headers=_headers(key, role='admin')).status_code == 204
     assert second.registration_status == 'waitlist'
+
+
+def test_capacity_exempt_waitlisted_registration_confirms_at_zero_capacity(setup):
+    from tests.tournaments.test_payment_proof_reviews import _pending
+    registration, _ = _pending(setup)
+    client, key, session, _ = setup
+    registration.registration_status = 'waitlist'
+    from app.tournaments.models import TournamentProduct
+    offering = session.get(TournamentProduct, registration.tournament_product_id)
+    offering.consumes_capacity = False
+    registration.tournament.competitor_capacity = 0
+    session.flush()
+    result = client.post(
+        f'/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/confirm',
+        headers=_headers(key, role='admin'),
+    )
+    assert result.status_code == 200, result.text
+    assert registration.registration_status == 'confirmed'

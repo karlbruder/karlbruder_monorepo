@@ -10,9 +10,9 @@ export type StaffProduct = {
   price_id: number | null;
   amount: string | number | null;
   currency: string | null;
-  tournaments: { id: number; name: string }[];
+  tournaments: { id: number; name: string; offering_id?: number; consumes_capacity?: boolean; capacity_editable?: boolean }[];
 };
-export type ProductDraft = { name: string; description: string; amount: string };
+export type ProductDraft = { name: string; description: string; amount: string; consumes_capacity?: boolean };
 export type OfferingSelection = { existing_product_ids: number[]; new_products: ProductDraft[] };
 
 async function request<T>(userId: string, path: string, init: RequestInit = {}): Promise<T> {
@@ -49,6 +49,9 @@ export function editProduct(userId: string, id: number, details: { name: string;
 export function changeProductPrice(userId: string, id: number, amount: string) {
   return request(userId, `/staff/products/${id}/prices`, { method: "POST", body: JSON.stringify({ amount }) });
 }
+export function changeOfferingCapacity(userId: string, tournamentId: string, offeringId: number, consumesCapacity: boolean) {
+  return request(userId, `/staff/tournaments/${encodeURIComponent(tournamentId)}/products/${offeringId}/capacity`, { method: "PATCH", body: JSON.stringify({ consumes_capacity: consumesCapacity }) });
+}
 export function deactivateProduct(userId: string, id: number) {
   return request(userId, `/staff/products/${id}/deactivate`, { method: "POST" });
 }
@@ -59,7 +62,7 @@ export function validProductDraft(draft: ProductDraft): boolean {
     && /^\d{1,10}(?:[.,]\d{1,2})?$/.test(amount);
 }
 export function normalizedDraft(draft: ProductDraft): ProductDraft {
-  return { name: draft.name.trim(), description: draft.description.trim(), amount: draft.amount.trim().replace(",", ".") };
+  return { name: draft.name.trim(), description: draft.description.trim(), amount: draft.amount.trim().replace(",", "."), consumes_capacity: draft.consumes_capacity ?? true };
 }
 export function formatProductPrice(amount: StaffProduct["amount"], language: string): string {
   return amount == null ? (language === "en" ? "Price unavailable" : "Preço indisponível")

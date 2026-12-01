@@ -21,6 +21,7 @@ export type ReviewDetail = {
     accepts_rules: boolean; staff_safety_note: string | null;
   };
   tournament_name: string; registration_fee_amount: string | number | null;
+  consumes_capacity?: boolean;
   payment_due_at: string | null; competitor_capacity: number | null; confirmed_count: number;
   equipment_requirements: string | null; latest_document_id: number | null;
   documents: { id: number; document_type: string; original_file_name: string; content_type: string; size_bytes: number; submitted_at: string }[];

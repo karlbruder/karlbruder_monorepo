@@ -2469,3 +2469,11 @@ dialog p {
     flex: 1 1 160px;
   }
 }
+
+.registration-summary-table tfoot th,
+.registration-summary-table tfoot td {
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 90%, var(--ink));
+  color: var(--ink);
+  font-weight: 700;
+}

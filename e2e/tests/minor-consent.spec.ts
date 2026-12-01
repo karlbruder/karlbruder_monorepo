@@ -107,7 +107,7 @@ test('minor consent remains private and accessible to the owner and staff while 
     await row.getByRole('button', { name: `Revisar ${number}` }).click()
     await expect(staff.getByRole('heading', { name: 'Conferir pagamento e participação' })).toBeVisible()
     const capacity = staff.getByRole('complementary')
-    await expect(capacity.locator('dt').filter({ hasText: /^Confirmados$/ }).locator('xpath=following-sibling::dd[1]')).toHaveText('0')
+    await expect(capacity.locator('dt').filter({ hasText: /^Vagas ocupadas$/ }).locator('xpath=following-sibling::dd[1]')).toHaveText('0')
     await expect(capacity.locator('dt').filter({ hasText: /^Capacidade$/ }).locator('xpath=following-sibling::dd[1]')).toHaveText('1')
     const term = staff.getByRole('listitem').filter({ hasText: 'parental-term.pdf' })
     await expect(term).toBeVisible()

@@ -1,7 +1,7 @@
 # Karlbrüder application wireframes
 
 **Created**: 2026-10-18
-**Last updated**: 2026-11-29
+**Last updated**: 2026-12-01
 
 | Field | Value |
 | --- | --- |
@@ -11,13 +11,13 @@
 | Language | Portuguese screen fixtures and review notes. The application header and staff navigation support Portuguese and English. Issue #21's Monomachia private registration route supports both languages. |
 | Delivery | Offline HTML/CSS/JS artifact under specs; no frontend application changes |
 
-[Open the interactive wireframes](index.html). Open `index.html` in a browser directly, or serve the repository root with `python3 -m http.server 8766 --bind 127.0.0.1` and visit `http://127.0.0.1:8766/specs/design/app-wireframes/`. The artifact uses existing assets from `landing/`, so keep it inside the repository.
+[Open the interactive wireframes](index.html). The existing Nginx preview is [localhost:4000](http://localhost:4000/). Start it with `docker compose up -d frontend-wireframes` when needed. Open `index.html` in a browser directly, or serve the repository root with `python3 -m http.server 8766 --bind 127.0.0.1` and visit `http://127.0.0.1:8766/specs/design/app-wireframes/`. The artifact uses existing assets from `landing/`, so keep it inside the repository.
 
 The separate [conduction prototype](../tournament-conduction/README.md) demonstrates preparation, presence, Arena calls, bounds, discipline, official classification, seven qualification rounds, tie-breaks, final/publication and corrections for issue #91. It extends the staff workspace references below. WF-14 points to its detailed sporting consultation. The owning [conduction](../../tournaments/conduction.md) and [results](../../tournaments/results.md) specs govern the adopted behavior.
 
 Use **Tela** to choose a screen by journey: home and account, tournament discovery, registration, staff operations, or other future concepts. The initial screen is the signed-in home. The selector numbers follow the journey order. Stable `WF-xx` identifiers in notes and `#WF-xx/state` links remain unchanged, so existing references still open their original screens. Use **Estado** to compare variants, **Celular** to preview a narrow layout, and **Notas da spec** to show source rules. Buttons connect the principal journeys and open illustrative decision dialogs. Browser print can export the current screen and notes.
 
-The controls above the application frame and the spec notes are design-review tools, not proposed product UI. All displayed people, documents, amounts, counts, deadlines, and secondary events are fictional examples. Monomachia's name, longsword discipline, and supplied 17 January 2027 date come from its event spec; venue, final schedule, capacity, registration window, and Pix destination remain configuration inputs. Social is R$ 50, Plena is R$ 100, and Plus is R$ 200. The **Informações não configuradas** state shows unknown values instead of treating examples as final facts.
+The controls above the application frame and the spec notes are design-review tools, not proposed product UI. All displayed people, documents, amounts, counts, deadlines, and secondary events are fictional examples. Monomachia's name, longsword discipline, and supplied 17 January 2027 date come from its event spec; venue, final schedule, capacity, registration window, and Pix destination remain configuration inputs. Social is R$ 50, Plena is R$ 100, Plus is R$ 200, and Passe da Realeza is R$ 100. The **Informações não configuradas** state shows unknown values instead of treating examples as final facts.
 
 ## Proposed registration offerings and athlete list
 
@@ -162,3 +162,13 @@ Checked on 18 October 2026 against the specifications in this checkout: 16 scree
 On 5 November 2026, source-level checks rendered 103 screen states and checked the 22-screen selector and README links. The reviewer inspected and approved the revised screens and states at desktop and phone widths. These checks do not establish accessibility or application behavior.
 
 The 5 November 2026 frontend comparison covered the router and protected layout, home, account forms and recovery, tournament registration and proof upload, and the payment-review queue and decision panel. The application restores a registration within a selected tournament, collects the amount received during review, displays the staff safety note for reading, and reports when a decision was recorded but its email failed. The prototype remains an illustrative composition, not a pixel-for-pixel copy.
+
+## Product summary proposal of 30 November 2026
+
+[WF-26 summary](index.html#WF-26/list) extends the existing athlete-screen summary with product counts and separate confirmed-registration and occupied-seat figures. Royalty Pass is included in counts and money without consuming competitor capacity. The fictional fixture uses 37 total registrations, 28 confirmed and 24 occupied seats.
+
+Review [loading](index.html#WF-26/summaryloading), [failure](index.html#WF-26/summaryerror), [outdated data](index.html#WF-26/summarystale), [empty](index.html#WF-26/empty), [unlimited](index.html#WF-26/unlimited), [zero capacity](index.html#WF-26/zero), and [full](index.html#WF-26/full). Product rows use the existing horizontally scrollable table treatment on phones. The approved monetary columns are registration prices and money received. Paid cancellations remain included for non-refundable tournaments. For refundable cancellations, registration prices are excluded immediately and money received is reduced only after refund completion. See [SUM-005](../../tournaments/registration-summary.md#rules).
+
+Source syntax and local links were checked. On 30 November 2026, the WF-26/list summary was rendered through the existing Nginx preview on localhost:4000. Desktop at 1440 px and the phone preview were visually inspected. The pass row shows that it consumes no competitor seat. The phone summary uses the existing horizontal table overflow. Other summary states remain visually unverified. The first verification attempt missed this existing preview.
+
+On 1 December 2026, summary copy was simplified at the product owner’s request. Product rows have no capacity subtitles. Only Royalty Pass has an asterisk, with one short footnote explaining that it does not occupy a tournament slot. Monetary definitions remain in the specification.

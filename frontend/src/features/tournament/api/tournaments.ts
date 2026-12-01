@@ -45,6 +45,8 @@ export type Tournament = {
 };
 
 export type TournamentProduct = {
+  consumes_capacity?: boolean;
+  capacity_full?: boolean;
   id: number;
   product_id: number;
   name: string;
@@ -576,6 +578,7 @@ export async function submitParentalConsentForm(
 }
 
 export type StaffRegistrationSummary = {
+  consumes_capacity?: boolean;
   product_name: string | null;
   registration_number: string;
   full_name: string;
@@ -633,4 +636,16 @@ export async function downloadParentalConsentForm(tournamentId: number, number: 
   scope.throwIfChanged();
   if (!file.size) throw new Error("invalid-parental-consent-file");
   return file;
+}
+
+
+export type SummaryCounts = { total: number; confirmed: number; cancelled: number; occupied_seats: number };
+export type SummaryMetric = { amount: string; complete: boolean; missing_registration_count: number };
+export type SummaryMoney = { currency: "BRL"; registration_prices: SummaryMetric; received: SummaryMetric };
+export type RegistrationSummary = { tournament_id: number; generated_at: string; counts: SummaryCounts; capacity: number | null; remaining_seats: number | null; money: SummaryMoney; products: { tournament_product_id: number | null; name: string | null; available_for_registration: boolean; consumes_capacity: boolean; counts: SummaryCounts; money: SummaryMoney }[] };
+
+export async function getRegistrationSummary(userId: string, tournamentId: string, signal?: AbortSignal): Promise<RegistrationSummary> {
+  const response = await apiFetch(`/staff/tournaments/${encodeURIComponent(tournamentId)}/registration-summary`, { signal }, { authentication: "required", expectedAccountId: userId });
+  if (!response.ok) throw new Error("Could not load registration summary");
+  return response.json();
 }

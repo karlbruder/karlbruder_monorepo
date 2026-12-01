@@ -1,7 +1,7 @@
 # Tournament administration
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-26
+**Last updated**: 2026-12-01
 
 | Field | Value |
 | --- | --- |
@@ -30,7 +30,7 @@ Give guild staff (admins) control over tournament participation, payment review,
 
 - **ADM-012:** Staff can add and rename tournament tags and maintain their eligibility descriptions in tournament configuration. A tag referenced by any registration cannot be deleted, including under concurrent requests. Staff can list athletes and their selected tags from tournament detail and change an individual registration’s tags at any time. Staff checks eligibility on the tournament day. Tag changes require neither notifications nor audit history.
 
-- **ADM-013:** The staff athlete list identifies each registration’s selected offering using its order-item name snapshot. Renaming or deactivating the catalog product does not change that name. A historical registration without a snapshot shows a localized unavailable label. The list shows the tournament-wide total of all registration records, including cancellations, the confirmed count, and configured capacity. These totals do not change with search or pagination. An unset capacity is unlimited. Only confirmed registrations occupy seats.
+- **ADM-013:** The staff athlete list identifies each registration’s selected offering using its order-item name snapshot. Renaming or deactivating the catalog product does not change that name. A historical registration without a snapshot shows a localized unavailable label. The list shows the tournament-wide total of all registration records, including cancellations, the confirmed count, and configured capacity. These totals do not change with search or pagination. An unset capacity is unlimited. Only confirmed capacity-consuming registrations occupy seats. The expanded product and monetary breakdown follows [registration summary](registration-summary.md).
 
 ## Lifecycle boundary
 
@@ -66,7 +66,7 @@ application. Staff can select, confirm, or cancel a waitlisted participant on th
 
 ## Open questions
 
-None. Registration corrections, payment review, capacity, cancellation, reopening, and refund progress follow the rules above and the linked capability specifications. PROD-011 requires authorized payment review for the first release and defers the full administration suite.
+Summary monetary totals follow [SUM-005](registration-summary.md#rules). Registration corrections, payment review, capacity, cancellation, reopening, and refund progress follow the rules above and the linked capability specifications. PROD-011 requires authorized payment review for the first release and defers the full administration suite.
 
 ## Deferred questions
 

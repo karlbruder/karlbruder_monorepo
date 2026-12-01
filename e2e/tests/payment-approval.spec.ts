@@ -51,7 +51,7 @@ test.describe('Payment review', () => {
       await row.getByRole('button', { name: `Revisar ${data.payment_registration_number}` }).click()
       await expect(staff.getByRole('heading', { name: 'Conferir pagamento e participação' })).toBeVisible()
       const capacity = staff.getByRole('complementary')
-      const confirmedCount = capacity.locator('dt').filter({ hasText: /^Confirmados$/ }).locator('xpath=following-sibling::dd[1]')
+      const confirmedCount = capacity.locator('dt').filter({ hasText: /^Vagas ocupadas$/ }).locator('xpath=following-sibling::dd[1]')
       const capacityCount = capacity.locator('dt').filter({ hasText: /^Capacidade$/ }).locator('xpath=following-sibling::dd[1]')
       await expect(confirmedCount).toHaveText('0')
       await expect(capacityCount).toHaveText('1')

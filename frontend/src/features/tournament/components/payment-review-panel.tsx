@@ -121,9 +121,9 @@ function ReviewForm({ detail, userId, language, reload }: {
       </li>)}</ul></section>
     </div><aside className="review-card"><h2>{t("Conferência do pagamento")}</h2><dl>
       {fact("Valor da inscrição", money(detail.registration_fee_amount))}{fact("Prazo para pagamento", detail.payment_due_at ? new Date(detail.payment_due_at).toLocaleString(language) : null)}
-      {fact("Confirmados", detail.confirmed_count)}{fact("Capacidade", detail.competitor_capacity ?? t("Sem limite"))}
+      {fact("Vagas ocupadas", detail.confirmed_count)}{fact("Capacidade", detail.competitor_capacity ?? t("Sem limite"))}
     </dl>{cancelled ? <p>{t("A inscrição permanece cancelada após a análise.")}</p> : <p>{t("A capacidade será conferida novamente ao salvar.")}</p>}
-      {!cancelled && detail.competitor_capacity !== null && detail.confirmed_count >= detail.competitor_capacity && <p className="review-notice">{t("Sem vaga disponível. Aprovar inclui na lista de espera, sem confirmar vaga.")}</p>}
+      {!cancelled && detail.consumes_capacity !== false && detail.competitor_capacity !== null && detail.confirmed_count >= detail.competitor_capacity && <p className="review-notice">{t("Sem vaga disponível. Aprovar inclui na lista de espera, sem confirmar vaga.")}</p>}
       {detail.payment_due_at && Date.parse(detail.payment_due_at) < openedAt && <p>{t("O prazo passou. A equipe ainda pode analisar. Rejeitar comprovante não cancela participação nem registra reembolso.")}</p>}
       {changed && !mutation.data && <p role="alert">{t("O comprovante ou a análise mudou. Atualize e confira a evidência antes de tentar novamente.")}</p>}
       {!mutation.data && <button disabled={busy} onClick={() => void refresh()}>{t("Atualizar análise")}</button>}
