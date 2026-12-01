@@ -1,7 +1,7 @@
 # Tournament payments and confirmation
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-26
+**Last updated**: 2026-11-30
 
 | Field | Value |
 | --- | --- |
@@ -15,6 +15,8 @@
 Let participants submit evidence of payment and let guild staff (admins) validate it before confirming tournament participation.
 
 ## Rules
+
+Seat allocation and full-event waitlisting below apply only to capacity-consuming offerings under [CAP-011](capacity-and-waitlist.md#rules). A capacity-exempt offering can be confirmed after the ordinary payment and eligibility checks even when competitor capacity is full.
 
 - **PAY-001:** Until an official payment gateway is implemented, Pix is the only accepted payment method. Registration products have prices in BRL. The order item retains the agreed amount. Pix key and receiving account are operational payment configuration, not values hardcoded in these specs.
 - **PAY-002:** A participant can submit proof for a registration they are authorized to manage. The backend validates access, file type, and size. Proofs use restricted Amazon S3 storage in production and Ministack S3 emulation locally. They are not public site files.

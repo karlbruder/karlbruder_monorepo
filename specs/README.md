@@ -1,7 +1,7 @@
 # Specifications
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-19
+**Last updated**: 2026-11-30
 
 These living specifications describe required product behavior, architecture, and platform constraints. [Documentation](../docs/README.md) explains current implementation and operational procedures. [Decisions](decisions/README.md) retain significant choices and their rationale. Read only the relevant sections and decisions.
 
@@ -24,7 +24,7 @@ These living specifications describe required product behavior, architecture, an
 | Public website | [Presentation and navigation](public-website/presentation-and-navigation.md) | landing |
 | Identity | [Authentication and access](identity/authentication-and-access.md) | frontend, backend |
 | Tournaments | [Catalog](tournaments/catalog.md), [registration](tournaments/registration.md) | frontend, backend |
-| Tournament operations | [Payments and confirmation](tournaments/payments-and-confirmation.md), [capacity and waitlist](tournaments/capacity-and-waitlist.md), [administration](tournaments/administration.md), [conduction](tournaments/conduction.md) | frontend, backend |
+| Tournament operations | [Payments and confirmation](tournaments/payments-and-confirmation.md), [capacity and waitlist](tournaments/capacity-and-waitlist.md), [administration](tournaments/administration.md), [registration summary](tournaments/registration-summary.md), [conduction](tournaments/conduction.md) | frontend, backend |
 | Tournament outputs | [Results](tournaments/results.md), [consent and privacy](tournaments/consent-and-privacy.md), [communications](tournaments/communications.md) | frontend, backend |
 | First major event | [Monomachia 2027](tournaments/events/monomachia-2027.md) | landing, frontend, backend |
 | Future association features | [Membership](membership/overview.md), [equipment inventory](inventory/overview.md) | frontend, backend |

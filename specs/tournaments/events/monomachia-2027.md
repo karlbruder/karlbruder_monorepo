@@ -1,7 +1,7 @@
 # Monomachia Karlbrüder 2027
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-01
 
 | Field | Value |
 | --- | --- |
@@ -62,21 +62,28 @@ An athlete may withdraw at any time, including on the event day, by notifying th
 
 ## Registration options
 
-Monomachia offers three registration products. The selection is part of the
-registration and follows [REG-019](../registration.md#rules). Participation and
-capacity rules are the same for all three options.
+Monomachia offers four priced products. The selection is part of the
+registration and follows [REG-019](../registration.md#rules). Social, Full and Plus
+include official competitive participation and consume capacity when confirmed.
+Royalty Pass does not include official competitive participation and never
+consumes competitor capacity under CAP-011.
 
 | Option | Price | Included benefits |
 | --- | --- | --- |
 | Social Registration | R$ 50 | Participation and a trophy if the athlete wins one. No other winner prizes or sponsor coupons and giveaways. |
 | Full Registration | R$ 100 | Participation, winner prizes, and participation in the distribution of sponsor coupons and giveaways. |
 | Plus Registration | R$ 200 | All Full Registration benefits, a competitor kit in preparation, gifts and extra amenities such as snacks and drinks during the event. The complete package is not yet defined. |
+| Royalty Pass | R$ 100 | Gift kit, participation in drawings, access to exclusive areas and non-competitive free bouts on Sunday with mandatory equipment. Does not include official competitive participation. |
 
 Social is intended as a lower-cost option that contributes to the event's costs.
 The product description identifies the benefits of each option. This specification
 does not define a separate perk inventory or fulfillment workflow.
 
-The R$ 100 Passe da Realeza is a separate spectator offering, not an official tournament entry. It includes a gift kit, participation in drawings, access to exclusive areas and non-competitive free bouts on Sunday with mandatory equipment. Spectator admission remains free. The pass does not consume tournament competitor capacity. Its platform offering and capacity handling require implementation and are not implied by the existing athlete registration products.
+The R$ 100 Royalty Pass is a separate spectator offering, not an official tournament entry. It includes a gift kit, participation in drawings, access to exclusive areas and non-competitive free bouts on Sunday with mandatory equipment. Spectator admission remains free. The pass does not consume tournament competitor capacity. Its platform offering follows CAP-011 and appears separately in the [staff registration summary](../registration-summary.md). The pass remains a spectator purchase, not official competitive participation. Before rollout, identify any existing Royalty Pass registrations by their offering identity and reconcile their capacity classification and occupied-seat totals. Do not identify them by a translated display name. Platform delivery remains to be implemented.
+
+### Royalty Pass description in Portuguese
+
+Não inclui participação no campeonato oficial. A entrada para espectadores permanece gratuita. Com o Passe da Realeza, você terá acesso ao kit de brindes, participação em sorteios, acesso às áreas exclusivas e direito aos combates livres não competitivos de domingo, mediante uso dos equipamentos obrigatórios.
 
 Mandatory longsword equipment comprises a fencing mask with rear head and neck protection, rigid gorget, HEMA jacket or suitable gambeson, heavy longsword HEMA gloves, rigid elbow and forearm protection, rigid knee and shin protection, rigid groin protection, chest protector, HEMA pants, closed athletic shoes and a steel feder suitable for sporting combat. No skin may be exposed during bouts. Organizers inspect and approve equipment and weapons. Detailed specifications, including weight, flexibility and pre-approved brands, and the full prize details are planned for publication by the end of December 2026.
 
