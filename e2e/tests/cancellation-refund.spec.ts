@@ -18,7 +18,18 @@ function registrationUrl(id: number, number: string) {
 
 async function seats(page: Page, id: number, count: number) {
   await page.goto(`/staff/tournaments/${id}/waitlist`)
-  await expect(page.getByText('Participantes confirmados', { exact: true }).locator('..')).toContainText(`${count} / 1`)
+  await expect(page.getByText('Vagas ocupadas', { exact: true }).locator('..')).toContainText(`${count} / 1`)
+}
+
+async function summary(page: Page, id: number, counts: string, seats: string, values: string[]) {
+  await page.goto(`/staff/tournaments/${id}/athletes`)
+  const panel = page.getByRole('region', { name: 'Resumo do torneio' })
+  await expect(panel).toContainText(counts)
+  await expect(panel).toContainText(seats)
+  const table = panel.getByRole('region', { name: 'Resumo por produto' })
+  await expect(table.getByRole('columnheader')).toHaveText(['Produto', 'Total', 'Confirmadas', 'Canceladas', 'Valor das inscrições', 'Recebido'])
+  await expect(table.getByRole('row').filter({ hasText: 'E2E entry' }).locator('td')).toHaveText(values)
+  await expect(table.locator('tfoot tr td')).toHaveText(values)
 }
 
 function refundDeadline(obligatedAt: string) {
@@ -81,13 +92,20 @@ test('owner cancels, registers again, and staff completes the old refund', async
     const staffContext = await browser.newContext({ baseURL: 'http://localhost:5174' }); contexts.push(staffContext)
     const owner = await ownerContext.newPage(); const staff = await staffContext.newPage()
     await signIn(owner, 'cancellation-owner'); await signIn(staff, 'cancellation-admin')
+    await summary(staff, id, 'Inscrições totais: 1 · Confirmadas: 1', 'Vagas de competidores: 1 / 1 · Disponíveis: 0', ['1', '1', '0', 'R$ 100,00', 'R$ 123,45'])
+    await staff.getByLabel('Buscar por nome ou número da inscrição').fill('no matching athlete')
+    await expect(staff.getByText('Nenhum atleta encontrado para esta busca.')).toBeVisible()
+    await expect(staff.getByRole('region', { name: 'Resumo por produto' }).locator('tfoot tr td')).toHaveText(['1', '1', '0', 'R$ 100,00', 'R$ 123,45'])
+    await capture(staff, testInfo, '01-summary-unaffected-by-athlete-search')
     await seats(staff, id, 1)
     await owner.goto(registrationUrl(id, number))
     await owner.getByRole('button', { name: 'Cancelar participação' }).click()
     await owner.getByRole('button', { name: 'Confirmar cancelamento' }).click()
     await expect(owner.getByText('Aguardando reembolso', { exact: true })).toBeVisible()
     const pending = await pendingRefund(owner, id, number)
-    await capture(owner, testInfo, '01-owner-cancellation-awaiting-refund')
+    await capture(owner, testInfo, '02-owner-cancellation-awaiting-refund')
+    await summary(staff, id, 'Inscrições totais: 1 · Confirmadas: 0', 'Vagas de competidores: 0 / 1 · Disponíveis: 1', ['1', '0', '1', 'R$ 0,00', 'R$ 123,45'])
+    await capture(staff, testInfo, '03-summary-pending-refund')
     await seats(staff, id, 0)
     const newNumber = await replacement(owner, id)
     expect(newNumber).not.toBe(number)
@@ -95,6 +113,7 @@ test('owner cancels, registers again, and staff completes the old refund', async
     await owner.goto(registrationUrl(id, newNumber))
     await owner.getByRole('form', { name: 'Comprovante de pagamento' }).getByLabel('Comprovante de pagamento').setInputFiles({ name: 'replacement.pdf', mimeType: 'application/pdf', buffer: proof })
     await owner.getByRole('button', { name: 'Enviar comprovante' }).click()
+    await expect(owner.getByRole('region', { name: 'Sua inscrição' }).getByText('Aguardando confirmação do pagamento')).toBeVisible()
     await staff.goto('/staff/payment-reviews')
     await staff.getByRole('row').filter({ hasText: newNumber }).getByRole('button', { name: `Revisar ${newNumber}` }).click()
     await staff.getByLabel('Valor recebido (BRL)').fill('100,00')
@@ -115,7 +134,7 @@ test('owner cancels, registers again, and staff completes the old refund', async
     const row = staff.getByRole('row').filter({ hasText: number })
     await expect(row).toHaveCount(1)
     await expect(row).toContainText('R$ 123,45')
-    await capture(staff, testInfo, '02-staff-pending-refund')
+    await capture(staff, testInfo, '04-staff-pending-refund')
     await row.getByRole('button', { name: `Registrar reembolso realizado ${number}` }).click()
     await staff.getByRole('link', { name: 'Ver evidência de pagamento' }).click()
     await staff.getByRole('button', { name: 'Abrir documento' }).click()
@@ -157,10 +176,12 @@ test('owner cancels, registers again, and staff completes the old refund', async
     expect(completed.amount_owed).toBe('123.45')
     expect(Date.parse(completed.completed_at)).toBe(Date.parse(`${localTime}-03:00`))
     await expect(owner.getByText('Reembolso concluído', { exact: true })).toBeVisible()
-    await capture(owner, testInfo, '03-owner-refund-completed')
+    await capture(owner, testInfo, '05-owner-refund-completed')
     await expect(owner.getByRole('region', { name: 'Sua inscrição' }).getByText('Cancelada', { exact: true })).toBeVisible()
     await owner.goto(registrationUrl(id, newNumber))
     await expect(owner.getByRole('region', { name: 'Sua inscrição' }).getByText('Confirmada', { exact: true })).toBeVisible()
+    await summary(staff, id, 'Inscrições totais: 2 · Confirmadas: 1', 'Vagas de competidores: 1 / 1 · Disponíveis: 0', ['2', '1', '1', 'R$ 100,00', 'R$ 100,00'])
+    await capture(staff, testInfo, '06-summary-refund-completed')
     await seats(staff, id, 1)
   } finally { await Promise.all(contexts.map(context => context.close())) }
 })
