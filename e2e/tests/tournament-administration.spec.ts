@@ -151,7 +151,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     for (const number of data.confirmed_registration_numbers) {
       await expect(staff.getByRole('row').filter({ hasText: number })).toContainText('Confirmada')
     }
-    await expect(staff.getByText(/Confirmadas: 2 · Capacidade: 2/)).toBeVisible()
+    await expect(staff.getByText(/Vagas de competidores: 2 \/ 2/)).toBeVisible()
     await capture(staff, testInfo, '02-rejected-edit-preserves-confirmed-roster')
     await staff.goto(`/staff/tournaments/${id}`)
     await staff.getByLabel('Capacidade de participantes').fill('3')
@@ -167,7 +167,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     for (const number of data.confirmed_registration_numbers) {
       await expect(staff.getByRole('row').filter({ hasText: number })).toContainText('Confirmada')
     }
-    await expect(staff.getByText(/Confirmadas: 2 · Capacidade: 3/)).toBeVisible()
+    await expect(staff.getByText(/Vagas de competidores: 2 \/ 3/)).toBeVisible()
     await expect(staff.getByRole('row').filter({ hasText: data.unpaid_registration_number })).toContainText('Aguardando pagamento')
 
     await capture(staff, testInfo, '03-capacity-increased-existing-statuses-retained')

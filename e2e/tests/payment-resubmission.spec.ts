@@ -57,7 +57,7 @@ test('Rejected proof remains available after replacement and approval', async ({
     const idA = initial.latest_document_id
     expect(initial.documents.find((doc: { id: number }) => doc.id === idA).original_file_name).toBe('proof-a.pdf')
     const capacity = staff.getByRole('complementary')
-    const confirmedCount = capacity.locator('dt').filter({ hasText: /^Confirmados$/ }).locator('xpath=following-sibling::dd[1]')
+    const confirmedCount = capacity.locator('dt').filter({ hasText: /^Vagas ocupadas$/ }).locator('xpath=following-sibling::dd[1]')
     const capacityCount = capacity.locator('dt').filter({ hasText: /^Capacidade$/ }).locator('xpath=following-sibling::dd[1]')
     await expect(confirmedCount).toHaveText('0')
     await expect(capacityCount).toHaveText('1')

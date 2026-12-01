@@ -69,7 +69,7 @@ test('staff corrections and tag changes preserve confirmed registration evidence
     const tagId = (await created.json()).id
     await staff.getByRole('link', { name: 'Gerenciar atletas' }).click()
     await staff.getByLabel('Buscar por nome ou número da inscrição').fill(number)
-    const rows = staff.locator('tbody tr')
+    const rows = staff.getByRole('table').filter({ has: staff.getByRole('columnheader', { name: 'Atleta', exact: true }) }).locator('tbody tr')
     await expect(rows).toHaveCount(1)
     await expect(rows.first()).toContainText(number)
     await rows.first().getByRole('link', { name: 'Gerenciar inscrição' }).click()
