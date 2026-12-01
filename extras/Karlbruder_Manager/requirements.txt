@@ -1,0 +1,5 @@
+flet>=0.24
+PySide6>=6.6
+openpyxl>=3.1
+networkx>=3.0      # recomendado: pareamento ótimo (blossom) do Monomachia; há fallback sem ele
+pyinstaller>=6.3
