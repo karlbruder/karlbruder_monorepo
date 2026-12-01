@@ -1,7 +1,7 @@
 import { captureSessionScope } from "@/lib/session-scope";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { addTournamentProducts, changeProductPrice, deactivateProduct, editProduct, formatProductPrice, normalizedDraft, useStaffProducts, validProductDraft, type OfferingSelection, type StaffProduct } from "@/features/tournament/api/staff-products";
+import { addTournamentProducts, changeOfferingCapacity, changeProductPrice, deactivateProduct, editProduct, formatProductPrice, normalizedDraft, useStaffProducts, validProductDraft, type OfferingSelection, type StaffProduct } from "@/features/tournament/api/staff-products";
 import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
 import { TournamentProductSelection } from "@/features/tournament/components/tournament-product-selection";
 import type { AppLanguage } from "@/utils/app-copy";
@@ -51,7 +51,7 @@ export function TournamentProducts({ userId, tournamentId, language }: { userId:
     {offered.isError && <p role="alert">{en ? "Could not load products." : "Não foi possível carregar os produtos."} <button type="button" onClick={() => void offered.refetch()}>{en ? "Try again" : "Tentar novamente"}</button></p>}
     {offered.data && <>
       {offered.data.length === 0 && <p>{en ? "No products offered for this tournament." : "Nenhum produto oferecido neste torneio."}</p>}
-      {offered.data.map(product => <ProductChange key={product.id} product={product} userId={userId} language={language} onSaved={refresh} />)}
+      {offered.data.map(product => <ProductChange key={product.id} product={product} userId={userId} tournamentId={tournamentId} language={language} onSaved={refresh} />)}
       {!adding && <button type="button" onClick={() => { setAdding(true); setSaved(false); }}>{en ? "Add product" : "Adicionar produto"}</button>}
       {saved && <p role="status">{en ? "Products added." : "Produtos adicionados."}</p>}
       {adding && <form onSubmit={add}>
@@ -67,7 +67,8 @@ export function TournamentProducts({ userId, tournamentId, language }: { userId:
 }
 
 type Change = "details" | "price" | "deactivate";
-function ProductChange({ product, userId, language, onSaved }: { product: StaffProduct; userId: string; language: AppLanguage; onSaved: () => Promise<void> }) {
+function ProductChange({ product, userId, tournamentId, language, onSaved }: { product: StaffProduct; userId: string; tournamentId: string; language: AppLanguage; onSaved: () => Promise<void> }) {
+  const offering = product.tournaments.find(event => String(event.id) === tournamentId);
   const en = language === "en";
   const [action, setAction] = useState<Change | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -78,6 +79,7 @@ function ProductChange({ product, userId, language, onSaved }: { product: StaffP
   const [invalid, setInvalid] = useState(false);
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [capacityChange, setCapacityChange] = useState(false);
   const inFlight = useRef(false);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
@@ -109,8 +111,20 @@ function ProductChange({ product, userId, language, onSaved }: { product: StaffP
       setAction(null); setConfirming(false); setSaved(true); await onSaved();
     } catch (caught) { if (scope.isCurrent()) setError(caught); } finally { inFlight.current = false; setPending(false); }
   }
+  async function saveCapacity() {
+    if (inFlight.current) return;
+    inFlight.current = true; setPending(true); setError(null);
+    try {
+      if (!offering?.offering_id) return;
+      await changeOfferingCapacity(userId, tournamentId, offering.offering_id, !(offering.consumes_capacity ?? true));
+      setCapacityChange(false); setSaved(true); await onSaved();
+    } catch (caught) { setError(caught); } finally { inFlight.current = false; setPending(false); }
+  }
   return <article className="tournament-product">
     <h3 ref={productHeading} tabIndex={-1}>{product.name} · {formatProductPrice(product.amount, language)} {product.is_active ? "" : (en ? "· Inactive" : "· Inativo")}</h3>
+    <p>{en ? "Competitor capacity" : "Capacidade de competidores"}: {(offering?.consumes_capacity ?? true) ? (en ? "Occupies a seat" : "Ocupa uma vaga") : (en ? "Does not occupy a seat" : "Não ocupa vaga")}</p>
+    {offering?.capacity_editable && !capacityChange && <button type="button" onClick={() => setCapacityChange(true)}>{en ? "Change capacity setting" : "Alterar uso de vaga"}</button>}
+    {capacityChange && <div><p>{en ? "This applies to this tournament offering. It cannot be changed after its first purchase." : "Esta alteração vale para esta oferta no torneio. Após a primeira compra, ela não poderá ser alterada."}</p>{error != null && <p role="alert">{message(error, en)}</p>}<button type="button" disabled={pending} onClick={() => void saveCapacity()}>{en ? "Confirm change" : "Confirmar alteração"}</button> <button type="button" disabled={pending} onClick={() => setCapacityChange(false)}>{en ? "Cancel" : "Cancelar"}</button></div>}
     <p>{product.description}</p><p>{en ? "Offered in" : "Oferecido em"}: {product.tournaments.map(event => event.name).join(", ")}</p>
     {product.is_active && !action && <div className="tournament-product-actions"><button type="button" onClick={() => begin("details")}>{en ? "Edit details" : "Editar detalhes"}</button><button type="button" onClick={() => begin("price")}>{en ? "Change price" : "Alterar preço"}</button><button type="button" onClick={() => begin("deactivate")}>{en ? "Deactivate" : "Desativar"}</button></div>}
     {saved && <p role="status">{en ? "Product updated." : "Produto atualizado."}</p>}

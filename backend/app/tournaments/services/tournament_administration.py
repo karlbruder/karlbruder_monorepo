@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
+from app.tournaments.services.capacity import count_occupied_seats
 from app.tournaments.exceptions import (
     RegistrationConflictError,
     RegistrationNotAllowedError,
@@ -121,17 +122,7 @@ def update_tournament(
             .where(TournamentPaymentSettings.tournament_id == tournament_id)
             .execution_options(populate_existing=True)
         )
-        confirmed = (
-            session.scalar(
-                select(func.count())
-                .select_from(TournamentRegistration)
-                .where(
-                    TournamentRegistration.tournament_id == tournament_id,
-                    TournamentRegistration.registration_status == "confirmed",
-                )
-            )
-            or 0
-        )
+        confirmed = count_occupied_seats(session, tournament_id)
         if (
             payload.competitor_capacity is not None
             and payload.competitor_capacity < confirmed

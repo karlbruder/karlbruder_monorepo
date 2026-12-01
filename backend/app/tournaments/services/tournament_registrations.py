@@ -93,8 +93,9 @@ def list_tournament_registrations_for_staff(session: Session, tournament_id: int
     if get_application_role(actor) != "admin":
         raise RegistrationNotAllowedError("Guild staff access is required")
     load_visible_tournament(session, tournament_id, actor)
-    registrations = session.scalars(
-        select(TournamentRegistration)
+    registrations = session.execute(
+        select(TournamentRegistration, TournamentProduct.consumes_capacity)
+        .join(TournamentProduct, TournamentProduct.id == TournamentRegistration.tournament_product_id)
         .options(selectinload(TournamentRegistration.documents), selectinload(TournamentRegistration.tournament), selectinload(TournamentRegistration.order_item))
         .where(TournamentRegistration.tournament_id == tournament_id)
         .order_by(TournamentRegistration.full_name, TournamentRegistration.id)
@@ -115,10 +116,11 @@ def list_tournament_registrations_for_staff(session: Session, tournament_id: int
             "social_name": registration.social_name,
             "registration_status": registration.registration_status,
             "product_name": registration.order_item.product_name if registration.order_item else None,
+            "consumes_capacity": consumes_capacity,
             "parental_consent_required": is_registration_parental_consent_required(registration),
             "tags": tags_by_registration.get(registration.id, []),
         }
-        for registration in registrations
+        for registration, consumes_capacity in registrations
     ]
 
 

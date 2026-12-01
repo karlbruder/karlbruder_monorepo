@@ -248,6 +248,7 @@ const english = {
   "Faça o Pix fora da plataforma e envie o comprovante abaixo. Enviar o arquivo não transfere dinheiro nem reserva vaga.":
     "Complete the Pix transfer outside the platform, then upload your proof below. Uploading a file does not transfer money or reserve a place.",
   "Comprovante de pagamento": "Payment proof",
+  "Vagas ocupadas": "Occupied seats",
   "Resumo do comprovante": "Proof summary",
   "Nenhum comprovante enviado ainda.": "No payment proof uploaded yet.",
   "Último comprovante enviado": "Latest uploaded proof",
@@ -354,7 +355,7 @@ const english = {
   "Envie um novo comprovante": "New proof needed",
   "Pagamento confirmado": "Payment confirmed",
   "Sua inscrição não foi cancelada. Envie um novo comprovante para análise. Nenhuma vaga está reservada.": "Your registration has not been cancelled. Upload a new proof for review. No place is reserved.",
-  "Sua participação está confirmada. Você tem uma vaga. Não é necessário pagar novamente.": "Your participation is confirmed. You have a place. You do not need to pay again.",
+  "Sua participação está confirmada. Não é necessário pagar novamente.": "Your participation is confirmed. You do not need to pay again.",
   "Seu pagamento foi aprovado, mas você não tem uma vaga confirmada. Não pague novamente. A equipe escolhe e confirma participantes da lista de espera. Não há promoção automática.": "Your payment was approved, but you do not have a confirmed place. Do not pay again. Staff select and confirm participants from the waitlist. There is no automatic promotion.",
   "Esta inscrição está cancelada e não permite envio de comprovantes.": "This registration is cancelled. Payment proof uploads are unavailable.",
   "Atualizar situação": "Refresh status",

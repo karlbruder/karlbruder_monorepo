@@ -158,7 +158,7 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
         {failed && <p role="alert">{t("Não foi possível enviar o termo de responsabilidade. Tente novamente.")}</p>}
         <button type="submit" disabled={pending}>{t(pending ? "Enviando termo..." : "Enviar termo")}</button>
       </form>}
-      {registration.registration_status === "confirmed" && !registration.parental_consent_required && <p className="registration-notice registration-notice-success" role="status">{t("Sua participação está confirmada. Você tem uma vaga. Não é necessário pagar novamente.")}</p>}
+      {registration.registration_status === "confirmed" && !registration.parental_consent_required && <p className="registration-notice registration-notice-success" role="status">{t("Sua participação está confirmada. Não é necessário pagar novamente.")}</p>}
     </section>
     {cancelled ? <RegistrationRefundStatus userId={user.id} tournamentId={tournament.id} number={registrationNumber} language={language} /> : <>
       {!confirmingCancellation && <TournamentPaymentPanel tournament={tournament} user={user} registrationNumber={registrationNumber} registrationStatus={registration.registration_status} onProofSubmitted={updateSubmittedStatus} onRegistrationRefresh={() => query.refetch()} language={language} />}

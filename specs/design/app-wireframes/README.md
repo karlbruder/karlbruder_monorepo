@@ -165,10 +165,10 @@ The 5 November 2026 frontend comparison covered the router and protected layout,
 
 ## Product summary proposal of 30 November 2026
 
-[WF-26 summary](index.html#WF-26/list) extends the existing athlete-screen summary with product counts and separate confirmed-registration and occupied-seat figures. Passe da Realeza is included in counts and money without consuming competitor capacity. The fictional fixture uses 37 total registrations, 28 confirmed and 24 occupied seats.
+[WF-26 summary](index.html#WF-26/list) extends the existing athlete-screen summary with product counts and separate confirmed-registration and occupied-seat figures. Royalty Pass is included in counts and money without consuming competitor capacity. The fictional fixture uses 37 total registrations, 28 confirmed and 24 occupied seats.
 
 Review [loading](index.html#WF-26/summaryloading), [failure](index.html#WF-26/summaryerror), [outdated data](index.html#WF-26/summarystale), [empty](index.html#WF-26/empty), [unlimited](index.html#WF-26/unlimited), [zero capacity](index.html#WF-26/zero), and [full](index.html#WF-26/full). Product rows use the existing horizontally scrollable table treatment on phones. The approved monetary columns are registration prices and money received. Paid cancellations remain included for non-refundable tournaments. For refundable cancellations, registration prices are excluded immediately and money received is reduced only after refund completion. See [SUM-005](../../tournaments/registration-summary.md#rules).
 
 Source syntax and local links were checked. On 30 November 2026, the WF-26/list summary was rendered through the existing Nginx preview on localhost:4000. Desktop at 1440 px and the phone preview were visually inspected. The pass row shows that it consumes no competitor seat. The phone summary uses the existing horizontal table overflow. Other summary states remain visually unverified. The first verification attempt missed this existing preview.
 
-On 1 December 2026, summary copy was simplified at the product owner’s request. Product rows have no capacity subtitles. Only Passe da Realeza has an asterisk, with one short footnote explaining that it does not occupy a tournament slot. Monetary definitions remain in the specification.
+On 1 December 2026, summary copy was simplified at the product owner’s request. Product rows have no capacity subtitles. Only Royalty Pass has an asterisk, with one short footnote explaining that it does not occupy a tournament slot. Monetary definitions remain in the specification.

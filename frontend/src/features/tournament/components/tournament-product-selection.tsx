@@ -33,6 +33,7 @@ export function TournamentProductSelection({ products, selection, onChange, lang
       <label>{en ? "Product name" : "Nome do produto"}<input ref={index === selection.new_products.length - 1 ? lastName : undefined} required maxLength={255} value={draft.name} onChange={event => update(index, "name", event.target.value)} /></label>
       <label>{en ? "Benefits description" : "Descrição dos benefícios"}<textarea required value={draft.description} onChange={event => update(index, "description", event.target.value)} /></label>
       <label>{en ? "Price in BRL" : "Preço em BRL"}<input required inputMode="decimal" value={draft.amount} onChange={event => update(index, "amount", event.target.value)} /></label>
+      <label className="review-check"><input type="checkbox" checked={draft.consumes_capacity ?? true} onChange={event => onChange({ ...selection, new_products: selection.new_products.map((item, i) => i === index ? { ...item, consumes_capacity: event.target.checked } : item) })} />{en ? "Occupies a competitor seat" : "Ocupa vaga de competidor"}</label>
       <button className="review-reject" type="button" onClick={() => onChange({ ...selection, new_products: selection.new_products.filter((_, i) => i !== index) })}>{en ? "Remove product" : "Remover produto"}</button>
     </fieldset>)}
     <button ref={addButton} type="button" onClick={() => onChange({ ...selection, new_products: [...selection.new_products, { name: "", description: "", amount: "" }] })}>{en ? "Add new product" : "Adicionar novo produto"}</button>

@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-11-26
+**Last updated**: 2026-12-01
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -107,10 +107,22 @@ linked tournaments before applying shared changes in the interface.
 
 `GET /api/staff/tournaments/{id}/registration-totals` returns `total`,
 `confirmed_count`, and `competitor_capacity`. Total includes every registration
-status. Capacity is null when unlimited. Only confirmed registrations occupy
-seats. The staff registration list includes `product_name` from the order-item
+status. Capacity is null when unlimited. Only confirmed registrations whose products consume capacity occupy seats. The staff registration list includes `product_name` from the order-item
 snapshot or null when no snapshot exists. Guests receive 401 and authenticated
 non-admins receive 403 on these staff resources.
+
+`GET /api/staff/tournaments/{id}/registration-summary` returns counts, occupied
+seats, capacity, and product-level and tournament-level monetary metrics. It is
+independent of athlete-list filters. Prices come from order items. Received amounts
+come from verified payments, less completed refunds. Refund eligibility at
+cancellation determines whether cancelled prices remain included. Staff access
+is required.
+
+`PATCH /api/staff/tournaments/{id}/products/{offering_id}/capacity` changes
+`consumes_capacity` only before the first purchase of that offering. A later
+change returns 409. New offerings default to true. The migration preserves existing
+seat counts. Follow the [product setup runbook](../../../docs/runbooks/tournament-product-setup.md#one-time-capacity-reconciliation)
+for explicit legacy reconciliation.
 
 ### Reading and editing registrations
 

@@ -28,7 +28,7 @@ Show tournament totals, registrations by product, and monetary totals above the 
 
 `GET /api/staff/tournaments/{tournament_id}/registration-summary`
 
-This is a proposed endpoint, not an implemented API. It takes no athlete-list filters. Use existing staff authentication and error conventions. An unknown tournament returns 404, an unauthenticated request returns 401, and a non-admin returns 403.
+The endpoint uses the following contract. It takes no athlete-list filters. Use existing staff authentication and error conventions. An unknown tournament returns 404, an unauthenticated request returns 401, and a non-admin returns 403.
 
 | Field | Contract |
 | --- | --- |
@@ -38,7 +38,7 @@ This is a proposed endpoint, not an implemented API. It takes no athlete-list fi
 | `money` | `currency: BRL`, `registration_prices` and `received` metric objects. Each metric has `amount`, `complete`, and `missing_registration_count`.  |
 | `products[]` | `tournament_product_id` or null for unavailable, `name`, `available_for_registration`, the same `counts` and `money` shape |
 
-A product row may contain registrations made under different capacity settings. Its occupied-seat count uses each registration’s retained classification. Do not return a single product-level capacity flag as a substitute for this count. The selected tournament scopes every lookup and financial association, even when a catalog product is shared across tournaments.
+An offering’s capacity classification is fixed after its first purchase. The occupied-seat count still counts confirmed registrations separately from the product classification. The selected tournament scopes every lookup and financial association, even when a catalog product is shared across tournaments.
 
 Names identify current products where available. Registration details retain their purchased-name snapshots under ADM-013. A rename must not split a summary row. For a historical-only row, use a retained name and label it historical. Order by display name and then stable identity, with unavailable last. Avoid separate frontend requests per product. Backend query strategy is an implementation choice and must avoid per-registration or per-product query loops.
 
@@ -67,4 +67,4 @@ None. SUM-Q1 was resolved by the product owner on 1 December 2026. Both columns 
 
 ## Delivery boundary
 
-This change drafts specs and an offline wireframe only. It does not change application APIs, database records, prices, or production capacity. This summary does not expand registration purchasing or change REG-004 uniqueness. It reports the existing registration-to-order-item relationship. Multi-item baskets, multiple purchases per person, and category-specific capacity are separate capabilities.
+This summary does not expand registration purchasing or change REG-004 uniqueness. It reports the existing registration-to-order-item relationship. Multi-item baskets, multiple purchases per person, and category-specific capacity are separate capabilities.

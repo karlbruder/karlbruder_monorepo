@@ -661,3 +661,13 @@
 .registration-edit details.registration-card {
   margin-top: 1.25rem;
 }
+
+.registration-summary-table tfoot tr {
+  border-top: 2px solid var(--border-color, #aaa);
+  background: rgba(100, 100, 100, 0.13);
+  font-weight: bold;
+}
+
+.registration-summary-table {
+  min-width: 760px;
+}

@@ -8,9 +8,10 @@ from app.auth.models import AnonymousUser, User
 from app.auth.supabase.roles import get_application_role
 from app.karlmart.catalog import services as catalog
 from app.tournaments.exceptions import RegistrationConflictError, RegistrationResourceNotFoundError
+from app.tournaments.services.capacity import count_occupied_seats
 from app.tournaments.services.tournament_catalog import can_view_internal_tournaments
 from app.karlmart.catalog.models import Price, Product
-from app.tournaments.models import Tournament, TournamentProduct
+from app.tournaments.models import Tournament, TournamentProduct, TournamentRegistration
 from app.tournaments.schemas import OfferingInput, StaffProductRead, TournamentProductRead
 
 
@@ -27,7 +28,7 @@ def list_tournament_products(
     )
     query = (
         select(Tournament.id, TournamentProduct.id, Product.id, Product.name,
-               Product.description, Price.id, Price.amount, Price.currency)
+               Product.description, Price.id, Price.amount, Price.currency, TournamentProduct.consumes_capacity, Tournament.competitor_capacity)
         .select_from(Tournament)
         .outerjoin(TournamentProduct, TournamentProduct.tournament_id == Tournament.id)
         .outerjoin(Product, and_(Product.id == TournamentProduct.product_id, Product.is_active.is_(True)))
@@ -40,10 +41,12 @@ def list_tournament_products(
     rows = session.execute(query).all()
     if not rows:
         return None
+    occupied = count_occupied_seats(session, tournament_id)
     return [
         TournamentProductRead(id=row[1], product_id=row[2], name=row[3],
                               description=row[4], price_id=row[5], amount=row[6],
-                              currency=row[7])
+                              currency=row[7], consumes_capacity=row[8],
+                              capacity_full=row[9] is not None and occupied >= row[9])
         for row in rows if row[2] is not None
     ]
 
@@ -57,13 +60,15 @@ def list_staff_tournament_products(
         raise RegistrationResourceNotFoundError("Tournament not found")
     products = catalog.list_products(session, actor)
     links = session.execute(
-        select(TournamentProduct.product_id, Tournament.id, Tournament.name)
+        select(TournamentProduct.product_id, Tournament.id, Tournament.name, TournamentProduct.id, TournamentProduct.consumes_capacity,
+               select(TournamentRegistration.id).where(TournamentRegistration.tournament_product_id == TournamentProduct.id).exists())
         .join(Tournament, Tournament.id == TournamentProduct.tournament_id)
         .order_by(Tournament.name, Tournament.id)
     ).all()
     tournaments: dict[int, list[dict]] = {}
-    for product_id, event_id, name in links:
-        tournaments.setdefault(product_id, []).append({"id": event_id, "name": name})
+    for product_id, event_id, name, offering_id, consumes_capacity, purchased in links:
+        tournaments.setdefault(product_id, []).append({"id": event_id, "name": name, "offering_id": offering_id,
+                                                       "consumes_capacity": consumes_capacity, "capacity_editable": not purchased})
     return [
         StaffProductRead(**product.model_dump(), tournaments=tournaments.get(product.id, []))
         for product in products
@@ -88,7 +93,8 @@ def add_offerings(session: Session, actor: User, tournament: Tournament, payload
         session.add(TournamentProduct(tournament_id=tournament.id, product_id=product.id))
     for draft in payload.new_products:
         product = catalog.create_product(session, draft)
-        session.add(TournamentProduct(tournament_id=tournament.id, product_id=product.id))
+        session.add(TournamentProduct(tournament_id=tournament.id, product_id=product.id,
+                                      consumes_capacity=draft.consumes_capacity))
     session.flush()
 
 
@@ -110,3 +116,32 @@ def attach_tournament_products(session: Session, actor: User, tournament_id: int
 def _require_admin(actor: User) -> None:
     if get_application_role(actor) != "admin":
         raise AdminAccessRequiredException()
+
+
+def update_offering_capacity(
+    session: Session, actor: User, tournament_id: int, offering_id: int, consumes_capacity: bool,
+) -> dict:
+    """Protect classification changes with the same tournament lock as registration."""
+    _require_admin(actor)
+    try:
+        tournament = session.scalar(
+            select(Tournament).where(Tournament.id == tournament_id).with_for_update(of=Tournament)
+        )
+        offering = session.scalar(select(TournamentProduct).where(
+            TournamentProduct.id == offering_id, TournamentProduct.tournament_id == tournament_id
+        ).execution_options(populate_existing=True)) if tournament else None
+        if offering is None:
+            raise RegistrationResourceNotFoundError("Tournament offering not found")
+        purchased = session.scalar(select(TournamentRegistration.id).where(
+            TournamentRegistration.tournament_product_id == offering.id
+        ).limit(1)) is not None
+        if purchased and offering.consumes_capacity != consumes_capacity:
+            raise RegistrationConflictError("Capacity classification cannot change after purchase")
+        offering.consumes_capacity = consumes_capacity
+        session.flush()
+        result = {"id": offering.id, "consumes_capacity": offering.consumes_capacity}
+        session.commit()
+        return result
+    except Exception:
+        session.rollback()
+        raise

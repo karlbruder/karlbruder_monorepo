@@ -1,0 +1,146 @@
+"""Tournament-wide registration and financial totals from one database snapshot."""
+
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from sqlalchemy import and_, case, func, select
+from sqlalchemy.orm import Session
+
+from app.auth.exceptions import AdminAccessRequiredException
+from app.auth.models import User
+from app.auth.supabase.roles import get_application_role
+from app.karlmart.catalog.models import Price, Product
+from app.karlmart.orders.models import OrderItem
+from app.karlmart.payments.models import Payment, Refund
+from app.tournaments.exceptions import RegistrationResourceNotFoundError
+from app.tournaments.models import Tournament, TournamentProduct, TournamentRegistration
+
+
+def read_tournament_registration_summary(
+    session: Session, actor: User, tournament_id: int
+) -> dict:
+    if get_application_role(actor) != "admin":
+        raise AdminAccessRequiredException()
+
+    refunds = (
+        select(Refund.payment_id, func.sum(Refund.amount_owed).label("amount"))
+        .where(Refund.refund_status == "completed")
+        .group_by(Refund.payment_id)
+        .subquery()
+    )
+    r = TournamentRegistration
+    include_price = (r.registration_status != "cancelled") | (
+        (r.refundable_cancelled_at.is_(None)) & Payment.id.is_not(None)
+    )
+    price = case((include_price, OrderItem.unit_amount * OrderItem.quantity), else_=0)
+    received = func.coalesce(Payment.amount_received, 0) - func.coalesce(
+        refunds.c.amount, 0
+    )
+    stmt = (
+        select(
+            Tournament.id,
+            Tournament.competitor_capacity,
+            TournamentProduct.id.label("offering_id"),
+            Product.name,
+            Product.is_active,
+            select(Price.id).where(Price.product_id == Product.id, Price.is_active.is_(True)).exists().label("has_active_price"),
+            TournamentProduct.consumes_capacity,
+            func.count(r.id).label("total"),
+            func.count(r.id)
+            .filter(r.registration_status == "confirmed")
+            .label("confirmed"),
+            func.count(r.id)
+            .filter(r.registration_status == "cancelled")
+            .label("cancelled"),
+            func.count(r.id)
+            .filter(r.registration_status == "confirmed", TournamentProduct.consumes_capacity.is_(True))
+            .label("occupied"),
+            func.coalesce(func.sum(price), 0).label("prices"),
+            func.count(r.id)
+            .filter(include_price, OrderItem.id.is_(None))
+            .label("missing_prices"),
+            func.coalesce(func.sum(received), 0).label("received"),
+        )
+        .select_from(Tournament)
+        .outerjoin(TournamentProduct, TournamentProduct.tournament_id == Tournament.id)
+        .outerjoin(Product, Product.id == TournamentProduct.product_id)
+        .outerjoin(
+            r,
+            and_(
+                r.tournament_id == Tournament.id,
+                r.tournament_product_id == TournamentProduct.id,
+            ),
+        )
+        .outerjoin(OrderItem, OrderItem.id == r.order_item_id)
+        .outerjoin(Payment, Payment.order_id == OrderItem.order_id)
+        .outerjoin(refunds, refunds.c.payment_id == Payment.id)
+        .where(Tournament.id == tournament_id)
+        .group_by(
+            Tournament.id,
+            Tournament.competitor_capacity,
+            TournamentProduct.id,
+            Product.id,
+            Product.name,
+            Product.is_active,
+            TournamentProduct.consumes_capacity,
+        )
+        .order_by(Product.name, TournamentProduct.id)
+    )
+    rows = session.execute(stmt).all()
+    if not rows:
+        raise RegistrationResourceNotFoundError("Tournament not found")
+
+    products = [
+        {
+            "tournament_product_id": row.offering_id,
+            "name": row.name,
+            "available_for_registration": bool(row.is_active and row.has_active_price),
+            "consumes_capacity": row.consumes_capacity,
+            "counts": _summary_counts(row),
+            "money": {
+                "currency": "BRL",
+                "registration_prices": _summary_metric(row.prices, row.missing_prices),
+                "received": _summary_metric(row.received),
+            },
+        }
+        for row in rows
+        if row.offering_id is not None
+    ]
+    totals = {
+        key: sum(product["counts"][key] for product in products)
+        for key in ("total", "confirmed", "cancelled", "occupied_seats")
+    }
+    missing = sum(row.missing_prices for row in rows)
+    capacity = rows[0].competitor_capacity
+    return {
+        "tournament_id": tournament_id,
+        "generated_at": datetime.now(UTC),
+        "counts": totals,
+        "capacity": capacity,
+        "remaining_seats": None
+        if capacity is None
+        else capacity - totals["occupied_seats"],
+        "money": {
+            "currency": "BRL",
+            "registration_prices": _summary_metric(sum(row.prices for row in rows), missing),
+            "received": _summary_metric(sum(row.received for row in rows)),
+        },
+        "products": products,
+    }
+
+
+def _summary_metric(amount: Decimal, missing: int = 0) -> dict:
+    return {
+        "amount": f"{Decimal(amount):.2f}",
+        "complete": missing == 0,
+        "missing_registration_count": missing,
+    }
+
+
+def _summary_counts(row) -> dict:
+    return {
+        "total": row.total,
+        "confirmed": row.confirmed,
+        "cancelled": row.cancelled,
+        "occupied_seats": row.occupied,
+    }

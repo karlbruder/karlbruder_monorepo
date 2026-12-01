@@ -555,3 +555,46 @@ def test_waitlist_confirmation_and_payment_approval_share_last_seat(setup):
     finally:
         release.set()
         _cleanup(engine, tournament_id)
+
+
+def test_offering_capacity_change_waits_for_first_purchase_and_is_rejected(setup):
+    from app.core import db
+    from app.tournaments.services.tournament_products import update_offering_capacity
+
+    engine = db.sync_engine
+    tournament_id, token, _ = _event_and_payload(engine)
+    actor = User(id=uuid4(), app_metadata={"karlbruder_role": "admin"})
+    started, release = Event(), Event()
+    with Session(engine) as session:
+        offering_id = session.scalar(select(TournamentProduct.id).where(TournamentProduct.tournament_id == tournament_id))
+
+    def purchase():
+        with Session(engine) as session:
+            @event.listens_for(session, "before_commit")
+            def pause(_session):
+                started.set()
+                assert release.wait(10)
+            _register(session, tournament_id, token)
+
+    def edit():
+        with Session(engine) as session:
+            update_offering_capacity(session, actor, tournament_id, offering_id, False)
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            purchase_result = pool.submit(purchase)
+            assert started.wait(10)
+            edit_result = pool.submit(edit)
+            try:
+                with pytest.raises(TimeoutError):
+                    edit_result.result(timeout=0.3)
+            finally:
+                release.set()
+            purchase_result.result(timeout=10)
+            with pytest.raises(RegistrationConflictError, match="after purchase"):
+                edit_result.result(timeout=10)
+        with Session(engine) as session:
+            assert session.get(TournamentProduct, offering_id).consumes_capacity is True
+    finally:
+        release.set()
+        _cleanup(engine, tournament_id)

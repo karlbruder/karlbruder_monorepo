@@ -1,6 +1,6 @@
 """A catalog product offered for a tournament."""
 
-from sqlalchemy import ForeignKey, UniqueConstraint
+from sqlalchemy import Boolean, ForeignKey, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db.base import BaseModel
@@ -21,3 +21,5 @@ class TournamentProduct(BaseModel):
     product_id: Mapped[int] = mapped_column(
         ForeignKey("public.products.id", ondelete="RESTRICT"), nullable=False
     )
+
+    consumes_capacity: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
