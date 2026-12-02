@@ -27,6 +27,30 @@ def test_summary_requires_admin_and_returns_missing_tournament(setup):
     assert client.get(path, headers=_headers(key, role="admin")).status_code == 404
 
 
+def test_summary_counts_registration_once_with_two_verified_receipts(setup):
+    registration, documents = _pending(setup)
+    client, key, session, _ = setup
+    _clients()
+    assert _decide(setup, registration, documents[-1], amount_received="50.00").status_code == 200
+    first = session.scalar(select(Payment))
+    session.add(Payment(
+        order_id=first.order_id,
+        amount_received=Decimal("50.00"),
+        verified_by_user_id=first.verified_by_user_id,
+        verified_at=first.verified_at,
+    ))
+    session.flush()
+    response = client.get(
+        f"/api/staff/tournaments/{registration.tournament_id}/registration-summary",
+        headers=_headers(key, role="admin"),
+    )
+    assert response.status_code == 200
+    summary = response.json()
+    assert summary["counts"]["total"] == 1
+    assert summary["money"]["registration_prices"]["amount"] == "100.00"
+    assert summary["money"]["received"]["amount"] == "100.00"
+
+
 def test_summary_keeps_paid_cancellation_receipt_until_refund_completion(setup):
     registration, documents = _pending(setup)
     client, key, session, _ = setup

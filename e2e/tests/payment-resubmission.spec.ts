@@ -51,7 +51,7 @@ test('Rejected proof remains available after replacement and approval', async ({
     await staff.getByRole('button', { name: 'Buscar', exact: true }).click()
     const row = staff.getByRole('row').filter({ hasText: data.registration_number })
     await expect(row).toHaveCount(1)
-    const detailResponse = staff.waitForResponse(response => response.request().method() === 'GET' && response.url().endsWith(`/payment-reviews/${data.registration_number}`))
+    const detailResponse = staff.waitForResponse(response => response.request().method() === 'GET' && new URL(response.url()).pathname.endsWith(`/payment-reviews/${data.registration_number}`))
     await row.getByRole('button', { name: `Revisar ${data.registration_number}` }).click()
     const initial = await (await detailResponse).json()
     const idA = initial.latest_document_id
@@ -89,7 +89,7 @@ test('Rejected proof remains available after replacement and approval', async ({
     await staff.getByLabel('Buscar inscrição exata').fill(data.registration_number)
     await staff.getByRole('button', { name: 'Buscar', exact: true }).click()
     await expect(row).toHaveCount(1)
-    const replacementResponse = staff.waitForResponse(response => response.request().method() === 'GET' && response.url().endsWith(`/payment-reviews/${data.registration_number}`))
+    const replacementResponse = staff.waitForResponse(response => response.request().method() === 'GET' && new URL(response.url()).pathname.endsWith(`/payment-reviews/${data.registration_number}`))
     await row.getByRole('button', { name: `Revisar ${data.registration_number}` }).click()
     const replacement = await (await replacementResponse).json()
     const idB = replacement.latest_document_id

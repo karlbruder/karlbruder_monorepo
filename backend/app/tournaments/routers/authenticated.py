@@ -24,6 +24,8 @@ from app.tournaments.schemas import (
     RegistrationPaymentInstructions,
     RegistrationRead,
     RegistrationRefundRead,
+    RegistrationRefundObligationRead,
+    RegistrationRefundCollectionRead,
     StaffRegistrationRead,
 )
 from app.tournaments.services import (
@@ -176,6 +178,19 @@ def get_registration_refund(
     return RegistrationRefundRead.model_validate(refund, from_attributes=True) if refund else None
 
 
+@router.get("/tournaments/{tournament_id}/registrations/{registration_number}/refunds")
+def get_registration_refunds(
+    tournament_id: int, registration_number: str, user: AuthenticatedUser,
+    session: Annotated[Session, Depends(get_session)],
+) -> RegistrationRefundCollectionRead:
+    refunds = registration_cancellations.read_registration_refunds(session, tournament_id, registration_number, user)
+    return RegistrationRefundCollectionRead(
+        refund_status=("awaiting_refund" if any(r.refund_status == "awaiting_refund" for r in refunds)
+                       else "completed" if refunds else None),
+        obligations=[RegistrationRefundObligationRead.model_validate(item, from_attributes=True) for item in refunds],
+    )
+
+
 @router.post(
     "/tournaments/{tournament_id}/registrations/{registration_number}/parental-consent-form",
     response_model=RegistrationRead,
@@ -301,6 +316,7 @@ def get_payment_proof_download_url(
     user: AuthenticatedUser,
     session: Annotated[Session, Depends(get_session)],
     file_storage: Annotated[FileStorage, Depends(get_file_storage)],
+    document_id: int | None = None,
 ) -> PaymentProofDownloadUrlRead:
     download_url, content_type, expires_in_seconds = (
         read_registration_payment_proof_download(
@@ -309,6 +325,7 @@ def get_payment_proof_download_url(
             registration_number,
             user,
             file_storage,
+            document_id,
         )
     )
     return PaymentProofDownloadUrlRead(

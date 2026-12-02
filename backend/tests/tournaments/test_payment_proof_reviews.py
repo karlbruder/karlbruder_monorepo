@@ -51,6 +51,7 @@ def _pending(setup, *, internal=False, tournament_id=None):
         )
     )
     registration.registration_status = "awaiting_payment_confirmation"
+
     documents = []
     for index in range(2):
         storage_key = f"fixture/{uuid4()}.pdf"

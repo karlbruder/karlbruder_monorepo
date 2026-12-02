@@ -58,6 +58,7 @@ def seed_authorization(session: Session, accounts: dict) -> dict:
     key = 'fixtures/authorization-private-proof.pdf'
     boto3.client('s3', endpoint_url=settings.S3_ENDPOINT_URL, region_name='us-east-2').put_object(
         Bucket=settings.S3_BUCKET_NAME, Key=key, Body=contents, ContentType='application/pdf')
+
     document = TournamentRegistrationDocument(registration_id=owner.id, document_type='payment_proof',
         file=StoredFile(storage_key=key, original_file_name='authorization-private-proof.pdf',
                         content_type='application/pdf', size_bytes=len(contents)))

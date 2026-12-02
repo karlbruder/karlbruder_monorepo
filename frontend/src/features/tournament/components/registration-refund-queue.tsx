@@ -121,13 +121,13 @@ export function RegistrationRefundQueue({ userId, language }: {
               </thead>
               <tbody>
                 {query.data.items.map(refund => (
-                  <tr key={refund.registration_number}>
+                  <tr key={refund.id}>
                     <th scope="row">{refund.full_name}</th>
                     <td><strong>{refund.registration_number}</strong><small>{refund.tournament_name}</small></td>
                     <td><strong>{formatRefundAmount(refund.amount_owed, language)}</strong><small>{formatRefundDeadline(refund.due_on, language)}</small></td>
                     <td>
                       <button type="button" disabled={query.isFetching} onClick={() => { setNotice(undefined); setSelected(refund); }}
-                        aria-label={`${t("Registrar reembolso realizado")} ${refund.registration_number}`}>{t("Registrar reembolso realizado")}</button>
+                        aria-label={`${t("Registrar reembolso realizado")} ${refund.registration_number} ${formatRefundAmount(refund.amount_owed, language)} #${refund.id}`}>{t("Registrar reembolso realizado")}</button>
                     </td>
                   </tr>
                 ))}

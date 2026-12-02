@@ -40,7 +40,7 @@ it.each([[409, /No seat is available/], [422, /parental consent form is required
 
 it.each([true, false])("shows cancellation and refund outcome: refund=%s", async (refundable) => {
   mocks.cancel.mockResolvedValue(undefined);
-  mocks.refund.mockResolvedValue(refundable ? { refund_status: "awaiting_refund" } : null);
+  mocks.refund.mockResolvedValue(refundable ? { refund_status: "awaiting_refund", obligations: [] } : { refund_status: null, obligations: [] });
   renderPage();
   fireEvent.click(await screen.findByRole("button", { name: "Cancel registration" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirm cancellation" }));

@@ -61,6 +61,70 @@ def _decide(setup, registration, document, **changes):
     )
 
 
+@pytest.mark.parametrize("capacity,status", [(1, "confirmed"), (0, "waitlist")])
+def test_additional_proof_review_preserves_participation_and_creates_second_receipt(setup, capacity, status):
+    registration, documents = _pending(setup)
+    client, key, session, storage = setup
+    registration.tournament.competitor_capacity = capacity
+    session.flush()
+    _clients()
+    assert _decide(setup, registration, documents[-1], amount_received="50.00").status_code == 200
+    base = f"/api/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}"
+    owner = _headers(key, user_id=registration.user_id)
+    upload = client.post(f"{base}/payment-proof/upload-url", headers=owner,
+                         json={"original_file_name": "extra.pdf"})
+    assert upload.status_code == 200, upload.text
+    staged = upload.json()["storage_key"]
+    storage.objects[staged] = (b"%PDF-1.4\n%%EOF", "application/pdf")
+    submitted = client.post(f"{base}/payment-proof", headers=owner,
+                            json={"storage_key": staged, "original_file_name": "extra.pdf"})
+    assert submitted.status_code == 200, submitted.text
+    proof = session.scalar(select(TournamentRegistrationDocument).where(
+        TournamentRegistrationDocument.registration_id == registration.id).order_by(TournamentRegistrationDocument.id.desc()))
+    detail = client.get(f"/api/staff/tournaments/payment-reviews/{registration.registration_number}",
+                        params={"document_id": proof.id}, headers=_headers(key, role="admin"))
+    assert detail.json()["latest_document_id"] == proof.id
+    assert client.get(f"{base}/payment-proof", params={"document_id": proof.id}, headers=_headers(key)).status_code == 404
+    assert _decide(setup, registration, proof, amount_received="50.00").status_code == 200
+    assert registration.registration_status == status
+    assert _decide(setup, registration, proof, amount_received="50.00").status_code == 409
+    assert len(session.scalars(select(Payment)).all()) == 2
+    payment = client.get(f"{base}/payment", headers=owner).json()
+    assert payment["amount_received"] == "100.00"
+    history = payment["proof_history"]
+    assert {item["id"] for item in history} == {documents[0].id, documents[1].id, proof.id}
+    assert client.get(f"{base}/payment-proof", params={"document_id": proof.id}, headers=owner).status_code == 200
+
+
+def test_additional_rejection_and_later_proof_do_not_change_receipts_or_participation(setup):
+    registration, documents = _pending(setup)
+    client, key, session, storage = setup
+    _clients()
+    assert _decide(setup, registration, documents[-1], amount_received="50.00").status_code == 200
+    base = f"/api/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}"
+    owner = _headers(key, user_id=registration.user_id)
+    def submit():
+        payload = {"original_file_name": "extra.pdf"}
+        staged = client.post(f"{base}/payment-proof/upload-url", headers=owner, json=payload).json()["storage_key"]
+        storage.objects[staged] = (b"%PDF-1.4\n%%EOF", "application/pdf")
+        result = client.post(f"{base}/payment-proof", headers=owner, json={**payload, "storage_key": staged})
+        assert result.status_code == 200, result.text
+        assert client.post(f"{base}/payment-proof", headers=owner, json={**payload, "storage_key": staged}).status_code != 200
+        return session.scalar(select(TournamentRegistrationDocument).where(
+            TournamentRegistrationDocument.registration_id == registration.id
+        ).order_by(TournamentRegistrationDocument.id.desc()))
+    first = submit()
+    assert _decide(setup, registration, first, decision="rejected", amount_received=None,
+                   rejection_reason="Unreadable").status_code == 200
+    second = submit()
+    assert _decide(setup, registration, first, amount_received="50.00").status_code == 409
+    assert registration.registration_status == "confirmed"
+    assert len(session.scalars(select(Payment)).all()) == 1
+    assert client.get(f"{base}/payment", headers=owner).json()["amount_received"] == "50.00"
+    assert _decide(setup, registration, second, amount_received="50.00").status_code == 200
+    assert len(session.scalars(select(Payment)).all()) == 2
+
+
 @pytest.mark.parametrize(
     "capacity,status", [(None, "confirmed"), (1, "confirmed"), (0, "waitlist")]
 )
@@ -382,3 +446,31 @@ def test_athlete_list_does_not_infer_payment_from_participation_or_approval_alon
     response = client.get(f"/api/staff/tournaments/{registration.tournament_id}/registrations", headers=_headers(key, role="admin"))
     assert response.status_code == 200
     assert response.json()[0]["payment_status"] == "awaiting_payment_confirmation"
+
+
+def test_multiple_pending_additional_proofs_are_reviewed_independently(setup):
+    registration, documents = _pending(setup)
+    client, key, session, storage = setup
+    _clients()
+    assert _decide(setup, registration, documents[-1], amount_received="50.00").status_code == 200
+    base = f"/api/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}"
+    owner = _headers(key, user_id=registration.user_id)
+    proofs = []
+    for name in ("first.pdf", "second.pdf"):
+        payload = {"original_file_name": name}
+        response = client.post(f"{base}/payment-proof/upload-url", headers=owner, json=payload)
+        assert response.status_code == 200
+        staged = response.json()["storage_key"]
+        storage.objects[staged] = (b"%PDF-1.4\n%%EOF", "application/pdf")
+        response = client.post(f"{base}/payment-proof", headers=owner, json={**payload, "storage_key": staged})
+        assert response.status_code == 200
+        proofs.append(session.scalar(select(TournamentRegistrationDocument).where(
+            TournamentRegistrationDocument.registration_id == registration.id
+        ).order_by(TournamentRegistrationDocument.id.desc())))
+    queue = client.get("/api/staff/tournaments/payment-reviews", headers=_headers(key, role="admin")).json()
+    assert {item["document_id"] for item in queue["items"]} == {proof.id for proof in proofs}
+    assert _decide(setup, registration, proofs[0], decision="rejected", amount_received=None,
+                   rejection_reason="Unreadable").status_code == 200
+    assert _decide(setup, registration, proofs[1], amount_received="50.00").status_code == 200
+    assert registration.registration_status == "confirmed"
+    assert len(session.scalars(select(Payment)).all()) == 2

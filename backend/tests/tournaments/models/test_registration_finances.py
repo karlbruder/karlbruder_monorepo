@@ -68,6 +68,7 @@ def _registration(session, tournament):
 
 
 def _document(session, registration, document_type="payment_proof"):
+
     document = TournamentRegistrationDocument(
         registration_id=registration.id,
         document_type=document_type,
@@ -228,16 +229,15 @@ def test_payment_rejects_invalid_amount_or_missing_verification_evidence(
             _payment(db_session, evidence[1], review, **changes)
 
 
-def test_registration_and_review_cannot_create_duplicate_verified_receipts(
+def test_review_cannot_create_duplicate_verified_receipts(
     db_session, evidence
 ):
     registration, document = evidence[1:]
     review = _review(db_session, document)
     _payment(db_session, registration, review)
-    for selected in (review, _review(db_session, document)):
-        with pytest.raises(IntegrityError):
-            with db_session.begin_nested():
-                _payment(db_session, registration, selected)
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            _payment(db_session, registration, review)
 
 
 def test_refund_absence_pending_obligation_and_recorded_completion_are_distinct(

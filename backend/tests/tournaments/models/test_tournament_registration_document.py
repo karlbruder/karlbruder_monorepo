@@ -66,14 +66,16 @@ def _persist_registration(db_session) -> TournamentRegistration:
     )
     db_session.add(registration)
     db_session.flush()
+
     return registration
 
 
 def _file_row(
-    registration_id: int, *, document_type: str, storage_key: str
+    registration: TournamentRegistration, *, document_type: str, storage_key: str
 ) -> TournamentRegistrationDocument:
     return TournamentRegistrationDocument(
-        registration_id=registration_id,
+        registration_id=registration.id,
+
         document_type=document_type,
         file=StoredFile(
             storage_key=storage_key,
@@ -88,12 +90,12 @@ def test_registration_file_table_allows_multiple_payment_proofs(db_session):
     registration = _persist_registration(db_session)
     db_session.add(
         _file_row(
-            registration.id, document_type="payment_proof", storage_key="key-proof-1"
+            registration, document_type="payment_proof", storage_key="key-proof-1"
         )
     )
     db_session.add(
         _file_row(
-            registration.id, document_type="payment_proof", storage_key="key-proof-2"
+            registration, document_type="payment_proof", storage_key="key-proof-2"
         )
     )
     db_session.flush()
@@ -105,7 +107,7 @@ def test_registration_file_table_allows_only_one_parental_consent_form(
     registration = _persist_registration(db_session)
     db_session.add(
         _file_row(
-            registration.id,
+            registration,
             document_type="parental_consent_form",
             storage_key="key-term-1",
         )
@@ -113,7 +115,7 @@ def test_registration_file_table_allows_only_one_parental_consent_form(
     db_session.flush()
     db_session.add(
         _file_row(
-            registration.id,
+            registration,
             document_type="parental_consent_form",
             storage_key="key-term-2",
         )
@@ -127,7 +129,7 @@ def test_document_cannot_reuse_a_file_already_submitted_to_another_registration(
 ):
     first = _persist_registration(db_session)
     original = _file_row(
-        first.id, document_type="payment_proof", storage_key="original-object"
+        first, document_type="payment_proof", storage_key="original-object"
     )
     db_session.add(original)
     db_session.flush()
@@ -146,7 +148,7 @@ def test_document_cannot_reuse_a_file_already_submitted_to_another_registration(
 def test_document_rejects_invalid_document_type(db_session):
     registration = _persist_registration(db_session)
     db_session.add(
-        _file_row(registration.id, document_type="invoice", storage_key="invalid-type")
+        _file_row(registration, document_type="invoice", storage_key="invalid-type")
     )
     with pytest.raises(IntegrityError):
         db_session.flush()
@@ -168,7 +170,7 @@ def test_document_requires_an_existing_stored_file(db_session):
 def test_referenced_file_cannot_be_deleted(db_session):
     registration = _persist_registration(db_session)
     document = _file_row(
-        registration.id, document_type="payment_proof", storage_key="retained-proof"
+        registration, document_type="payment_proof", storage_key="retained-proof"
     )
     db_session.add(document)
     db_session.flush()

@@ -230,7 +230,7 @@ it.each([
       cancelled = true;
       return new Response(null, { status: 204 });
     }
-    if (url.endsWith("/refund")) return Response.json(refund);
+    if (url.endsWith("/refunds")) return Response.json({ refund_status: refund?.refund_status ?? null, obligations: refund ? [{ id: 1, ...refund }] : [] });
     if (url.endsWith("/payment")) return Response.json(payment);
     return Response.json({ ...registration, registration_status: cancelled ? "cancelled" : "confirmed" });
   });
@@ -257,9 +257,9 @@ it("hides cancellation for a non-refundable tournament and still displays existi
   vi.stubEnv("VITE_API_BASE_URL", "/api");
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url.endsWith("/payment")) return Response.json(payment);
-    if (url.endsWith("/refund")) return Response.json({
+    if (url.endsWith("/refunds")) return Response.json({ refund_status: "completed", obligations: [{ id: 1,
       amount_owed: "10.00", refund_status: "completed", due_on: "2026-10-30", completed_at: "2026-10-23T14:00:00Z",
-    });
+    }] });
     return Response.json({
       ...registration, registration_number: url.endsWith("T42-2") ? "T42-2" : "T42-1",
       registration_status: url.endsWith("T42-2") ? "cancelled" : "confirmed",

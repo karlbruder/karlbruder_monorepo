@@ -18,10 +18,10 @@ function ReviewDocument({ userId, number, document, language }: {
   </li>;
 }
 
-export function PaymentReviewPanel({ userId, number, language }: {
-  userId: string; number: string; language: AppLanguage;
+export function PaymentReviewPanel({ userId, number, language, documentId }: {
+  userId: string; number: string; language: AppLanguage; documentId?: number;
 }) {
-  const query = usePaymentReview(userId, number);
+  const query = usePaymentReview(userId, number, documentId);
   const t = (key: AppCopyKey) => appCopy(language, key);
   if (query.isPending) return <p role="status">{t("Carregando análises...")}</p>;
   if (query.isError && (!query.data || (query.error instanceof PaymentReviewRequestError && [403, 404].includes(query.error.status)))) return <>
@@ -29,7 +29,7 @@ export function PaymentReviewPanel({ userId, number, language }: {
     <button onClick={() => void query.refetch()}>{t("Tentar novamente")}</button>
   </>;
   if (!query.data) return null;
-  return <>{query.isError && <p role="alert">{t("Não foi possível carregar as análises.")}</p>}<ReviewForm key={number} detail={query.data} userId={userId} language={language} reload={async () => { const result = await query.refetch(); return result.isError ? undefined : result.data; }} /></>;
+  return <>{query.isError && <p role="alert">{t("Não foi possível carregar as análises.")}</p>}<ReviewForm key={`${number}-${documentId ?? "latest"}`} detail={query.data} userId={userId} language={language} reload={async () => { const result = await query.refetch(); return result.isError ? undefined : result.data; }} /></>;
 }
 
 function ReviewForm({ detail, userId, language, reload }: {
@@ -65,7 +65,9 @@ function ReviewForm({ detail, userId, language, reload }: {
   const forbidden = mutation.error instanceof PaymentReviewRequestError && mutation.error.status === 403;
   const changed = stale || documentId !== detail.latest_document_id;
   const cancelled = r.registration_status === "cancelled";
-  const reviewable = (r.registration_status === "awaiting_payment_confirmation" || cancelled) && documentId !== null && !detail.reviews.some(review => review.document_id === documentId);
+  const additional = ["confirmed", "waitlist"].includes(r.registration_status);
+  const reviewable = (r.registration_status === "awaiting_payment_confirmation" || cancelled ||
+    additional) && documentId !== null && !detail.reviews.some(review => review.document_id === documentId);
   const busy = mutation.isPending || refreshing;
   const yes = (value: boolean) => t(value ? "Sim" : "Não");
   const fact = (label: AppCopyKey, value: string | number | null) => <div><dt>{t(label)}</dt><dd>{value ?? t("Não informado")}</dd></div>;
@@ -96,12 +98,12 @@ function ReviewForm({ detail, userId, language, reload }: {
     <h2>{r.full_name}</h2><p>{r.registration_number} · {detail.tournament_name}</p>
     {mutation.data && <section role="status" className="review-notice">
       <h2>{t("Análise registrada.")}</h2>
-      <p>{t(mutation.data.registration_status === "cancelled" ? "A inscrição permanece cancelada." : mutation.data.registration_status === "confirmed" ? "Participação confirmada." : mutation.data.registration_status === "waitlist" ? "Pagamento aprovado. Lista de espera, sem vaga confirmada." : "Comprovante rejeitado. Aguardando novo envio.")}</p>
+      <p>{additional ? (language === "en" ? "The registration status remains unchanged." : "A situação da inscrição permanece inalterada.") : t(mutation.data.registration_status === "cancelled" ? "A inscrição permanece cancelada." : mutation.data.registration_status === "confirmed" ? "Participação confirmada." : mutation.data.registration_status === "waitlist" ? "Pagamento aprovado. Lista de espera, sem vaga confirmada." : "Comprovante rejeitado. Aguardando novo envio.")}</p>
       {mutation.data.notification_result === "sent" && <p>{t("E-mail enviado.")}</p>}
       {!["sent", "not_required"].includes(mutation.data.notification_result) && <p>{t("A análise foi registrada, mas o e-mail não foi enviado.")}</p>}
     </section>}
     <div className="review-columns"><div>
-      <section className="review-card"><h2>{t("Comprovante mais recente")}</h2>
+      <section className="review-card"><h2>{language === "en" ? "Selected proof" : "Comprovante selecionado"}</h2>
         <ul className="review-documents">{detail.documents.filter(doc => doc.id === detail.latest_document_id).map(doc => <ReviewDocument key={doc.id} userId={userId} number={r.registration_number} document={doc} language={language} />)}</ul>
         {!detail.latest_document_id && <p>{t("Nenhum documento disponível.")}</p>}
         <h3>{t("Termo do responsável")}</h3>
@@ -122,8 +124,8 @@ function ReviewForm({ detail, userId, language, reload }: {
     </div><aside className="review-card"><h2>{t("Conferência do pagamento")}</h2><dl>
       {fact("Valor da inscrição", money(detail.registration_fee_amount))}{fact("Prazo para pagamento", detail.payment_due_at ? new Date(detail.payment_due_at).toLocaleString(language) : null)}
       {fact("Vagas ocupadas", detail.confirmed_count)}{fact("Capacidade", detail.competitor_capacity ?? t("Sem limite"))}
-    </dl>{cancelled ? <p>{t("A inscrição permanece cancelada após a análise.")}</p> : <p>{t("A capacidade será conferida novamente ao salvar.")}</p>}
-      {!cancelled && detail.consumes_capacity !== false && detail.competitor_capacity !== null && detail.confirmed_count >= detail.competitor_capacity && <p className="review-notice">{t("Sem vaga disponível. Aprovar inclui na lista de espera, sem confirmar vaga.")}</p>}
+    </dl>{additional ? <p>{language === "en" ? "This review does not change participation or assign a seat." : "Esta análise não altera a participação nem atribui vaga."}</p> : cancelled ? <p>{t("A inscrição permanece cancelada após a análise.")}</p> : <p>{t("A capacidade será conferida novamente ao salvar.")}</p>}
+      {!additional && !cancelled && detail.consumes_capacity !== false && detail.competitor_capacity !== null && detail.confirmed_count >= detail.competitor_capacity && <p className="review-notice">{t("Sem vaga disponível. Aprovar inclui na lista de espera, sem confirmar vaga.")}</p>}
       {detail.payment_due_at && Date.parse(detail.payment_due_at) < openedAt && <p>{t("O prazo passou. A equipe ainda pode analisar. Rejeitar comprovante não cancela participação nem registra reembolso.")}</p>}
       {changed && !mutation.data && <p role="alert">{t("O comprovante ou a análise mudou. Atualize e confira a evidência antes de tentar novamente.")}</p>}
       {!mutation.data && <button disabled={busy} onClick={() => void refresh()}>{t("Atualizar análise")}</button>}
@@ -137,7 +139,7 @@ function ReviewForm({ detail, userId, language, reload }: {
         <button onClick={() => submit("approved")}>{t("Aprovar pagamento")}</button>
         <label>{t("Motivo da recusa")}<textarea value={reason} onChange={event => setReason(event.target.value)} /></label>
         {!cancelled && <p>{t("O motivo será mostrado ao participante e enviado por e-mail.")}</p>}
-        <button className="review-reject" onClick={() => submit("rejected")}>{t(cancelled ? "Recusar comprovante" : "Recusar comprovante e solicitar novo envio")}</button>
+        <button className="review-reject" onClick={() => submit("rejected")}>{t(cancelled || additional ? "Recusar comprovante" : "Recusar comprovante e solicitar novo envio")}</button>
       </fieldset> : <p>{t("Esta evidência já foi decidida ou não está em análise.")}</p>)}
       {busy && <p role="status">{t(refreshing ? "Carregando análises..." : "Registrando análise...")}</p>}{error && <p role="alert">{t(error)}</p>}
     </aside></div>

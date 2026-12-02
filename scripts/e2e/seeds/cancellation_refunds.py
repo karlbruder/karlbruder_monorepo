@@ -53,6 +53,7 @@ def seed_cancellation_refunds(session: Session, accounts: dict) -> dict:
         registration = create_tournament_registration(session, tournament.id, owner, payload, '127.0.0.1')
         key = f'fixtures/cancellation-{account}-proof.pdf'
         s3.put_object(Bucket=settings.S3_BUCKET_NAME, Key=key, Body=PROOF, ContentType='application/pdf')
+
         proof = TournamentRegistrationDocument(registration_id=registration.id, document_type='payment_proof', file=StoredFile(storage_key=key, original_file_name='cancellation-proof.pdf', content_type='application/pdf', size_bytes=len(PROOF)))
         session.add(proof)
         registration.registration_status = 'awaiting_payment_confirmation'
@@ -66,5 +67,13 @@ def seed_cancellation_refunds(session: Session, accounts: dict) -> dict:
         finally:
             logger.disabled = was_disabled
         assert decision.registration_status == 'confirmed'
+        if scenario == 'staffCancellation':
+
+            extra_key = f'fixtures/cancellation-{account}-additional.pdf'
+            s3.put_object(Bucket=settings.S3_BUCKET_NAME, Key=extra_key, Body=PROOF, ContentType='application/pdf')
+            extra_proof = TournamentRegistrationDocument(registration_id=registration.id, document_type='payment_proof', file=StoredFile(storage_key=extra_key, original_file_name='additional-proof.pdf', content_type='application/pdf', size_bytes=len(PROOF)))
+            session.add(extra_proof)
+            session.flush()
+            record_payment_review_decision(session, admin, registration.registration_number, PaymentReviewDecisionCreate(document_id=extra_proof.id, decision='approved', amount_received=Decimal('50.00'), requirements_checked=True), accounts=None, sender=None, application_base_url=None, from_address='')
         fixtures[scenario] = {'tournamentId': tournament.id, 'registrationNumber': registration.registration_number}
     return fixtures

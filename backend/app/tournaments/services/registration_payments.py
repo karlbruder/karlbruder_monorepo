@@ -1,6 +1,6 @@
 """Owner payment instructions and payment proof uploads for a tournament registration."""
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload
 
@@ -17,7 +17,6 @@ from app.karlmart.payments.models import Payment
 from app.karlmart.orders.models import OrderItem
 from app.tournaments.models import (
     PaymentProofReview,
-    PaymentProofPayment,
     Tournament,
     TournamentPaymentSettings,
     TournamentRegistration,
@@ -65,13 +64,8 @@ def create_registration_payment_proof_upload_url(
     tournament_registration = load_owner_tournament_registration(
         session, tournament_id, registration_number, user
     )
-    if (
-        tournament_registration.registration_status
-        not in _PAYMENT_PROOF_UPLOAD_STATUSES
-    ):
-        raise RegistrationConflictError(
-            "Payment proof cannot be submitted for this registration status"
-        )
+    if tournament_registration.registration_status not in _PAYMENT_PROOF_UPLOAD_STATUSES | {"confirmed", "waitlist"}:
+        raise RegistrationConflictError("Payment proof cannot be submitted for this registration status")
     return create_payment_proof_upload_url(
         file_storage, tournament_id, user, original_file_name=original_file_name
     )
@@ -99,13 +93,8 @@ def submit_registration_payment_proof(
     )
     if tournament_registration is None or tournament_registration.user_id != user.id:
         raise RegistrationResourceNotFoundError("Registration not found")
-    if (
-        tournament_registration.registration_status
-        not in _PAYMENT_PROOF_UPLOAD_STATUSES
-    ):
-        raise RegistrationConflictError(
-            "Payment proof cannot be submitted for this registration status"
-        )
+    if tournament_registration.registration_status not in _PAYMENT_PROOF_UPLOAD_STATUSES | {"confirmed", "waitlist"}:
+        raise RegistrationConflictError("Payment proof cannot be submitted for this registration status")
     normalized_file_name = original_file_name.strip()
     if not normalized_file_name:
         raise RegistrationDocumentInvalidError(
@@ -156,11 +145,12 @@ def read_registration_payment_proof_download(
     registration_number: str,
     user: User,
     file_storage: FileStorage,
+    document_id: int | None = None,
 ) -> tuple[str, str, int]:
     tournament_registration = load_owner_tournament_registration(
         session, tournament_id, registration_number, user
     )
-    latest_proof_row = session.scalar(
+    query = (
         select(TournamentRegistrationDocument)
         .options(joinedload(TournamentRegistrationDocument.file))
         .where(
@@ -168,9 +158,10 @@ def read_registration_payment_proof_download(
             == tournament_registration.id,
             TournamentRegistrationDocument.document_type == "payment_proof",
         )
-        .order_by(TournamentRegistrationDocument.id.desc())
-        .limit(1)
     )
+    if document_id is not None:
+        query = query.where(TournamentRegistrationDocument.id == document_id)
+    latest_proof_row = session.scalar(query.order_by(TournamentRegistrationDocument.id.desc()).limit(1))
     if latest_proof_row is None:
         raise RegistrationResourceNotFoundError("Payment proof not found")
     return create_payment_proof_download_url(
@@ -192,6 +183,7 @@ def read_registration_payment_instructions(
         RegistrationPaymentOptions,
         RegistrationPaymentProofSummary,
         CurrentPaymentProofReview,
+        RegistrationPaymentProofHistory,
     )
 
     load_visible_tournament(session, tournament_id, user)
@@ -216,6 +208,21 @@ def read_registration_payment_instructions(
     ).one_or_none()
     if payment_configuration is None:
         raise RegistrationResourceNotFoundError("Tournament not found")
+    rows = session.execute(
+        select(TournamentRegistrationDocument, PaymentProofReview)
+        .outerjoin(PaymentProofReview, PaymentProofReview.document_id == TournamentRegistrationDocument.id)
+        .options(joinedload(TournamentRegistrationDocument.file))
+        .where(TournamentRegistrationDocument.registration_id == tournament_registration.id,
+               TournamentRegistrationDocument.document_type == "payment_proof")
+        .order_by(TournamentRegistrationDocument.id.desc())
+    ).all()
+    history = [RegistrationPaymentProofHistory(
+        id=doc.id,
+        original_file_name=doc.file.original_file_name, content_type=doc.file.content_type,
+        size_bytes=doc.file.size_bytes, submitted_at=doc.submitted_at,
+        review=CurrentPaymentProofReview(document_id=review.document_id, decision=review.decision,
+                rejection_reason=review.rejection_reason, reviewed_at=review.reviewed_at) if review else None,
+    ) for doc, review in rows]
     latest_proof_row = session.scalar(
         select(TournamentRegistrationDocument)
         .options(joinedload(TournamentRegistrationDocument.file))
@@ -243,15 +250,11 @@ def read_registration_payment_instructions(
             .order_by(PaymentProofReview.id.desc())
             .limit(1)
         )
-    amount_received = None
-    if review is not None and review.decision == "approved":
-        amount_received = session.scalar(
-            select(Payment.amount_received)
-            .join(PaymentProofPayment, PaymentProofPayment.payment_id == Payment.id)
-            .where(
-                PaymentProofPayment.proof_review_id == review.id,
-            )
-        )
+    amount_received = session.scalar(
+        select(func.sum(Payment.amount_received))
+        .join(OrderItem, OrderItem.order_id == Payment.order_id)
+        .where(OrderItem.id == tournament_registration.order_item_id)
+    )
     return RegistrationPaymentInstructions(
         registration_number=tournament_registration.registration_number,
         registration_fee_amount=session.scalar(
@@ -263,6 +266,7 @@ def read_registration_payment_instructions(
             pix=PixPaymentOptionRead(pix_key=payment_configuration.pix_key),
         ),
         latest_payment_proof=latest_payment_proof,
+        proof_history=history,
         current_review=(
             CurrentPaymentProofReview(
                 document_id=review.document_id,

@@ -3,7 +3,7 @@ import { usePaymentReviewQueue, PaymentReviewRequestError } from "@/features/tou
 import { appCopy, type AppLanguage } from "@/utils/app-copy";
 
 export function PaymentReviewQueue({ userId, language, onReview }: {
-  userId: string; language: AppLanguage; onReview: (number: string) => void;
+  userId: string; language: AppLanguage; onReview: (number: string, documentId: number) => void;
 }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
@@ -35,11 +35,11 @@ export function PaymentReviewQueue({ userId, language, onReview }: {
             </thead>
             <tbody>
               {query.data.items.map(item => (
-                <tr key={item.registration_number}>
+                <tr key={item.document_id}>
                   <th scope="row">{item.full_name}</th>
                   <td><strong>{item.registration_number}</strong><small>{item.tournament_name}</small></td>
                   <td>{new Date(item.submitted_at).toLocaleString(language)}</td>
-                  <td><button onClick={() => onReview(item.registration_number)} aria-label={`${t("Revisar")} ${item.registration_number}`}>{t("Revisar")}</button></td>
+                  <td><button onClick={() => onReview(item.registration_number, item.document_id)} aria-label={`${t("Revisar")} ${item.registration_number}${query.data.items.filter(row => row.registration_number === item.registration_number).length > 1 ? ` #${item.document_id}` : ""}`}>{t("Revisar")}</button></td>
                 </tr>
               ))}
             </tbody>

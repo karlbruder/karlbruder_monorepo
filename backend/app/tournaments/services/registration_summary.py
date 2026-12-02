@@ -28,14 +28,24 @@ def read_tournament_registration_summary(
         .group_by(Refund.payment_id)
         .subquery()
     )
+    receipts = (
+        select(
+            Payment.order_id,
+            func.count(Payment.id).label("payment_count"),
+            func.sum(
+                Payment.amount_received - func.coalesce(refunds.c.amount, 0)
+            ).label("received"),
+        )
+        .outerjoin(refunds, refunds.c.payment_id == Payment.id)
+        .group_by(Payment.order_id)
+        .subquery()
+    )
     r = TournamentRegistration
     include_price = (r.registration_status != "cancelled") | (
-        (r.refundable_cancelled_at.is_(None)) & Payment.id.is_not(None)
+        (r.refundable_cancelled_at.is_(None)) & receipts.c.payment_count.is_not(None)
     )
     price = case((include_price, OrderItem.unit_amount * OrderItem.quantity), else_=0)
-    received = func.coalesce(Payment.amount_received, 0) - func.coalesce(
-        refunds.c.amount, 0
-    )
+    received = func.coalesce(receipts.c.received, 0)
     stmt = (
         select(
             Tournament.id,
@@ -72,8 +82,7 @@ def read_tournament_registration_summary(
             ),
         )
         .outerjoin(OrderItem, OrderItem.id == r.order_item_id)
-        .outerjoin(Payment, Payment.order_id == OrderItem.order_id)
-        .outerjoin(refunds, refunds.c.payment_id == Payment.id)
+        .outerjoin(receipts, receipts.c.order_id == OrderItem.order_id)
         .where(Tournament.id == tournament_id)
         .group_by(
             Tournament.id,

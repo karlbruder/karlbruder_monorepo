@@ -782,6 +782,7 @@ def test_payment_instructions_return_null_pix_and_latest_proof_metadata(setup):
             TournamentRegistration.registration_number == number
         )
     )
+
     db_session.add(
         TournamentRegistrationDocument(
             registration_id=tournament_registration.id,
@@ -977,7 +978,7 @@ def test_payment_proof_rejects_bad_upload_and_wrong_status(setup):
     )
 
     tournament_registration = db_session.scalar(select(TournamentRegistration))
-    tournament_registration.registration_status = "confirmed"
+    tournament_registration.registration_status = "cancelled"
     db_session.commit()
     assert client.post(f"{proof_base}/upload-url", headers=owner).status_code == 409
 
@@ -1380,6 +1381,7 @@ def test_paid_cancellation_allows_replacement_while_refund_remains_independent(
     owner = _headers(key)
     first = _post_registration(client, event_id, owner).json()
     original = session.scalar(select(TournamentRegistration))
+
     document = TournamentRegistrationDocument(
         registration_id=original.id,
         document_type="payment_proof",
@@ -1636,6 +1638,7 @@ def test_rescheduled_minor_can_attach_missing_consent_to_confirmed_registration(
 
     proof_key = "fixture/reschedule-proof.pdf"
     storage.objects[proof_key] = (_pdf_bytes(), "application/pdf")
+
     proof = TournamentRegistrationDocument(
         registration_id=registration.id,
         document_type="payment_proof",

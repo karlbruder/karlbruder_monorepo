@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api-client";
 
 export type RegistrationRefund = {
+  id: number;
   amount_owed: string;
   refund_status: "awaiting_refund" | "completed";
   due_on: string;
@@ -42,8 +43,8 @@ export async function cancelRegistration(userId: string, tournamentId: number, n
 
 export async function getRegistrationRefund(
   userId: string, tournamentId: number, number: string, signal?: AbortSignal,
-): Promise<RegistrationRefund | null> {
-  const response = await apiFetch(`${registrationPath(tournamentId, number)}/refund`, { signal }, { authentication: "required", expectedAccountId: userId });
+): Promise<{ refund_status: "awaiting_refund" | "completed" | null; obligations: RegistrationRefund[] }> {
+  const response = await apiFetch(`${registrationPath(tournamentId, number)}/refunds`, { signal }, { authentication: "required", expectedAccountId: userId });
   if (!response.ok) throw new Error(`http-${response.status}`);
   return response.json();
 }
@@ -61,7 +62,7 @@ export async function completeRegistrationRefund(
   userId: string, refund: StaffRegistrationRefund, completedAt: string,
 ): Promise<{ notification_result: string }> {
   const response = await request(
-    userId, `/staff${registrationPath(refund.tournament_id, refund.registration_number)}/refund/complete`,
+    userId, `/staff${registrationPath(refund.tournament_id, refund.registration_number)}/refunds/${refund.id}/complete`,
     { method: "POST", body: JSON.stringify({ completed_at: completedAt }) },
   );
   return response.json();

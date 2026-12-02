@@ -1,5 +1,7 @@
 """Explicit tournament API contracts. Private registration fields stay in the model."""
 
+from __future__ import annotations
+
 import re
 from datetime import date, datetime
 from decimal import Decimal
@@ -345,6 +347,11 @@ class RegistrationPaymentProofSummary(BaseModel):
     submitted_at: datetime
 
 
+class RegistrationPaymentProofHistory(RegistrationPaymentProofSummary):
+    id: int
+    review: CurrentPaymentProofReview | None = None
+
+
 class PixPaymentOptionRead(BaseModel):
     pix_key: str | None
 
@@ -368,6 +375,7 @@ class RegistrationPaymentInstructions(BaseModel):
     payment_options: RegistrationPaymentOptions
     latest_payment_proof: RegistrationPaymentProofSummary | None
     current_review: CurrentPaymentProofReview | None = None
+    proof_history: list[RegistrationPaymentProofHistory] = []
 
 
 class RegistrationRefundRead(BaseModel):
@@ -378,11 +386,21 @@ class RegistrationRefundRead(BaseModel):
 
 
 class StaffRegistrationRefundRead(RegistrationRefundRead):
+    id: int
     tournament_id: int
     tournament_name: str
     registration_number: str
     full_name: str
     obligated_at: datetime
+
+
+class RegistrationRefundObligationRead(RegistrationRefundRead):
+    id: int
+
+
+class RegistrationRefundCollectionRead(BaseModel):
+    refund_status: Literal["awaiting_refund", "completed"] | None
+    obligations: list[RegistrationRefundObligationRead]
 
 
 class StaffRegistrationRefundQueue(BaseModel):

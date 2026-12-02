@@ -94,9 +94,10 @@ def get_payment_review(
     registration_number: str,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
+    document_id: int | None = None,
 ) -> StaffPaymentReviewDetail:
     return payment_proof_reviews.read_payment_review(
-        session, admin, registration_number
+        session, admin, registration_number, document_id
     )
 
 
@@ -155,6 +156,7 @@ def list_pending_registration_refunds(
 
 
 @router.post("/{tournament_id}/registrations/{registration_number}/refund/complete")
+@router.post("/{tournament_id}/registrations/{registration_number}/refunds/{refund_id}/complete")
 def record_registration_refund_completion(
     tournament_id: int,
     registration_number: str,
@@ -162,6 +164,7 @@ def record_registration_refund_completion(
     request: Request,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
+    refund_id: int | None = None,
 ) -> RefundCompletionRead:
     result = registration_cancellations.record_registration_refund_completion(
         session, tournament_id, registration_number, admin, payload.completed_at,
@@ -169,6 +172,7 @@ def record_registration_refund_completion(
         sender=request.app.state.mail_sender,
         application_base_url=str(settings.APP_BASE_URL) if settings.APP_BASE_URL else None,
         from_address=settings.SMTP_FROM,
+        refund_id=refund_id,
     )
     return RefundCompletionRead(notification_result=result)
 
