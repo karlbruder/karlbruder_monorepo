@@ -1,7 +1,7 @@
 # Tournament administration
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-02
+**Last updated**: 2026-12-03
 
 | Field | Value |
 | --- | --- |
@@ -32,7 +32,7 @@ Give guild staff (admins) control over tournament participation, payment review,
 
 - **ADM-013:** The staff athlete list identifies each registration’s selected offering using its order-item name snapshot. Renaming or deactivating the catalog product does not change that name. A historical registration without a snapshot shows a localized unavailable label. The list shows the tournament-wide total of all registration records, including cancellations, the confirmed count, and configured capacity. These totals do not change with search or pagination. An unset capacity is unlimited. Only confirmed capacity-consuming registrations occupy seats. The expanded product and monetary breakdown follows [registration summary](registration-summary.md).
 
-- **ADM-014:** The staff athlete table combines text search with exact filters for the displayed historical registration type and payment status. Filters apply together. A missing historical type remains selectable as unavailable. Payment status comes from the latest proof and its review and verified receipt, separately from participation status. Show awaiting payment without proof, under review with an unreviewed proof or approval without a receipt, new proof needed after rejection, and payment confirmed with a verified receipt. Refund obligations and completed refunds show refund pending and refunded. Never infer payment from a confirmed, waitlisted, or cancelled registration. The table provides name or registration-number sorting, a matching/total count, and a clear-filters action. Tournament summary totals remain independent of all table controls. Narrow layouts stack filters and provide a labelled horizontal table scroller with a visible scrolling hint.
+- **ADM-014:** The staff athlete table combines text search with exact filters for the displayed historical registration type and payment status. Filters apply together. A missing historical type remains selectable as unavailable. Payment status comes from the latest proof and its review and verified receipt, separately from participation status. Show awaiting payment without proof, under review with an unreviewed proof or approval without a receipt, new proof needed after rejection, and payment confirmed with a verified receipt. Refund obligations and completed refunds show refund pending and refunded. Never infer payment from a confirmed, waitlisted, or cancelled registration. The table sorts by athlete name, registration number, historical type, localized payment label, or tag names through clickable column headers. A new column starts ascending. Clicking the active header toggles ascending and descending order. Show direction indicators and expose the active direction with aria-sort. Missing values sort last in either direction. Registration numbers use natural numeric ordering and break equal-value ties. The table provides a matching/total count and a clear-filters action. Tournament summary totals remain independent of all table controls. Narrow layouts stack filters and provide a labelled horizontal table scroller with a visible scrolling hint.
 
 ## Lifecycle boundary
 
@@ -68,7 +68,7 @@ application. Staff can select, confirm, or cancel a waitlisted participant on th
 
 - **ADM-AC-009:** Staff can find athletes by any assigned tag name using the athlete-list search. Partial and mixed-case tag searches exclude registrations without a matching name, number, or assigned tag. Clearing the search restores the full list. Tournament-wide totals remain unchanged.
 
-- **ADM-AC-010:** Staff can combine tag/name/number search, registration-type filtering, and payment-status filtering. Clearing filters restores every registration. Name and number sorting keep each action attached to the correct athlete. The table distinguishes paid waitlisted and cancelled athletes from unpaid athletes. Replacement evidence uses the newest proof, and refunds remain distinguishable from payment confirmation.
+- **ADM-AC-010:** Staff can combine tag/name/number search, registration-type filtering, and payment-status filtering. Clearing filters restores every registration. Each data-column header supports keyboard and pointer sorting, toggles direction, and keeps each action attached to the correct athlete. The table distinguishes paid waitlisted and cancelled athletes from unpaid athletes. Replacement evidence uses the newest proof, and refunds remain distinguishable from payment confirmation.
 
 ## Open questions
 

@@ -14,6 +14,8 @@ const paymentLabels: Record<AthletePaymentStatus, { pt: string; en: string }> = 
   refunded: { pt: "Reembolsado", en: "Refunded" },
 };
 
+type SortColumn = "name" | "number" | "product" | "payment" | "tags";
+
 export function StaffAthleteTable({ registrations, language, renderRegistrationAction }: {
   registrations: StaffRegistrationSummary[];
   language: AppLanguage;
@@ -24,7 +26,7 @@ export function StaffAthleteTable({ registrations, language, renderRegistrationA
   const [search, setSearch] = useState("");
   const [product, setProduct] = useState("all");
   const [payment, setPayment] = useState("all");
-  const [sort, setSort] = useState("name");
+  const [sort, setSort] = useState<{ column: SortColumn; direction: "ascending" | "descending" }>({ column: "name", direction: "ascending" });
   const term = search.trim().toLocaleLowerCase();
   const products = [...new Set(registrations.map(item => item.product_name))].sort((a, b) => (a ?? "").localeCompare(b ?? "", language));
   const matches = registrations.filter(item =>
@@ -32,14 +34,40 @@ export function StaffAthleteTable({ registrations, language, renderRegistrationA
     && (payment === "all" || (item.payment_status ?? "unavailable") === payment)
     && (`${item.full_name} ${item.social_name ?? ""} ${item.registration_number}`.toLocaleLowerCase().includes(term)
       || item.tags.some(tag => tag.name.toLocaleLowerCase().includes(term))),
-  ).sort((a, b) => sort === "number"
-    ? a.registration_number.localeCompare(b.registration_number, language, { numeric: true })
-    : (a.social_name || a.full_name).localeCompare(b.social_name || b.full_name, language) || a.registration_number.localeCompare(b.registration_number));
+  ).sort((a, b) => {
+    function value(item: StaffRegistrationSummary): string | null {
+      switch (sort.column) {
+        case "name": return item.social_name || item.full_name;
+        case "number": return item.registration_number;
+        case "product": return item.product_name;
+        case "payment": return item.payment_status ? paymentLabels[item.payment_status][language] : null;
+        case "tags": return item.tags.map(tag => tag.name).sort((x, y) => x.localeCompare(y, language)).join(", ") || null;
+      }
+    }
+    const left = value(a), right = value(b);
+    if (left === null && right !== null) return 1;
+    if (right === null && left !== null) return -1;
+    const comparison = (left ?? "").localeCompare(right ?? "", language, { numeric: true });
+    return comparison * (sort.direction === "ascending" ? 1 : -1)
+      || a.registration_number.localeCompare(b.registration_number, language, { numeric: true });
+  });
+  function header(column: SortColumn, label: string) {
+    const active = sort.column === column;
+    return <th scope="col" aria-sort={active ? sort.direction : "none"}>
+      <button type="button" className="athlete-sort-button" onClick={() => setSort({ column, direction: active && sort.direction === "ascending" ? "descending" : "ascending" })}>
+        {label}
+        <svg className="athlete-sort-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="m4 6 4-4 4 4" opacity={active && sort.direction === "ascending" ? 1 : .35} />
+          <path d="m4 10 4 4 4-4" opacity={active && sort.direction === "descending" ? 1 : .35} />
+        </svg>
+      </button>
+    </th>;
+  }
   const filtered = Boolean(search || product !== "all" || payment !== "all");
   function clearFilters() { setSearch(""); setProduct("all"); setPayment("all"); }
 
   return <section className="athlete-directory" aria-label={en ? "Athlete registrations" : "Inscrições dos atletas"}>
-    <div className="review-search athlete-table-filters">
+    <div className="athlete-table-filters">
       <label className="athlete-table-search">
         {en ? "Search by name, tag or registration number" : "Buscar por nome, tag ou número da inscrição"}
         <input type="search" value={search} onChange={event => setSearch(event.target.value)} />
@@ -57,30 +85,24 @@ export function StaffAthleteTable({ registrations, language, renderRegistrationA
           {registrations.some(item => !item.payment_status) && <option value="unavailable">{en ? "Payment unavailable" : "Pagamento indisponível"}</option>}
         </select>
       </div>
-      <button type="button" disabled={!filtered} onClick={clearFilters}>{en ? "Clear filters" : "Limpar filtros"}</button>
+      <button type="button" className="athlete-clear-filters" disabled={!filtered} onClick={clearFilters}>{en ? "Clear filters" : "Limpar filtros"}</button>
     </div>
     <div className="athlete-table-toolbar">
       <p role="status">{en ? `Showing ${matches.length} of ${registrations.length} registrations` : `Exibindo ${matches.length} de ${registrations.length} inscrições`}</p>
-      <div className="athlete-table-field athlete-table-sort"><label htmlFor={`${id}-sort`}>{en ? "Sort by" : "Ordenar por"}</label>
-        <select id={`${id}-sort`} value={sort} onChange={event => setSort(event.target.value)}>
-          <option value="name">{en ? "Athlete name" : "Nome do atleta"}</option>
-          <option value="number">{en ? "Registration number" : "Número da inscrição"}</option>
-        </select>
-      </div>
+
     </div>
     {matches.length === 0 ? <div className="operational-empty">
       <p>{registrations.length === 0 ? (en ? "No registrations yet." : "Nenhuma inscrição encontrada.") : (en ? "No athletes match your search." : "Nenhum atleta encontrado para esta busca.")}</p>
       {filtered && <button type="button" onClick={clearFilters}>{en ? "Show all registrations" : "Exibir todas as inscrições"}</button>}
     </div> : <>
-      <p className="athlete-table-scroll-hint muted" id="athlete-table-scroll-hint">{en ? "Scroll the table horizontally to see all columns and actions." : "Role a tabela na horizontal para ver todas as colunas e ações."}</p>
       <div className="review-table-scroll" role="region" aria-label={en ? "Athlete table" : "Tabela de atletas"} aria-describedby="athlete-table-scroll-hint" tabIndex={0}>
         <table className="review-table athlete-table">
           <thead><tr>
-            <th scope="col">{en ? "Athlete" : "Atleta"}</th>
-            <th scope="col">{en ? "Registration" : "Inscrição"}</th>
-            <th scope="col">{en ? "Registration type" : "Tipo de inscrição"}</th>
-            <th scope="col">{en ? "Payment" : "Pagamento"}</th>
-            <th scope="col">Tags</th>
+            {header("name", en ? "Athlete" : "Atleta")}
+            {header("number", en ? "Registration" : "Inscrição")}
+            {header("product", en ? "Registration type" : "Tipo de inscrição")}
+            {header("payment", en ? "Payment" : "Pagamento")}
+            {header("tags", "Tags")}
             <th scope="col">{en ? "Action" : "Ação"}</th>
           </tr></thead>
           <tbody>{matches.map(item => <tr key={item.registration_number}>
@@ -96,6 +118,7 @@ export function StaffAthleteTable({ registrations, language, renderRegistrationA
           </tr>)}</tbody>
         </table>
       </div>
+      <p className="athlete-table-scroll-hint muted" id="athlete-table-scroll-hint">{en ? "Scroll horizontally to see all columns and actions." : "Role na horizontal para ver todas as colunas e ações."}</p>
     </>}
   </section>;
 }
