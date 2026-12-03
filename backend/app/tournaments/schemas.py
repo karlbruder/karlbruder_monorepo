@@ -686,6 +686,8 @@ class SummaryMetric(BaseModel):
 class SummaryMoney(BaseModel):
     currency: Literal["BRL"]
     registration_prices: SummaryMetric
+    discounts: SummaryMetric
+    after_discounts: SummaryMetric
     received: SummaryMetric
 
 

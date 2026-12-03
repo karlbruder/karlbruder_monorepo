@@ -27,9 +27,10 @@ async function summary(page: Page, id: number, counts: string, seats: string, va
   await expect(panel).toContainText(counts)
   await expect(panel).toContainText(seats)
   const table = panel.getByRole('region', { name: 'Resumo por produto' })
-  await expect(table.getByRole('columnheader')).toHaveText(['Produto', 'Total', 'Confirmadas', 'Canceladas', 'Valor das inscrições', 'Recebido'])
-  await expect(table.getByRole('row').filter({ hasText: 'E2E entry' }).locator('td')).toHaveText(values)
-  await expect(table.locator('tfoot tr td')).toHaveText(values)
+  await expect(table.getByRole('columnheader')).toHaveText(['Produto', 'Total', 'Confirmadas', 'Canceladas', 'Valor das inscrições', 'Descontos', 'Após descontos', 'Recebido'])
+  const expected = [...values.slice(0, 4), 'R$ 0,00', values[3], values[4]]
+  await expect(table.getByRole('row').filter({ hasText: 'E2E entry' }).locator('td')).toHaveText(expected)
+  await expect(table.locator('tfoot tr td')).toHaveText(expected)
 }
 
 function refundDeadline(obligatedAt: string) {
@@ -95,7 +96,7 @@ test('owner cancels, registers again, and staff completes the old refund', async
     await summary(staff, id, 'Inscrições totais: 1 · Confirmadas: 1', 'Vagas de competidores: 1 / 1 · Disponíveis: 0', ['1', '1', '0', 'R$ 100,00', 'R$ 123,45'])
     await staff.getByLabel('Buscar por nome, tag ou número da inscrição').fill('no matching athlete')
     await expect(staff.getByText('Nenhum atleta encontrado para esta busca.')).toBeVisible()
-    await expect(staff.getByRole('region', { name: 'Resumo por produto' }).locator('tfoot tr td')).toHaveText(['1', '1', '0', 'R$ 100,00', 'R$ 123,45'])
+    await expect(staff.getByRole('region', { name: 'Resumo por produto' }).locator('tfoot tr td')).toHaveText(['1', '1', '0', 'R$ 100,00', 'R$ 0,00', 'R$ 100,00', 'R$ 123,45'])
     await capture(staff, testInfo, '01-summary-unaffected-by-athlete-search')
     await seats(staff, id, 1)
     await owner.goto(registrationUrl(id, number))

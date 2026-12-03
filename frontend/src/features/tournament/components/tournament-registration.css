@@ -669,7 +669,7 @@
 }
 
 .registration-summary-table {
-  min-width: 760px;
+  min-width: 1020px;
 }
 
 .registration-upgrades li,
@@ -697,4 +697,10 @@
   height: 1.125rem;
   min-height: 0;
   flex: none;
+}
+
+.registration-summary-scroll-hint { display: none; }
+
+@media (max-width: 900px) {
+  .registration-summary-scroll-hint { display: block; font-size: var(--text-xs); }
 }

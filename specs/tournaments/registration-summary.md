@@ -1,7 +1,7 @@
 # Tournament registration summary
 
 **Created**: 2026-11-30
-**Last updated**: 2026-12-02
+**Last updated**: 2026-12-03
 
 | Field | Value |
 | --- | --- |
@@ -65,7 +65,7 @@ None for summary presentation. SUM-Q1 was resolved by the product owner on 1 Dec
 
 ## Design references
 
-[WF-26 athlete summary](../design/app-wireframes/index.html#WF-26/list), including loading, failure, empty, unlimited, zero and full scenarios. The linked wireframe predates the approved Discounts column and supporting After discounts subtotal. Update it with upgrade delivery. Wireframe amounts are fictional. Refundable-cancellation timing follows SUM-005.
+[WF-26 athlete summary](../design/app-wireframes/index.html#WF-26/list), including loading, failure, empty, unlimited, zero and full scenarios. The wireframe includes the Discounts column and supporting After discounts subtotal. Wireframe amounts are fictional. Refundable-cancellation timing follows SUM-005.
 
 ## Delivery boundary
 

@@ -58,15 +58,16 @@ function RegistrationSummaryPanel({ summary, en }: { summary: RegistrationSummar
   const money = (metric: SummaryMetric) => `${new Intl.NumberFormat(en ? "en-US" : "pt-BR", { style: "currency", currency: "BRL" }).format(Number(metric.amount))}${metric.complete ? "" : (en ? ` (incomplete: ${metric.missing_registration_count})` : ` (incompleto: ${metric.missing_registration_count})`)}`;
   const rows = summary.products;
   const exempt = rows.filter(row => !row.consumes_capacity);
-  const cells = (counts: RegistrationSummary["counts"], amounts: RegistrationSummary["money"]) => <><td>{counts.total}</td><td>{counts.confirmed}</td><td>{counts.cancelled}</td><td>{money(amounts.registration_prices)}</td><td>{money(amounts.received)}</td></>;
+  const cells = (counts: RegistrationSummary["counts"], amounts: RegistrationSummary["money"]) => <><td>{counts.total}</td><td>{counts.confirmed}</td><td>{counts.cancelled}</td><td>{money(amounts.registration_prices)}</td><td>{Number(amounts.discounts.amount) === 0 ? money(amounts.discounts) : `−${money(amounts.discounts)}`}</td><td>{money(amounts.after_discounts)}</td><td>{money(amounts.received)}</td></>;
   return <section className="review-card" aria-labelledby="registration-summary-title">
     <h2 id="registration-summary-title">{en ? "Tournament summary" : "Resumo do torneio"}</h2>
     <p><strong>{en ? "Total registrations" : "Inscrições totais"}: {summary.counts.total}</strong> · {en ? "Confirmed" : "Confirmadas"}: {summary.counts.confirmed}</p>
     <p><strong>{en ? "Competitor seats" : "Vagas de competidores"}: {summary.counts.occupied_seats} / {summary.capacity ?? (en ? "Unlimited" : "Ilimitada")}</strong> · {en ? "Available" : "Disponíveis"}: {summary.remaining_seats ?? (en ? "Unlimited" : "Sem limite")}</p>
     <h3>{en ? "Registrations by product" : "Inscrições por produto"}</h3>
-    <div className="review-table-scroll" role="region" aria-label={en ? "Product summary" : "Resumo por produto"} tabIndex={0}><table className="review-table registration-summary-table"><thead><tr><th>{en ? "Product" : "Produto"}</th><th>Total</th><th>{en ? "Confirmed" : "Confirmadas"}</th><th>{en ? "Cancelled" : "Canceladas"}</th><th>{en ? "Registration prices" : "Valor das inscrições"}</th><th>{en ? "Received" : "Recebido"}</th></tr></thead><tbody>
+    <div className="review-table-scroll" role="region" aria-label={en ? "Product summary" : "Resumo por produto"} aria-describedby="summary-scroll-hint" tabIndex={0}><table className="review-table registration-summary-table"><thead><tr><th>{en ? "Product" : "Produto"}</th><th>Total</th><th>{en ? "Confirmed" : "Confirmadas"}</th><th>{en ? "Cancelled" : "Canceladas"}</th><th>{en ? "Registration prices" : "Valor das inscrições"}</th><th>{en ? "Discounts" : "Descontos"}</th><th>{en ? "After discounts" : "Após descontos"}</th><th>{en ? "Received" : "Recebido"}</th></tr></thead><tbody>
       {rows.map(row => <tr key={row.tournament_product_id ?? "unavailable"}><th scope="row">{row.name ?? (en ? "Unavailable" : "Indisponível")}{!row.consumes_capacity && "*"}</th>{cells(row.counts, row.money)}</tr>)}
     </tbody><tfoot><tr><th scope="row">Total</th>{cells(summary.counts, summary.money)}</tr></tfoot></table></div>
+    <p id="summary-scroll-hint" className="registration-summary-scroll-hint muted">{en ? "Scroll horizontally to see all columns." : "Role na horizontal para ver todas as colunas."}</p>
     {exempt.length > 0 && <p className="muted">{exempt.length === 1 ? `* ${exempt[0].name ?? (en ? "This product" : "Este produto")} ${en ? "does not occupy a tournament slot." : "não ocupa vaga no torneio."}` : (en ? "* These products do not occupy tournament slots." : "* Estes produtos não ocupam vagas no torneio.")}</p>}
   </section>;
 }

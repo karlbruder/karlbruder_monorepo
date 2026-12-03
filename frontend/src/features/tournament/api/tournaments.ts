@@ -648,7 +648,7 @@ export async function downloadParentalConsentForm(tournamentId: number, number: 
 
 export type SummaryCounts = { total: number; confirmed: number; cancelled: number; occupied_seats: number };
 export type SummaryMetric = { amount: string; complete: boolean; missing_registration_count: number };
-export type SummaryMoney = { currency: "BRL"; registration_prices: SummaryMetric; received: SummaryMetric };
+export type SummaryMoney = { currency: "BRL"; registration_prices: SummaryMetric; discounts: SummaryMetric; after_discounts: SummaryMetric; received: SummaryMetric };
 export type RegistrationSummary = { tournament_id: number; generated_at: string; counts: SummaryCounts; capacity: number | null; remaining_seats: number | null; money: SummaryMoney; products: { tournament_product_id: number | null; name: string | null; available_for_registration: boolean; consumes_capacity: boolean; counts: SummaryCounts; money: SummaryMoney }[] };
 
 export async function getRegistrationSummary(userId: string, tournamentId: string, signal?: AbortSignal): Promise<RegistrationSummary> {

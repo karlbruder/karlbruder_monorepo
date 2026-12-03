@@ -13,7 +13,7 @@ from app.karlmart.catalog.models import Price, Product
 from app.karlmart.orders.models import OrderItem
 from app.karlmart.payments.models import Payment, Refund
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
-from app.tournaments.models import Tournament, TournamentProduct, TournamentRegistration
+from app.tournaments.models import RegistrationUpgradeEvent, Tournament, TournamentProduct, TournamentRegistration
 
 
 def read_tournament_registration_summary(
@@ -40,11 +40,22 @@ def read_tournament_registration_summary(
         .group_by(Payment.order_id)
         .subquery()
     )
+    upgrades = (
+        select(
+            RegistrationUpgradeEvent.registration_id,
+            func.max(RegistrationUpgradeEvent.id).label("latest_id"),
+            func.sum(RegistrationUpgradeEvent.discount_increment).label("discount"),
+        )
+        .group_by(RegistrationUpgradeEvent.registration_id)
+        .subquery()
+    )
+    latest_upgrade = RegistrationUpgradeEvent.__table__.alias("latest_upgrade")
     r = TournamentRegistration
     include_price = (r.registration_status != "cancelled") | (
         (r.refundable_cancelled_at.is_(None)) & receipts.c.payment_count.is_not(None)
     )
-    price = case((include_price, OrderItem.unit_amount * OrderItem.quantity), else_=0)
+    price = case((include_price, func.coalesce(latest_upgrade.c.price_amount, OrderItem.unit_amount * OrderItem.quantity)), else_=0)
+    discount = case((include_price, func.coalesce(upgrades.c.discount, 0)), else_=0)
     received = func.coalesce(receipts.c.received, 0)
     stmt = (
         select(
@@ -66,8 +77,9 @@ def read_tournament_registration_summary(
             .filter(r.registration_status == "confirmed", TournamentProduct.consumes_capacity.is_(True))
             .label("occupied"),
             func.coalesce(func.sum(price), 0).label("prices"),
+            func.coalesce(func.sum(discount), 0).label("discounts"),
             func.count(r.id)
-            .filter(include_price, OrderItem.id.is_(None))
+            .filter(include_price, OrderItem.id.is_(None), latest_upgrade.c.id.is_(None))
             .label("missing_prices"),
             func.coalesce(func.sum(received), 0).label("received"),
         )
@@ -82,6 +94,8 @@ def read_tournament_registration_summary(
             ),
         )
         .outerjoin(OrderItem, OrderItem.id == r.order_item_id)
+        .outerjoin(upgrades, upgrades.c.registration_id == r.id)
+        .outerjoin(latest_upgrade, latest_upgrade.c.id == upgrades.c.latest_id)
         .outerjoin(receipts, receipts.c.order_id == OrderItem.order_id)
         .where(Tournament.id == tournament_id)
         .group_by(
@@ -109,6 +123,8 @@ def read_tournament_registration_summary(
             "money": {
                 "currency": "BRL",
                 "registration_prices": _summary_metric(row.prices, row.missing_prices),
+                "discounts": _summary_metric(row.discounts),
+                "after_discounts": _summary_metric(row.prices - row.discounts, row.missing_prices),
                 "received": _summary_metric(row.received),
             },
         }
@@ -132,6 +148,8 @@ def read_tournament_registration_summary(
         "money": {
             "currency": "BRL",
             "registration_prices": _summary_metric(sum(row.prices for row in rows), missing),
+            "discounts": _summary_metric(sum(row.discounts for row in rows)),
+            "after_discounts": _summary_metric(sum(row.prices - row.discounts for row in rows), missing),
             "received": _summary_metric(sum(row.received for row in rows)),
         },
         "products": products,

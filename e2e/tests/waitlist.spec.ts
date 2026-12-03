@@ -120,7 +120,7 @@ test('staff selects a waitlisted participant after a seat is released and cancel
     const summary = staff.getByRole('region', { name: 'Resumo do torneio' })
     await expect(summary).toContainText('Inscrições totais: 3 · Confirmadas: 1')
     await expect(summary).toContainText('Vagas de competidores: 1 / 1 · Disponíveis: 0')
-    await expect(summary.getByRole('region', { name: 'Resumo por produto' }).locator('tfoot tr td')).toHaveText(['3', '1', '2', 'R$ 300,00', 'R$ 300,00'])
+    await expect(summary.getByRole('region', { name: 'Resumo por produto' }).locator('tfoot tr td')).toHaveText(['3', '1', '2', 'R$ 300,00', 'R$ 0,00', 'R$ 300,00', 'R$ 300,00'])
     await capture(staff, testInfo, '08-summary-non-refundable-cancellations')
   } finally { await Promise.all(contexts.map(context => context.close())) }
 })
