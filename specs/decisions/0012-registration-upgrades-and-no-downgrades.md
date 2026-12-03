@@ -17,11 +17,12 @@ registration that remains active at a lower tier.
 
 ## Decision
 
-Admins can manually upgrade an existing registration. Participants can upload
-additional payment proofs without replacing evidence of earlier payments.
-Staff verifies payments and the application sums distinct verified amounts.
-Uploading evidence or reaching a price threshold does not automatically upgrade
-the registration. Preserve its number, earlier purchases, and payment history.
+Participants request paid upgrades. Staff verifies payments and explicitly applies
+the upgrade when verified order payments and existing discounts cover the price.
+A staff-initiated upgrade without a paid request is complimentary. Proofs support
+payments and are not associated with individual upgrade requests. Uploading
+evidence or reaching a price threshold never upgrades a registration automatically.
+Preserve its number, earlier purchases, and payment history.
 
 Admins can explicitly grant an upgrade without an additional payment. Retain
 structured evidence of the previous tier, new tier, price basis, discount amount,
@@ -42,15 +43,15 @@ Existing cancellation and full-refund rules still apply to cancellations.
 
 ## Consequences
 
-This extends the replacement-only proof journey in
-[PAY-011](../tournaments/payments-and-confirmation.md#rules). Replacement evidence
-and additional-payment evidence must be distinguishable. Additional uploads must
-not reset a confirmed registration or release its occupied seat.
+Additional payment proofs follow
+[PAY-011](../tournaments/payments-and-confirmation.md#rules). Uploading proof
+does not reset a confirmed registration or release its occupied seat.
 
 Upgrades remain subject to backend authorization, eligibility, and capacity
-constraints. A higher price alone does not establish that unrelated offerings
-form a valid upgrade path. For Monomachia, allow Social to Full or Plus, Full
-to Plus, and Royalty Pass to Full or Plus. Competitor tiers cannot switch to
+constraints. Competitor offerings can move to higher-priced competitor offerings.
+Capacity-exempt offerings can move to equal- or higher-priced competitor offerings.
+Compare the retained current price with the active target price. For Monomachia,
+allow Social to Full or Plus, Full to Plus, and Royalty Pass to Full or Plus. Competitor tiers cannot switch to
 Royalty Pass. Royalty Pass to Full is an allowed equal-price transition. Moving
 from Royalty Pass into a competitor tier requires an available competitor seat
 and the applicable eligibility checks before the upgrade can be confirmed. A

@@ -1,7 +1,7 @@
 # Tournament registration
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-30
+**Last updated**: 2026-12-02
 
 | Field | Value |
 | --- | --- |
@@ -58,6 +58,8 @@ and a privacy-policy link. Reacceptance of changed terms is deferred. Any future
 reacceptance preserves earlier evidence in a new snapshot.
 
 Registration creates an order and item for the selected product. Each registration uses its order item price.
+
+Confirmed registrations can be upgraded under [decision 0012](../decisions/0012-registration-upgrades-and-no-downgrades.md). Their current offering and retained upgrade history are available to the owner and staff.
 
 ## Registration information
 

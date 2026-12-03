@@ -9,6 +9,7 @@ from app.auth.dependencies import AuthenticatedUser, require_authenticated_user
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
 from app.tournaments.schemas import (
+    UpgradeRequestCreate, UpgradeRequestRead, UpgradeTargetRead,
     PersonalRegistrationSummary,
     TagRead,
     TagSelection,
@@ -37,7 +38,7 @@ from app.tournaments.services import (
     submit_registration_payment_proof,
     load_visible_tournament,
 )
-from app.tournaments.services import registration_cancellations, tournament_tags
+from app.tournaments.services import registration_cancellations, registration_upgrades, tournament_tags
 from app.tournaments.services.tournament_registrations import build_tournament_registration_read
 from app.tournaments.services.tournament_registrations import (
     list_personal_registrations,
@@ -370,3 +371,22 @@ def list_my_registrations(
     user: AuthenticatedUser, session: Annotated[Session, Depends(get_session)]
 ):
     return list_personal_registrations(session, user)
+
+
+@router.post("/tournaments/{tournament_id}/registrations/{registration_number}/upgrade-requests", response_model=UpgradeRequestRead, status_code=201)
+def request_registration_upgrade(tournament_id: int, registration_number: str, payload: UpgradeRequestCreate,
+                                 user: AuthenticatedUser, session: Annotated[Session, Depends(get_session)]):
+    return registration_upgrades.create_request(session, user, tournament_id, registration_number,
+        payload.target_offering_id, payload.expected_version)
+
+
+@router.get("/tournaments/{tournament_id}/registrations/{registration_number}/upgrade-requests", response_model=list[UpgradeRequestRead])
+def list_registration_upgrade_requests(tournament_id: int, registration_number: str,
+                                       user: AuthenticatedUser, session: Annotated[Session, Depends(get_session)]):
+    return registration_upgrades.list_requests(session, user, tournament_id, registration_number)
+
+
+@router.get("/tournaments/{tournament_id}/registrations/{registration_number}/upgrade-targets", response_model=list[UpgradeTargetRead])
+def list_registration_upgrade_targets(tournament_id: int, registration_number: str,
+                                      user: AuthenticatedUser, session: Annotated[Session, Depends(get_session)]):
+    return registration_upgrades.list_targets(session, user, tournament_id, registration_number)

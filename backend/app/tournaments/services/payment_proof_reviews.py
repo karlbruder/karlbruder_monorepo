@@ -11,7 +11,7 @@ from app.auth.account_email import AccountEmailReader
 from app.core.mail import MailSender
 from app.karlmart.payments.services.records import add_payment_record, add_refund_record
 from app.karlmart.orders.models import Order, OrderItem
-from app.tournaments.services.tournament_local_dates import is_minor_at_tournament_start, refund_due_date
+from app.tournaments.services.tournament_local_dates import refund_due_date
 from app.tournaments.services.payment_review_notifications import (
     PaymentReviewNotice,
     send_payment_review_notice,
@@ -24,7 +24,6 @@ from app.tournaments.services.capacity import count_occupied_seats, registration
 from app.tournaments.exceptions import (
     RegistrationResourceNotFoundError,
     RegistrationConflictError,
-    ParentalConsentFormRequiredError,
     TournamentError,
 )
 from app.tournaments.models import (
@@ -44,7 +43,7 @@ from app.tournaments.schemas import (
     StaffPaymentReviewQueueItem,
     StaffReviewDocumentRead,
 )
-from app.tournaments.services.tournament_registrations import build_tournament_registration_read
+from app.tournaments.services.tournament_registrations import build_tournament_registration_read, require_registration_eligibility
 from app.tournaments.services.registration_documents import (
     create_parental_consent_form_download_url,
     create_payment_proof_download_url,
@@ -286,17 +285,8 @@ def _approve_registration_payment(
     amount_received: Decimal,
     initial: bool,
 ) -> None:
-    if initial and registration.registration_status != "cancelled" and is_minor_at_tournament_start(registration.birth_date, tournament.starts_at):
-        parental_form = session.scalar(
-            select(TournamentRegistrationDocument.id)
-            .where(
-                TournamentRegistrationDocument.registration_id == registration.id,
-                TournamentRegistrationDocument.document_type == "parental_consent_form",
-            )
-            .limit(1)
-        )
-        if parental_form is None:
-            raise ParentalConsentFormRequiredError("Parental consent form required")
+    if initial and registration.registration_status != "cancelled":
+        require_registration_eligibility(session, tournament, registration)
     order_id = session.scalar(
         select(OrderItem.order_id).where(OrderItem.id == registration.order_item_id)
     )

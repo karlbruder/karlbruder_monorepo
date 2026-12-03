@@ -428,6 +428,8 @@ class RegistrationRead(BaseModel):
     registration_status: str
     product_name: str | None = None
     product_description: str | None = None
+    upgrade_version: int = 0
+    upgrade_history: list[dict] = []
     parental_consent_required: bool
     parental_consent_form_available: bool
     full_name: str
@@ -712,3 +714,47 @@ class OfferingCapacityUpdate(BaseModel):
 class OfferingCapacityRead(BaseModel):
     id: int
     consumes_capacity: bool
+
+
+class UpgradeRequestCreate(BaseModel):
+    target_offering_id: int = Field(gt=0)
+    expected_version: int = Field(ge=0)
+
+
+class UpgradeRequestRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    source_version: int
+    source_offering_id: int
+    target_offering_id: int
+    price_id: int
+    quoted_amount: Decimal
+    product_name: str
+    product_description: str
+    status: str
+    created_at: datetime
+
+
+class UpgradeExecuteCreate(BaseModel):
+    target_offering_id: int = Field(gt=0)
+    expected_version: int = Field(ge=0)
+    mode: Literal["paid", "complimentary"]
+    request_id: int | None = Field(default=None, gt=0)
+    requirements_checked: bool
+
+
+class UpgradeExecuteRead(BaseModel):
+    version: int
+    price_amount: Decimal
+    received: Decimal
+    previous_discount: Decimal
+    discount_increment: Decimal
+    total_discount: Decimal
+
+
+class UpgradeTargetRead(BaseModel):
+    offering_id: int
+    name: str
+    description: str
+    price_id: int
+    amount: Decimal

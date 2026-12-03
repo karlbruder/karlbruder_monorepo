@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-01
+**Last updated**: 2026-12-02
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -361,6 +361,16 @@ The service rejects a missing or completed obligation and a timestamp outside
 the interval from cancellation to the current time. It records the actor and
 attempts an email after commit. Turning refund eligibility off does not remove
 existing obligations.
+
+## Registration upgrades
+
+Owners list eligible targets and create or read upgrade requests under their
+registration. Staff applies a paid or complimentary upgrade with
+`POST /api/staff/tournaments/{tournament_id}/registrations/{registration_number}/upgrade`.
+The command takes the expected registration version. Repeated decisions are
+rejected as stale. Paid decisions check verified order payments and prior discounts.
+See [decision 0012](../../../specs/decisions/0012-registration-upgrades-and-no-downgrades.md)
+for target and financial rules.
 
 ## Code and persistence boundaries
 
