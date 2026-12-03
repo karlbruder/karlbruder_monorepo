@@ -577,7 +577,10 @@ export async function submitParentalConsentForm(
   if (!response.ok) throw new Error(`http-${response.status}`);
 }
 
+export type AthletePaymentStatus = "awaiting_payment" | "awaiting_payment_confirmation" | "proof_rejected" | "confirmed" | "awaiting_refund" | "refunded";
+
 export type StaffRegistrationSummary = {
+  payment_status?: AthletePaymentStatus;
   consumes_capacity?: boolean;
   product_name: string | null;
   registration_number: string;

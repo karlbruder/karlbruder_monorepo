@@ -24,7 +24,10 @@ from app.tournaments.exceptions import (
 from app.core.files.models import StoredFile
 from app.karlmart.catalog import services as catalog
 from app.karlmart.orders.models import Order, OrderItem
+from app.karlmart.payments.models import Payment, Refund
 from app.tournaments.models import (
+    PaymentProofReview,
+    PaymentProofPayment,
     RegistrationTag,
     Tournament,
     TournamentProduct,
@@ -109,12 +112,43 @@ def list_tournament_registrations_for_staff(session: Session, tournament_id: int
     tags_by_registration: dict[int, list[TournamentTag]] = {}
     for registration_id, tag in selections:
         tags_by_registration.setdefault(registration_id, []).append(tag)
+    reviews = session.execute(
+        select(PaymentProofReview.document_id, PaymentProofReview.decision, Payment.id, Refund.refund_status)
+        .join(TournamentRegistrationDocument, TournamentRegistrationDocument.id == PaymentProofReview.document_id)
+        .join(TournamentRegistration, TournamentRegistration.id == TournamentRegistrationDocument.registration_id)
+        .outerjoin(PaymentProofPayment, PaymentProofPayment.proof_review_id == PaymentProofReview.id)
+        .outerjoin(Payment, Payment.id == PaymentProofPayment.payment_id)
+        .outerjoin(Refund, Refund.payment_id == Payment.id)
+        .where(TournamentRegistration.tournament_id == tournament_id)
+        .order_by(PaymentProofReview.id.desc())
+    ).all()
+    latest_reviews = {}
+    for document_id, decision, payment_id, refund_status in reviews:
+        latest_reviews.setdefault(document_id, (decision, payment_id, refund_status))
+
+    def payment_status(registration: TournamentRegistration) -> str:
+        proof = max((doc for doc in registration.documents if doc.document_type == "payment_proof"), key=lambda doc: doc.id, default=None)
+        if proof is None:
+            return "awaiting_payment"
+        review = latest_reviews.get(proof.id)
+        if review is None:
+            return "awaiting_payment_confirmation"
+        decision, payment_id, refund_status = review
+        if decision == "rejected":
+            return "proof_rejected"
+        if payment_id is None:
+            return "awaiting_payment_confirmation"
+        if refund_status == "completed":
+            return "refunded"
+        return refund_status or "confirmed"
+
     return [
         {
             "registration_number": registration.registration_number,
             "full_name": registration.full_name,
             "social_name": registration.social_name,
             "registration_status": registration.registration_status,
+            "payment_status": payment_status(registration),
             "product_name": registration.order_item.product_name if registration.order_item else None,
             "consumes_capacity": consumes_capacity,
             "parental_consent_required": is_registration_parental_consent_required(registration),

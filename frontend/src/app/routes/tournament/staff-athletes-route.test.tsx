@@ -31,9 +31,9 @@ it("opens registration management from the athlete list with details and staff t
 
 it("shows purchased offering and tournament totals even when search has no matches", async () => {
   renderWithQuery(<MemoryRouter initialEntries={["/staff/tournaments/42/athletes"]}><Routes><Route path="/staff/tournaments/:tournamentId/athletes" element={<StaffAthletesRoute />} /></Routes></MemoryRouter>);
-  expect(await screen.findByText("Plena")).toBeInTheDocument();
+  expect(await screen.findByRole("cell", { name: "Plena" })).toBeInTheDocument();
   expect((await screen.findByText(/Inscrições totais: 1/)).parentElement).toHaveTextContent("Confirmadas: 1");
-  fireEvent.change(screen.getByLabelText("Buscar por nome ou número da inscrição"), { target: { value: "nobody" } });
+  fireEvent.change(screen.getByLabelText("Buscar por nome, tag ou número da inscrição"), { target: { value: "nobody" } });
   expect(screen.getByText("Nenhum atleta encontrado para esta busca.")).toBeInTheDocument();
   expect(screen.getByText(/Inscrições totais: 1/).parentElement).toHaveTextContent("Confirmadas: 1");
 });
@@ -50,7 +50,7 @@ it("shows a missing historical product and retries unavailable totals", async ()
   vi.mocked(listStaffRegistrations).mockResolvedValueOnce([{ product_name: null, registration_number: "R1", full_name: "Ana", social_name: null, registration_status: "confirmed", parental_consent_required: false, tags: [] }]);
   vi.mocked(getRegistrationSummary).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ ...summary, counts: { total: 1, confirmed: 0, cancelled: 0, occupied_seats: 0 }, capacity: 0, remaining_seats: 0 });
   renderWithQuery(<MemoryRouter initialEntries={["/staff/tournaments/42/athletes"]}><Routes><Route path="/staff/tournaments/:tournamentId/athletes" element={<StaffAthletesRoute />} /></Routes></MemoryRouter>);
-  expect(await screen.findByText("Indisponível")).toBeInTheDocument();
+  expect(await screen.findByRole("cell", { name: "Indisponível" })).toBeInTheDocument();
   expect(await screen.findByRole("alert")).toHaveTextContent("Resumo indisponível");
   fireEvent.click(screen.getByRole("button", { name: "Tentar resumo novamente" }));
   expect((await screen.findByText(/Inscrições totais: 1/)).parentElement).toHaveTextContent("Confirmadas: 0");
@@ -70,6 +70,65 @@ it("shows product totals and marks incomplete prices without changing them on se
   expect(await screen.findByText("Passe da Realeza*")).toBeInTheDocument();
   expect(screen.getByText("* Passe da Realeza não ocupa vaga no torneio.")).toBeInTheDocument();
   expect(screen.getAllByText(/incompleto: 1/)).toHaveLength(2);
-  fireEvent.change(screen.getByLabelText("Buscar por nome ou número da inscrição"), { target: { value: "nobody" } });
+  fireEvent.change(screen.getByLabelText("Buscar por nome, tag ou número da inscrição"), { target: { value: "nobody" } });
   expect(screen.getByText("Passe da Realeza*")).toBeInTheDocument();
+});
+
+it.each(["ANA", "Lia", "r1", "  mYsTa  ", "NEOPH"])("finds the athlete by name, social name, registration number or assigned tag: %s", async search => {
+  const registration = { product_name: "Plena", registration_status: "confirmed", parental_consent_required: false };
+  vi.mocked(listStaffRegistrations).mockResolvedValueOnce([
+    { ...registration, registration_number: "R1", full_name: "Ana", social_name: "Lia", tags: [
+      { id: 1, tournament_id: 42, name: "Mystai", eligibility_description: "First category" },
+      { id: 2, tournament_id: 42, name: "Neophytoi", eligibility_description: "Second category" },
+    ] },
+    { ...registration, registration_number: "R2", full_name: "Bruno", social_name: null, tags: [] },
+    { ...registration, registration_number: "R3", full_name: "Carlos", social_name: null, tags: [
+      { id: 3, tournament_id: 42, name: "Veteran", eligibility_description: "Mystai is not assigned" },
+    ] },
+  ]);
+  renderWithQuery(<MemoryRouter initialEntries={["/staff/tournaments/42/athletes"]}><Routes><Route path="/staff/tournaments/:tournamentId/athletes" element={<StaffAthletesRoute />} /></Routes></MemoryRouter>);
+  expect(await screen.findByRole("rowheader", { name: "Lia" })).toBeInTheDocument();
+  const input = screen.getByLabelText("Buscar por nome, tag ou número da inscrição");
+  fireEvent.change(input, { target: { value: search } });
+  expect(screen.getByRole("rowheader", { name: "Lia" })).toBeInTheDocument();
+  expect(screen.queryByRole("rowheader", { name: "Bruno" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("rowheader", { name: "Carlos" })).not.toBeInTheDocument();
+  expect(screen.getAllByRole("link", { name: "Gerenciar inscrição" })).toHaveLength(1);
+  fireEvent.change(input, { target: { value: "unassigned tag" } });
+  expect(screen.getByText("Nenhum atleta encontrado para esta busca.")).toBeInTheDocument();
+  fireEvent.change(input, { target: { value: "   " } });
+  expect(screen.getAllByRole("link", { name: "Gerenciar inscrição" })).toHaveLength(3);
+});
+
+it("combines type, payment and tag filters, clears them, and sorts without changing summary totals", async () => {
+  const registration = { parental_consent_required: false, social_name: null, tags: [] };
+  vi.mocked(listStaffRegistrations).mockResolvedValueOnce([
+    { ...registration, full_name: "Bruno", registration_number: "R2", product_name: "Plena", registration_status: "cancelled", payment_status: "confirmed", tags: [{ id: 1, tournament_id: 42, name: "Mystai", eligibility_description: "" }] },
+    { ...registration, full_name: "Ana", registration_number: "R10", product_name: "Plena", registration_status: "waitlist", payment_status: "confirmed" },
+    { ...registration, full_name: "Carlos", registration_number: "R3", product_name: null, registration_status: "confirmed", payment_status: "awaiting_payment" },
+  ]);
+  renderWithQuery(<MemoryRouter initialEntries={["/staff/tournaments/42/athletes"]}><Routes><Route path="/staff/tournaments/:tournamentId/athletes" element={<StaffAthletesRoute />} /></Routes></MemoryRouter>);
+  expect(await screen.findByText("Exibindo 3 de 3 inscrições")).toBeInTheDocument();
+  const type = screen.getByLabelText("Tipo de inscrição");
+  const payment = screen.getByLabelText("Situação do pagamento");
+  fireEvent.change(type, { target: { value: JSON.stringify("Plena") } });
+  fireEvent.change(payment, { target: { value: "confirmed" } });
+  expect(screen.getByText("Exibindo 2 de 3 inscrições")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Buscar por nome, tag ou número da inscrição"), { target: { value: "mystai" } });
+  expect(screen.getByText("Exibindo 1 de 3 inscrições")).toBeInTheDocument();
+  expect(screen.getByRole("rowheader", { name: "Bruno" })).toBeInTheDocument();
+  expect(screen.queryByRole("rowheader", { name: "Ana" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Gerenciar inscrição" })).toHaveAttribute("href", "/staff/tournaments/42/athletes/R2");
+  expect(screen.getByText(/Inscrições totais: 1/)).toBeInTheDocument();
+  fireEvent.change(payment, { target: { value: "awaiting_payment" } });
+  expect(screen.getByText("Nenhum atleta encontrado para esta busca.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Exibir todas as inscrições" }));
+  expect(screen.getByText("Exibindo 3 de 3 inscrições")).toBeInTheDocument();
+  fireEvent.change(type, { target: { value: "null" } });
+  expect(screen.getByText("Exibindo 1 de 3 inscrições")).toBeInTheDocument();
+  expect(screen.getByRole("rowheader", { name: "Carlos" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+  expect(screen.getAllByRole("rowheader").map(cell => cell.textContent)).toEqual(["Total", "Ana", "Bruno", "Carlos"]);
+  fireEvent.change(screen.getByLabelText("Ordenar por"), { target: { value: "number" } });
+  expect(screen.getAllByRole("rowheader").map(cell => cell.textContent)).toEqual(["Total", "Bruno", "Carlos", "Ana"]);
 });

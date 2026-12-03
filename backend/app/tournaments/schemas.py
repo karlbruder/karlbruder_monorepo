@@ -585,6 +585,10 @@ class StaffRegistrationSummaryRead(BaseModel):
     tags: list[TagRead]
 
 
+class StaffAthleteSummaryRead(StaffRegistrationSummaryRead):
+    payment_status: Literal["awaiting_payment", "awaiting_payment_confirmation", "proof_rejected", "confirmed", "awaiting_refund", "refunded"]
+
+
 class StaffWaitlistRead(BaseModel):
     competitor_capacity: int | None
     confirmed_count: int

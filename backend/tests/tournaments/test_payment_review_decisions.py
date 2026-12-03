@@ -331,3 +331,54 @@ def test_payment_approval_marks_the_registration_order_paid(setup):
     assert response.status_code == 200, response.text
     session.refresh(order)
     assert order.status == "paid"
+
+
+@pytest.mark.parametrize("capacity, participation", [(0, "waitlist"), (None, "confirmed")])
+def test_athlete_list_payment_status_uses_latest_proof_and_receipt(setup, capacity, participation):
+    """ADM-014: payment evidence stays separate from participation and cancellation."""
+    from app.core.files.models import StoredFile
+    from app.tournaments.models import Tournament
+
+    client, key, session, _storage = setup
+    registration, documents = _pending(setup)
+    session.get(Tournament, registration.tournament_id).competitor_capacity = capacity
+    session.flush()
+    path = f"/api/staff/tournaments/{registration.tournament_id}/registrations"
+    admin = _headers(key, role="admin")
+
+    def payment_status():
+        response = client.get(path, headers=admin)
+        assert response.status_code == 200, response.text
+        return response.json()[0]["payment_status"]
+
+    assert payment_status() == "awaiting_payment_confirmation"
+    assert _decide(setup, registration, documents[-1], decision="rejected", rejection_reason="Unreadable", amount_received=None).status_code == 200
+    assert payment_status() == "proof_rejected"
+    replacement = TournamentRegistrationDocument(
+        registration_id=registration.id, document_type="payment_proof",
+        file=StoredFile(storage_key=f"fixture/{uuid4()}.pdf", original_file_name="replacement.pdf", content_type="application/pdf", size_bytes=8),
+    )
+    registration.registration_status = "awaiting_payment_confirmation"
+    session.add(replacement)
+    session.commit()
+    session.expire(registration, ["documents"])
+    assert payment_status() == "awaiting_payment_confirmation"
+    assert _decide(setup, registration, replacement).status_code == 200
+    assert registration.registration_status == participation
+    assert payment_status() == "confirmed"
+    cancel = f"/api/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/cancel"
+    assert client.post(cancel, headers=admin).status_code == 204
+    assert registration.registration_status == "cancelled"
+    assert payment_status() == "confirmed"
+
+
+def test_athlete_list_does_not_infer_payment_from_participation_or_approval_alone(setup):
+    """ADM-014: confirmation requires a verified receipt for the current proof."""
+    client, key, session, _storage = setup
+    registration, documents = _pending(setup)
+    registration.registration_status = "confirmed"
+    session.add(PaymentProofReview(document_id=documents[-1].id, decision="approved", reviewed_by_user_id=uuid4(), reviewed_at=datetime.now(UTC)))
+    session.commit()
+    response = client.get(f"/api/staff/tournaments/{registration.tournament_id}/registrations", headers=_headers(key, role="admin"))
+    assert response.status_code == 200
+    assert response.json()[0]["payment_status"] == "awaiting_payment_confirmation"

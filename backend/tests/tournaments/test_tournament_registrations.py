@@ -1736,6 +1736,7 @@ def test_tournament_tags_enforce_scope_ownership_and_deletion(setup):
     assert athletes.json() == [{
         "consumes_capacity": True,
         "product_name": "Fixture entry",
+        "payment_status": "awaiting_payment",
         "registration_number": number,
         "full_name": response.json()["full_name"],
         "social_name": None,

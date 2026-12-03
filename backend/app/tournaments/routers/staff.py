@@ -16,7 +16,7 @@ from app.tournaments.schemas import PolicyDocumentPublish, PolicyDocumentRead, p
 from app.tournaments.schemas import (
     AdditionalDocumentPublish,
     AdditionalDocumentRead,
-    StaffRegistrationSummaryRead,
+    StaffAthleteSummaryRead,
     StaffWaitlistRead,
     WaitlistConfirmationRead,
     TagInput,
@@ -227,7 +227,7 @@ def delete_staff_tournament(
 
 @router.get(
     "/{tournament_id}/registrations",
-    response_model=list[StaffRegistrationSummaryRead],
+    response_model=list[StaffAthleteSummaryRead],
 )
 def list_registrations(
     tournament_id: int,

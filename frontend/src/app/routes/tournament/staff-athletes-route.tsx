@@ -1,20 +1,17 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import type { RegistrationSummary, SummaryMetric } from "@/features/tournament/api/tournaments";
 import { getOwnRegistration, getTournament, getRegistrationSummary, listStaffRegistrations } from "@/features/tournament/api/tournaments";
-import { RegistrationStatus } from "@/features/tournament/components/registration-status";
+import { StaffAthleteTable } from "@/features/tournament/components/staff-athlete-table";
 import { RegistrationEdit } from "@/features/tournament/components/registration-edit";
 import "@/features/tournament/components/tournament-registration.css";
-import { TagPills } from "@/features/tournament/components/tournament-tags";
 import { useLanguage } from "@/hooks/use-language";
 
 export function StaffAthletesRoute() {
   const { tournamentId = "", registrationNumber } = useParams();
   const { session } = useAuthSession();
   const { language } = useLanguage();
-  const [search, setSearch] = useState("");
   const navigate = useNavigate();
   const en = language === "en";
   const query = useQuery({ queryKey: ["staff-registrations", session!.user.id, tournamentId], queryFn: ({ signal }) => listStaffRegistrations(session!.user.id, tournamentId, signal), refetchOnMount: "always", enabled: !registrationNumber });
@@ -29,7 +26,6 @@ export function StaffAthletesRoute() {
     queryFn: ({ signal }) => getTournament(Number(tournamentId), session!.user.id, signal),
     enabled: !!registrationNumber,
   });
-  const matches = query.data?.filter(item => `${item.full_name} ${item.social_name ?? ""} ${item.registration_number}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   if (registrationNumber) return <section>
     {(details.isPending || tournament.isPending) && <p role="status">{en ? "Loading registration..." : "Carregando inscrição..."}</p>}
     {(details.isError || tournament.isError) && <p role="alert">{en ? "Could not load registration." : "Não foi possível carregar a inscrição."} <button type="button" onClick={() => { void details.refetch(); void tournament.refetch(); }}>{en ? "Try again" : "Tentar novamente"}</button></p>}
@@ -49,46 +45,7 @@ export function StaffAthletesRoute() {
       {query.data && (
         <>
           <p className="muted">{en ? "Find a registration to manage the athlete’s details and tags." : "Encontre uma inscrição para gerenciar os dados e as tags do atleta."}</p>
-          <div className="review-search">
-            <label>
-              {en ? "Search by name or registration number" : "Buscar por nome ou número da inscrição"}
-              <input value={search} onChange={event => setSearch(event.target.value)} />
-            </label>
-          </div>
-          {matches?.length === 0 ? (
-            <div className="operational-empty">
-              <p>{query.data.length === 0 ? (en ? "No registrations yet." : "Nenhuma inscrição encontrada.") : (en ? "No athletes match your search." : "Nenhum atleta encontrado para esta busca.")}</p>
-            </div>
-          ) : (
-            <div className="review-table-scroll" role="region" aria-labelledby="tournament-athletes-title" tabIndex={0}>
-              <table className="review-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{en ? "Athlete" : "Atleta"}</th>
-                    <th scope="col">{en ? "Registration" : "Inscrição"}</th>
-                    <th scope="col">{en ? "Registration type" : "Tipo de inscrição"}</th>
-                    <th scope="col">Tags</th>
-                    <th scope="col">{en ? "Action" : "Ação"}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {matches?.map(item => (
-                    <tr key={item.registration_number}>
-                      <th scope="row">{item.social_name || item.full_name}</th>
-                      <td>
-                        <strong>{item.registration_number}</strong>
-                        <div className="review-table-status"><RegistrationStatus status={item.registration_status} language={language} /></div>
-                        {item.parental_consent_required && <p className="registration-notice" role="status">{en ? "Signed parental consent form missing. Verify before participation." : "Termo de responsabilidade assinado pendente. Verifique antes da participação."}</p>}
-                      </td>
-                      <td>{item.product_name ?? (en ? "Unavailable" : "Indisponível")}</td>
-                      <td><TagPills tags={item.tags} language={language} /></td>
-                      <td><Link className="secondary-button" to={`/staff/tournaments/${encodeURIComponent(tournamentId)}/athletes/${encodeURIComponent(item.registration_number)}`}>{en ? "Manage registration" : "Gerenciar inscrição"}</Link></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <StaffAthleteTable registrations={query.data} language={language} renderRegistrationAction={number => <Link className="secondary-button" to={`/staff/tournaments/${encodeURIComponent(tournamentId)}/athletes/${encodeURIComponent(number)}`}>{en ? "Manage registration" : "Gerenciar inscrição"}</Link>} />
         </>
       )}
     </section>

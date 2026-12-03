@@ -73,6 +73,8 @@ def test_paid_cancellation_records_full_refund_and_completion_notifies_current_e
     assert refund.amount_owed == Decimal("123.45")
     assert refund.refund_status == "awaiting_refund"
     assert registration.registration_status == "cancelled"
+    athletes_path = f"/api/staff/tournaments/{registration.tournament_id}/registrations"
+    assert client.get(athletes_path, headers=admin).json()[0]["payment_status"] == "awaiting_refund"
     session.get(Tournament, registration.tournament_id).refunds_allowed = False
     session.commit()
     assert sender.send.call_count == 0
@@ -104,6 +106,7 @@ def test_paid_cancellation_records_full_refund_and_completion_notifies_current_e
     result = client.post(staff_path, headers=admin, json=payload)
     assert result.status_code == 200
     assert refund.refund_status == "completed"
+    assert client.get(athletes_path, headers=admin).json()[0]["payment_status"] == "refunded"
     assert registration.registration_status == "cancelled"
     assert client.get(QUEUE, headers=admin).json()["items"] == []
     completed = client.get(f"{path}/refund", headers=owner).json()
