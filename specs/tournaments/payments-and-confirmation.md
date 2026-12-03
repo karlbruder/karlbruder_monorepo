@@ -1,7 +1,7 @@
 # Tournament payments and confirmation
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-02
+**Last updated**: 2026-12-03
 
 | Field | Value |
 | --- | --- |
@@ -32,7 +32,7 @@ Seat allocation and full-event waitlisting below apply only to capacity-consumin
 - **PAY-012:** For a refundable tournament, refund the exact amount the guild received within 10 business days of paid-registration cancellation. Count weekdays starting the day after cancellation in fixed UTC-03:00. Ignore holidays. Staff records actual refund completion; cancellation alone does not fulfill the deadline or mark funds returned.
 - **PAY-013:** Accepting a late payment follows the ordinary capacity rules: confirmation requires an available seat; otherwise approved payment produces a waitlist entry. Staff may explicitly increase configured capacity before confirming more participants. The system neither increases capacity automatically nor confirms beyond it. Declining participation after an actual late transfer uses staff cancellation. A verified payment creates a refund obligation only if the tournament allows refunds. Rejecting proof alone is a different evidence-review action.
 
-- **PAY-014:** Additional payments belong to the existing registration order and retain their own proofs, reviews, and distinct verified receipts. Paid upgrades use the order’s verified payments and prior concessions. Payments are not associated with a particular upgrade request. Summing actual receipts never includes explicit admin upgrade discounts. Additional proof upload, approval, or rejection does not change the selected offering or reset confirmed participation. Both athlete and admin registration pages display the proof history and any granted discount. Hide the registration discount section when no discount has ever been granted. Downgrades are blocked under ADR 0012.
+- **PAY-014:** Additional payments belong to the existing registration order and retain their own proofs, reviews, and distinct verified receipts. Paid upgrades use the order’s verified payments and prior concessions. Payments are not associated with a particular upgrade request. Summing actual receipts never includes explicit admin upgrade discounts. Additional proof upload, approval, or rejection does not change the selected offering or reset confirmed participation. Both athlete and admin registration pages display the proof history and any granted discount. Staff registration details include the verified order payment total for the complimentary upgrade preview. Hide the registration discount section when no discount has ever been granted. Downgrades are blocked under ADR 0012.
 
 ## Persistence contract
 

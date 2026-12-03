@@ -1,3 +1,4 @@
+vi.mock("@/features/tournament/api/registration-upgrades", () => ({ getUpgradeTargets: async () => [], getUpgradeRequests: async () => [], createUpgradeRequest: vi.fn(), applyUpgrade: vi.fn() }));
 vi.mock("@/features/tournament/api/tournament-tags", async (original) => ({ ...await original<typeof import("@/features/tournament/api/tournament-tags")>(), getTags: async () => [], getSelection: async () => [] }));
 vi.mock("@/lib/supabase-client", () => ({ supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: { access_token: "token", user: { id: "owner" } } }, error: null })) } } }));
 import { afterEach, expect, it, vi } from "vitest";

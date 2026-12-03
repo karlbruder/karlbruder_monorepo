@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.orm import Session, joinedload, object_session, selectinload
 
 from app.auth.supabase.roles import get_application_role
 from app.core.files import FileStorage, FileStorageError
@@ -504,8 +504,12 @@ def build_tournament_registration_read(registration: TournamentRegistration, *, 
     }
     values = {
         name: getattr(snapshot if name in evidence_fields else registration, name)
-        for name in schema.model_fields if name not in {"parental_consent_required", "parental_consent_form_available", "product_name", "product_description", "upgrade_version", "upgrade_history"}
+        for name in schema.model_fields if name not in {"parental_consent_required", "parental_consent_form_available", "product_name", "product_description", "upgrade_version", "upgrade_history", "verified_amount_received"}
     }
+    if staff:
+        session = object_session(registration)
+        values["verified_amount_received"] = session.scalar(select(func.coalesce(func.sum(Payment.amount_received), 0)).where(
+            Payment.order_id == registration.order_item.order_id))
     values["product_name"] = registration.order_item.product_name if registration.order_item else None
     values["product_description"] = registration.order_item.product_description if registration.order_item else None
     values["upgrade_version"] = len(registration.upgrade_events)

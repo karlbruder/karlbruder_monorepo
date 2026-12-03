@@ -4,6 +4,7 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import type { RegistrationSummary, SummaryMetric } from "@/features/tournament/api/tournaments";
 import { getOwnRegistration, getTournament, getRegistrationSummary, listStaffRegistrations } from "@/features/tournament/api/tournaments";
 import { StaffAthleteTable } from "@/features/tournament/components/staff-athlete-table";
+import { RegistrationUpgrades } from "@/features/tournament/components/registration-upgrades";
 import { RegistrationEdit } from "@/features/tournament/components/registration-edit";
 import "@/features/tournament/components/tournament-registration.css";
 import { useLanguage } from "@/hooks/use-language";
@@ -30,7 +31,7 @@ export function StaffAthletesRoute() {
     {(details.isPending || tournament.isPending) && <p role="status">{en ? "Loading registration..." : "Carregando inscrição..."}</p>}
     {(details.isError || tournament.isError) && <p role="alert">{en ? "Could not load registration." : "Não foi possível carregar a inscrição."} <button type="button" onClick={() => { void details.refetch(); void tournament.refetch(); }}>{en ? "Try again" : "Tentar novamente"}</button></p>}
     {(details.isError || tournament.isError) && <button type="button" onClick={() => navigate(`/staff/tournaments/${tournamentId}/athletes`)}>{en ? "Back" : "Voltar"}</button>}
-    {details.data && tournament.data && <RegistrationEdit staff registration={details.data} tournament={tournament.data} user={session!.user} language={language} onBack={() => navigate(`/staff/tournaments/${tournamentId}/athletes`)} onSaved={() => { void details.refetch(); void query.refetch(); }} />}
+    {details.data && tournament.data && <><RegistrationUpgrades registration={details.data} userId={session!.user.id} language={language} staff onChanged={() => { void details.refetch(); }} /><RegistrationEdit staff registration={details.data} tournament={tournament.data} user={session!.user} language={language} onBack={() => navigate(`/staff/tournaments/${tournamentId}/athletes`)} onSaved={() => { void details.refetch(); void query.refetch(); }} /></>}
   </section>;
   const title = en ? "Tournament athletes" : "Atletas do torneio";
   return (

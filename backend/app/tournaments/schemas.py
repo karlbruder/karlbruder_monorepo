@@ -469,6 +469,8 @@ class RegistrationRead(BaseModel):
 class StaffRegistrationRead(RegistrationRead):
     """Complete staff view, including restricted safety and acceptance evidence."""
 
+    verified_amount_received: Decimal
+
     id: int
     user_id: UUID
     email_normalized: str

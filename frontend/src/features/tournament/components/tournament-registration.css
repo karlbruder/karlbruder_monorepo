@@ -671,3 +671,30 @@
 .registration-summary-table {
   min-width: 760px;
 }
+
+.registration-upgrades li,
+.registration-payment-proof-summary li {
+  overflow-wrap: anywhere;
+}
+
+.registration-upgrades form {
+  display: grid;
+  gap: .75rem;
+}
+
+.registration-upgrades select {
+  max-width: 100%;
+}
+
+.registration-upgrades .registration-upgrade-check {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.registration-upgrades .registration-upgrade-check input {
+  width: 1.125rem;
+  height: 1.125rem;
+  min-height: 0;
+  flex: none;
+}
