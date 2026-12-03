@@ -144,7 +144,7 @@ test('staff manage shared offerings while registrations keep their original term
     await expect(staff.getByRole('row').filter({ hasText: oldNumber })).toContainText('E2E Shared 85')
     await expect(staff.getByRole('row').filter({ hasText: 'Fixture offering-c' })).toContainText('E2E Shared Revised')
     await capture(staff, testInfo, '05-athlete-roster-original-and-revised-offerings')
-    const search = staff.getByLabel('Buscar por nome ou número da inscrição')
+    const search = staff.getByLabel('Buscar por nome, tag ou número da inscrição')
     await search.fill(oldNumber)
     await expect(staff.getByRole('row').filter({ hasText: oldNumber })).toBeVisible()
     await expect(staff.getByRole('row').filter({ hasText: 'Fixture offering-c' })).toHaveCount(0)

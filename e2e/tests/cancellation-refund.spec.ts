@@ -93,7 +93,7 @@ test('owner cancels, registers again, and staff completes the old refund', async
     const owner = await ownerContext.newPage(); const staff = await staffContext.newPage()
     await signIn(owner, 'cancellation-owner'); await signIn(staff, 'cancellation-admin')
     await summary(staff, id, 'Inscrições totais: 1 · Confirmadas: 1', 'Vagas de competidores: 1 / 1 · Disponíveis: 0', ['1', '1', '0', 'R$ 100,00', 'R$ 123,45'])
-    await staff.getByLabel('Buscar por nome ou número da inscrição').fill('no matching athlete')
+    await staff.getByLabel('Buscar por nome, tag ou número da inscrição').fill('no matching athlete')
     await expect(staff.getByText('Nenhum atleta encontrado para esta busca.')).toBeVisible()
     await expect(staff.getByRole('region', { name: 'Resumo por produto' }).locator('tfoot tr td')).toHaveText(['1', '1', '0', 'R$ 100,00', 'R$ 123,45'])
     await capture(staff, testInfo, '01-summary-unaffected-by-athlete-search')
