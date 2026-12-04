@@ -1,6 +1,7 @@
-"""Contracts for composing tournament messages."""
+"""Contracts for composing staff messages."""
 
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -18,16 +19,25 @@ class Paragraph(BaseModel):
     runs: list[TextRun] = Field(max_length=100)
 
 
+class RecipientSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    user_id: UUID
+    name: str = Field(min_length=1, max_length=200)
+
+
 class PreviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     subject: str = Field(min_length=1, max_length=200)
     paragraphs: list[Paragraph] = Field(min_length=1, max_length=100)
-    recipient_ids: list[int] = Field(min_length=1, max_length=10000)
+    recipients: list[RecipientSelection] = Field(min_length=1, max_length=10000)
 
     @model_validator(mode="after")
-    def limit_document_size(self):
+    def validate_document_and_recipients(self):
         if sum(len(run.text) for paragraph in self.paragraphs for run in paragraph.runs) > 100000:
             raise ValueError("Message body is too long")
+        ids = [recipient.user_id for recipient in self.recipients]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Recipients must be unique")
         return self
 
     @field_validator("subject")
@@ -36,13 +46,6 @@ class PreviewRequest(BaseModel):
         value = value.strip()
         if not value or "\n" in value or "\r" in value:
             raise ValueError("A single-line subject is required")
-        return value
-
-    @field_validator("recipient_ids")
-    @classmethod
-    def unique_recipients(cls, value: list[int]) -> list[int]:
-        if len(value) != len(set(value)):
-            raise ValueError("Recipients must be unique")
         return value
 
 

@@ -1,1 +1,1 @@
-"""Staff tournament messaging."""
+"""Staff messaging."""

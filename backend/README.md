@@ -5,8 +5,9 @@
 
 FastAPI service for the Karlbrüder application, using PostgreSQL for persistence and Poetry for dependency management.
 
-Staff tournament messaging exposes recipients, a side-effect-free preview, confirmation,
-and message history under `/api/staff/tournaments/{tournament_id}/messaging`.
+Staff messaging exposes a side-effect-free preview, confirmation, and shared message
+history under `/api/staff/messaging`. Tournament recipient choices are provided by
+the tournament API. Messaging accepts recipient account identities in its request.
 Preview tokens expire after 30 minutes and are signed with a key derived from the
 backend Supabase service role key. Confirmation records the message and recipient
 snapshots before sending. A repeated confirmation returns the existing record.

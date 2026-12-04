@@ -14,8 +14,6 @@ class MessageRecipient(BaseModel):
     __table_args__ = {"schema": "public"}
 
     message_id: Mapped[int] = mapped_column(ForeignKey("public.messages.id", ondelete="RESTRICT"), nullable=False, index=True)
-    registration_id: Mapped[int] = mapped_column(nullable=False)
-    registration_number: Mapped[str] = mapped_column(String(50), nullable=False)
     user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     destination: Mapped[str | None] = mapped_column(String(320))

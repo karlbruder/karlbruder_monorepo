@@ -1,13 +1,12 @@
-"""Prepare a side-effect-free, signed tournament message review."""
+"""Prepare a side-effect-free, signed message review."""
 
 import hashlib
 import hmac
 from datetime import UTC, datetime, timedelta
 from html import escape
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import jwt
-from sqlalchemy.orm import Session
 
 from app.auth.account_email import AccountEmailReader, AccountEmailReadError
 from app.auth.exceptions import AdminAccessRequiredException
@@ -15,17 +14,6 @@ from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
 from app.core.mail import validate_email_address
 from app.messaging.schemas import PreviewRequest
-from app.tournaments.services.messaging_recipients import list_messaging_recipients
-
-
-def recipients(session: Session, actor: User, tournament_id: int, accounts: AccountEmailReader) -> list[dict]:
-    rows = list_messaging_recipients(session, actor, tournament_id)
-    for row in rows:
-        try:
-            row["email"] = accounts.read_email(UUID(row["user_id"]))
-        except AccountEmailReadError:
-            row["email"] = None
-    return rows
 
 
 def render_content(payload: PreviewRequest) -> tuple[str, str]:
@@ -52,23 +40,23 @@ def render_content(payload: PreviewRequest) -> tuple[str, str]:
 
 
 def token_key(secret: str) -> bytes:
-    return hmac.new(secret.encode(), b"tournament-messaging-review-v1", hashlib.sha256).digest()
+    return hmac.new(secret.encode(), b"messaging-review-v1", hashlib.sha256).digest()
 
 
-def preview(session: Session, actor: User, tournament_id: int, payload: PreviewRequest,
-            accounts: AccountEmailReader, secret: str) -> dict:
+def preview(actor: User, payload: PreviewRequest, accounts: AccountEmailReader, secret: str) -> dict:
     if get_application_role(actor) != "admin":
         raise AdminAccessRequiredException()
     sender = validate_email_address(actor.email or "")
-    all_rows = recipients(session, actor, tournament_id, accounts)
-    by_id = {row["registration_id"]: row for row in all_rows}
-    if any(identifier not in by_id for identifier in payload.recipient_ids):
-        raise ValueError("A recipient does not belong to this tournament")
-    selected = [by_id[identifier] for identifier in payload.recipient_ids]
+    selected = []
+    for recipient in payload.recipients:
+        try:
+            email = accounts.read_email(recipient.user_id)
+        except AccountEmailReadError:
+            email = None
+        selected.append({"user_id": str(recipient.user_id), "name": recipient.name, "email": email})
     plain, html = render_content(payload)
-    data = {"actor": str(actor.id), "tournament_id": tournament_id, "sender": sender,
-            "subject": payload.subject, "text": plain, "html": html,
-            "recipients": selected, "key": str(uuid4())}
+    data = {"actor": str(actor.id), "sender": sender, "subject": payload.subject,
+            "text": plain, "html": html, "recipients": selected, "key": str(uuid4())}
     token = jwt.encode({**data, "exp": datetime.now(UTC) + timedelta(minutes=30)},
                        token_key(secret), algorithm="HS256")
     return {**data, "token": token, "count": len(selected)}

@@ -41,8 +41,8 @@ def test_confirmation_records_outcome_and_does_not_resend(setup, fail, outcome):
     sender = Sender(fail)
     karlbruder_app.state.mail_sender = sender
     admin = _headers(key, user_id=uuid4(), role="admin")
-    base = f"/api/staff/tournaments/{registration.tournament_id}/messaging"
-    payload = {"subject": "Aviso <importante>", "recipient_ids": [registration.id],
+    base = "/api/staff/messaging"
+    payload = {"subject": "Aviso <importante>", "recipients": [{"user_id": str(registration.user_id), "name": "Athlete"}],
                "paragraphs": [{"runs": [{"text": "Olá <atleta>", "italic": True}]}]}
     preview = client.post(f"{base}/preview", headers=admin, json=payload).json()
     confirmed = client.post(f"{base}/confirm", headers=admin, json={"token": preview["token"]})
@@ -74,8 +74,8 @@ def test_tampered_review_is_not_sent(setup):
     sender = Sender()
     karlbruder_app.state.mail_sender = sender
     admin = _headers(key, role="admin")
-    base = f"/api/staff/tournaments/{registration.tournament_id}/messaging"
-    payload = {"subject": "Aviso", "recipient_ids": [registration.id],
+    base = "/api/staff/messaging"
+    payload = {"subject": "Aviso", "recipients": [{"user_id": str(registration.user_id), "name": "Athlete"}],
                "paragraphs": [{"runs": [{"text": "Olá"}]}]}
     token = client.post(f"{base}/preview", headers=admin, json=payload).json()["token"]
     response = client.post(f"{base}/confirm", headers=admin, json={"token": token + "x"})

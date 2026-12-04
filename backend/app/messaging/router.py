@@ -1,4 +1,4 @@
-"""Staff endpoints for tournament message preparation."""
+"""Staff endpoints for reusable message preparation and history."""
 
 from typing import Annotated
 
@@ -12,50 +12,40 @@ from app.messaging import dispatch, services
 from app.messaging.schemas import ConfirmationRequest, PreviewRequest
 from config import settings
 
-router = APIRouter(prefix="/api/staff/tournaments/{tournament_id}/messaging")
-
-
-@router.get("/recipients")
-def get_recipients(tournament_id: int, request: Request,
-                   actor: Annotated[User, Depends(require_admin)],
-                   session: Annotated[Session, Depends(get_session)]):
-    return services.recipients(session, actor, tournament_id, request.app.state.account_email_reader)
+router = APIRouter(prefix="/api/staff/messaging")
 
 
 @router.post("/preview")
-def preview_message(tournament_id: int, payload: PreviewRequest, request: Request,
-                    actor: Annotated[User, Depends(require_admin)],
-                    session: Annotated[Session, Depends(get_session)]):
+def preview_message(payload: PreviewRequest, request: Request,
+                    actor: Annotated[User, Depends(require_admin)]):
     try:
-        return services.preview(session, actor, tournament_id, payload,
-                                request.app.state.account_email_reader,
+        return services.preview(actor, payload, request.app.state.account_email_reader,
                                 settings.SUPABASE_SERVICE_ROLE_KEY)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @router.post("/confirm")
-def confirm_message(tournament_id: int, payload: ConfirmationRequest, request: Request,
+def confirm_message(payload: ConfirmationRequest, request: Request,
                     actor: Annotated[User, Depends(require_admin)],
                     session: Annotated[Session, Depends(get_session)]):
     try:
-        return dispatch.confirm(session, actor, tournament_id, payload.token,
-                                settings.SUPABASE_SERVICE_ROLE_KEY,
+        return dispatch.confirm(session, actor, payload.token, settings.SUPABASE_SERVICE_ROLE_KEY,
                                 request.app.state.account_email_reader, request.app.state.mail_sender)
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @router.get("/messages")
-def list_messages(tournament_id: int, actor: Annotated[User, Depends(require_admin)],
+def list_messages(actor: Annotated[User, Depends(require_admin)],
                   session: Annotated[Session, Depends(get_session)]):
-    return dispatch.history(session, actor, tournament_id)
+    return dispatch.history(session, actor)
 
 
 @router.get("/messages/{message_id}")
-def read_message(tournament_id: int, message_id: int, actor: Annotated[User, Depends(require_admin)],
+def read_message(message_id: int, actor: Annotated[User, Depends(require_admin)],
                  session: Annotated[Session, Depends(get_session)]):
     try:
-        return dispatch.history(session, actor, tournament_id, message_id)
+        return dispatch.history(session, actor, message_id)
     except ValueError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error

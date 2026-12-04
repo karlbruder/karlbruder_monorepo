@@ -1,4 +1,4 @@
-"""Persisted tournament announcement snapshots."""
+"""Persisted message snapshots."""
 
 from app.messaging.models.message import Message
 from app.messaging.models.recipient import MessageRecipient

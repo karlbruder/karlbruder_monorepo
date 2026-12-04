@@ -1,4 +1,4 @@
-"""Persist staff tournament announcements and individual outcomes.
+"""Persist staff messages and individual outcomes.
 
 Revision ID: 20261204_0002
 Revises: 20261204_0001
@@ -21,7 +21,6 @@ def timestamps():
 def upgrade():
     op.create_table("messages", *timestamps(),
         sa.Column("confirmation_key", sa.String(36), nullable=False, unique=True),
-        sa.Column("tournament_id", sa.Integer(), sa.ForeignKey("public.tournaments.id", ondelete="RESTRICT"), nullable=False),
         sa.Column("author_id", sa.Uuid(), nullable=False),
         sa.Column("sender", sa.String(320), nullable=False),
         sa.Column("subject", sa.Text(), nullable=False),
@@ -29,8 +28,6 @@ def upgrade():
         sa.Column("body_html", sa.Text(), nullable=False), schema="public")
     op.create_table("message_recipients", *timestamps(),
         sa.Column("message_id", sa.Integer(), sa.ForeignKey("public.messages.id", ondelete="RESTRICT"), nullable=False),
-        sa.Column("registration_id", sa.Integer(), nullable=False),
-        sa.Column("registration_number", sa.String(50), nullable=False),
         sa.Column("user_id", sa.Uuid(), nullable=False),
         sa.Column("name", sa.Text(), nullable=False),
         sa.Column("destination", sa.String(320)),
