@@ -15,6 +15,7 @@ from app.tournaments.services import tournament_policy_documents as policy_docum
 from app.tournaments.schemas import PolicyDocumentPublish, PolicyDocumentRead, policy_document_read, PaymentProofUploadUrlRead
 from app.tournaments.schemas import (
     UpgradeExecuteCreate, UpgradeExecuteRead,
+    DocumentTitleUpdate,
     AdditionalDocumentPublish,
     AdditionalDocumentRead,
     StaffAthleteSummaryRead,
@@ -403,3 +404,31 @@ def upgrade_registration(tournament_id: int, registration_number: str, payload: 
         target_id=payload.target_offering_id, expected_version=payload.expected_version,
         mode=payload.mode, request_id=payload.request_id, requirements_checked=payload.requirements_checked,
         expected_price_amount=payload.expected_price_amount, expected_received=payload.expected_received)
+
+
+@router.patch("/{tournament_id}/documents/{document_id}")
+def rename_tournament_document(
+    tournament_id: int, document_id: int, payload: DocumentTitleUpdate,
+    admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)],
+):
+    version = policy_documents.rename(session, tournament_id, document_id, admin, payload.title)
+    return policy_document_read(version) if version.document.purpose else additional_document_read(version)
+
+
+@router.delete("/{tournament_id}/documents/{document_id}", status_code=204)
+def remove_tournament_document(
+    tournament_id: int, document_id: int, admin: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(get_session)],
+):
+    policy_documents.remove(session, tournament_id, document_id, admin)
+    return Response(status_code=204)
+
+
+@router.post("/{tournament_id}/documents/{document_id}/versions", status_code=201)
+def replace_tournament_document(
+    tournament_id: int, document_id: int, payload: PolicyDocumentPublish,
+    admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)],
+    storage: Annotated[FileStorage, Depends(get_file_storage)],
+):
+    version = policy_documents.publish(session, storage, tournament_id, None, admin, payload.storage_key, payload.original_file_name, document_id=document_id)
+    return policy_document_read(version) if version.document.purpose else additional_document_read(version)

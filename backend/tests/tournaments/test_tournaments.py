@@ -612,6 +612,18 @@ def test_staff_publish_titled_documents_for_signed_in_tournament_viewers(client)
     assert http.get(f"/api/tournaments/{internal}/documents", headers=member).json() == []
     assert http.get(f"/api/tournaments/{internal}" + link, headers=member).status_code == 404
     assert http.get(catalog + f"/policy-documents/rules/{version_id}/download-url", headers=regular).status_code == 404
+    first, second = listing.json()
+    document = staff + f"/documents/{first['document_id']}"
+    assert http.patch(document, headers=admin, json={"title": "New guide"}).json()["id"] == first["id"]
+    key = http.post(upload, headers=admin).json()["storage_key"]
+    objects[key] = b"%PDF-1.4 updated guide"
+    replacement = http.post(document + "/versions", headers=admin, json={"storage_key": key, "original_file_name": "updated.pdf"})
+    assert replacement.status_code == 201
+    assert replacement.json()["document_id"] == first["document_id"]
+    assert replacement.json()["id"] != first["id"]
+    assert http.delete(document, headers=admin).status_code == 204
+    assert [item["document_id"] for item in http.get(catalog + "/documents", headers=regular).json()] == [second["document_id"]]
+    assert http.get(catalog, headers=regular).json()["acceptance_tokens"] == terms
 
 
 def test_policy_staging_is_bound_to_staff_tournament_and_purpose(client):
@@ -649,3 +661,51 @@ def test_tournament_documents_allow_multiple_resources_but_one_policy_per_purpos
     with pytest.raises(IntegrityError), db_session.begin_nested():
         db_session.add(TournamentDocument(tournament_id=tournament.id, purpose="rules", title="Other rules"))
         db_session.flush()
+
+
+def test_staff_document_changes_preserve_history_and_acceptance_tokens(client):
+    http, signing_key = client
+    admin = _headers(signing_key, "admin")
+    regular = _headers(signing_key, "regular_user")
+    storage = karlbruder_app.dependency_overrides[get_file_storage]()
+    objects = {}
+    storage.create_presigned_put_url.return_value = "https://upload.test"
+    storage.head_object.side_effect = lambda key: (len(objects[key]), None)
+    storage.read_object_bytes.side_effect = lambda key, **kwargs: objects[key]
+    storage.store_file.side_effect = lambda key, body, content_type: objects.update({key: body})
+    storage.delete_file.side_effect = lambda key: objects.pop(key, None)
+    tournament = http.post("/api/staff/tournaments", json=_event(), headers=admin).json()["id"]
+    staff = f"/api/staff/tournaments/{tournament}"
+    catalog = f"/api/tournaments/{tournament}"
+    policy = staff + "/policy-documents/rules"
+
+    def stage(path, body):
+        key = http.post(path + "/upload-url", headers=admin).json()["storage_key"]
+        objects[key] = body
+        return {"storage_key": key, "original_file_name": "rules.pdf"}
+
+    first = http.post(policy, headers=admin, json=stage(policy, b"%PDF-1.4 original")).json()
+    url = staff + f"/documents/{first['document_id']}"
+    tokens = http.get(catalog).json()["acceptance_tokens"]
+    assert http.patch(url, headers=regular, json={"title": "No"}).status_code == 403
+    assert http.patch(url, headers=admin, json={"title": "  "}).status_code == 422
+    renamed = http.patch(url, headers=admin, json={"title": " New title "})
+    assert renamed.status_code == 200
+    assert renamed.json()["id"] == first["id"]
+    assert renamed.json()["title"] == "New title"
+    assert http.get(catalog).json()["acceptance_tokens"] == tokens
+    changed = http.post(url + "/versions", headers=admin, json=stage(policy, b"%PDF-1.4 replacement"))
+    assert changed.status_code == 201
+    assert changed.json()["document_id"] == first["document_id"]
+    assert changed.json()["id"] != first["id"]
+    assert http.delete(url, headers=admin).status_code == 204
+    assert http.delete(url, headers=admin).status_code == 204
+    assert http.get(catalog + "/policy-documents").json() == {}
+    assert http.get(catalog).json()["acceptance_tokens"] != tokens
+    assert http.patch(url, headers=admin, json={"title": "No"}).status_code == 404
+    assert http.post(url + "/versions", headers=admin, json=stage(policy, b"%PDF-1.4 ignored")).status_code == 404
+    assert http.get(catalog + f"/policy-documents/rules/{first['id']}/download-url").status_code == 200
+    restored = http.post(policy, headers=admin, json=stage(policy, b"%PDF-1.4 restored"))
+    assert restored.status_code == 201
+    assert restored.json()["document_id"] == first["document_id"]
+    assert restored.json()["title"] == "New title"

@@ -1943,7 +1943,7 @@ def test_registration_records_displayed_policies_and_rejects_replacement(
     first = read_event()
     policies = first["acceptance_content"]["en"]["policies"]
     assert policies[purpose]["document"]["version_id"] == first_id
-    other_document = {"version_id": other_id, "original_file_name": "other.pdf", "content_type": "application/pdf"}
+    other_document = {"version_id": other_id, "original_file_name": "other.pdf", "content_type": "application/pdf", "title": "Rules" if other == "rules" else "Cancellation policy"}
     assert policies[other]["document"] == (other_document if include_other_policy else None)
 
     second_id = _publish_policy(setup, event_id, purpose, "second.pdf")
@@ -1958,6 +1958,7 @@ def test_registration_records_displayed_policies_and_rejects_replacement(
     refreshed = read_event()
     assert refreshed["acceptance_content"]["en"]["policies"][purpose]["document"] == {
         "version_id": second_id, "original_file_name": "second.pdf", "content_type": "application/pdf",
+        "title": "Rules" if purpose == "rules" else "Cancellation policy",
     }
     created = _post_registration(client, event_id, owner, _registration(
         acceptance_language="en", acceptance_token=refreshed["acceptance_tokens"]["en"],
@@ -2042,7 +2043,11 @@ def test_policy_migration_preserves_earlier_acceptances_and_uploads(setup):
         "rules_text", "rules_url", "cancellation_policy_text", "cancellation_policy_url",
     })
     for table, rows in before.items():
-        assert connection.execute(text(f"SELECT * FROM public.{table} ORDER BY id")).all() == rows
+        after = connection.execute(text(f"SELECT * FROM public.{table} ORDER BY id")).all()
+        if table == "tournament_documents":
+            assert [tuple(row) for row in after] == [(*row, True) for row in rows]
+        else:
+            assert after == rows
 
     owner = _headers(key)
     with_documents = _post_registration(client, event, owner)

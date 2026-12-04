@@ -63,10 +63,18 @@ def publish(
     filename: str,
     *,
     title: str | None = None,
+    document_id: int | None = None,
 ) -> TournamentDocumentVersion:
     _require_admin(user)
     load_visible_tournament(session, tournament_id, user, lock=True)
-    if purpose is None:
+    document = None
+    if document_id is not None:
+        document = _load_document(session, tournament_id, document_id)
+        if not document.is_current:
+            raise RegistrationResourceNotFoundError("Tournament document not found")
+        purpose = document.purpose
+        title = document.title
+    elif purpose is None:
         title = (title or "").strip()
         if not title or len(title) > 200:
             raise RegistrationDocumentInvalidError("Invalid document title")
@@ -87,8 +95,7 @@ def publish(
         content_type = validate_stored_object_size_and_type(len(payload), payload[:16])
         archive = archive_file(storage, body=payload, original_file_name=filename, content_type=content_type)
         archive_key = archive.file.storage_key
-        document = None
-        if purpose is not None:
+        if document is None and purpose is not None:
             document = session.scalar(
                 select(TournamentDocument).where(
                     TournamentDocument.tournament_id == tournament_id,
@@ -102,6 +109,7 @@ def publish(
                 title=title,
             )
             session.add(document)
+        document.is_current = True
         version = TournamentDocumentVersion(document=document, archive=archive)
         session.add(version)
         session.flush()
@@ -128,6 +136,37 @@ def publish(
     finally:
         delete_storage_object_quietly(storage, key)
     return version
+
+
+def _load_document(session: Session, tournament_id: int, document_id: int) -> TournamentDocument:
+    document = session.scalar(select(TournamentDocument).where(
+        TournamentDocument.tournament_id == tournament_id, TournamentDocument.id == document_id
+    ))
+    if document is None:
+        raise RegistrationResourceNotFoundError("Tournament document not found")
+    return document
+
+
+def rename(session: Session, tournament_id: int, document_id: int, user: User, title: str):
+    _require_admin(user)
+    load_visible_tournament(session, tournament_id, user, lock=True)
+    document = _load_document(session, tournament_id, document_id)
+    if not document.is_current:
+        raise RegistrationResourceNotFoundError("Tournament document not found")
+    title = title.strip()
+    if not title or len(title) > 200:
+        raise RegistrationDocumentInvalidError("Invalid document title")
+    document.title = title
+    session.commit()
+    return document.current_version
+
+
+def remove(session: Session, tournament_id: int, document_id: int, user: User):
+    _require_admin(user)
+    load_visible_tournament(session, tournament_id, user, lock=True)
+    document = _load_document(session, tournament_id, document_id)
+    document.is_current = False
+    session.commit()
 
 
 def current_documents(session: Session, tournament_id: int, user: User | AnonymousUser):
