@@ -1,18 +1,39 @@
 .message-composer, .message-history { margin-top: 1.5rem; }
-.message-field { display: grid; gap: .4rem; margin: 1rem 0; }
-.message-field input { width: 100%; }
-.message-field-label { display: block; margin-bottom: .4rem; font-weight: 600; }
-.message-selected, .message-recipient-list { max-height: 15rem; overflow: auto; border: 1px solid var(--line); padding: .75rem; }
-.message-selected { list-style: none; }
-.message-selected li { display: flex; gap: .5rem; align-items: center; overflow-wrap: anywhere; }
-.message-recipient-list label { display: flex; align-items: baseline; gap: .5rem; padding: .35rem 0; overflow-wrap: anywhere; }
-.message-recipient-list input { width: auto; }
+.message-composer > h2 { margin: 0 0 1rem; }
+.message-envelope { border-top: 1px solid var(--line); }
+.message-envelope-row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: baseline; gap: .75rem; border-bottom: 1px solid var(--line); padding: .7rem 0; }
+.message-envelope-label { color: var(--muted); font-weight: 600; }
+.message-sender { overflow-wrap: anywhere; }
+.message-composer .message-subject-input, .message-composer .message-recipient-input-wrap input { border: 0; border-radius: 0; background: transparent; box-shadow: none; min-height: 2rem; padding: .2rem; width: 100%; }
+.message-composer .message-subject-input:focus-visible, .message-composer .message-recipient-input-wrap input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.message-recipient-field { position: relative; min-width: 0; }
+.message-recipient-input-wrap { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; max-height: 10rem; overflow-y: auto; }
+.message-composer .message-recipient-input-wrap input { flex: 1 1 12rem; min-width: 8rem; }
+.message-recipient-chip { display: inline-flex; align-items: center; gap: .25rem; max-width: 100%; padding: .2rem .3rem .2rem .55rem; background: var(--surface-inset); border: 1px solid var(--line); font-size: .9rem; }
+.message-recipient-chip > span { overflow-wrap: anywhere; min-width: 0; }
+.message-chip-email { color: var(--muted); }
+.message-composer .message-recipient-chip button { flex: none; width: 1.6rem; min-width: 1.6rem; min-height: 1.6rem; padding: 0; border: 0; background: transparent; color: inherit; font-size: 1.15rem; line-height: 1; }
+.message-recipient-menu { position: absolute; z-index: 5; top: calc(100% + .4rem); left: 0; width: min(100%, 36rem); border: 1px solid var(--line); background: var(--surface); box-shadow: 0 .3rem 1rem rgb(0 0 0 / 15%); }
+.message-recipient-menu-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding: .5rem; border-bottom: 1px solid var(--line); }
+.message-recipient-menu-actions button { min-height: 2rem; padding: .3rem .6rem; }
+.message-recipient-options { max-height: 15rem; overflow-y: auto; }
+.message-recipient-option { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; cursor: pointer; padding: .55rem .75rem; overflow-wrap: anywhere; }
+.message-recipient-option-active, .message-recipient-option:hover { background: var(--surface-inset); }
+.message-recipient-name { font-weight: 600; }
+.message-recipient-email { color: var(--muted); font-size: .875rem; }
+.message-recipient-empty { margin: 0; padding: .75rem; color: var(--muted); }
+.message-recipient-summary { margin: .7rem 0; color: var(--muted); font-size: .875rem; }
 .message-editor { border: 1px solid var(--line); margin-bottom: 1rem; }
 .message-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; padding: .5rem; border-bottom: 1px solid var(--line); }
 .message-toolbar label { display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
 .message-toolbar select { width: auto; }
-.message-body-input { min-height: 12rem; padding: .75rem; overflow-wrap: anywhere; }
+.message-body-input { min-height: 15rem; padding: .75rem; overflow-wrap: anywhere; }
 .message-body-input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .message-rendered { overflow-wrap: anywhere; }
 .message-history details { border-top: 1px solid var(--line); padding: 1rem 0; }
 .message-history summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 35rem) {
+  .message-envelope-row { grid-template-columns: 3.5rem minmax(0, 1fr); gap: .5rem; }
+  .message-recipient-menu { width: 100%; }
+  .message-chip-email { display: none; }
+}

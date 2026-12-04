@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -27,3 +27,23 @@ class SupabaseAccountEmailReader:
             return validate_email_address(email)
         except (SQLAlchemyError, ValueError) as error:
             raise AccountEmailReadError("Current account email unavailable") from error
+
+    def read_emails(self, user_ids: list[UUID]) -> dict[UUID, str]:
+        if not user_ids:
+            return {}
+        statement = text("SELECT id, email FROM auth.users WHERE id IN :user_ids").bindparams(
+            bindparam("user_ids", expanding=True)
+        )
+        try:
+            with self.engine.connect() as connection:
+                rows = connection.execute(statement, {"user_ids": list(dict.fromkeys(user_ids))}).all()
+        except SQLAlchemyError as error:
+            raise AccountEmailReadError("Current account emails unavailable") from error
+        emails = {}
+        for user_id, email in rows:
+            if isinstance(email, str):
+                try:
+                    emails[user_id] = validate_email_address(email)
+                except ValueError:
+                    continue
+        return emails

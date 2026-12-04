@@ -12,11 +12,11 @@ export function StaffMessagingRoute() {
   const userId = session!.user.id;
   const en = language === "en";
   const query = useQuery({ queryKey: ["tournament-message-recipients", userId, tournamentId],
-    queryFn: ({ signal }) => getTournamentMessageRecipients(userId, tournamentId, signal) });
+    queryFn: () => getTournamentMessageRecipients(userId, tournamentId) });
   return <section><Link to={`/staff/tournaments/${encodeURIComponent(tournamentId)}`}>← {en ? "Tournament" : "Torneio"}</Link>
     <h1>{en ? "Tournament messaging" : "Comunicação do torneio"}</h1>
     {query.isPending && <p role="status">{en ? "Loading recipients..." : "Carregando destinatários..."}</p>}
     {query.isError && <p role="alert">{en ? "Could not load recipients." : "Não foi possível carregar os destinatários."} <button onClick={() => void query.refetch()}>{en ? "Try again" : "Tentar novamente"}</button></p>}
-    {query.data && <MessageComposer userId={userId} language={language} recipients={query.data} />}
+    {query.data && <MessageComposer userId={userId} senderEmail={session!.user.email ?? ""} language={language} recipients={query.data} />}
   </section>;
 }

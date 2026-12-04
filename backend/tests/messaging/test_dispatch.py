@@ -16,6 +16,9 @@ class Accounts:
     def read_email(self, user_id):
         return f"{user_id}@example.test"
 
+    def read_emails(self, user_ids):
+        return {user_id: self.read_email(user_id) for user_id in user_ids}
+
 
 class Sender:
     def __init__(self, fail=False):

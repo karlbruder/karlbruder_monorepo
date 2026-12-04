@@ -456,9 +456,12 @@ def list_message_recipients(
     session: Annotated[Session, Depends(get_session)],
 ):
     rows = list_messaging_recipients(session, admin, tournament_id)
+    try:
+        emails = request.app.state.account_email_reader.read_emails(
+            [UUID(row["user_id"]) for row in rows]
+        )
+    except AccountEmailReadError as error:
+        raise HTTPException(status_code=503, detail="Account emails unavailable") from error
     for row in rows:
-        try:
-            row["email"] = request.app.state.account_email_reader.read_email(UUID(row["user_id"]))
-        except AccountEmailReadError:
-            row["email"] = None
+        row["email"] = emails.get(UUID(row["user_id"]))
     return rows

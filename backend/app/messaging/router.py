@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import require_admin
 from app.auth.models import User
+from app.auth.account_email import AccountEmailReadError
 from app.core.db.session import get_session
 from app.messaging import dispatch, services
 from app.messaging.schemas import ConfirmationRequest, MessageRead, PreviewRequest, PreviewResponse
@@ -23,6 +24,8 @@ def preview_message(payload: PreviewRequest, request: Request,
                                 settings.SUPABASE_SERVICE_ROLE_KEY)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+    except AccountEmailReadError as error:
+        raise HTTPException(status_code=503, detail="Account emails unavailable") from error
 
 
 @router.post("/confirm", response_model=MessageRead)

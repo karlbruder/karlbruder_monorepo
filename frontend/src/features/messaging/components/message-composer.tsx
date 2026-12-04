@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { EditDialog } from "@/components/edit-dialog";
 import { captureSessionScope } from "@/lib/session-scope";
@@ -8,23 +8,34 @@ import { MessageEditor } from "@/features/messaging/components/message-editor";
 import { readMessageEditor } from "@/features/messaging/utils/read-message-editor";
 import "@/features/messaging/components/message-composer.css";
 
-type Props = { userId: string; language: "pt" | "en"; recipients: Recipient[] };
+type Props = { userId: string; senderEmail: string | null; language: "pt" | "en"; recipients: Recipient[] };
 
-export function MessageComposer({ userId, language, recipients }: Props) {
+export function MessageComposer({ userId, senderEmail, language, recipients }: Props) {
   const en = language === "en";
   const [selected, setSelected] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [subject, setSubject] = useState("");
+  const [recipientPickerOpen, setRecipientPickerOpen] = useState(false);
+  const [activeRecipient, setActiveRecipient] = useState(0);
   const [review, setReview] = useState<MessageReview | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState<MessageRecord | null>(null);
   const editor = useRef<HTMLDivElement>(null);
+  const recipientInput = useRef<HTMLInputElement>(null);
+  const recipientListId = useId();
   const inFlight = useRef(false);
   const client = useQueryClient();
   const history = useQuery({ queryKey: ["messages", userId], queryFn: ({ signal }) => getMessages(userId, signal) });
-  const selectedRows = recipients.filter(row => selected.includes(row.user_id));
-  const matching = recipients.filter(row => `${row.name} ${row.email ?? ""}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
+  const selectedIds = new Set(selected);
+  const selectedRows = recipients.filter(row => selectedIds.has(row.user_id));
+  const matching = recipients.filter(row => !selectedIds.has(row.user_id) && `${row.name} ${row.email ?? ""}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const activeIndex = Math.max(0, Math.min(activeRecipient, matching.length - 1));
+  function addRecipient(id: string) {
+    setSelected(current => current.includes(id) ? current : [...current, id]);
+    setSearch(""); setActiveRecipient(0); setRecipientPickerOpen(true);
+    recipientInput.current?.focus();
+  }
   async function prepare() {
     if (inFlight.current || !editor.current) return;
     inFlight.current = true; setPending(true); setError("");
@@ -32,8 +43,10 @@ export function MessageComposer({ userId, language, recipients }: Props) {
     try {
       const result = await previewMessage(userId, subject, readMessageEditor(editor.current), selectedRows);
       if (scope.isCurrent()) setReview(result);
-    } catch {
-      if (scope.isCurrent()) setError(en ? "Could not prepare the review. Enter a subject, message, and at least one recipient." : "Não foi possível preparar a revisão. Informe assunto, mensagem e pelo menos um destinatário.");
+    } catch (caught) {
+      if (scope.isCurrent()) setError(caught instanceof Error && caught.message === "http-503"
+        ? (en ? "Account emails are temporarily unavailable. Try reviewing again." : "Os e-mails das contas estão temporariamente indisponíveis. Tente revisar novamente.")
+        : (en ? "Could not prepare the review. Enter a subject, message, and at least one recipient." : "Não foi possível preparar a revisão. Informe assunto, mensagem e pelo menos um destinatário."));
     } finally { inFlight.current = false; setPending(false); }
   }
   async function send() {
@@ -60,16 +73,41 @@ export function MessageComposer({ userId, language, recipients }: Props) {
   return <>
     <section className="review-card message-composer">
       <h2>{en ? "Compose email" : "Escrever e-mail"}</h2>
-      <h3>{en ? "Recipients" : "Destinatários"}</h3>
-      <p>{en ? "No one is selected initially. Select people from this tournament." : "Ninguém é selecionado inicialmente. Escolha as pessoas deste torneio."}</p>
-      <button type="button" onClick={() => setSelected(recipients.map(row => row.user_id))}>{en ? "Select all" : "Selecionar todos"}</button>{" "}
-      <button type="button" onClick={() => setSelected([])} disabled={!selected.length}>{en ? "Clear selection" : "Limpar seleção"}</button>
-      <p>{en ? `${selected.length} selected` : `${selected.length} selecionado(s)`}</p>
-      {selectedRows.length > 0 && <ul className="message-selected" aria-label={en ? "Selected recipients" : "Destinatários selecionados"}>{selectedRows.map(row => <li key={row.user_id}>{row.name} — {row.email ?? (en ? "Email unavailable" : "E-mail indisponível")} <button type="button" aria-label={`${en ? "Remove" : "Remover"} ${row.name}`} onClick={() => setSelected(current => current.filter(id => id !== row.user_id))}>×</button></li>)}</ul>}
-      <label className="message-field">{en ? "Find a recipient" : "Buscar destinatário"}<input value={search} onChange={event => setSearch(event.target.value)} /></label>
-      <div className="message-recipient-list">{matching.length === 0 && <p>{en ? "No recipients found." : "Nenhum destinatário encontrado."}</p>}{matching.map(row => <label key={row.user_id}><input type="checkbox" checked={selected.includes(row.user_id)} onChange={event => setSelected(current => event.target.checked ? [...current, row.user_id] : current.filter(id => id !== row.user_id))} /> <span>{row.name} — {row.email ?? (en ? "Email unavailable" : "E-mail indisponível")}</span></label>)}</div>
-      <label className="message-field">{en ? "Subject" : "Assunto"}<input maxLength={200} value={subject} onChange={event => setSubject(event.target.value)} /></label>
-      <span className="message-field-label">{en ? "Message" : "Mensagem"}</span>
+      <div className="message-envelope">
+        <div className="message-envelope-row"><span className="message-envelope-label">{en ? "From" : "De"}</span><span className="message-sender">{senderEmail || (en ? "Signed-in account" : "Conta conectada")}</span></div>
+        <div className="message-envelope-row message-to-row">
+          <label className="message-envelope-label" htmlFor={`${recipientListId}-input`}>{en ? "To" : "Para"}</label>
+          <div className="message-recipient-field" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setRecipientPickerOpen(false); }}>
+            <div className="message-recipient-input-wrap">
+              {selectedRows.map(row => <span className="message-recipient-chip" key={row.user_id} title={row.email ? `${row.name} — ${row.email}` : row.name}>
+                <span>{row.name}{row.email && <span className="message-chip-email"> &lt;{row.email}&gt;</span>}</span>
+                <button type="button" aria-label={`${en ? "Remove" : "Remover"} ${row.name}`} onClick={() => setSelected(current => current.filter(id => id !== row.user_id))}>×</button>
+              </span>)}
+              <input ref={recipientInput} id={`${recipientListId}-input`} role="combobox" aria-autocomplete="list" aria-controls={recipientListId} aria-expanded={recipientPickerOpen} aria-activedescendant={recipientPickerOpen && matching[activeIndex] ? `${recipientListId}-${activeIndex}` : undefined}
+                value={search} placeholder={selected.length ? (en ? "Add recipient" : "Adicionar destinatário") : (en ? "Search recipients" : "Buscar destinatários")}
+                onFocus={() => setRecipientPickerOpen(true)} onChange={event => { setSearch(event.target.value); setActiveRecipient(0); setRecipientPickerOpen(true); }}
+                onKeyDown={event => {
+                  if (event.key === "Escape") { setRecipientPickerOpen(false); return; }
+                  if (event.key === "ArrowDown") { event.preventDefault(); setRecipientPickerOpen(true); setActiveRecipient(index => Math.min(index + 1, matching.length - 1)); }
+                  if (event.key === "ArrowUp") { event.preventDefault(); setActiveRecipient(index => Math.max(index - 1, 0)); }
+                  if (event.key === "Enter" && recipientPickerOpen && matching[activeIndex]) { event.preventDefault(); addRecipient(matching[activeIndex].user_id); }
+                }} />
+            </div>
+            {recipientPickerOpen && <div className="message-recipient-menu">
+              <div className="message-recipient-menu-actions"><button type="button" onMouseDown={event => event.preventDefault()} onClick={() => { setSelected(recipients.map(row => row.user_id)); setSearch(""); setActiveRecipient(0); recipientInput.current?.focus(); }}>{en ? "Select all" : "Selecionar todos"}</button>
+                <button type="button" disabled={!selected.length} onMouseDown={event => event.preventDefault()} onClick={() => { setSelected([]); recipientInput.current?.focus(); }}>{en ? "Clear selection" : "Limpar seleção"}</button></div>
+              <div id={recipientListId} role="listbox" aria-label={en ? "Available recipients" : "Destinatários disponíveis"} className="message-recipient-options">
+                {matching.map((row, index) => <div role="option" aria-selected="false" id={`${recipientListId}-${index}`} key={row.user_id} className={`message-recipient-option${index === activeIndex ? " message-recipient-option-active" : ""}`} onMouseEnter={() => setActiveRecipient(index)} onMouseDown={event => event.preventDefault()} onClick={() => addRecipient(row.user_id)}>
+                  <span className="message-recipient-name">{row.name}</span><span className="message-recipient-email">{row.email ?? (en ? "Email unavailable" : "E-mail indisponível")}</span>
+                </div>)}
+                {!matching.length && <p className="message-recipient-empty">{selected.length === recipients.length && recipients.length ? (en ? "All recipients selected." : "Todos os destinatários selecionados.") : (en ? "No recipients found." : "Nenhum destinatário encontrado.")}</p>}
+              </div>
+            </div>}
+          </div>
+        </div>
+        <div className="message-envelope-row"><label className="message-envelope-label" htmlFor={`${recipientListId}-subject`}>{en ? "Subject" : "Assunto"}</label><input id={`${recipientListId}-subject`} className="message-subject-input" maxLength={200} value={subject} onChange={event => setSubject(event.target.value)} /></div>
+      </div>
+      <p className="message-recipient-summary" aria-live="polite">{en ? `${selected.length} selected. Each person receives a separate email.` : `${selected.length} selecionado(s). Cada pessoa recebe um e-mail individual.`}</p>
       <MessageEditor ref={editor} en={en} />
       {error && !review && <p role="alert">{error}</p>}
       <button className="staff-primary-button" type="button" disabled={pending || !selected.length || !subject.trim()} onClick={() => void prepare()}>{en ? "Review email" : "Revisar e-mail"}</button>

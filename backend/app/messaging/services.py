@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import jwt
 
-from app.auth.account_email import AccountEmailReader, AccountEmailReadError
+from app.auth.account_email import AccountEmailReader
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
@@ -47,14 +47,10 @@ def preview(actor: User, payload: PreviewRequest, accounts: AccountEmailReader, 
     if get_application_role(actor) != "admin":
         raise AdminAccessRequiredException()
     sender = validate_email_address(actor.email or "")
-    selected = []
-    for recipient in payload.recipients:
-        try:
-            email = accounts.read_email(recipient.user_id)
-        except AccountEmailReadError:
-            email = None
-        selected.append({"user_id": str(recipient.user_id), "name": recipient.name, "email": email})
     plain, html = render_content(payload)
+    emails = accounts.read_emails([recipient.user_id for recipient in payload.recipients])
+    selected = [{"user_id": str(recipient.user_id), "name": recipient.name,
+                 "email": emails.get(recipient.user_id)} for recipient in payload.recipients]
     data = {"actor": str(actor.id), "sender": sender, "subject": payload.subject,
             "text": plain, "html": html, "recipients": selected, "key": str(uuid4())}
     token = jwt.encode({**data, "exp": datetime.now(UTC) + timedelta(minutes=30)},

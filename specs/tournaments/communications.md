@@ -33,6 +33,7 @@ The acceptance criteria for acknowledgments and editable templates apply when th
 - **COM-009:** Rejected payment evidence notifies the participant with the rejection message and a resubmission path. Tournament-fact change notifications are deferred under CAT-008. Ordinary staff corrections to registration fields do not require notifications. Required workflow notices still apply.
 - **COM-010:** Guild staff can compose a tournament announcement with a subject and basic rich text. No recipient is selected initially. Staff can select all tournament registrants regardless of status or payment, select individuals, and remove selections. The signed-in staff member is the sender. Staff review the content and recipients before confirming. Each recipient receives a separate email at their current account address.
 - **COM-011:** Preserve the author, escaped content and recipient records for each confirmed announcement. Record the destination and outcome for each recipient. A provider accepting a message does not confirm delivery. Repeating a confirmation must not send the message twice.
+- **COM-012:** If current account addresses cannot be retrieved, show staff an error and allow retry. Do not present a service outage as missing email addresses.
 
 ## Persisted outcome references
 
@@ -60,6 +61,7 @@ Delivery failure leaves the completed refund recorded and is shown to staff.
 - **COM-AC-010:** Rejecting payment evidence sends its reason and resubmission guidance. Notices for changed tournament facts remain future work under CAT-008.
 - **COM-AC-011:** Staff can select any tournament registrants, review an announcement and send it from their signed-in address. Canceling review sends nothing.
 - **COM-AC-012:** Staff can inspect shared message history and each recipient's sending outcome. A failed recipient does not prevent attempts to other recipients or alter registration or payment state.
+- **COM-AC-013:** If account address lookup is unavailable, recipient loading or message review reports an error. An individual account with no usable email is shown as unavailable.
 
 ## Open questions
 
