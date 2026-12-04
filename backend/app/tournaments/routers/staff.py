@@ -14,6 +14,7 @@ from app.core.files import FileStorage, get_file_storage
 from app.tournaments.services import tournament_policy_documents as policy_documents
 from app.tournaments.schemas import PolicyDocumentPublish, PolicyDocumentRead, policy_document_read, PaymentProofUploadUrlRead
 from app.tournaments.schemas import (
+    UpgradeExecuteCreate, UpgradeExecuteRead,
     AdditionalDocumentPublish,
     AdditionalDocumentRead,
     StaffAthleteSummaryRead,
@@ -43,7 +44,7 @@ from app.tournaments.schemas import (
     TournamentRead,
     additional_document_read,
 )
-from app.tournaments.services import tournament_products, waitlist, payment_proof_reviews, registration_cancellations, tournament_administration, tournament_registrations, tournament_tags
+from app.tournaments.services import registration_upgrades, tournament_products, waitlist, payment_proof_reviews, registration_cancellations, tournament_administration, tournament_registrations, tournament_tags
 from app.tournaments.services.tournament_administration import (
     create_tournament_configuration,
 )
@@ -94,9 +95,10 @@ def get_payment_review(
     registration_number: str,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
+    document_id: int | None = None,
 ) -> StaffPaymentReviewDetail:
     return payment_proof_reviews.read_payment_review(
-        session, admin, registration_number
+        session, admin, registration_number, document_id
     )
 
 
@@ -155,6 +157,7 @@ def list_pending_registration_refunds(
 
 
 @router.post("/{tournament_id}/registrations/{registration_number}/refund/complete")
+@router.post("/{tournament_id}/registrations/{registration_number}/refunds/{refund_id}/complete")
 def record_registration_refund_completion(
     tournament_id: int,
     registration_number: str,
@@ -162,6 +165,7 @@ def record_registration_refund_completion(
     request: Request,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
+    refund_id: int | None = None,
 ) -> RefundCompletionRead:
     result = registration_cancellations.record_registration_refund_completion(
         session, tournament_id, registration_number, admin, payload.completed_at,
@@ -169,6 +173,7 @@ def record_registration_refund_completion(
         sender=request.app.state.mail_sender,
         application_base_url=str(settings.APP_BASE_URL) if settings.APP_BASE_URL else None,
         from_address=settings.SMTP_FROM,
+        refund_id=refund_id,
     )
     return RefundCompletionRead(notification_result=result)
 
@@ -388,3 +393,13 @@ def get_registration_summary(tournament_id: int, admin: Annotated[User, Depends(
 @router.patch("/{tournament_id}/products/{offering_id}/capacity", response_model=OfferingCapacityRead)
 def update_offering_capacity(tournament_id: int, offering_id: int, payload: OfferingCapacityUpdate, admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)]):
     return tournament_products.update_offering_capacity(session, admin, tournament_id, offering_id, payload.consumes_capacity)
+
+
+@router.post("/{tournament_id}/registrations/{registration_number}/upgrade", response_model=UpgradeExecuteRead)
+def upgrade_registration(tournament_id: int, registration_number: str, payload: UpgradeExecuteCreate,
+                         admin: Annotated[User, Depends(require_admin)],
+                         session: Annotated[Session, Depends(get_session)]):
+    return registration_upgrades.execute_upgrade(session, admin, tournament_id, registration_number,
+        target_id=payload.target_offering_id, expected_version=payload.expected_version,
+        mode=payload.mode, request_id=payload.request_id, requirements_checked=payload.requirements_checked,
+        expected_price_amount=payload.expected_price_amount, expected_received=payload.expected_received)

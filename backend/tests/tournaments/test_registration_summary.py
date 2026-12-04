@@ -27,6 +27,30 @@ def test_summary_requires_admin_and_returns_missing_tournament(setup):
     assert client.get(path, headers=_headers(key, role="admin")).status_code == 404
 
 
+def test_summary_counts_registration_once_with_two_verified_receipts(setup):
+    registration, documents = _pending(setup)
+    client, key, session, _ = setup
+    _clients()
+    assert _decide(setup, registration, documents[-1], amount_received="50.00").status_code == 200
+    first = session.scalar(select(Payment))
+    session.add(Payment(
+        order_id=first.order_id,
+        amount_received=Decimal("50.00"),
+        verified_by_user_id=first.verified_by_user_id,
+        verified_at=first.verified_at,
+    ))
+    session.flush()
+    response = client.get(
+        f"/api/staff/tournaments/{registration.tournament_id}/registration-summary",
+        headers=_headers(key, role="admin"),
+    )
+    assert response.status_code == 200
+    summary = response.json()
+    assert summary["counts"]["total"] == 1
+    assert summary["money"]["registration_prices"]["amount"] == "100.00"
+    assert summary["money"]["received"]["amount"] == "100.00"
+
+
 def test_summary_keeps_paid_cancellation_receipt_until_refund_completion(setup):
     registration, documents = _pending(setup)
     client, key, session, _ = setup
@@ -136,3 +160,101 @@ def test_capacity_classification_is_independent_for_each_tournament_offering(set
     assert client.patch(first_path, headers=admin, json={"consumes_capacity": True}).status_code == 409
     assert client.patch(second_path, headers=admin, json={"consumes_capacity": False}).status_code == 200
     assert client.patch(f"/api/staff/tournaments/{first}/products/{second_offering.id}/capacity", headers=admin, json={"consumes_capacity": True}).status_code == 404
+
+
+def test_summary_aggregates_upgrade_values_discounts_and_receipts_once(setup):
+    from uuid import uuid4
+    from app.karlmart.catalog.models import Price
+    from app.tournaments.models import TournamentRegistration
+    from tests.tournaments.test_registration_upgrades import _confirmed
+    from tests.tournaments.test_tournament_registrations import _post_registration, _registration
+
+    upgraded, full, product = _confirmed(setup)
+    client, key, session, _ = setup
+    source = session.get(TournamentProduct, upgraded.tournament_product_id)
+    source_price = session.scalar(select(Price).where(Price.product_id == source.product_id))
+    source_price.amount = Decimal("50.00")
+    first = session.scalar(select(Payment).where(Payment.order_id == upgraded.order_item.order_id))
+    session.add(Payment(order_id=first.order_id, amount_received=Decimal("50.00"),
+                        verified_by_user_id=first.verified_by_user_id, verified_at=first.verified_at))
+    session.commit()
+    owner = _headers(key, user_id=upgraded.user_id)
+    base = f"/api/tournaments/{upgraded.tournament_id}/registrations/{upgraded.registration_number}"
+    request = client.post(f"{base}/upgrade-requests", headers=owner, json={"target_offering_id": full.id, "expected_version": 0})
+    staff = _headers(key, role="admin")
+    action = f"/api/staff/tournaments/{upgraded.tournament_id}/registrations/{upgraded.registration_number}/upgrade"
+    assert client.post(action, headers=staff, json={"target_offering_id": full.id, "expected_version": 0,
+        "mode": "paid", "request_id": request.json()["id"], "requirements_checked": True}).status_code == 200
+
+    def create(index, offering=None):
+        email = f"athlete{index}@example.test"
+        payload = _registration(email=email, document=f"TEST-{index}")
+        if offering:
+            payload.update(tournament_product_id=full.id, price_id=session.scalar(select(Price.id).where(Price.product_id == product.id)))
+        response = _post_registration(client, upgraded.tournament_id, _headers(key, email=email), payload)
+        assert response.status_code == 201, response.text
+        return session.scalar(select(TournamentRegistration).where(TournamentRegistration.registration_number == response.json()["registration_number"]))
+
+    social = create(1)
+    concession = create(2)
+    for registration in (social, concession):
+        registration.registration_status = "confirmed"
+        session.add(Payment(order_id=registration.order_item.order_id, amount_received=Decimal("50.00"),
+                            verified_by_user_id=uuid4(), verified_at=datetime.now(UTC)))
+    session.commit()
+    concession_action = f"/api/staff/tournaments/{upgraded.tournament_id}/registrations/{concession.registration_number}/upgrade"
+    assert client.post(concession_action, headers=staff, json={"target_offering_id": full.id, "expected_version": 0,
+        "mode": "complimentary", "requirements_checked": True,
+        "expected_price_amount": "100.00", "expected_received": "50.00"}).status_code == 200
+    path = f"/api/staff/tournaments/{upgraded.tournament_id}/registration-summary"
+    summary = client.get(path, headers=staff).json()
+    assert summary["counts"]["total"] == 3
+    assert [summary["money"][key]["amount"] for key in ("registration_prices", "discounts", "after_discounts", "received")] == ["250.00", "50.00", "200.00", "200.00"]
+    create(3, full)
+    product.name = "Renamed Full"
+    session.scalar(select(Price).where(Price.product_id == product.id)).amount = Decimal("300.00")
+    session.commit()
+    summary = client.get(path, headers=staff).json()
+    assert summary["counts"]["total"] == 4
+    assert [summary["money"][key]["amount"] for key in ("registration_prices", "discounts", "after_discounts", "received")] == ["350.00", "50.00", "300.00", "200.00"]
+    full_row = next(row for row in summary["products"] if row["tournament_product_id"] == full.id)
+    assert full_row["name"] == "Renamed Full"
+    assert full_row["counts"]["total"] == 3
+    assert full_row["money"]["discounts"]["amount"] == "50.00"
+
+    concession.registration_status = "cancelled"
+    concession.refundable_cancelled_at = datetime.now(UTC)
+    session.commit()
+    summary = client.get(path, headers=staff).json()
+    assert [summary["money"][key]["amount"] for key in ("registration_prices", "discounts", "after_discounts", "received")] == ["250.00", "0.00", "250.00", "200.00"]
+
+
+def test_summary_keeps_successive_discounts_once(setup):
+    from app.karlmart.catalog.models import Price
+    from tests.tournaments.test_registration_upgrades import _confirmed
+
+    registration, full, _ = _confirmed(setup)
+    client, key, session, _ = setup
+    plus_product = Product(name="Plus", description="Extra benefits", is_active=True)
+    session.add(plus_product)
+    session.flush()
+    session.add(Price(product_id=plus_product.id, amount=Decimal("200.00"), currency="BRL", is_active=True))
+    plus = TournamentProduct(tournament_id=registration.tournament_id, product_id=plus_product.id, consumes_capacity=True)
+    session.add(plus)
+    session.commit()
+    staff = _headers(key, role="admin")
+    action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
+    for target, version in ((full.id, 0), (plus.id, 1)):
+        result = client.post(action, headers=staff, json={"target_offering_id": target, "expected_version": version,
+            "mode": "complimentary", "requirements_checked": True,
+            "expected_price_amount": "100.00" if version == 0 else "200.00", "expected_received": "50.00"})
+        assert result.status_code == 200, result.text
+    path = f"/api/staff/tournaments/{registration.tournament_id}/registration-summary"
+    summary = client.get(path, headers=staff).json()
+    assert summary["counts"]["total"] == 1
+    assert [summary["money"][key]["amount"] for key in ("registration_prices", "discounts", "after_discounts", "received")] == ["200.00", "150.00", "50.00", "50.00"]
+    assert next(row for row in summary["products"] if row["tournament_product_id"] == plus.id)["counts"]["total"] == 1
+    registration.registration_status = "cancelled"
+    session.commit()
+    summary = client.get(path, headers=staff).json()
+    assert [summary["money"][key]["amount"] for key in ("registration_prices", "discounts", "after_discounts", "received")] == ["200.00", "150.00", "50.00", "50.00"]

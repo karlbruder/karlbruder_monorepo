@@ -9,6 +9,7 @@ from app.auth.dependencies import AuthenticatedUser, require_authenticated_user
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
 from app.tournaments.schemas import (
+    UpgradeRequestCreate, UpgradeRequestRead, UpgradeTargetRead,
     PersonalRegistrationSummary,
     TagRead,
     TagSelection,
@@ -24,6 +25,8 @@ from app.tournaments.schemas import (
     RegistrationPaymentInstructions,
     RegistrationRead,
     RegistrationRefundRead,
+    RegistrationRefundObligationRead,
+    RegistrationRefundCollectionRead,
     StaffRegistrationRead,
 )
 from app.tournaments.services import (
@@ -35,7 +38,7 @@ from app.tournaments.services import (
     submit_registration_payment_proof,
     load_visible_tournament,
 )
-from app.tournaments.services import registration_cancellations, tournament_tags
+from app.tournaments.services import registration_cancellations, registration_upgrades, tournament_tags
 from app.tournaments.services.tournament_registrations import build_tournament_registration_read
 from app.tournaments.services.tournament_registrations import (
     list_personal_registrations,
@@ -176,6 +179,19 @@ def get_registration_refund(
     return RegistrationRefundRead.model_validate(refund, from_attributes=True) if refund else None
 
 
+@router.get("/tournaments/{tournament_id}/registrations/{registration_number}/refunds")
+def get_registration_refunds(
+    tournament_id: int, registration_number: str, user: AuthenticatedUser,
+    session: Annotated[Session, Depends(get_session)],
+) -> RegistrationRefundCollectionRead:
+    refunds = registration_cancellations.read_registration_refunds(session, tournament_id, registration_number, user)
+    return RegistrationRefundCollectionRead(
+        refund_status=("awaiting_refund" if any(r.refund_status == "awaiting_refund" for r in refunds)
+                       else "completed" if refunds else None),
+        obligations=[RegistrationRefundObligationRead.model_validate(item, from_attributes=True) for item in refunds],
+    )
+
+
 @router.post(
     "/tournaments/{tournament_id}/registrations/{registration_number}/parental-consent-form",
     response_model=RegistrationRead,
@@ -301,6 +317,7 @@ def get_payment_proof_download_url(
     user: AuthenticatedUser,
     session: Annotated[Session, Depends(get_session)],
     file_storage: Annotated[FileStorage, Depends(get_file_storage)],
+    document_id: int | None = None,
 ) -> PaymentProofDownloadUrlRead:
     download_url, content_type, expires_in_seconds = (
         read_registration_payment_proof_download(
@@ -309,6 +326,7 @@ def get_payment_proof_download_url(
             registration_number,
             user,
             file_storage,
+            document_id,
         )
     )
     return PaymentProofDownloadUrlRead(
@@ -353,3 +371,22 @@ def list_my_registrations(
     user: AuthenticatedUser, session: Annotated[Session, Depends(get_session)]
 ):
     return list_personal_registrations(session, user)
+
+
+@router.post("/tournaments/{tournament_id}/registrations/{registration_number}/upgrade-requests", response_model=UpgradeRequestRead, status_code=201)
+def request_registration_upgrade(tournament_id: int, registration_number: str, payload: UpgradeRequestCreate,
+                                 user: AuthenticatedUser, session: Annotated[Session, Depends(get_session)]):
+    return registration_upgrades.create_request(session, user, tournament_id, registration_number,
+        payload.target_offering_id, payload.expected_version)
+
+
+@router.get("/tournaments/{tournament_id}/registrations/{registration_number}/upgrade-requests", response_model=list[UpgradeRequestRead])
+def list_registration_upgrade_requests(tournament_id: int, registration_number: str,
+                                       user: AuthenticatedUser, session: Annotated[Session, Depends(get_session)]):
+    return registration_upgrades.list_requests(session, user, tournament_id, registration_number)
+
+
+@router.get("/tournaments/{tournament_id}/registrations/{registration_number}/upgrade-targets", response_model=list[UpgradeTargetRead])
+def list_registration_upgrade_targets(tournament_id: int, registration_number: str,
+                                      user: AuthenticatedUser, session: Annotated[Session, Depends(get_session)]):
+    return registration_upgrades.list_targets(session, user, tournament_id, registration_number)

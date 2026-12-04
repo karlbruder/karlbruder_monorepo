@@ -20,7 +20,7 @@ class PaymentReviewNotice:
     user_id: UUID
     tournament_id: int
     registration_number: str
-    outcome: Literal["confirmed", "waitlist", "rejected"]
+    outcome: Literal["confirmed", "waitlist", "rejected", "additional_rejected"]
     rejection_reason: str | None = None
 
 
@@ -41,7 +41,7 @@ def send_payment_review_notice(
     try:
         query = urlencode({"tournament_id": notice.tournament_id, "registration_number": notice.registration_number})
         link = f"{application_base_url.rstrip('/')}/tournaments/registration?{query}"
-        if notice.outcome == "rejected" and (
+        if notice.outcome in ("rejected", "additional_rejected") and (
             not notice.rejection_reason or not notice.rejection_reason.strip()
         ):
             raise ValueError("Rejected evidence requires a reason")

@@ -1,7 +1,7 @@
 # Tournament capacity and waitlist
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-01
+**Last updated**: 2026-12-02
 
 | Field | Value |
 | --- | --- |
@@ -30,6 +30,8 @@ Capacity references below apply to capacity-consuming competitor registrations. 
 - **CAP-010:** Staff may explicitly increase configured capacity, including when deciding whether to accept late Pix payments. The system never increases capacity automatically or confirms more participants than the configured limit. Late-payment acceptance or declined participation remains a staff judgment under PAY-006 and PAY-013. Refund eligibility follows the tournament policy.
 
 - **CAP-011:** Each tournament offering declares whether it consumes competitor capacity. Staff may change this classification only before the first purchase of that offering. After that, use a new product for a different classification in the tournament. Existing offerings default to capacity-consuming during migration. Do not identify exemptions by name or silently change occupied seats. A capacity-exempt registration still requires payment approval and eligibility checks, but confirmation does not require an available competitor seat. Its cancellation releases no competitor seat. Full-event warnings describe the selected product. Historical exceptions require explicit staff reconciliation before rollout.
+
+An upgrade between competitor offerings keeps its seat. Moving from a capacity-exempt offering to a competitor offering requires an available seat and eligibility checks in the same transaction. See [decision 0012](../decisions/0012-registration-upgrades-and-no-downgrades.md).
 
 ## Confirmed allocation policy
 

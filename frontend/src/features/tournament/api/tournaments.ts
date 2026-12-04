@@ -127,6 +127,9 @@ export type RegistrationCreated = {
 };
 
 export type OwnerRegistration = RegistrationCreated & {
+  verified_amount_received?: string | number;
+  upgrade_version?: number;
+  upgrade_history?: { product_name: string; price_amount: string; discount_increment: string; mode: string; created_at: string }[];
   parental_consent_required?: boolean;
   parental_consent_form_available?: boolean;
   user_id?: string;
@@ -164,6 +167,7 @@ export type RegistrationPaymentInstructions = {
     };
   };
   latest_payment_proof: PaymentProofSummary | null;
+  proof_history?: (PaymentProofSummary & { id: number; review: { decision: "approved" | "rejected"; rejection_reason: string | null } | null })[];
   current_review?: { document_id: number; decision: "approved" | "rejected"; rejection_reason: string | null; reviewed_at: string } | null;
 };
 
@@ -644,11 +648,28 @@ export async function downloadParentalConsentForm(tournamentId: number, number: 
 
 export type SummaryCounts = { total: number; confirmed: number; cancelled: number; occupied_seats: number };
 export type SummaryMetric = { amount: string; complete: boolean; missing_registration_count: number };
-export type SummaryMoney = { currency: "BRL"; registration_prices: SummaryMetric; received: SummaryMetric };
+export type SummaryMoney = { currency: "BRL"; registration_prices: SummaryMetric; discounts: SummaryMetric; after_discounts: SummaryMetric; received: SummaryMetric };
 export type RegistrationSummary = { tournament_id: number; generated_at: string; counts: SummaryCounts; capacity: number | null; remaining_seats: number | null; money: SummaryMoney; products: { tournament_product_id: number | null; name: string | null; available_for_registration: boolean; consumes_capacity: boolean; counts: SummaryCounts; money: SummaryMoney }[] };
 
 export async function getRegistrationSummary(userId: string, tournamentId: string, signal?: AbortSignal): Promise<RegistrationSummary> {
   const response = await apiFetch(`/staff/tournaments/${encodeURIComponent(tournamentId)}/registration-summary`, { signal }, { authentication: "required", expectedAccountId: userId });
   if (!response.ok) throw new Error("Could not load registration summary");
   return response.json();
+}
+
+export async function downloadPaymentProof(tournamentId: number, number: string, userId: string, documentId: number): Promise<Blob> {
+  const scope = captureSessionScope();
+  const response = await apiFetch(`/tournaments/${tournamentId}/registrations/${encodeURIComponent(number)}/payment-proof?document_id=${documentId}`, {}, { authentication: "required", expectedAccountId: userId });
+  if (!response.ok) throw new Error(`http-${response.status}`);
+  const body = await response.json();
+  if (typeof body?.download_url !== "string" || !["application/pdf", "image/jpeg", "image/png"].includes(body?.content_type)) throw new Error("invalid-payment-proof-url");
+  const url = new URL(body.download_url);
+  if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("invalid-payment-proof-url");
+  scope.throwIfChanged();
+  const download = await fetch(url.href, { credentials: "omit", signal: scope.signal });
+  if (!download.ok) throw new Error(`payment-proof-download-${download.status}`);
+  const file = new Blob([await download.arrayBuffer()], { type: body.content_type });
+  scope.throwIfChanged();
+  if (!file.size) throw new Error("invalid-payment-proof-file");
+  return file;
 }

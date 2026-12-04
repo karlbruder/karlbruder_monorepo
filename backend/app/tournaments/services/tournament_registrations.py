@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.orm import Session, joinedload, object_session, selectinload
 
 from app.auth.supabase.roles import get_application_role
 from app.core.files import FileStorage, FileStorageError
@@ -149,7 +149,7 @@ def list_tournament_registrations_for_staff(session: Session, tournament_id: int
             "social_name": registration.social_name,
             "registration_status": registration.registration_status,
             "payment_status": payment_status(registration),
-            "product_name": registration.order_item.product_name if registration.order_item else None,
+            "product_name": (registration.upgrade_events[-1].product_name if registration.upgrade_events else registration.order_item.product_name if registration.order_item else None),
             "consumes_capacity": consumes_capacity,
             "parental_consent_required": is_registration_parental_consent_required(registration),
             "tags": tags_by_registration.get(registration.id, []),
@@ -474,6 +474,16 @@ def submit_registration_parental_consent_form(
             delete_storage_object_quietly(file_storage, final_key)
         raise
 
+def require_registration_eligibility(session: Session, tournament: Tournament, registration: TournamentRegistration) -> None:
+    """Require the existing parental evidence before confirming participation."""
+    if is_minor_at_tournament_start(registration.birth_date, tournament.starts_at) and not session.scalar(
+        select(TournamentRegistrationDocument.id).where(
+            TournamentRegistrationDocument.registration_id == registration.id,
+            TournamentRegistrationDocument.document_type == "parental_consent_form").limit(1)
+    ):
+        raise ParentalConsentFormRequiredError("Parental consent form required")
+
+
 def is_registration_parental_consent_required(registration: TournamentRegistration) -> bool:
     return (
         registration.registration_status != "cancelled"
@@ -494,10 +504,24 @@ def build_tournament_registration_read(registration: TournamentRegistration, *, 
     }
     values = {
         name: getattr(snapshot if name in evidence_fields else registration, name)
-        for name in schema.model_fields if name not in {"parental_consent_required", "parental_consent_form_available", "product_name", "product_description"}
+        for name in schema.model_fields if name not in {"parental_consent_required", "parental_consent_form_available", "product_name", "product_description", "upgrade_version", "upgrade_history", "verified_amount_received"}
     }
+    if staff:
+        session = object_session(registration)
+        values["verified_amount_received"] = session.scalar(select(func.coalesce(func.sum(Payment.amount_received), 0)).where(
+            Payment.order_id == registration.order_item.order_id))
     values["product_name"] = registration.order_item.product_name if registration.order_item else None
     values["product_description"] = registration.order_item.product_description if registration.order_item else None
+    values["upgrade_version"] = len(registration.upgrade_events)
+    values["upgrade_history"] = [{"source_version": event.source_version, "source_offering_id": event.source_offering_id,
+        "target_offering_id": event.target_offering_id, "product_name": event.product_name,
+        "product_description": event.product_description, "price_amount": str(event.price_amount),
+        "discount_increment": str(event.discount_increment), "mode": event.mode,
+        "decided_by_user_id": str(event.decided_by_user_id), "created_at": event.created_at.isoformat()}
+        for event in registration.upgrade_events]
+    if registration.upgrade_events:
+        values["product_name"] = registration.upgrade_events[-1].product_name
+        values["product_description"] = registration.upgrade_events[-1].product_description
     values["parental_consent_required"] = is_registration_parental_consent_required(registration)
     values["parental_consent_form_available"] = any(
         document.document_type == "parental_consent_form" for document in registration.documents

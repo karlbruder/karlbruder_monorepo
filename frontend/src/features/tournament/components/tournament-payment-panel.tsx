@@ -4,6 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   PaymentProofRequestError,
+  downloadPaymentProof,
   uploadPaymentProof,
 } from "@/features/tournament/api/tournaments";
 import type { OwnerRegistration, Tournament } from "@/features/tournament/api/tournaments";
@@ -80,6 +81,7 @@ export default function TournamentPaymentPanel({
   const [requestError, setRequestError] = useState<AppCopyKey | null>(null);
   const [pending, setPending] = useState(false);
   const [replaceMode, setReplaceMode] = useState(false);
+  const [openError, setOpenError] = useState(false);
 
   const { data: payment, dataUpdatedAt, error, isFetching, refetch } = useTournamentRegistrationPayment(
     tournament.id,
@@ -92,14 +94,14 @@ export default function TournamentPaymentPanel({
   const approved = payment?.current_review?.decision === "approved";
   const rejected = payment?.current_review?.decision === "rejected";
   const needsRegistrationRefresh = (approved && awaitingPayment) || (rejected && registrationStatus === "awaiting_payment_confirmation");
-  const canUpload = awaitingPayment && !approved;
+  const canUpload = (awaitingPayment && !approved) || registrationStatus === "confirmed";
   const refreshRegistration = useRef(onRegistrationRefresh);
   useEffect(() => { refreshRegistration.current = onRegistrationRefresh; }, [onRegistrationRefresh]);
   useEffect(() => {
     if (needsRegistrationRefresh) void refreshRegistration.current();
   }, [needsRegistrationRefresh, dataUpdatedAt]);
   const showReplaceForm =
-    canUpload && (replaceMode || rejected || registrationStatus === "awaiting_payment" || !payment?.latest_payment_proof);
+    canUpload && (replaceMode || !payment?.latest_payment_proof || (awaitingPayment && (rejected || registrationStatus === "awaiting_payment")));
 
   const invalidatePayment = async () => {
     await queryClient.invalidateQueries({
@@ -109,6 +111,30 @@ export default function TournamentPaymentPanel({
       queryKey: ownTournamentRegistrationsQueryKey(tournament.id),
     });
     await onRegistrationRefresh();
+  };
+
+  const openProof = async (id: number) => {
+    const tab = window.open("", "_blank");
+    if (!tab) { setOpenError(true); return; }
+    const scope = captureSessionScope();
+    let objectUrl: string | null = null;
+    try {
+      const file = await downloadPaymentProof(tournament.id, registrationNumber, user.id, id);
+      scope.throwIfChanged();
+      objectUrl = URL.createObjectURL(file);
+      const url = objectUrl;
+      tab.location.replace(url);
+      const release = window.setInterval(() => {
+        if (!tab.closed) return;
+        window.clearInterval(release);
+        URL.revokeObjectURL(url);
+      }, 1000);
+      setOpenError(false);
+    } catch {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      tab.close();
+      if (scope.isCurrent()) setOpenError(true);
+    }
   };
 
   const submitProof = async (event: FormEvent<HTMLFormElement>) => {
@@ -187,7 +213,7 @@ export default function TournamentPaymentPanel({
         {canUpload && <div><dt>{t("Chave Pix")}</dt><dd>{payment.payment_options.pix.pix_key ?? t("A chave Pix deste torneio ainda não foi configurada.")}</dd></div>}
       </dl>
       {canUpload && registrationStatus === "awaiting_payment" && payment.current_review?.decision !== "rejected" && <p className="registration-help">{t("Faça o Pix fora da plataforma e envie o comprovante abaixo. Enviar o arquivo não transfere dinheiro nem reserva vaga.")}</p>}
-      {canUpload && payment.current_review?.decision === "rejected" && <div className="registration-notice registration-notice-error" role="status">
+      {awaitingPayment && canUpload && payment.current_review?.decision === "rejected" && <div className="registration-notice registration-notice-error" role="status">
         <h3>{t("Comprovante rejeitado")}</h3>
         <p>{payment.current_review.rejection_reason}</p>
         <p>{t("Sua inscrição não foi cancelada. Envie um novo comprovante para análise. Nenhuma vaga está reservada.")}</p>
@@ -203,11 +229,14 @@ export default function TournamentPaymentPanel({
 
       <div className="registration-payment-proof-summary">
         <h3>{t("Resumo do comprovante")}</h3>
+        {openError && <p role="alert">{language === "en" ? "Could not open the proof." : "Não foi possível abrir o comprovante."}</p>}
+        {payment.proof_history && payment.proof_history.length > 1 && <ul>{payment.proof_history.map(proof => <li key={proof.id}>{proof.original_file_name} · {proof.review ? (proof.review.decision === "approved" ? (language === "en" ? "Approved" : "Aprovado") : (language === "en" ? "Rejected" : "Rejeitado")) : (language === "en" ? "Pending review" : "Em análise")}{proof.review?.rejection_reason && ` · ${proof.review.rejection_reason}`} <button type="button" onClick={() => void openProof(proof.id)}>{language === "en" ? "Open proof" : "Abrir comprovante"}</button></li>)}</ul>}
         {payment.latest_payment_proof ? (
           <p>
             {t("Último comprovante enviado")}: {payment.latest_payment_proof.original_file_name}
             <br />
             {t("Enviado em")} {formatDateTime(payment.latest_payment_proof.submitted_at, language)}
+            {payment.proof_history?.length === 1 && <> <button type="button" onClick={() => void openProof(payment.proof_history![0].id)}>{language === "en" ? "Open proof" : "Abrir comprovante"}</button></>}
           </p>
         ) : (
           <p>{t("Nenhum comprovante enviado ainda.")}</p>
@@ -216,7 +245,7 @@ export default function TournamentPaymentPanel({
 
       {canUpload && payment.latest_payment_proof && !showReplaceForm && (
         <button type="button" className="registration-submit" onClick={() => setReplaceMode(true)}>
-          {t("Substituir comprovante")}
+          {registrationStatus === "confirmed" ? (language === "en" ? "Submit another proof" : "Enviar outro comprovante") : t("Substituir comprovante")}
         </button>
       )}
 
@@ -236,12 +265,12 @@ export default function TournamentPaymentPanel({
             <span className="registration-help">{t("Escolha PDF, JPEG ou PNG de até 10 MB.")}</span>
           </div>
           <button className="registration-submit" type="submit" disabled={pending}>
-            {t(pending ? "Enviando comprovante..." : payment.latest_payment_proof ? "Substituir comprovante" : "Enviar comprovante")}
+            {t(pending ? "Enviando comprovante..." : payment.latest_payment_proof && awaitingPayment ? "Substituir comprovante" : "Enviar comprovante")}
           </button>
         </form>
       )}
 
-      {canUpload && <p className="registration-seat-note">{t("O envio da inscrição não confirma uma vaga. A equipe analisará o pagamento e a disponibilidade depois.")}</p>}
+      {awaitingPayment && canUpload && <p className="registration-seat-note">{t("O envio da inscrição não confirma uma vaga. A equipe analisará o pagamento e a disponibilidade depois.")}</p>}
       <button type="button" className="registration-submit" disabled={isFetching || pending} onClick={() => { void refetch(); void onRegistrationRefresh(); }}>{t("Atualizar situação")}</button>
     </section>
   );

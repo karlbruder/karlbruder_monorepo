@@ -272,12 +272,21 @@ describe("Tournament payment panel", () => {
   });
 });
 
-it.each(["confirmed", "waitlist", "cancelled"])("does not offer another proof for %s registrations", async status => {
+it.each(["waitlist", "cancelled"])("does not offer another proof for %s registrations", async status => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => paymentInstructions }));
   render(<TournamentPaymentPanel tournament={tournament} user={session.user} registrationNumber={paymentInstructions.registration_number} initialStatus={status} />);
   await screen.findByRole("heading", { name: "Pagamento da inscrição" });
   expect(screen.queryByText("EXAMPLE-FIXTURE-NOT-A-REAL-PIX-KEY")).not.toBeInTheDocument();
   expect(screen.queryByRole("form")).not.toBeInTheDocument();
+});
+it("lets a confirmed participant submit an additional proof while retaining review history", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...paymentInstructions,
+    latest_payment_proof: { original_file_name: "first.pdf", content_type: "application/pdf", size_bytes: 10, submitted_at: "2026-12-01T12:00:00Z" },
+    proof_history: [{ id: 1, original_file_name: "first.pdf", content_type: "application/pdf", size_bytes: 10, submitted_at: "2026-12-01T12:00:00Z", review: { decision: "approved", rejection_reason: null } }, { id: 2, original_file_name: "second.pdf", content_type: "application/pdf", size_bytes: 10, submitted_at: "2026-12-02T12:00:00Z", review: null }] }) }));
+  render(<TournamentPaymentPanel tournament={tournament} user={session.user} registrationNumber={paymentInstructions.registration_number} initialStatus="confirmed" />);
+  expect(await screen.findByText(/first.pdf · Aprovado/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Enviar outro comprovante" }));
+  expect(screen.getByRole("form", { name: "Comprovante de pagamento" })).toBeInTheDocument();
 });
 it("does not offer resubmission for a cancelled registration with a rejected proof", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...paymentInstructions, current_review: { document_id: 1, decision: "rejected", rejection_reason: "Unreadable proof", reviewed_at: "2026-11-05T12:00:00Z" } }) }));

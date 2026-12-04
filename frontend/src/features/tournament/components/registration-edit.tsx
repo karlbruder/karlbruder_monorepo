@@ -87,6 +87,7 @@ export function RegistrationEdit({ registration, tournament, user, language, onB
     } finally { setCancelPending(false); }
   }
   return <div className="registration-edit"><button type="button" onClick={onBack}>← {staff ? (en ? "Tournament athletes" : "Atletas do torneio") : (en ? "Registration status" : "Acompanhar inscrição")}</button><h2>{staff ? (en ? "Manage registration" : "Gerenciar inscrição") : (en ? "My registration details" : "Meus dados da inscrição")}</h2>{staff && <p>{registration.full_name} · {registration.registration_number}</p>}<p>{en ? "Corrections keep the same owner, tournament and registration number." : "Correções mantêm o mesmo titular, torneio e número."}</p><p>{registration.product_name && <>{en ? "Registration type" : "Tipo de inscrição"}: {registration.product_name}</>}</p>
+    {staff && registration.product_description && <p>{registration.product_description}</p>}
     {staff && registration.parental_consent_required && !cancelled && <p className="registration-notice" role="status">{en ? "Signed parental consent form missing. Verify before participation." : "Termo de responsabilidade assinado pendente. Verifique antes da participação."}</p>}
     {staff && <section className="registration-card"><h3>{en ? "Participation" : "Participação"}</h3>
       {cancelled || registration.registration_status === "cancelled" ? <p role="status">{en ? "Registration cancelled." : "Inscrição cancelada."}</p> : confirmCancel ? <>

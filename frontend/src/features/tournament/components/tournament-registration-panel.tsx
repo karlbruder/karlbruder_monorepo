@@ -11,6 +11,7 @@ import { RegistrationStatus } from "@/features/tournament/components/registratio
 import { RegistrationProgress } from "@/features/tournament/components/registration-progress";
 import { cancelRegistration } from "@/features/tournament/api/registration-refunds";
 import { RegistrationRefundStatus } from "@/features/tournament/components/registration-refund-status";
+import { RegistrationUpgrades } from "@/features/tournament/components/registration-upgrades";
 import { RegistrationEdit } from "@/features/tournament/components/registration-edit";
 import { captureSessionScope } from "@/lib/session-scope";
 
@@ -158,8 +159,9 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
         {failed && <p role="alert">{t("Não foi possível enviar o termo de responsabilidade. Tente novamente.")}</p>}
         <button type="submit" disabled={pending}>{t(pending ? "Enviando termo..." : "Enviar termo")}</button>
       </form>}
-      {registration.registration_status === "confirmed" && !registration.parental_consent_required && <p className="registration-notice registration-notice-success" role="status">{t("Sua participação está confirmada. Não é necessário pagar novamente.")}</p>}
+      {registration.registration_status === "confirmed" && !registration.parental_consent_required && <p className="registration-notice registration-notice-success" role="status">{language === "en" ? "Your participation is confirmed." : "Sua participação está confirmada."}</p>}
     </section>
+    {!confirmingCancellation && <RegistrationUpgrades registration={registration} userId={user.id} language={language} onChanged={() => { void query.refetch(); }} />}
     {cancelled ? <RegistrationRefundStatus userId={user.id} tournamentId={tournament.id} number={registrationNumber} language={language} /> : <>
       {!confirmingCancellation && <TournamentPaymentPanel tournament={tournament} user={user} registrationNumber={registrationNumber} registrationStatus={registration.registration_status} onProofSubmitted={updateSubmittedStatus} onRegistrationRefresh={() => query.refetch()} language={language} />}
       {tournament.refunds_allowed === true && <section className="registration-card">

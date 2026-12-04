@@ -11,7 +11,7 @@ from app.tournaments.exceptions import RegistrationConflictError, RegistrationRe
 from app.tournaments.services.capacity import count_occupied_seats
 from app.tournaments.services.tournament_catalog import can_view_internal_tournaments
 from app.karlmart.catalog.models import Price, Product
-from app.tournaments.models import Tournament, TournamentProduct, TournamentRegistration
+from app.tournaments.models import RegistrationUpgradeEvent, Tournament, TournamentProduct, TournamentRegistration
 from app.tournaments.schemas import OfferingInput, StaffProductRead, TournamentProductRead
 
 
@@ -61,7 +61,10 @@ def list_staff_tournament_products(
     products = catalog.list_products(session, actor)
     links = session.execute(
         select(TournamentProduct.product_id, Tournament.id, Tournament.name, TournamentProduct.id, TournamentProduct.consumes_capacity,
-               select(TournamentRegistration.id).where(TournamentRegistration.tournament_product_id == TournamentProduct.id).exists())
+               (select(TournamentRegistration.id).where(TournamentRegistration.tournament_product_id == TournamentProduct.id).exists()
+                | select(RegistrationUpgradeEvent.id).where(
+                    (RegistrationUpgradeEvent.source_offering_id == TournamentProduct.id)
+                    | (RegistrationUpgradeEvent.target_offering_id == TournamentProduct.id)).exists()))
         .join(Tournament, Tournament.id == TournamentProduct.tournament_id)
         .order_by(Tournament.name, Tournament.id)
     ).all()
@@ -134,6 +137,10 @@ def update_offering_capacity(
             raise RegistrationResourceNotFoundError("Tournament offering not found")
         purchased = session.scalar(select(TournamentRegistration.id).where(
             TournamentRegistration.tournament_product_id == offering.id
+        ).limit(1)) is not None
+        purchased = purchased or session.scalar(select(RegistrationUpgradeEvent.id).where(
+            (RegistrationUpgradeEvent.source_offering_id == offering.id)
+            | (RegistrationUpgradeEvent.target_offering_id == offering.id)
         ).limit(1)) is not None
         if purchased and offering.consumes_capacity != consumes_capacity:
             raise RegistrationConflictError("Capacity classification cannot change after purchase")

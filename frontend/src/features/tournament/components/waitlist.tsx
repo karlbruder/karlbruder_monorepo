@@ -34,7 +34,7 @@ export function Waitlist({ userId, tournamentId, language }: Props) {
         try {
           const refund = await getRegistrationRefund(userId, Number(tournamentId), action.number);
           if (!scope.isCurrent()) return;
-          setResult(refund?.refund_status === "awaiting_refund"
+          setResult(refund.refund_status === "awaiting_refund"
             ? { message: en ? `${action.name}: registration cancelled. A refund is awaiting processing.` : `${action.name}: inscrição cancelada. Há um reembolso aguardando processamento.`, refund: true }
             : { message: en ? `${action.name}: registration cancelled without an awaiting refund.` : `${action.name}: inscrição cancelada sem reembolso pendente.` });
         } catch {

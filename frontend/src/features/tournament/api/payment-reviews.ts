@@ -50,8 +50,9 @@ export function listPendingPaymentProofs(userId: string, filter: string, offset:
   if (filter) params.set("registration_number", filter);
   return request<ReviewQueue>(userId, `?${params}`, { signal });
 }
-export function getPaymentReview(userId: string, number: string, signal?: AbortSignal) {
-  return request<ReviewDetail>(userId, `/${encodeURIComponent(number)}`, { signal });
+export function getPaymentReview(userId: string, number: string, signal?: AbortSignal, documentId?: number) {
+  const query = documentId ? `?document_id=${documentId}` : "";
+  return request<ReviewDetail>(userId, `/${encodeURIComponent(number)}${query}`, { signal });
 }
 export function decidePaymentReview(userId: string, number: string, decision: ReviewDecision) {
   return request<DecisionResult>(userId, `/${encodeURIComponent(number)}/decisions`, { method: "POST", body: JSON.stringify(decision) });
@@ -62,6 +63,6 @@ export function getReviewDocument(userId: string, number: string, id: number) {
 export function usePaymentReviewQueue(userId: string, filter: string, offset: number) {
   return useQuery({ queryKey: ["payment-reviews", userId, "queue", filter, offset], queryFn: ({ signal }) => listPendingPaymentProofs(userId, filter, offset, signal) });
 }
-export function usePaymentReview(userId: string, number: string) {
-  return useQuery({ queryKey: ["payment-reviews", userId, "detail", number], queryFn: ({ signal }) => getPaymentReview(userId, number, signal) });
+export function usePaymentReview(userId: string, number: string, documentId?: number) {
+  return useQuery({ queryKey: ["payment-reviews", userId, "detail", number, documentId], queryFn: ({ signal }) => getPaymentReview(userId, number, signal, documentId) });
 }

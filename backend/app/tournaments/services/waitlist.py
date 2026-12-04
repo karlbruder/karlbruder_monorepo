@@ -7,13 +7,11 @@ from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
 from app.tournaments.exceptions import (
-    ParentalConsentFormRequiredError,
     RegistrationConflictError,
 )
-from app.tournaments.models import Tournament, TournamentRegistration, TournamentRegistrationDocument
+from app.tournaments.models import Tournament, TournamentRegistration
 from app.tournaments.services.capacity import count_occupied_seats, registration_consumes_capacity
-from app.tournaments.services.tournament_local_dates import is_minor_at_tournament_start
-from app.tournaments.services.tournament_registrations import list_tournament_registrations_for_staff
+from app.tournaments.services.tournament_registrations import list_tournament_registrations_for_staff, require_registration_eligibility
 
 
 def _require_admin(actor: User) -> None:
@@ -48,15 +46,7 @@ def confirm_waitlist_registration(
     ) if tournament else None
     if registration is None or registration.registration_status != "waitlist":
         raise RegistrationConflictError("Registration is no longer on the waitlist")
-    if is_minor_at_tournament_start(registration.birth_date, tournament.starts_at):
-        parental_form = session.scalar(
-            select(TournamentRegistrationDocument.id).where(
-                TournamentRegistrationDocument.registration_id == registration.id,
-                TournamentRegistrationDocument.document_type == "parental_consent_form",
-            ).limit(1)
-        )
-        if parental_form is None:
-            raise ParentalConsentFormRequiredError("Parental consent form required")
+    require_registration_eligibility(session, tournament, registration)
     if registration_consumes_capacity(session, registration) and tournament.competitor_capacity is not None and count_occupied_seats(session, tournament_id) >= tournament.competitor_capacity:
         raise RegistrationConflictError("No seat is available")
     registration.registration_status = "confirmed"

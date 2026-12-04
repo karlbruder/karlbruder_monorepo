@@ -669,5 +669,38 @@
 }
 
 .registration-summary-table {
-  min-width: 760px;
+  min-width: 1020px;
+}
+
+.registration-upgrades li,
+.registration-payment-proof-summary li {
+  overflow-wrap: anywhere;
+}
+
+.registration-upgrades form {
+  display: grid;
+  gap: .75rem;
+}
+
+.registration-upgrades select {
+  max-width: 100%;
+}
+
+.registration-upgrades .registration-upgrade-check {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.registration-upgrades .registration-upgrade-check input {
+  width: 1.125rem;
+  height: 1.125rem;
+  min-height: 0;
+  flex: none;
+}
+
+.registration-summary-scroll-hint { display: none; }
+
+@media (max-width: 900px) {
+  .registration-summary-scroll-hint { display: block; font-size: var(--text-xs); }
 }

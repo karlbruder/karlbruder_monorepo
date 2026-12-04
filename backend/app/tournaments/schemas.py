@@ -1,5 +1,7 @@
 """Explicit tournament API contracts. Private registration fields stay in the model."""
 
+from __future__ import annotations
+
 import re
 from datetime import date, datetime
 from decimal import Decimal
@@ -345,6 +347,11 @@ class RegistrationPaymentProofSummary(BaseModel):
     submitted_at: datetime
 
 
+class RegistrationPaymentProofHistory(RegistrationPaymentProofSummary):
+    id: int
+    review: CurrentPaymentProofReview | None = None
+
+
 class PixPaymentOptionRead(BaseModel):
     pix_key: str | None
 
@@ -368,6 +375,7 @@ class RegistrationPaymentInstructions(BaseModel):
     payment_options: RegistrationPaymentOptions
     latest_payment_proof: RegistrationPaymentProofSummary | None
     current_review: CurrentPaymentProofReview | None = None
+    proof_history: list[RegistrationPaymentProofHistory] = []
 
 
 class RegistrationRefundRead(BaseModel):
@@ -378,11 +386,21 @@ class RegistrationRefundRead(BaseModel):
 
 
 class StaffRegistrationRefundRead(RegistrationRefundRead):
+    id: int
     tournament_id: int
     tournament_name: str
     registration_number: str
     full_name: str
     obligated_at: datetime
+
+
+class RegistrationRefundObligationRead(RegistrationRefundRead):
+    id: int
+
+
+class RegistrationRefundCollectionRead(BaseModel):
+    refund_status: Literal["awaiting_refund", "completed"] | None
+    obligations: list[RegistrationRefundObligationRead]
 
 
 class StaffRegistrationRefundQueue(BaseModel):
@@ -410,6 +428,8 @@ class RegistrationRead(BaseModel):
     registration_status: str
     product_name: str | None = None
     product_description: str | None = None
+    upgrade_version: int = 0
+    upgrade_history: list[dict] = []
     parental_consent_required: bool
     parental_consent_form_available: bool
     full_name: str
@@ -448,6 +468,8 @@ class RegistrationRead(BaseModel):
 
 class StaffRegistrationRead(RegistrationRead):
     """Complete staff view, including restricted safety and acceptance evidence."""
+
+    verified_amount_received: Decimal
 
     id: int
     user_id: UUID
@@ -664,6 +686,8 @@ class SummaryMetric(BaseModel):
 class SummaryMoney(BaseModel):
     currency: Literal["BRL"]
     registration_prices: SummaryMetric
+    discounts: SummaryMetric
+    after_discounts: SummaryMetric
     received: SummaryMetric
 
 
@@ -694,3 +718,49 @@ class OfferingCapacityUpdate(BaseModel):
 class OfferingCapacityRead(BaseModel):
     id: int
     consumes_capacity: bool
+
+
+class UpgradeRequestCreate(BaseModel):
+    target_offering_id: int = Field(gt=0)
+    expected_version: int = Field(ge=0)
+
+
+class UpgradeRequestRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    source_version: int
+    source_offering_id: int
+    target_offering_id: int
+    price_id: int
+    quoted_amount: Decimal
+    product_name: str
+    product_description: str
+    status: str
+    created_at: datetime
+
+
+class UpgradeExecuteCreate(BaseModel):
+    target_offering_id: int = Field(gt=0)
+    mode: Literal["paid", "complimentary"]
+    request_id: int | None = Field(default=None, gt=0)
+    requirements_checked: bool
+    expected_version: int = Field(ge=0)
+    expected_price_amount: Decimal | None = Field(default=None, ge=0)
+    expected_received: Decimal | None = Field(default=None, ge=0)
+
+
+class UpgradeExecuteRead(BaseModel):
+    version: int
+    price_amount: Decimal
+    received: Decimal
+    previous_discount: Decimal
+    discount_increment: Decimal
+    total_discount: Decimal
+
+
+class UpgradeTargetRead(BaseModel):
+    offering_id: int
+    name: str
+    description: str
+    price_id: int
+    amount: Decimal

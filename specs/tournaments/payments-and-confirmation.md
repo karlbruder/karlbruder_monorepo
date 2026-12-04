@@ -1,7 +1,7 @@
 # Tournament payments and confirmation
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-30
+**Last updated**: 2026-12-03
 
 | Field | Value |
 | --- | --- |
@@ -28,9 +28,11 @@ Seat allocation and full-event waitlisting below apply only to capacity-consumin
 - **PAY-008:** Future gateway integration belongs in the backend. Provider-reported payment status and business confirmation remain separate decisions. Tournament fees and association dues retain distinct rules.
 - **PAY-009:** Cancellation ends participation and releases any occupied seat immediately. It records `awaiting_refund` only when a verified payment exists and the tournament policy allows refunds. Tournament eligibility defaults to off. Changing eligibility does not affect existing refund obligations. See [ADR 0011](../decisions/0011-tournament-refund-eligibility.md). Guild staff refunds the payment and records completion before the participant receives a refund-confirmation email. The platform does not automatically transfer the refund.
 - **PAY-010:** Accept PDF, JPEG, and PNG proofs up to 10 MB each. Validate file type and size in the backend before accepting the upload.
-- **PAY-011:** Participants may replace submitted proof. Keep every submitted proof in restricted object storage for staff review. The participant sees only the latest submission. Downloads retain the submitted filename extension. Each replacement is new evidence requiring review, not proof of approval. Proof retention follows the privacy policy.
+- **PAY-011:** Participants may replace submitted proof. Keep every submitted proof in restricted object storage for staff review. The participant and authorized staff can view all submitted payment proofs for that registration and their review outcomes. Proofs submitted after initial approval remain visible under [ADR 0012](../decisions/0012-registration-upgrades-and-no-downgrades.md). The application records proof and review outcomes, not individual transfer attempts. Downloads retain the submitted filename extension. Each replacement is new evidence requiring review, not proof of approval. Proof retention follows the privacy policy.
 - **PAY-012:** For a refundable tournament, refund the exact amount the guild received within 10 business days of paid-registration cancellation. Count weekdays starting the day after cancellation in fixed UTC-03:00. Ignore holidays. Staff records actual refund completion; cancellation alone does not fulfill the deadline or mark funds returned.
 - **PAY-013:** Accepting a late payment follows the ordinary capacity rules: confirmation requires an available seat; otherwise approved payment produces a waitlist entry. Staff may explicitly increase configured capacity before confirming more participants. The system neither increases capacity automatically nor confirms beyond it. Declining participation after an actual late transfer uses staff cancellation. A verified payment creates a refund obligation only if the tournament allows refunds. Rejecting proof alone is a different evidence-review action.
+
+- **PAY-014:** Additional payments belong to the existing registration order and retain their own proofs, reviews, and distinct verified receipts. Paid upgrades use the order’s verified payments and prior concessions. Payments are not associated with a particular upgrade request. Summing actual receipts never includes explicit admin upgrade discounts. Additional proof upload, approval, or rejection does not change the selected offering or reset confirmed participation. Both athlete and admin registration pages display the proof history and any granted discount. Staff registration details include the verified order payment total for the complimentary upgrade preview. Hide the registration discount section when no discount has ever been granted. Downgrades are blocked under ADR 0012.
 
 ## Persistence contract
 
@@ -49,6 +51,10 @@ as the review and participation outcome.
 
 The application retains reviews, receipts, proof associations and submitted files.
 A tournament payment may have one refund obligation equal to the amount received.
+Each distinct verified receipt has its own full refund obligation. Staff records
+completion against that obligation. The owner sees the individual obligations
+and whether any remain outstanding. A pending proof approved after a refundable
+cancellation creates its obligation using the cancellation date.
 The deadline is calculated by tournaments. `awaiting_refund` and `completed` are
 separate states. Completion requires the actual time and recording admin.
 Authorized database operators can correct records directly. Corrections must keep
@@ -56,9 +62,9 @@ related payment and refund values consistent and account for money already retur
 
 The API supports proof submission, authorized retrieval, and exact-proof staff
 approval/rejection. Approval atomically saves the review, shared receipt, association,
-and confirmed or waitlist outcome. Rejection returns to `awaiting_payment`
-with a separate current-proof review and reason. Only a new proof can be reviewed
-after rejection. Cancellation atomically records an obligation when the tournament
+and confirmed or waitlist outcome. For initial payment review, rejection returns to `awaiting_payment`
+with a separate current-proof review and reason. A participant may submit another proof
+after rejection. A rejection does not require another submission. Cancellation atomically records an obligation when the tournament
 allows refunds and a receipt linked to approved proof for that registration exists.
 An unlinked receipt requires staff reconciliation before cancellation can create an obligation. It uses the exact amount received and the deadline under PAY-012.
 A submitted proof alone does not create a receipt. The participant can see a
@@ -96,7 +102,7 @@ Waitlisted participants have already had payment approved. Staff later selects a
 - **PAY-AC-008:** Cancellation does not claim that a refund has been completed. Recording the completed guild refund triggers a refund-confirmation email to the user.
 - **PAY-AC-009:** Cancellation creates an obligation only for a verified payment in a refundable tournament. Disable athlete cancellation when refunds are off. Staff cancellation still releases any occupied seat immediately.
 - **PAY-AC-010:** PDF, JPEG, and PNG files at or below 10 MB are accepted; disallowed types and larger files are rejected without an accepted upload.
-- **PAY-AC-011:** After replacement, the participant can retrieve only the latest proof while authorized staff can review all submitted versions.
+- **PAY-AC-011:** The registration owner and authorized staff can retrieve all submitted proofs and their review outcomes, including replacements and proofs for additional payments. Another participant cannot retrieve those proofs.
 - **PAY-AC-012:** Rejecting evidence records and displays the reason, notifies the participant, and allows resubmission without assigning a seat.
 - **PAY-AC-013:** A paid cancellation for an eligible tournament records a refund obligation equal to the amount received and a deadline 10 business days after cancellation.
 - **PAY-AC-014:** Staff can accept a late payment subject to available capacity, or decline participation through staff cancellation, with a refund obligation only for a refundable tournament. A capacity increase must be explicit; no late-payment decision silently overbooks the event.

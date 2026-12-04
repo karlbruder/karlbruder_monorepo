@@ -27,6 +27,7 @@ from app.tournaments.models.tournament import Tournament
 if TYPE_CHECKING:
     from app.karlmart.orders.models import OrderItem
     from .registration_acceptance import RegistrationAcceptance
+    from .registration_upgrade_event import RegistrationUpgradeEvent
     from app.tournaments.models.tournament_registration_document import (
         TournamentRegistrationDocument,
     )
@@ -139,6 +140,10 @@ class TournamentRegistration(BaseModel):
     tournament: Mapped[Tournament] = relationship(back_populates="registrations")
     documents: Mapped[list["TournamentRegistrationDocument"]] = relationship(
         back_populates="registration"
+    )
+
+    upgrade_events: Mapped[list["RegistrationUpgradeEvent"]] = relationship(
+        order_by="RegistrationUpgradeEvent.id", lazy="selectin"
     )
 
     acceptances: Mapped[list["RegistrationAcceptance"]] = relationship(

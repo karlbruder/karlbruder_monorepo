@@ -12,6 +12,8 @@ from .registration_acceptance import RegistrationAcceptance
 from .tournament_payment_settings import TournamentPaymentSettings
 from .payment_proof_review import PaymentProofReview
 from .payment_proof_payment import PaymentProofPayment
+from .registration_upgrade_request import RegistrationUpgradeRequest
+from .registration_upgrade_event import RegistrationUpgradeEvent
 
 __all__ = [
     "Tournament",
@@ -26,4 +28,6 @@ __all__ = [
     "TournamentPaymentSettings",
     "PaymentProofReview",
     "PaymentProofPayment",
+    "RegistrationUpgradeRequest",
+    "RegistrationUpgradeEvent",
 ]

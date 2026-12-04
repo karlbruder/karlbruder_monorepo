@@ -59,12 +59,13 @@ beforeEach(() => {
   fetchMock.mockReset().mockImplementation(async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") return pending ?? json({ review: { ...detail.reviews[0], document_id: 20, decision: "approved" }, registration_status: outcome, notification_result: delivery }, decisionStatus);
     if (url.includes("download-url")) return json({ download_url: `https://files.example.test/proof?version=${fetchMock.mock.calls.length}` }, downloadStatus);
+    if (url.includes("?document_id=")) return json(current, detailStatus);
     if (url.includes("?")) {
       const params = new URL(url, "https://app.example.test").searchParams;
       const filter = params.get("registration_number"); const offset = Number(params.get("offset"));
       return json({ items: filter === "missing" ? [] : [
-        { registration_number: offset ? "T2-021" : "T1-001", full_name: "First Athlete", tournament_name: "First Tournament", submitted_at: "2026-11-01" },
-        { registration_number: "T2-002", full_name: "Second Athlete", tournament_name: "Second Tournament", submitted_at: "2026-11-01" },
+        { registration_number: offset ? "T2-021" : "T1-001", document_id: 20, full_name: "First Athlete", tournament_name: "First Tournament", submitted_at: "2026-11-01" },
+        { registration_number: "T2-002", document_id: 21, full_name: "Second Athlete", tournament_name: "Second Tournament", submitted_at: "2026-11-01" },
       ], total: filter === "missing" ? 0 : 21, limit: 20, offset }, queueStatus);
     }
     return json(current, detailStatus);
@@ -88,6 +89,17 @@ it("shows the global queue, searches exact numbers, pages, and opens a review", 
   fireEvent.click(await screen.findByRole("button", { name: "Revisar T1-001" }));
   await screen.findByRole("heading", { name: "Conferir pagamento e participação" });
   await screen.findByText("current.pdf");
+  expect(fetchMock.mock.calls.some(([url]) => url.includes("/payment-reviews/T1-001?document_id=20"))).toBe(true);
+});
+
+it("allows review of an additional proof without suggesting a new seat", async () => {
+  current.registration.registration_status = "confirmed";
+  openReview();
+  await approveDraft();
+  expect(screen.getByText("Esta análise não altera a participação nem atribui vaga.")).toBeVisible();
+  expect(screen.queryByText("A capacidade será conferida novamente ao salvar.")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Aprovar pagamento" }));
+  await screen.findByText("A situação da inscrição permanece inalterada.");
 });
 it("shows a queue failure with refresh and recovers", async () => {
   queueStatus = 503; render(tree("/staff/payment-reviews"));
@@ -217,6 +229,7 @@ it("does not offer another decision when a refresh finds the proof already decid
   fireEvent.click(screen.getByRole("button", { name: "Aprovar pagamento" }));
   await screen.findByText(/O comprovante ou a análise mudou/);
   current.registration.registration_status = "confirmed";
+  current.reviews.push({ id: 99, document_id: current.latest_document_id!, decision: "approved", rejection_reason: null, reviewed_by_user_id: "admin", reviewed_at: "2026-01-01T00:00:00Z" });
   fireEvent.click(screen.getByRole("button", { name: "Atualizar análise" }));
   await screen.findByText("Esta evidência já foi decidida ou não está em análise.");
   expect(screen.queryByRole("button", { name: "Aprovar pagamento" })).not.toBeInTheDocument();

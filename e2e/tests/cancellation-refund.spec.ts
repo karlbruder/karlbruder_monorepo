@@ -27,9 +27,10 @@ async function summary(page: Page, id: number, counts: string, seats: string, va
   await expect(panel).toContainText(counts)
   await expect(panel).toContainText(seats)
   const table = panel.getByRole('region', { name: 'Resumo por produto' })
-  await expect(table.getByRole('columnheader')).toHaveText(['Produto', 'Total', 'Confirmadas', 'Canceladas', 'Valor das inscrições', 'Recebido'])
-  await expect(table.getByRole('row').filter({ hasText: 'E2E entry' }).locator('td')).toHaveText(values)
-  await expect(table.locator('tfoot tr td')).toHaveText(values)
+  await expect(table.getByRole('columnheader')).toHaveText(['Produto', 'Total', 'Confirmadas', 'Canceladas', 'Valor das inscrições', 'Descontos', 'Após descontos', 'Recebido'])
+  const expected = [...values.slice(0, 4), 'R$ 0,00', values[3], values[4]]
+  await expect(table.getByRole('row').filter({ hasText: 'E2E entry' }).locator('td')).toHaveText(expected)
+  await expect(table.locator('tfoot tr td')).toHaveText(expected)
 }
 
 function refundDeadline(obligatedAt: string) {
@@ -44,9 +45,9 @@ function refundDeadline(obligatedAt: string) {
 }
 
 async function pendingRefund(page: Page, id: number, number: string) {
-  const response = page.waitForResponse(r => r.request().method() === 'GET' && r.url().endsWith(`/registrations/${number}/refund`))
+  const response = page.waitForResponse(r => r.request().method() === 'GET' && r.url().endsWith(`/registrations/${number}/refunds`))
   await page.goto(registrationUrl(id, number))
-  const refund = await (await response).json()
+  const refund = (await (await response).json()).obligations[0]
   expect(refund.refund_status).toBe('awaiting_refund')
   expect(refund.amount_owed).toBe('123.45')
   expect(refund.due_on).toMatch(/^\d{4}-\d{2}-\d{2}$/)
@@ -95,7 +96,7 @@ test('owner cancels, registers again, and staff completes the old refund', async
     await summary(staff, id, 'Inscrições totais: 1 · Confirmadas: 1', 'Vagas de competidores: 1 / 1 · Disponíveis: 0', ['1', '1', '0', 'R$ 100,00', 'R$ 123,45'])
     await staff.getByLabel('Buscar por nome, tag ou número da inscrição').fill('no matching athlete')
     await expect(staff.getByText('Nenhum atleta encontrado para esta busca.')).toBeVisible()
-    await expect(staff.getByRole('region', { name: 'Resumo por produto' }).locator('tfoot tr td')).toHaveText(['1', '1', '0', 'R$ 100,00', 'R$ 123,45'])
+    await expect(staff.getByRole('region', { name: 'Resumo por produto' }).locator('tfoot tr td')).toHaveText(['1', '1', '0', 'R$ 100,00', 'R$ 0,00', 'R$ 100,00', 'R$ 123,45'])
     await capture(staff, testInfo, '01-summary-unaffected-by-athlete-search')
     await seats(staff, id, 1)
     await owner.goto(registrationUrl(id, number))
@@ -135,7 +136,7 @@ test('owner cancels, registers again, and staff completes the old refund', async
     await expect(row).toHaveCount(1)
     await expect(row).toContainText('R$ 123,45')
     await capture(staff, testInfo, '04-staff-pending-refund')
-    await row.getByRole('button', { name: `Registrar reembolso realizado ${number}` }).click()
+    await row.getByRole('button', { name: new RegExp(`Registrar reembolso realizado ${number}`) }).click()
     await staff.getByRole('link', { name: 'Ver evidência de pagamento' }).click()
     await staff.getByRole('button', { name: 'Abrir documento' }).click()
     const link = staff.getByRole('link', { name: /Consultar documento · cancellation-proof.pdf/ })
@@ -147,14 +148,14 @@ test('owner cancels, registers again, and staff completes the old refund', async
     await staff.goto('/staff/refunds')
     await staff.getByLabel('Buscar inscrição exata').fill(number)
     await staff.getByRole('button', { name: 'Buscar', exact: true }).click()
-    await row.getByRole('button', { name: `Registrar reembolso realizado ${number}` }).click()
+    await row.getByRole('button', { name: new RegExp(`Registrar reembolso realizado ${number}`) }).click()
     // Wait until a whole second after cancellation is available in the fixed UTC-03 input.
     const eligibleAt = Math.ceil(Date.parse(queue.items[0].obligated_at) / 1000) * 1000
     await staff.waitForTimeout(Math.max(0, eligibleAt - Date.now()) + 50)
     const localTime = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 19)
     await staff.getByLabel('Transferência realizada em (UTC−03:00)').fill(localTime)
     await staff.getByRole('checkbox', { name: 'Confirmei a transferência do valor integral.' }).check()
-    const completion = staff.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith(`/registrations/${number}/refund/complete`))
+    const completion = staff.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith(`/registrations/${number}/refunds/${queue.items[0].id}/complete`))
     await staff.getByRole('button', { name: 'Registrar devolução concluída' }).click()
     const saved = await completion
     expect(saved.ok()).toBeTruthy()
@@ -169,9 +170,9 @@ test('owner cancels, registers again, and staff completes the old refund', async
     expect((await filtered.json()).items).toEqual([])
     await expect(staff.getByText('Nenhum reembolso pendente.', { exact: true })).toBeVisible()
     await expect(staff.getByRole('row').filter({ hasText: number })).toHaveCount(0)
-    const refundResponse = owner.waitForResponse(r => r.request().method() === 'GET' && r.url().endsWith(`/registrations/${number}/refund`))
+    const refundResponse = owner.waitForResponse(r => r.request().method() === 'GET' && r.url().endsWith(`/registrations/${number}/refunds`))
     await owner.goto(registrationUrl(id, number))
-    const completed = await (await refundResponse).json()
+    const completed = (await (await refundResponse).json()).obligations[0]
     expect(completed.refund_status).toBe('completed')
     expect(completed.amount_owed).toBe('123.45')
     expect(Date.parse(completed.completed_at)).toBe(Date.parse(`${localTime}-03:00`))
@@ -199,14 +200,35 @@ test('staff cancellation releases the confirmed seat and creates the owner refun
     await staff.getByRole('button', { name: 'Cancelar participação' }).click()
     await staff.getByRole('button', { name: 'Confirmar cancelamento' }).click()
     await expect(staff.getByText('Inscrição cancelada.', { exact: true })).toBeVisible()
-    const pending = await pendingRefund(owner, id, number)
+    const response = owner.waitForResponse(r => r.request().method() === 'GET' && r.url().endsWith(`/registrations/${number}/refunds`))
+    await owner.goto(registrationUrl(id, number))
+    const collection = await (await response).json()
+    expect(collection.refund_status).toBe('awaiting_refund')
+    expect(collection.obligations.map((item: { amount_owed: string }) => item.amount_owed)).toEqual(['123.45', '50.00'])
+    await expect(owner.getByText('R$ 50,00')).toBeVisible()
+    const pending = collection.obligations[0]
     await seats(staff, id, 0)
     const queueResponse = staff.waitForResponse(r => r.request().method() === 'GET' && r.url().includes('/staff/tournaments/refunds?'))
     await staff.goto('/staff/refunds')
     const queue = await (await queueResponse).json()
-    const refund = queue.items.find((item: { registration_number: string }) => item.registration_number === number)
-    expect(refund).toBeTruthy()
-    expect(pending.due_on).toBe(refundDeadline(refund.obligated_at))
+    const refunds = queue.items.filter((item: { registration_number: string }) => item.registration_number === number)
+    expect(refunds).toHaveLength(2)
+    expect(pending.due_on).toBe(refundDeadline(refunds[0].obligated_at))
+    const second = refunds.find((item: { amount_owed: string }) => item.amount_owed === '50.00')
+    const row = staff.getByRole('row').filter({ hasText: number }).filter({ hasText: 'R$ 50,00' })
+    await row.getByRole('button', { name: new RegExp(`Registrar reembolso realizado ${number}`) }).click()
+    const eligibleAt = Math.ceil(Date.parse(second.obligated_at) / 1000) * 1000
+    await staff.waitForTimeout(Math.max(0, eligibleAt - Date.now()) + 50)
+    await staff.getByLabel('Transferência realizada em (UTC−03:00)').fill(new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 19))
+    await staff.getByRole('checkbox', { name: 'Confirmei a transferência do valor integral.' }).check()
+    const completedResponse = staff.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith(`/refunds/${second.id}/complete`))
+    await staff.getByRole('button', { name: 'Registrar devolução concluída' }).click()
+    expect((await completedResponse).ok()).toBeTruthy()
+    const updatedResponse = owner.waitForResponse(r => r.request().method() === 'GET' && r.url().endsWith(`/registrations/${number}/refunds`))
+    await owner.reload()
+    const updated = await (await updatedResponse).json()
+    expect(updated.refund_status).toBe('awaiting_refund')
+    expect(updated.obligations.map((item: { refund_status: string }) => item.refund_status)).toEqual(['awaiting_refund', 'completed'])
     await capture(owner, testInfo, '01-staff-cancellation-owner-refund')
   } finally { await Promise.all(contexts.map(context => context.close())) }
 })

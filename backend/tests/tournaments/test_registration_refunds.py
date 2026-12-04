@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.karlmart.payments.models import Payment, Refund
 from app.main import karlbruder_app
-from app.tournaments.models import Tournament
+from app.tournaments.models import PaymentProofPayment, PaymentProofReview, Tournament, TournamentRegistrationDocument
 from tests.tournaments.test_payment_proof_reviews import _pending
 from tests.tournaments.test_payment_review_decisions import _decide
 from tests.tournaments.test_tournament_registrations import (
@@ -41,6 +41,57 @@ def _pending_refundable(setup, *, internal=False):
     )
     assert saved.status_code == 200, saved.text
     return _pending(setup, internal=internal, tournament_id=tournament_id)
+
+
+def test_two_receipts_create_distinct_full_refunds_and_complete_independently(setup):
+    registration, documents = _pending_refundable(setup)
+    client, key, session, _ = setup
+    assert _decide(setup, registration, documents[-1], amount_received="50.00").status_code == 200
+    first = session.scalar(select(Payment))
+    second = Payment(order_id=first.order_id, amount_received=Decimal("50.00"),
+                     verified_by_user_id=first.verified_by_user_id, verified_at=first.verified_at)
+    review = PaymentProofReview(document_id=documents[-1].id, decision="approved",
+                                reviewed_by_user_id=first.verified_by_user_id, reviewed_at=first.verified_at)
+    session.add_all([second, review])
+    session.flush()
+    session.add(PaymentProofPayment(payment_id=second.id, proof_review_id=review.id))
+    session.commit()
+    path = f"/api/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}"
+    owner = _headers(key, user_id=registration.user_id)
+    admin = _headers(key, role="admin")
+    assert client.post(f"{path}/cancel", headers=owner).status_code == 204
+    refunds = client.get(f"{path}/refunds", headers=owner).json()["obligations"]
+    assert len(refunds) == 2
+    assert [item["amount_owed"] for item in refunds] == ["50.00", "50.00"]
+    staff_path = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}"
+    payload = {"completed_at": datetime.now(UTC).isoformat()}
+    assert client.post(f"{staff_path}/refund/complete", headers=admin, json=payload).status_code == 409
+    assert client.post(f"{staff_path}/refunds/{refunds[0]['id']}/complete", headers=admin, json=payload).status_code == 200
+    result = client.get(f"{path}/refunds", headers=owner).json()
+    assert result["refund_status"] == "awaiting_refund"
+    statuses = [item["refund_status"] for item in result["obligations"]]
+    assert statuses == ["completed", "awaiting_refund"]
+
+
+def test_approval_of_pending_additional_proof_after_cancellation_creates_refund(setup):
+    registration, documents = _pending_refundable(setup)
+    client, key, session, storage = setup
+    assert _decide(setup, registration, documents[-1], amount_received="50.00").status_code == 200
+    path = f"/api/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}"
+    owner = _headers(key, user_id=registration.user_id)
+    payload = {"original_file_name": "additional.pdf"}
+    staged = client.post(f"{path}/payment-proof/upload-url", headers=owner, json=payload).json()["storage_key"]
+    storage.objects[staged] = (b"%PDF-1.4\n%%EOF", "application/pdf")
+    assert client.post(f"{path}/payment-proof", headers=owner, json={**payload, "storage_key": staged}).status_code == 200
+    proof = session.scalar(select(TournamentRegistrationDocument).where(
+        TournamentRegistrationDocument.registration_id == registration.id).order_by(TournamentRegistrationDocument.id.desc()))
+    assert client.post(f"{path}/cancel", headers=owner).status_code == 204
+    cancelled_at = registration.refundable_cancelled_at
+    assert _decide(setup, registration, proof, amount_received="50.00").status_code == 200
+    refunds = session.scalars(select(Refund).order_by(Refund.id)).all()
+    assert [refund.amount_owed for refund in refunds] == [Decimal("50.00"), Decimal("50.00")]
+    assert all(refund.obligated_at == cancelled_at for refund in refunds)
+    assert registration.registration_status == "cancelled"
 
 
 def test_unpaid_cancellation_has_no_refund_and_rejects_another_user(setup):

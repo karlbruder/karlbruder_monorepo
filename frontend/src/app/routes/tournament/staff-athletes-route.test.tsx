@@ -8,11 +8,11 @@ import { StaffAthletesRoute } from "@/app/routes/tournament/staff-athletes-route
 vi.mock("@/features/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { access_token: "token", user: { id: "staff" } } }) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "pt" }) }));
 vi.mock("@/features/tournament/components/tournament-tags", () => ({ RegistrationTags: ({ staff }: { staff: boolean }) => <p>{staff ? "Staff tag controls" : "Owner tag controls"}</p>, TagPills: () => null }));
-const summary = { tournament_id: 42, generated_at: "2026-12-01", counts: { total: 1, confirmed: 1, cancelled: 0, occupied_seats: 1 }, capacity: 64 as number | null, remaining_seats: 63 as number | null, money: { currency: "BRL" as const, registration_prices: { amount: "100.00", complete: true, missing_registration_count: 0 }, received: { amount: "100.00", complete: true, missing_registration_count: 0 } }, products: [] };
+const summary = { tournament_id: 42, generated_at: "2026-12-01", counts: { total: 1, confirmed: 1, cancelled: 0, occupied_seats: 1 }, capacity: 64 as number | null, remaining_seats: 63 as number | null, money: { currency: "BRL" as const, registration_prices: { amount: "100.00", complete: true, missing_registration_count: 0 }, discounts: { amount: "0.00", complete: true, missing_registration_count: 0 }, after_discounts: { amount: "100.00", complete: true, missing_registration_count: 0 }, received: { amount: "100.00", complete: true, missing_registration_count: 0 } }, products: [] };
 vi.mock("@/features/tournament/api/tournaments", () => ({
   getRegistrationSummary: vi.fn(async () => summary),
   listStaffRegistrations: vi.fn(async () => [{ product_name: "Plena" as string | null, registration_number: "R1", full_name: "Ana", social_name: null, registration_status: "confirmed", parental_consent_required: true, tags: [] }]),
-  getOwnRegistration: async () => ({ registration_number: "R1", registration_status: "cancelled", tournament_id: 42, full_name: "Ana", email: "ana@example.test", birth_date: "2000-01-01", identity_document_type: "passport", identity_document_number: "123", phone: "123", city: "Cidade", country: "Brasil", hema_experience_description: "2 anos", previous_tournament_count: 0, emergency_contact_name: "Contato", emergency_contact_phone: "456" }),
+  getOwnRegistration: async () => ({ registration_number: "R1", registration_status: "cancelled", tournament_id: 42, full_name: "Ana", product_name: "Plena", product_description: "Benefícios mantidos: almoço e camiseta", email: "ana@example.test", birth_date: "2000-01-01", identity_document_type: "passport", identity_document_number: "123", phone: "123", city: "Cidade", country: "Brasil", hema_experience_description: "2 anos", previous_tournament_count: 0, emergency_contact_name: "Contato", emergency_contact_phone: "456" }),
   getTournament: async () => ({ id: 42 }),
   updateRegistrationDetails: async () => undefined,
   RegistrationRequestError: class extends Error {},
@@ -24,6 +24,8 @@ it("opens registration management from the athlete list with details and staff t
   expect(await screen.findByText(/Termo de responsabilidade assinado pendente/)).toBeInTheDocument();
   fireEvent.click(await screen.findByRole("link", { name: "Gerenciar inscrição" }));
   expect(await screen.findByDisplayValue("Ana")).toBeInTheDocument();
+  expect(screen.getByText("Tipo de inscrição: Plena")).toBeInTheDocument();
+  expect(screen.getByText("Benefícios mantidos: almoço e camiseta")).toBeInTheDocument();
   expect(screen.getByText("Staff tag controls")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "← Atletas do torneio" }));
   expect(await screen.findByRole("link", { name: "Gerenciar inscrição" })).toBeInTheDocument();
@@ -72,6 +74,21 @@ it("shows product totals and marks incomplete prices without changing them on se
   expect(screen.getAllByText(/incompleto: 1/)).toHaveLength(2);
   fireEvent.change(screen.getByLabelText("Buscar por nome, tag ou número da inscrição"), { target: { value: "nobody" } });
   expect(screen.getByText("Passe da Realeza*")).toBeInTheDocument();
+});
+
+it("shows discount deductions and the after-discounts subtotal", async () => {
+  vi.mocked(getRegistrationSummary).mockResolvedValueOnce({
+    ...summary,
+    money: { ...summary.money, registration_prices: { amount: "200.00", complete: true, missing_registration_count: 0 },
+      discounts: { amount: "50.00", complete: true, missing_registration_count: 0 },
+      after_discounts: { amount: "150.00", complete: true, missing_registration_count: 0 },
+      received: { amount: "150.00", complete: true, missing_registration_count: 0 } },
+  });
+  renderWithQuery(<MemoryRouter initialEntries={["/staff/tournaments/42/athletes"]}><Routes><Route path="/staff/tournaments/:tournamentId/athletes" element={<StaffAthletesRoute />} /></Routes></MemoryRouter>);
+  expect(await screen.findByRole("columnheader", { name: "Descontos" })).toBeInTheDocument();
+  expect(screen.getByRole("columnheader", { name: "Após descontos" })).toBeInTheDocument();
+  expect(screen.getByRole("cell", { name: /−R\$\s*50,00/ })).toBeInTheDocument();
+  expect(screen.getAllByRole("cell", { name: /R\$\s*150,00/ })).toHaveLength(2);
 });
 
 it.each(["ANA", "Lia", "r1", "  mYsTa  ", "NEOPH"])("finds the athlete by name, social name, registration number or assigned tag: %s", async search => {

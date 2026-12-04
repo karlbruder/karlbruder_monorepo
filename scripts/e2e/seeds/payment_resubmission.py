@@ -25,6 +25,12 @@ def seed_payment_resubmission(session: Session, accounts: dict) -> dict:
     option = TournamentProduct(tournament_id=event.id, product_id=product.id)
     price = Price(product_id=product.id, amount=Decimal('100.00'))
     session.add_all([option, price, TournamentPaymentSettings(tournament_id=event.id, pix_key='resubmission@example.test')])
+    for name, amount in (("E2E Full", "150.00"), ("E2E Plus", "200.00")):
+        upgrade_product = Product(name=name, description="Synthetic upgrade benefits")
+        session.add(upgrade_product)
+        session.flush()
+        session.add_all([TournamentProduct(tournament_id=event.id, product_id=upgrade_product.id),
+                         Price(product_id=upgrade_product.id, amount=Decimal(amount))])
     session.flush()
     owner = User(id=accounts['resubmission-owner']['id'], email=accounts['resubmission-owner']['email'], app_metadata={'karlbruder_role': 'regular_user'})
     payload = RegistrationCreate(
