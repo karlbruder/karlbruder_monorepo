@@ -99,8 +99,9 @@ def test_additional_proof_review_preserves_participation_and_creates_second_rece
 def test_additional_rejection_and_later_proof_do_not_change_receipts_or_participation(setup):
     registration, documents = _pending(setup)
     client, key, session, storage = setup
-    _clients()
+    _, sender = _clients()
     assert _decide(setup, registration, documents[-1], amount_received="50.00").status_code == 200
+    sender.reset_mock()
     base = f"/api/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}"
     owner = _headers(key, user_id=registration.user_id)
     def submit():
@@ -114,14 +115,25 @@ def test_additional_rejection_and_later_proof_do_not_change_receipts_or_particip
             TournamentRegistrationDocument.registration_id == registration.id
         ).order_by(TournamentRegistrationDocument.id.desc()))
     first = submit()
-    assert _decide(setup, registration, first, decision="rejected", amount_received=None,
-                   rejection_reason="Unreadable").status_code == 200
+    rejected = _decide(setup, registration, first, decision="rejected", amount_received=None,
+                       rejection_reason="Unreadable")
+    assert rejected.status_code == 200
+    assert rejected.json()["notification_result"] == "sent"
+    body = sender.send.call_args.kwargs["body"]
+    assert "Unreadable" in body
+    assert "mantém o status anterior" in body
+    assert "Se necessário, envie outro comprovante" in body
+    assert "não tem uma vaga confirmada" not in body
+    sender.reset_mock()
     second = submit()
     assert _decide(setup, registration, first, amount_received="50.00").status_code == 409
     assert registration.registration_status == "confirmed"
     assert len(session.scalars(select(Payment)).all()) == 1
     assert client.get(f"{base}/payment", headers=owner).json()["amount_received"] == "50.00"
-    assert _decide(setup, registration, second, amount_received="50.00").status_code == 200
+    approved = _decide(setup, registration, second, amount_received="50.00")
+    assert approved.status_code == 200
+    assert approved.json()["notification_result"] == "not_required"
+    sender.send.assert_not_called()
     assert len(session.scalars(select(Payment)).all()) == 2
 
 

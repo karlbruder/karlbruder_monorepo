@@ -39,7 +39,7 @@ def test_complimentary_upgrade_preserves_purchase_and_records_discount(setup):
     client, key, session, _ = setup
     old_item = registration.order_item.product_name
     path = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
-    payload = {"target_offering_id": target.id, "expected_version": 0, "mode": "complimentary", "requirements_checked": True}
+    payload = {"target_offering_id": target.id, "expected_version": 0, "mode": "complimentary", "requirements_checked": True, "expected_price_amount": "100.00", "expected_received": "50.00"}
     assert client.post(path, json=payload, headers=_headers(key)).status_code == 403
     result = client.post(path, json=payload, headers=_headers(key, role="admin"))
     assert result.status_code == 200, result.text
@@ -59,6 +59,41 @@ def test_complimentary_upgrade_preserves_purchase_and_records_discount(setup):
     staff_detail = client.get(owner_path, headers=_headers(key, role="admin"))
     assert staff_detail.json()["verified_amount_received"] == "50.00"
     assert len(session.scalars(select(RegistrationUpgradeEvent)).all()) == 1
+
+
+def test_complimentary_upgrade_rejects_changed_price_or_receipts(setup):
+    from app.tournaments.models import TournamentRegistrationDocument
+
+    registration, target, product = _confirmed(setup)
+    client, key, session, storage = setup
+    action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
+    payload = {"target_offering_id": target.id, "expected_version": 0, "mode": "complimentary",
+               "requirements_checked": True, "expected_price_amount": "100.00", "expected_received": "50.00"}
+    staff = _headers(key, role="admin")
+    price = session.scalar(select(Price).where(Price.product_id == product.id))
+    price.amount = Decimal("200.00")
+    session.commit()
+    assert client.post(action, headers=staff, json=payload).status_code == 409
+    assert not session.scalars(select(RegistrationUpgradeEvent)).all()
+    price.amount = Decimal("100.00")
+    session.commit()
+    owner = _headers(key, user_id=registration.user_id)
+    base = f"/api/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}"
+    staged = client.post(f"{base}/payment-proof/upload-url", headers=owner,
+                         json={"original_file_name": "extra.pdf"}).json()["storage_key"]
+    storage.objects[staged] = (b"%PDF-1.4\n%%EOF", "application/pdf")
+    assert client.post(f"{base}/payment-proof", headers=owner,
+                       json={"storage_key": staged, "original_file_name": "extra.pdf"}).status_code == 200
+    proof = session.scalar(select(TournamentRegistrationDocument).where(
+        TournamentRegistrationDocument.registration_id == registration.id,
+        TournamentRegistrationDocument.document_type == "payment_proof").order_by(TournamentRegistrationDocument.id.desc()))
+    assert _decide(setup, registration, proof, amount_received="25.00").status_code == 200
+    assert client.post(action, headers=staff, json=payload).status_code == 409
+    assert not session.scalars(select(RegistrationUpgradeEvent)).all()
+    payload["expected_received"] = "75.00"
+    accepted = client.post(action, headers=staff, json=payload)
+    assert accepted.status_code == 200
+    assert accepted.json()["discount_increment"] == "25.00"
 
 
 def test_paid_upgrade_requires_owned_request_and_sufficient_verified_payments(setup):
@@ -99,7 +134,7 @@ def test_upgrade_checks_capacity_before_changing_offering(setup):
     registration.tournament.competitor_capacity = 0
     session.commit()
     path = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
-    payload = {"target_offering_id": target.id, "expected_version": 0, "mode": "complimentary", "requirements_checked": True}
+    payload = {"target_offering_id": target.id, "expected_version": 0, "mode": "complimentary", "requirements_checked": True, "expected_price_amount": "100.00", "expected_received": "50.00"}
     response = client.post(path, json=payload, headers=_headers(key, role="admin"))
     assert response.status_code == 409
     assert registration.tournament_product_id == source.id
@@ -119,10 +154,10 @@ def test_stale_quote_and_unconfigured_reverse_are_rejected(setup):
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
     paid = {"target_offering_id": target.id, "expected_version": 0, "mode": "paid", "request_id": request.json()["id"], "requirements_checked": True}
     assert client.post(action, headers=_headers(key, role="admin"), json=paid).status_code == 409
-    complimentary = {"target_offering_id": target.id, "expected_version": 0, "mode": "complimentary", "requirements_checked": True}
+    complimentary = {"target_offering_id": target.id, "expected_version": 0, "mode": "complimentary", "requirements_checked": True, "expected_price_amount": "120.00", "expected_received": "50.00"}
     source_id = registration.tournament_product_id
     assert client.post(action, headers=_headers(key, role="admin"), json=complimentary).status_code == 200
-    reverse = {"target_offering_id": source_id, "expected_version": 1, "mode": "complimentary", "requirements_checked": True}
+    reverse = {"target_offering_id": source_id, "expected_version": 1, "mode": "complimentary", "requirements_checked": True, "expected_price_amount": "100.00", "expected_received": "50.00"}
     assert client.post(action, headers=_headers(key, role="admin"), json=reverse).status_code == 409
 
 
@@ -140,7 +175,7 @@ def test_successive_complimentary_upgrades_record_only_new_discount(setup):
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
     def grant(target, version):
         return client.post(action, headers=staff, json={"target_offering_id": target, "expected_version": version,
-            "mode": "complimentary", "requirements_checked": True})
+            "mode": "complimentary", "requirements_checked": True, "expected_price_amount": "100.00" if version == 0 else "200.00", "expected_received": "50.00"})
     assert grant(full.id, 0).json()["discount_increment"] == "50.00"
     second = grant(plus.id, 1)
     assert second.status_code == 200, second.text
@@ -182,7 +217,7 @@ def test_computed_monomachia_transition_matrix_and_summary_attribution(setup):
     session.commit()
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
     response = client.post(action, headers=staff, json={"target_offering_id": full.id, "expected_version": 0,
-        "mode": "complimentary", "requirements_checked": True})
+        "mode": "complimentary", "requirements_checked": True, "expected_price_amount": "100.00", "expected_received": "50.00"})
     assert response.status_code == 200
     summary = client.get(f"/api/staff/tournaments/{registration.tournament_id}/registration-summary", headers=staff).json()
     assert summary["counts"]["total"] == 1
@@ -211,7 +246,7 @@ def test_missing_parental_form_and_cancelled_registration_reject_upgrade(setup):
     session.commit()
     staff = _headers(key, role="admin")
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
-    payload = {"target_offering_id": target.id, "expected_version": 0, "mode": "complimentary", "requirements_checked": True}
+    payload = {"target_offering_id": target.id, "expected_version": 0, "mode": "complimentary", "requirements_checked": True, "expected_price_amount": "100.00", "expected_received": "50.00"}
     assert client.post(action, headers=staff, json=payload).status_code in (400, 409, 422)
     assert registration.tournament_product_id != target.id
     registration.registration_status = "cancelled"
@@ -269,7 +304,7 @@ def test_existing_competitor_keeps_seat_when_event_is_full(setup):
     session.commit()
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
     result = client.post(action, headers=_headers(key, role="admin"), json={"target_offering_id": target.id,
-        "expected_version": 0, "mode": "complimentary", "requirements_checked": True})
+        "expected_version": 0, "mode": "complimentary", "requirements_checked": True, "expected_price_amount": "100.00", "expected_received": "50.00"})
     assert result.status_code == 200, result.text
     summary = client.get(f"/api/staff/tournaments/{registration.tournament_id}/registration-summary",
         headers=_headers(key, role="admin")).json()
@@ -291,7 +326,7 @@ def test_paid_upgrade_preserves_previous_complimentary_discount(setup):
     staff = _headers(key, role="admin")
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
     first = client.post(action, headers=staff, json={"target_offering_id": full.id, "expected_version": 0,
-        "mode": "complimentary", "requirements_checked": True})
+        "mode": "complimentary", "requirements_checked": True, "expected_price_amount": "100.00", "expected_received": "50.00"})
     assert first.status_code == 200
     owner = _headers(key, user_id=registration.user_id)
     base = f"/api/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}"
@@ -321,7 +356,7 @@ def test_original_offering_capacity_classification_stays_locked_after_upgrade(se
     staff = _headers(key, role="admin")
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
     assert client.post(action, headers=staff, json={"target_offering_id": target.id, "expected_version": 0,
-        "mode": "complimentary", "requirements_checked": True}).status_code == 200
+        "mode": "complimentary", "requirements_checked": True, "expected_price_amount": "100.00", "expected_received": "50.00"}).status_code == 200
     capacity = f"/api/staff/tournaments/{registration.tournament_id}/products/{original}/capacity"
     assert client.patch(capacity, headers=staff, json={"consumes_capacity": False}).status_code == 409
     assert session.get(TournamentProduct, original).consumes_capacity is True

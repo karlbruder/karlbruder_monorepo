@@ -3,7 +3,7 @@ import { apiFetch } from "@/lib/api-client";
 export type UpgradeTarget = { offering_id: number; name: string; description: string; amount: string };
 export type UpgradeRequest = { id: number; source_version: number; target_offering_id: number; product_name: string; quoted_amount: string; status: string };
 
-type Action = { target_offering_id: number; expected_version: number; mode: "paid" | "complimentary"; request_id?: number; requirements_checked: boolean };
+type Action = { target_offering_id: number; expected_version: number; mode: "paid" | "complimentary"; request_id?: number; requirements_checked: boolean; expected_price_amount?: string; expected_received?: string };
 
 async function request<T>(userId: string, path: string, init: RequestInit = {}): Promise<T> {
   const response = await apiFetch(path, { ...init, headers: init.body ? { "Content-Type": "application/json" } : undefined }, { authentication: "required", expectedAccountId: userId });

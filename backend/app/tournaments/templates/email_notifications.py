@@ -5,7 +5,7 @@ Placeholders are filled by the calling workflow. Auth emails are managed in Supa
 
 from typing import Literal
 
-EmailKind = Literal["confirmed", "waitlist", "rejected", "refund_completed"]
+EmailKind = Literal["confirmed", "waitlist", "rejected", "additional_rejected", "refund_completed"]
 
 TEMPLATES: dict[EmailKind, tuple[str, str]] = {
     "confirmed": (
@@ -27,6 +27,13 @@ TEMPLATES: dict[EmailKind, tuple[str, str]] = {
         "Seu comprovante foi rejeitado. Motivo: {rejection_reason}\n\n"
         "Sua inscrição não foi cancelada e não tem uma vaga confirmada. "
         "Entre no aplicativo para enviar um novo comprovante: {link}\n",
+    ),
+    "additional_rejected": (
+        "Inscrição {registration_number}: comprovante rejeitado",
+        "Inscrição {registration_number}\n\n"
+        "Seu comprovante adicional foi rejeitado. Motivo: {rejection_reason}\n\n"
+        "Sua inscrição mantém o status anterior. Se necessário, envie outro comprovante "
+        "pelo aplicativo: {link}\n",
     ),
     "refund_completed": (
         "Inscrição {registration_number}: reembolso concluído",

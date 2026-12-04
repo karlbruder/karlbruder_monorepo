@@ -204,7 +204,8 @@ def test_summary_aggregates_upgrade_values_discounts_and_receipts_once(setup):
     session.commit()
     concession_action = f"/api/staff/tournaments/{upgraded.tournament_id}/registrations/{concession.registration_number}/upgrade"
     assert client.post(concession_action, headers=staff, json={"target_offering_id": full.id, "expected_version": 0,
-        "mode": "complimentary", "requirements_checked": True}).status_code == 200
+        "mode": "complimentary", "requirements_checked": True,
+        "expected_price_amount": "100.00", "expected_received": "50.00"}).status_code == 200
     path = f"/api/staff/tournaments/{upgraded.tournament_id}/registration-summary"
     summary = client.get(path, headers=staff).json()
     assert summary["counts"]["total"] == 3
@@ -245,7 +246,8 @@ def test_summary_keeps_successive_discounts_once(setup):
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
     for target, version in ((full.id, 0), (plus.id, 1)):
         result = client.post(action, headers=staff, json={"target_offering_id": target, "expected_version": version,
-            "mode": "complimentary", "requirements_checked": True})
+            "mode": "complimentary", "requirements_checked": True,
+            "expected_price_amount": "100.00" if version == 0 else "200.00", "expected_received": "50.00"})
         assert result.status_code == 200, result.text
     path = f"/api/staff/tournaments/{registration.tournament_id}/registration-summary"
     summary = client.get(path, headers=staff).json()

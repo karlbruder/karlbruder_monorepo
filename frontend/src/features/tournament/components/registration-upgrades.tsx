@@ -33,14 +33,14 @@ export function RegistrationUpgrades({ registration, userId, language, staff = f
   const money = (cents: number) => new Intl.NumberFormat(en ? "en-US" : "pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
   const mutation = useMutation({
     mutationFn: () => staff
-      ? applyUpgrade(userId, tournamentId, number, { target_offering_id: mode === "paid" ? chosenRequest!.target_offering_id : target!.offering_id, expected_version: version, mode, ...(mode === "paid" ? { request_id: chosenRequest!.id } : {}), requirements_checked: checked })
+      ? applyUpgrade(userId, tournamentId, number, { target_offering_id: mode === "paid" ? chosenRequest!.target_offering_id : target!.offering_id, expected_version: version, mode, ...(mode === "paid" ? { request_id: chosenRequest!.id } : { expected_price_amount: target!.amount, expected_received: String(registration.verified_amount_received) }), requirements_checked: checked })
       : createUpgradeRequest(userId, tournamentId, number, target!.offering_id, version),
     onSuccess: async () => {
       setSelected(""); setChecked(false); setSuccess(true); onChanged();
       await Promise.all([client.invalidateQueries({ queryKey: key }), client.invalidateQueries({ queryKey: ["payment-reviews"] }), client.invalidateQueries({ queryKey: ["staff-registrations"] }), client.invalidateQueries({ queryKey: ["staff-registration-totals"] }), client.invalidateQueries({ queryKey: ["tournaments", tournamentId] })]);
     },
   });
-  if (!enabled && history.length === 0) return null;
+  if (!staff && !enabled && history.length === 0) return null;
   return <section className="registration-card registration-upgrades" aria-labelledby="upgrade-title">
     <h2 id="upgrade-title">{en ? "Registration upgrades" : "Upgrades da inscrição"}</h2>
     {staff && <p>{registration.full_name} · {number}</p>}

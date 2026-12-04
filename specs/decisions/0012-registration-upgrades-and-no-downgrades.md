@@ -1,7 +1,7 @@
 # 0012: Registration upgrades and no downgrades
 
 **Created**: 2026-12-01
-**Last updated**: 2026-12-02
+**Last updated**: 2026-12-03
 
 | Field | Value |
 | --- | --- |
@@ -30,6 +30,8 @@ deciding admin, and decision time. The application must identify complimentary
 upgrades and compute discount amounts using retained facts, including through
 successive upgrades. Do not infer a discount solely from a gap between price and
 receipts. That gap can also represent an unverified payment.
+Staff reviews the target price and verified receipts before confirming a complimentary
+upgrade. If either amount changes, refresh the preview before applying the decision.
 
 A discount amount is not money received. It creates no payment receipt and never
 increases verified payment totals. Later catalog price changes must not rewrite

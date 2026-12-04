@@ -401,4 +401,5 @@ def upgrade_registration(tournament_id: int, registration_number: str, payload: 
                          session: Annotated[Session, Depends(get_session)]):
     return registration_upgrades.execute_upgrade(session, admin, tournament_id, registration_number,
         target_id=payload.target_offering_id, expected_version=payload.expected_version,
-        mode=payload.mode, request_id=payload.request_id, requirements_checked=payload.requirements_checked)
+        mode=payload.mode, request_id=payload.request_id, requirements_checked=payload.requirements_checked,
+        expected_price_amount=payload.expected_price_amount, expected_received=payload.expected_received)

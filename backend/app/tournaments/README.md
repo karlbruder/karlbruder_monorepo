@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-02
+**Last updated**: 2026-12-03
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -369,6 +369,8 @@ registration. Staff applies a paid or complimentary upgrade with
 `POST /api/staff/tournaments/{tournament_id}/registrations/{registration_number}/upgrade`.
 The command takes the expected registration version. Repeated decisions are
 rejected as stale. Paid decisions check verified order payments and prior discounts.
+Complimentary decisions include `expected_price_amount` and `expected_received` from
+the reviewed preview. A changed price or verified total rejects the decision.
 See [decision 0012](../../../specs/decisions/0012-registration-upgrades-and-no-downgrades.md)
 for target and financial rules.
 

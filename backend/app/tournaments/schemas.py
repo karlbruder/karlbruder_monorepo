@@ -741,10 +741,12 @@ class UpgradeRequestRead(BaseModel):
 
 class UpgradeExecuteCreate(BaseModel):
     target_offering_id: int = Field(gt=0)
-    expected_version: int = Field(ge=0)
     mode: Literal["paid", "complimentary"]
     request_id: int | None = Field(default=None, gt=0)
     requirements_checked: bool
+    expected_version: int = Field(ge=0)
+    expected_price_amount: Decimal | None = Field(default=None, ge=0)
+    expected_received: Decimal | None = Field(default=None, ge=0)
 
 
 class UpgradeExecuteRead(BaseModel):

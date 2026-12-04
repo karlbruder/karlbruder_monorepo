@@ -365,16 +365,15 @@ def record_payment_review_decision(
             registration_status=registration.registration_status,
             notification_result="not_required",
         )
-        if initial and (
-            (payload.decision == "rejected" and registration.registration_status != "cancelled")
-            or (payload.decision == "approved" and registration.registration_status in ("confirmed", "waitlist"))
+        if (payload.decision == "rejected" and registration.registration_status != "cancelled") or (
+            initial and payload.decision == "approved" and registration.registration_status in ("confirmed", "waitlist")
         ):
             notice = PaymentReviewNotice(
                 review_id=review.id,
                 user_id=registration.user_id,
                 tournament_id=tournament.id,
                 registration_number=registration.registration_number,
-                outcome="rejected" if payload.decision == "rejected" else registration.registration_status,
+                outcome=("rejected" if initial else "additional_rejected") if payload.decision == "rejected" else registration.registration_status,
                 rejection_reason=payload.rejection_reason,
             )
         session.commit()

@@ -92,7 +92,8 @@ def create_request(session: Session, actor: User, tournament_id: int, number: st
 
 
 def execute_upgrade(session: Session, actor: User, tournament_id: int, number: str, *, target_id: int,
-                    expected_version: int, mode: str, request_id: int | None, requirements_checked: bool):
+                    expected_version: int, mode: str, request_id: int | None, requirements_checked: bool,
+                    expected_price_amount: Decimal | None, expected_received: Decimal | None):
     _admin(actor)
     try:
         tournament, registration = _lock(session, tournament_id, number)
@@ -118,6 +119,8 @@ def execute_upgrade(session: Session, actor: User, tournament_id: int, number: s
             Payment.order_id == registration.order_item.order_id)) or Decimal("0.00")
         previous_discount = session.scalar(select(func.coalesce(func.sum(RegistrationUpgradeEvent.discount_increment), 0)).where(
             RegistrationUpgradeEvent.registration_id == registration.id)) or Decimal("0.00")
+        if mode == "complimentary" and (price.amount != expected_price_amount or receipts != expected_received):
+            raise RegistrationConflictError("Upgrade financial preview is stale")
         needed = max(Decimal("0.00"), price.amount - receipts - previous_discount)
         if mode == "paid" and needed > 0:
             raise RegistrationConflictError("Verified receipts do not cover the quoted price")
