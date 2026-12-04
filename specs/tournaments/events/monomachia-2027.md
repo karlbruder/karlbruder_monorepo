@@ -1,7 +1,7 @@
 # Monomachia Karlbrüder 2027
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-01
+**Last updated**: 2026-12-04
 
 | Field | Value |
 | --- | --- |
@@ -81,9 +81,11 @@ does not define a separate perk inventory or fulfillment workflow.
 
 The R$ 100 Royalty Pass is a separate spectator offering, not an official tournament entry. It includes a gift kit, participation in drawings, access to exclusive areas and non-competitive free bouts on Sunday with mandatory equipment. Spectator admission remains free. The pass does not consume tournament competitor capacity. Its platform offering follows CAP-011 and appears separately in the [staff registration summary](../registration-summary.md). The pass remains a spectator purchase, not official competitive participation. Before rollout, identify the existing Royalty Pass offering by stable tournament and product identity. Reconcile its classification and occupied-seat totals as a one-time migration correction. Existing offerings remain capacity-consuming until explicitly corrected. Do not identify purchases by a translated display name.
 
+After 30 November 2026, shirts included with Plus and Royalty Pass depend on the availability of sizes in the 60 shirts already ordered.
+
 ### Royalty Pass description in Portuguese
 
-Não inclui participação no campeonato oficial. A entrada para espectadores permanece gratuita. Com o Passe da Realeza, você terá acesso ao kit de brindes, participação em sorteios, acesso às áreas exclusivas e direito aos combates livres não competitivos de domingo, mediante uso dos equipamentos obrigatórios.
+Não inclui participação no campeonato oficial. A entrada para espectadores permanece gratuita. Com o Passe da Realeza, você terá acesso ao kit de brindes, participação em sorteios, acesso às áreas exclusivas e direito aos combates livres não competitivos de domingo, mediante uso dos equipamentos obrigatórios. Após o dia 30/11/2026 as camisetas dependerão da disponibilidade dos tamanhos já pedidos nas 60 camisetas que foram encomendadas.
 
 Mandatory longsword equipment comprises a fencing mask with rear head and neck protection, rigid gorget, HEMA jacket or suitable gambeson, heavy longsword HEMA gloves, rigid elbow and forearm protection, rigid knee and shin protection, rigid groin protection, chest protector, HEMA pants, closed athletic shoes and a steel feder suitable for sporting combat. No skin may be exposed during bouts. Organizers inspect and approve equipment and weapons. Detailed specifications, including weight, flexibility and pre-approved brands, and the full prize details are planned for publication by the end of December 2026.
 

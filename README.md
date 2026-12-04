@@ -1,7 +1,7 @@
 # Karlbrüder
 
 **Created**: 2023-03-24
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-04
 
 Monorepo for the Karlbrüder public website and tournament application.
 Association membership and equipment inventory are future capabilities.
@@ -88,7 +88,8 @@ Before using domain APIs, apply migrations using the
 [migration guide](docs/database-migrations.md). Its clean-baseline reset
 prerequisite applies to older development schemas. Leave Supabase-managed `auth`
 objects intact. Local reset/seed commands are documented in the
-[backend guide](backend/README.md#domain-migrations).
+[local development guide](docs/local-development.md), including seeded tournaments
+and mock account credentials.
 
 ### Reload, rebuild, and stop
 

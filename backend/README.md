@@ -1,7 +1,7 @@
 # Karlbrüder backend
 
 **Created**: 2026-01-09
-**Last updated**: 2026-11-15
+**Last updated**: 2026-12-04
 
 FastAPI service for the Karlbrüder application, using PostgreSQL for persistence and Poetry for dependency management.
 
@@ -106,23 +106,8 @@ The initial revision has no upgrade path from the earlier development schema.
 Read the guide's [reset prerequisite](../docs/database-migrations.md#initial-schema-and-reset-prerequisite)
 before adopting it. Leave Supabase-managed `auth` objects intact.
 
-From the repository root, these commands manage only the Compose database `postgres`.
-They stop if the backend database host is not `db` or the database name is not `postgres`.
-
-```sh
-make db-reset
-make db-drop
-make db-seed
-```
-
-Those targets call `scripts/local_database.sh`.
-
-`reset` recreates `public`, migrates to head, and seeds Monomachia if missing.
-`drop` recreates the schema at head without seed data. `seed` adds the event without
-deleting rows. The local seed uses 17 January 2027, an open registration window,
-and terms/rules version `dev-local`. It also adds the five illustrative tags from
-the application wireframes when they are missing. Existing tags are not updated.
-Compose `db` and `backend` must be running.
+For local database reset commands, seeded tournaments and participant accounts,
+see the [local development guide](../docs/local-development.md).
 
 ## Tests and lint
 
