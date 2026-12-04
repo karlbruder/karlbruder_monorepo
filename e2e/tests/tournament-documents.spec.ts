@@ -94,8 +94,8 @@ function assertAcceptedDeclarations(registration: Record<string, unknown>) {
 test('published documents retain accepted versions after rules are replaced', async ({ browser }, testInfo) => {
   test.setTimeout(180000)
   const id = fixtureData().tournament_documents.tournament_id
-  const contexts = await Promise.all(Array.from({ length: 3 }, () => browser.newContext({ baseURL: 'http://localhost:5174' })))
-  const [staff, a, b] = await Promise.all(contexts.map(context => context.newPage()))
+  const contexts = await Promise.all(Array.from({ length: 4 }, () => browser.newContext({ baseURL: 'http://localhost:5174' })))
+  const [staff, a, b, observer] = await Promise.all(contexts.map(context => context.newPage()))
   try {
     await signIn(staff, 'document-staff')
     await staff.goto(`/staff/tournaments/${id}`)
@@ -123,13 +123,13 @@ test('published documents retain accepted versions after rules are replaced', as
       for (const box of await form.getByRole('checkbox').all()) await expect(box).toBeChecked()
     }
     const documentCard = a.getByRole('region', { name: 'Documentos do torneio' })
-    for (const [label, name] of [['Regulamento', 'rules-a'], ['Política de cancelamento', 'cancellation-a'], ['Referência adicional', 'additional']]) {
+    for (const [label, name] of [['Rules', 'rules-a'], ['Cancellation policy', 'cancellation-a'], ['Referência adicional', 'additional']]) {
       await openFile(a, documentCard.getByRole('button', { name: new RegExp(label) }), name)
       await assertFormPreserved()
     }
-    await openFile(a, form.getByRole('button', { name: /^Regulamento \(abre/ }), 'rules-a')
+    await openFile(a, form.getByRole('button', { name: /^Rules \(abre/ }), 'rules-a')
     await assertFormPreserved()
-    await openFile(a, form.getByRole('button', { name: /^Política de cancelamento \(abre/ }), 'cancellation-a')
+    await openFile(a, form.getByRole('button', { name: /^Cancellation policy \(abre/ }), 'cancellation-a')
     await assertFormPreserved()
     await capture(a, testInfo, '02-owner-form-preserved')
     await form.getByRole('button', { name: 'Enviar minha inscrição' }).click()
@@ -153,14 +153,41 @@ test('published documents retain accepted versions after rules are replaced', as
     expect(await registration(a, id, numberA, 'document-owner-a')).toEqual(before)
     await capture(a, testInfo, '03-owner-recorded-versions-retained')
 
+    const rulesRow = staff.getByRole('region', { name: 'Regulamento', exact: true })
+    await rulesRow.getByRole('button', { name: 'Editar título' }).click()
+    await rulesRow.getByLabel('Título do documento').fill('Regras especiais')
+    await rulesRow.getByRole('button', { name: 'Salvar', exact: true }).click()
+    await expect(rulesRow.getByText('Regras especiais', { exact: true })).toBeVisible()
+    const listDocuments = async () => {
+      const response = await staff.context().request.get(`/api/tournaments/${id}/documents`, { headers: { Authorization: `Bearer ${token}` } })
+      expect(response.ok()).toBeTruthy()
+      return response.json()
+    }
+    const additionalBefore = (await listDocuments())[0]
+    const additionalRow = staff.getByRole('region', { name: 'Referência adicional', exact: true })
+    await additionalRow.getByRole('button', { name: 'Substituir' }).click()
+    await additionalRow.getByLabel('Arquivo', { exact: true }).setInputFiles(fixture('rules-b'))
+    await additionalRow.getByRole('button', { name: 'Publicar documento' }).click()
+    await expect(additionalRow.getByText('rules-b.pdf')).toBeVisible()
+    const additionalAfter = await listDocuments()
+    expect(additionalAfter).toHaveLength(1)
+    expect(additionalAfter[0].document_id).toBe(additionalBefore.document_id)
+    expect(additionalAfter[0].id).not.toBe(additionalBefore.id)
+    await capture(staff, testInfo, '04-staff-managed-documents')
+
     await signIn(b, 'document-owner-b')
     await b.goto(`/tournaments/registration?tournament_id=${id}`)
     const formB = await fillForm(b, 'Owner B')
     const cardB = b.getByRole('region', { name: 'Documentos do torneio' })
-    await openFile(b, cardB.getByRole('button', { name: /Regulamento/ }), 'rules-b')
-    await openFile(b, cardB.getByRole('button', { name: /Política de cancelamento/ }), 'cancellation-a')
-    await openFile(b, cardB.getByRole('button', { name: /Referência adicional/ }), 'additional')
-    await capture(b, testInfo, '04-new-owner-current-versions')
+    await openFile(b, cardB.getByRole('button', { name: /Regras especiais/ }), 'rules-b')
+    await openFile(b, cardB.getByRole('button', { name: /Cancellation policy/ }), 'cancellation-a')
+    await openFile(b, cardB.getByRole('button', { name: /Referência adicional/ }), 'rules-b')
+    await capture(b, testInfo, '05-athlete-updated-titles')
+    await b.setViewportSize({ width: 390, height: 844 })
+    await expect(cardB.getByRole('button', { name: /Regras especiais/ })).toBeVisible()
+    expect(await b.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
+    await capture(b, testInfo, '05a-athlete-phone-documents')
+    await b.setViewportSize({ width: 1280, height: 720 })
     await formB.getByRole('button', { name: 'Enviar minha inscrição' }).click()
     const regionB = b.getByRole('region', { name: 'Sua inscrição' })
     await expect(regionB.getByText('Aguardando pagamento')).toBeVisible()
@@ -172,6 +199,23 @@ test('published documents retain accepted versions after rules are replaced', as
     expect(after.rules_version_id).toEqual(expect.any(Number))
     expect(after.rules_version_id).not.toBe(before.rules_version_id)
     expect(after.cancellation_policy_version_id).toBe(before.cancellation_policy_version_id)
+
+    await signIn(observer, 'authorization-other')
+    await observer.goto(`/tournaments/registration?tournament_id=${id}`)
+    await expect(observer.getByRole('region', { name: 'Documentos do torneio' }).getByRole('button', { name: /Regras especiais/ })).toBeVisible()
+    await rulesRow.getByRole('button', { name: 'Remover', exact: true }).click()
+    await rulesRow.getByRole('button', { name: 'Confirmar remoção' }).click()
+    await expect(rulesRow.getByText('Nenhum arquivo publicado.')).toBeVisible()
+    await observer.reload()
+    const observerCard = observer.getByRole('region', { name: 'Documentos do torneio' })
+    await expect(observerCard.getByText(/Regulamento: conteúdo ainda não disponível/)).toBeVisible()
+    await expect(observerCard.getByRole('button', { name: /Regras especiais/ })).toHaveCount(0)
+    await capture(observer, testInfo, '06-athlete-policy-removed')
+    await a.reload()
+    await a.getByRole('button', { name: 'Editar dados da inscrição' }).click()
+    await a.getByText('Rever minhas declarações').click()
+    await openFile(a, a.getByRole('button', { name: /regulamento aceito/ }), 'rules-a')
+    expect(await registration(a, id, numberA, 'document-owner-a')).toEqual(before)
   } finally {
     await Promise.all(contexts.map(context => context.close()))
   }

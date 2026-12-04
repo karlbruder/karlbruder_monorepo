@@ -37,6 +37,7 @@ CHOICE_FIELDS = (
 
 class PolicyVersionDescriptor(TypedDict):
     version_id: int
+    title: str
     original_file_name: str
     content_type: str
 
@@ -74,6 +75,7 @@ def current_policy_versions(
         if document.purpose is not None and version is not None:
             snapshots[document.tournament_id][document.purpose] = {
                 "version_id": version.id,
+                "title": document.title,
                 "original_file_name": version.archive.file.original_file_name,
                 "content_type": version.archive.file.content_type,
             }
@@ -97,6 +99,14 @@ def build_registration_acceptance_content(
 
 
 def calculate_registration_acceptance_digest(content: dict) -> str:
+    policies = {}
+    for purpose, policy in content["policies"].items():
+        document = policy["document"]
+        policies[purpose] = {"document": (
+            {key: value for key, value in document.items() if key != "title"}
+            if document else None
+        )}
+    content = {**content, "policies": policies}
     return hashlib.sha256(
         json.dumps(
             content, sort_keys=True, ensure_ascii=False, separators=(",", ":")

@@ -1,7 +1,7 @@
 # Tournament catalog
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-01
+**Last updated**: 2026-12-04
 
 | Field | Value |
 | --- | --- |
@@ -40,6 +40,8 @@ Preserve other selected products and new product drafts so staff can retry.
 
 In staff settings, place documents in a separate section after tournament details and tags. Once a tournament has been saved, staff can upload or replace the rules and cancellation policy independently. Each is optional. Show the current file and reveal the uploader when staff choose to publish or replace a file. Accept PDF, JPEG, or PNG up to 10 MiB per policy. Publishing makes the staff-selected file current. Show progress, success, or failure on the affected document, and keep the current file available until its replacement succeeds. Preserve earlier versions and their acceptance references. See [WF-12](../design/app-wireframes/index.html#WF-12/edit).
 
+Staff can rename, replace, or remove each current policy or additional document. A title is trimmed and contains 1 to 200 characters. Rename keeps the file and its version unchanged. Replacement keeps the document identity and title. Removal hides the document from current lists. Keep archived files and acceptance evidence after replacement or removal. A failed change leaves the current title, file, and visibility unchanged. Republishing a removed policy restores its document identity. Changing a title does not change registration acceptance terms.
+
 Below the registration policies, staff can add additional tournament documents. Each document has a staff-entered title and a PDF, JPEG, or PNG file up to 10 MiB. Publishing an additional document leaves policy versions and registration acceptance terms unchanged. See [WF-12](../design/app-wireframes/index.html#WF-12/policyadditional).
 
 The signed-in tournament view and registration form show a document section when there is at least one file the viewer can open. Each tile shows the document title, file format, and new-tab icon. In a visible section, show “conteúdo ainda não disponível” for missing rules and cancellation policies. Signed-in viewers can open additional documents using the tournament's catalog visibility rules. Open files in a new tab on demand through an authorized download. The separate tournament details screen in [WF-02](../design/app-wireframes/index.html#WF-02/athlete) remains a design proposal.
@@ -60,7 +62,7 @@ Guild staff (admins) can create and manage all tournaments. API naming and displ
 - **CAT-AC-004:** Unknown event facts remain visibly unconfirmed until configured.
 - **CAT-AC-005:** A guest can view public tournament listings and details, while a guest or non-member regular user cannot list or retrieve internal tournaments.
 - **CAT-AC-006:** A guild member or guild staff user can view internal tournaments. Administrative event changes require the admin role.
-- **CAT-AC-007:** Tournament edits preserve prior acceptance evidence. Notifications about changed tournament facts remain future work.
+- **CAT-AC-007:** Staff can rename, replace, and remove each current tournament document. Failed changes preserve its previous state. Tournament edits preserve prior acceptance evidence. Notifications about changed tournament facts remain future work.
 - **CAT-AC-009:** Staff can configure multiple registration products with distinct prices and descriptions during tournament creation and for an existing tournament. Staff can reuse a product and see each linked tournament before a shared change.
 - **CAT-AC-010:** Changing or deactivating a shared product affects future availability or terms across its linked tournaments. Existing registrations retain the agreed product name, description, and amount. A new amount creates a new price record.
 - **CAT-AC-008:** Explicitly closing new registrations rejects new submissions even within the date window. A full event that remains open displays a waitlist warning without claiming that form submission itself assigns waitlist status.

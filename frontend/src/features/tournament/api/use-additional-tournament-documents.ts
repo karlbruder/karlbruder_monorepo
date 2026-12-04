@@ -16,6 +16,7 @@ export function useAdditionalTournamentDocuments(userId: string, tournamentId: n
       const documents: unknown = await response.json();
       if (!Array.isArray(documents) || !documents.every(document => document
         && Number.isSafeInteger(document.id) && document.id > 0
+        && Number.isSafeInteger(document.document_id) && document.document_id > 0
         && typeof document.title === "string" && document.title.trim().length > 0
         && typeof document.original_file_name === "string" && typeof document.content_type === "string")) {
         throw new Error("invalid-tournament-documents");

@@ -639,8 +639,14 @@ class AdditionalDocumentPublish(PolicyDocumentPublish):
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
+class DocumentTitleUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
 class AdditionalDocumentRead(BaseModel):
     id: int
+    document_id: int
     title: str
     original_file_name: str
     content_type: str
@@ -651,6 +657,7 @@ def additional_document_read(version) -> AdditionalDocumentRead:
     file = version.archive.file
     return AdditionalDocumentRead(
         id=version.id,
+        document_id=version.document.id,
         title=version.document.title,
         original_file_name=file.original_file_name,
         content_type=file.content_type,
@@ -660,6 +667,8 @@ def additional_document_read(version) -> AdditionalDocumentRead:
 
 class PolicyDocumentRead(BaseModel):
     id: int
+    document_id: int
+    title: str
     purpose: str
     original_file_name: str
     content_type: str
@@ -668,7 +677,7 @@ class PolicyDocumentRead(BaseModel):
 
 def policy_document_read(document) -> PolicyDocumentRead:
     file = document.archive.file
-    return PolicyDocumentRead(id=document.id, purpose=document.document.purpose, original_file_name=file.original_file_name, content_type=file.content_type, size_bytes=file.size_bytes)
+    return PolicyDocumentRead(id=document.id, document_id=document.document.id, title=document.document.title, purpose=document.document.purpose, original_file_name=file.original_file_name, content_type=file.content_type, size_bytes=file.size_bytes)
 
 
 class SummaryCounts(BaseModel):

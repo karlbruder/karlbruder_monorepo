@@ -63,7 +63,7 @@ afterEach(() => {
 
 describe('Tournament registration', () => {
   it('shows a titled guide even when both policies are missing on the signed-in tournament view', async () => {
-    const guide = { id: 23, title: 'Guia do competidor', original_file_name: 'guide.pdf', content_type: 'application/pdf' }
+    const guide = { id: 23, document_id: 23, title: 'Guia do competidor', original_file_name: 'guide.pdf', content_type: 'application/pdf' }
     const request = vi.fn(async (url: string) => ({
       ok: true, status: 200, json: async () => url.endsWith('/documents') ? [guide]
         : url.endsWith('/registrations') ? [] : catalogBody({ ...tournament, is_registration_closed: true }),
@@ -81,7 +81,7 @@ describe('Tournament registration', () => {
       acceptance_content: {
         ...acceptanceEvidence.acceptance_content,
         pt: { ...acceptanceEvidence.acceptance_content.pt, policies: {
-          rules: { document: { version_id: 19, original_file_name: 'rules.pdf', content_type: 'application/pdf' } },
+          rules: { document: { version_id: 19, title: 'Regulamento', original_file_name: 'rules.pdf', content_type: 'application/pdf' } },
           cancellation_policy: { document: null },
         } },
       },

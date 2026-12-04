@@ -65,13 +65,14 @@ it("opens the saved tournament for document uploads after creating it", async ()
   expect(await screen.findAllByRole("button", { name: "Enviar arquivo" })).toHaveLength(2);
 });
 it("publishes both policies independently and keeps the current file on a failed replacement", async () => {
-  const previousRules = { id: 2, original_file_name: "regras-anteriores.pdf" };
+  let previousRules = { id: 2, document_id: 42, title: "Regulamento", original_file_name: "regras-anteriores.pdf" };
+  let cancellationDocument: { id: number; document_id: number; title: string; original_file_name: string } | undefined;
   const endpoint = "/api/staff/tournaments/1/policy-documents";
   const storage = "https://storage.example.test";
   let finishRules!: (response: Response) => void;
   let attempts = 0;
   fetchMock.mockImplementation(async (url: string) => {
-    if (url === "/api/tournaments/1/policy-documents") return json({ rules: previousRules });
+    if (url === "/api/tournaments/1/policy-documents") return json({ rules: previousRules, cancellation_policy: cancellationDocument });
     if (url === endpoint + "/rules/upload-url") return json({
       storage_key: "stage-rules", upload_url: storage + "/rules",
       required_headers: { "Content-Type": "application/octet-stream" },
@@ -81,12 +82,16 @@ it("publishes both policies independently and keeps the current file on a failed
       required_headers: { "Content-Type": "application/octet-stream" },
     });
     if (url.startsWith(storage)) return new Response(null, { status: 200 });
-    if (url === endpoint + "/rules") {
+    if (url === "/api/staff/tournaments/1/documents/42/versions") {
       attempts += 1;
       if (attempts === 1) return new Promise<Response>(resolve => { finishRules = resolve; });
-      return json({ id: 8, original_file_name: "regras-novas.pdf" }, 201);
+      previousRules = { ...previousRules, id: 8, original_file_name: "regras-novas.pdf" };
+      return json(previousRules, 201);
     }
-    if (url === endpoint + "/cancellation_policy") return json({ id: 7, original_file_name: "cancelamento.pdf" }, 201);
+    if (url === endpoint + "/cancellation_policy") {
+      cancellationDocument = { id: 7, document_id: 43, title: "Política de cancelamento", original_file_name: "cancelamento.pdf" };
+      return json(cancellationDocument, 201);
+    }
     return json(event);
   });
 
@@ -119,7 +124,7 @@ it("publishes both policies independently and keeps the current file on a failed
   expect(put.method).toBe("PUT");
   expect([...put.headers]).toEqual([["content-type", "application/octet-stream"]]);
   expect(put.body).toBe(newRules);
-  const [, finalize] = fetchMock.mock.calls.find(([url]) => url === endpoint + "/rules")!;
+  const [, finalize] = fetchMock.mock.calls.find(([url]) => url === "/api/staff/tournaments/1/documents/42/versions")!;
   expect(finalize.headers.get("Authorization")).toBe("Bearer staff-token");
   expect(JSON.parse(finalize.body)).toEqual({ storage_key: "stage-rules", original_file_name: "regras-novas.pdf" });
 });
@@ -128,7 +133,7 @@ it("adds a titled competitor’s guide without saving the tournament form", asyn
   const listing = "/api/tournaments/1/documents";
   const endpoint = "/api/staff/tournaments/1/documents";
   const uploadUrl = "https://storage.example.test/guide";
-  const guide = { id: 9, title: "Guia do competidor", original_file_name: "guide.pdf", content_type: "application/pdf" };
+  const guide = { id: 9, document_id: 9, title: "Guia do competidor", original_file_name: "guide.pdf", content_type: "application/pdf" };
   let documents: typeof guide[] = [];
   fetchMock.mockImplementation(async (url: string) => {
     if (url.endsWith(listing)) return json(documents);
@@ -342,4 +347,59 @@ it("does not finalize a staff document upload after the session changes", async 
   finishUpload(new Response(null, { status: 200 }));
   await waitFor(() => expect(rules.getByRole("button", { name: "Publicar documento" })).not.toBeDisabled());
   expect(fetchMock.mock.calls.some(([url]) => url === endpoint)).toBe(false);
+});
+
+it("edits a policy title, retries a failed save, and cancels removal", async () => {
+  let rules = { id: 2, document_id: 42, title: "Original rules", original_file_name: "rules.pdf" };
+  let attempts = 0;
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url === "/api/tournaments/1/policy-documents") return json({ rules });
+    if (url === "/api/tournaments/1/documents") return json([]);
+    if (url === "/api/staff/tournaments/1/documents/42" && init?.method === "PATCH") {
+      attempts += 1;
+      if (attempts === 1) return json({ detail: "unavailable" }, 503);
+      rules = { ...rules, title: JSON.parse(String(init.body)).title };
+      return json(rules);
+    }
+    return json(event);
+  });
+  render(tree("/staff/tournaments/1"));
+  const row = within(await screen.findByRole("region", { name: "Regulamento" }));
+  const edit = row.getByRole("button", { name: "Editar título" });
+  fireEvent.click(edit);
+  const title = row.getByLabelText("Título do documento");
+  expect(title).toHaveFocus();
+  fireEvent.change(title, { target: { value: " New rules " } });
+  fireEvent.click(row.getByRole("button", { name: "Salvar" }));
+  expect(await row.findByRole("alert")).toHaveTextContent("Tente novamente");
+  expect(title).toHaveValue(" New rules ");
+  fireEvent.click(row.getByRole("button", { name: "Salvar" }));
+  expect(await row.findByText("New rules")).toBeInTheDocument();
+  expect(edit).toHaveFocus();
+  fireEvent.click(row.getByRole("button", { name: "Remover" }));
+  fireEvent.click(row.getByRole("button", { name: "Cancelar" }));
+  expect(row.getByRole("button", { name: "Remover" })).toHaveFocus();
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+});
+
+it("removes a policy only after confirmation and leaves its upload action available", async () => {
+  let present = true;
+  const rules = { id: 2, document_id: 42, title: "Tournament rules", original_file_name: "rules.pdf" };
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url === "/api/tournaments/1/policy-documents") return json(present ? { rules } : {});
+    if (url === "/api/tournaments/1/documents") return json([]);
+    if (url === "/api/staff/tournaments/1/documents/42" && init?.method === "DELETE") {
+      present = false;
+      return new Response(null, { status: 204 });
+    }
+    return json(event);
+  });
+  render(tree("/staff/tournaments/1"));
+  const row = within(await screen.findByRole("region", { name: "Regulamento" }));
+  fireEvent.click(row.getByRole("button", { name: "Remover" }));
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+  fireEvent.click(row.getByRole("button", { name: "Confirmar remoção" }));
+  expect(await row.findByText("Nenhum arquivo publicado.")).toBeInTheDocument();
+  expect(row.getByRole("button", { name: "Enviar arquivo" })).toBeInTheDocument();
+  expect(row.queryByRole("button", { name: /rules.pdf/ })).not.toBeInTheDocument();
 });

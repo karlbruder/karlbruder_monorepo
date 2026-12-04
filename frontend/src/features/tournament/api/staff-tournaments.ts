@@ -53,6 +53,8 @@ export function deleteStaffTournament(userId: string, id: string) {
 
 type StaffPolicyDocument = {
   id: number;
+  document_id: number;
+  title: string;
   original_file_name: string;
 };
 
@@ -110,6 +112,43 @@ export function usePublishTournamentDocument(userId: string, tournamentId: numbe
         ]);
         void client.invalidateQueries({ queryKey });
       }
+    },
+  });
+}
+
+type ManageDocumentAction =
+  | { action: "rename"; title: string }
+  | { action: "remove" }
+  | { action: "replace"; file: File; purpose?: PolicyPurpose };
+
+export function useManageTournamentDocument(userId: string, tournamentId: number, documentId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    onMutate: () => captureSessionScope(),
+    mutationFn: async (action: ManageDocumentAction) => {
+      const scope = captureSessionScope();
+      const path = `/${tournamentId}/documents/${documentId}`;
+      if (action.action === "rename") {
+        return request(userId, path, { method: "PATCH", body: JSON.stringify({ title: action.title.trim() }) });
+      }
+      if (action.action === "remove") return request(userId, path, { method: "DELETE" });
+
+      const collection = action.purpose ? `policy-documents/${action.purpose}` : "documents";
+      const upload = await request<ParentalConsentFormUploadUrl>(userId, `/${tournamentId}/${collection}/upload-url`, { method: "POST" });
+      scope.throwIfChanged();
+      await uploadFileToPresignedUrl(upload.upload_url, action.file, upload.required_headers);
+      scope.throwIfChanged();
+      return request(userId, `${path}/versions`, {
+        method: "POST", body: JSON.stringify({ storage_key: upload.storage_key, original_file_name: action.file.name }),
+      });
+    },
+    onSuccess: async (_result, _action, scope) => {
+      if (!scope.isCurrent()) return;
+      await Promise.all([
+        client.invalidateQueries({ queryKey: policyDocumentsKey(userId, tournamentId) }),
+        client.invalidateQueries({ queryKey: additionalTournamentDocumentsKey(userId, tournamentId) }),
+        client.invalidateQueries({ queryKey: ["tournaments"] }),
+      ]);
     },
   });
 }

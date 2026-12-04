@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, String, UniqueConstraint, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db.base import BaseModel
@@ -30,6 +30,8 @@ class TournamentDocument(BaseModel):
     purpose: Mapped[str | None] = mapped_column(String(32))
     title: Mapped[str] = mapped_column(String(200), nullable=False)
 
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
+
     versions: Mapped[list[TournamentDocumentVersion]] = relationship(
         back_populates="document",
         order_by="desc(TournamentDocumentVersion.id)",
@@ -38,4 +40,6 @@ class TournamentDocument(BaseModel):
 
     @property
     def current_version(self) -> TournamentDocumentVersion | None:
+        if not self.is_current:
+            return None
         return max(self.versions, key=lambda version: version.id or 0, default=None)
