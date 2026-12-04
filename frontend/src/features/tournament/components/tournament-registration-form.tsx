@@ -498,9 +498,9 @@ export default function TournamentRegistrationForm({
                     <span>
                       <label htmlFor={inputId}>{acceptanceContent.declarations[name]} *</label>
                       {file && purpose && policyName && (
-                        <> <TournamentDocumentButton key={file.version_id} label={t(policyName)} className="registration-policy-inline"
+                        <> <TournamentDocumentButton key={file.version_id} label={file.title} className="registration-policy-inline"
                           tournamentId={tournament.id} purpose={purpose} versionId={file.version_id} userId={user.id} language={language}>
-                          {t(policyName)} <span aria-hidden="true">↗</span>
+                          {file.title} <span aria-hidden="true">↗</span>
                         </TournamentDocumentButton></>
                       )}
                       {name === "accepts_data_processing" && (

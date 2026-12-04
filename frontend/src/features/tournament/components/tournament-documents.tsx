@@ -21,9 +21,9 @@ export function TournamentDocuments({ policies, additionalDocuments = [], tourna
   const titleId = useId();
   const t = (key: Parameters<typeof appCopy>[1]) => appCopy(language, key);
   const files = [
-    ...tournamentPolicies.flatMap(([purpose, name]) => {
+    ...tournamentPolicies.flatMap(([purpose]) => {
       const file = policies[purpose].document;
-      return file ? [{ ...file, id: file.version_id, title: t(name), purpose }] : [];
+      return file ? [{ ...file, id: file.version_id, purpose }] : [];
     }),
     ...additionalDocuments.map(file => ({ ...file, purpose: undefined })),
   ];

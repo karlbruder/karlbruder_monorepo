@@ -38,8 +38,8 @@ const session = {
 } as Session
 
 const policies = {
-  rules: { document: { version_id: 17, original_file_name: 'rules-v1.pdf', content_type: 'application/pdf' } },
-  cancellation_policy: { document: { version_id: 52, original_file_name: 'cancellation.pdf', content_type: 'image/png' } },
+  rules: { document: { version_id: 17, title: 'Regras especiais', original_file_name: 'rules-v1.pdf', content_type: 'application/pdf' } },
+  cancellation_policy: { document: { version_id: 52, title: 'Política de cancelamento', original_file_name: 'cancellation.pdf', content_type: 'image/png' } },
 }
 const tournamentWithPolicies = {
   ...tournament,
@@ -518,10 +518,10 @@ it('retries a failed policy file request and opens the exact version without cha
   vi.stubGlobal('open', vi.fn(() => tab))
   vi.stubGlobal('fetch', request)
   render(<TournamentRegistrationForm tournament={tournamentWithPolicies} user={session.user} language="en" />)
-  const rules = screen.getByRole('button', { name: /Tournament rules · rules-v1.pdf/ })
-  const cancellation = screen.getByRole('button', { name: /Cancellation policy · cancellation.pdf/ })
+  const rules = screen.getByRole('button', { name: /Regras especiais · rules-v1.pdf/ })
+  const cancellation = screen.getByRole('button', { name: /Política de cancelamento · cancellation.pdf/ })
   expect(cancellation).toHaveTextContent('PNG')
-  const inline = screen.getByRole('button', { name: 'Tournament rules (opens in a new tab)' })
+  const inline = screen.getByRole('button', { name: 'Regras especiais (opens in a new tab)' })
   const declaration = within(inline.closest('.registration-choice')!).getByRole('checkbox')
   fireEvent.change(screen.getByLabelText(/Full name/), { target: { value: 'Draft name' } })
   expect(request).not.toHaveBeenCalled()
@@ -564,7 +564,7 @@ it('keeps the policy control pending until the file body arrives and reports an 
     .mockResolvedValueOnce(response(200, { download_url: 'https://files.example.test/rules' }))
     .mockResolvedValueOnce({ ok: true, blob: () => pendingFile }))
   render(<TournamentRegistrationForm tournament={tournamentWithPolicies} user={session.user} language="en" />)
-  const rules = screen.getByRole('button', { name: /Tournament rules · rules-v1.pdf/ })
+  const rules = screen.getByRole('button', { name: /Regras especiais · rules-v1.pdf/ })
 
   fireEvent.click(rules)
   expect(await screen.findByText('Opening document…')).toBeVisible()
@@ -577,7 +577,7 @@ it('keeps the policy control pending until the file body arrives and reports an 
 })
 
 it('opens a custom document from its tile without adding a declaration', async () => {
-  const guide = { id: 23, title: "Competitor's Guide", original_file_name: 'guide.pdf', content_type: 'application/pdf' }
+  const guide = { id: 23, document_id: 23, title: "Competitor's Guide", original_file_name: 'guide.pdf', content_type: 'application/pdf' }
   const signedUrl = 'https://files.example.test/guide'
   const objectUrl = 'blob:http://localhost/guide'
   const request = vi.fn()
@@ -608,7 +608,7 @@ it('refreshes a replaced policy, preserves personal fields and requires new choi
       ...tournamentWithPolicies.acceptance_content,
       pt: {
         ...tournamentWithPolicies.acceptance_content.pt,
-        policies: { ...policies, rules: { document: { version_id: 18, original_file_name: 'rules-v2.pdf', content_type: 'application/pdf' } } },
+        policies: { ...policies, rules: { document: { version_id: 18, title: 'Regulamento', original_file_name: 'rules-v2.pdf', content_type: 'application/pdf' } } },
       },
     },
   }

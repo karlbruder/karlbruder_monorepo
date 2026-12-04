@@ -7,6 +7,7 @@ export type PolicyPurpose = "rules" | "cancellation_policy";
 
 export type AdditionalTournamentDocument = {
   id: number;
+  document_id: number;
   title: string;
   original_file_name: string;
   content_type: string;
@@ -14,6 +15,7 @@ export type AdditionalTournamentDocument = {
 
 export type PolicyVersion = {
   version_id: number;
+  title: string;
   original_file_name: string;
   content_type: string;
 };
@@ -213,8 +215,9 @@ function isVersionId(value: unknown): value is number {
 function isPolicyVersion(value: unknown): value is PolicyVersion | null {
   if (value === null) return true;
   if (!value || typeof value !== "object") return false;
-  const { version_id, original_file_name, content_type } = value as Partial<PolicyVersion>;
+  const { version_id, title, original_file_name, content_type } = value as Partial<PolicyVersion>;
   return isVersionId(version_id)
+    && typeof title === "string" && title.trim().length > 0
     && typeof original_file_name === "string" && original_file_name.trim().length > 0
     && typeof content_type === "string" && content_type.length > 0;
 }
