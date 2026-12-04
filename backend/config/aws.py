@@ -1,3 +1,6 @@
+from typing import Self
+
+from pydantic import model_validator
 from pydantic_settings import (
     AWSSecretsManagerSettingsSource,
     BaseSettings,
@@ -40,3 +43,9 @@ class AwsSettings(Settings):
                 case_sensitive=False,
             ),
         )
+
+    @model_validator(mode="after")
+    def require_smtp_starttls(self) -> Self:
+        if not self.SMTP_STARTTLS_ENABLED:
+            raise ValueError("AWS SMTP requires STARTTLS")
+        return self

@@ -1,7 +1,7 @@
 # Open-question index
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-01
+**Last updated**: 2026-12-04
 
 There are **2 current-scope question entries** and **11 deferred question entries**. Each entry is defined once, in its owning specification, with a stable ID. Answer it there or refer to the ID in chat. This index links to the questions without duplicating them.
 
@@ -49,7 +49,7 @@ The cleanup did not resolve or discard remaining technical work. These topics ar
 | [Capacity](tournaments/capacity-and-waitlist.md#implementation-decisions) | Staff editing of the existing closure flag. Authorized waitlist selection and transactional confirmation |
 | [Inventory](inventory/overview.md#implementation-decisions) | Admin account mapping, field validation, archival/deletion representation |
 
-Local SMTP setup is explicitly deferred, likely real SES with real AWS/SES credentials. That does not reopen the chosen production email service or require a local mail emulator.
+Local application mail capture uses Mailpit SMTP by default. Production continues to use SES SMTP.
 
 ## Decisions already settled
 

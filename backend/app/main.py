@@ -58,6 +58,7 @@ async def _manage_resources(_app: FastAPI):
                 else None
             ),
             timeout=settings.SMTP_TIMEOUT_SECONDS,
+            starttls_enabled=settings.SMTP_STARTTLS_ENABLED,
         )
         yield
     finally:

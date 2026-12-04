@@ -14,6 +14,7 @@ class EmailSettings(BaseSettings):
     SMTP_USERNAME: str | None = None
     SMTP_PASSWORD: SecretStr | None = None
     SMTP_TIMEOUT_SECONDS: float = Field(default=5, gt=0, le=30, allow_inf_nan=False)
+    SMTP_STARTTLS_ENABLED: bool = True
     APP_BASE_URL: AnyHttpUrl | None = None
 
     @field_validator("SMTP_FROM")
@@ -41,21 +42,20 @@ class EmailSettings(BaseSettings):
     @model_validator(mode="after")
     def require_enabled_mail_configuration(self) -> Self:
         if self.SMTP_ENABLED:
-            if not all(
-                (
-                    self.SMTP_HOST,
-                    self.SMTP_USERNAME,
-                    self.SMTP_PASSWORD,
-                    self.APP_BASE_URL,
-                )
-            ):
-                raise ValueError(
-                    "Enabled SMTP requires host, username, password and APP_BASE_URL"
-                )
-            if not self.SMTP_HOST.strip() or not self.SMTP_USERNAME.strip():
-                raise ValueError("SMTP host and username must not be blank")
-            if not self.SMTP_PASSWORD.get_secret_value().strip():
-                raise ValueError("SMTP password must not be blank")
+            if not self.SMTP_HOST or not self.SMTP_HOST.strip() or not self.APP_BASE_URL:
+                raise ValueError("Enabled SMTP requires host and APP_BASE_URL")
+            username = self.SMTP_USERNAME
+            password = self.SMTP_PASSWORD
+            if username is not None or password is not None:
+                if (
+                    not username
+                    or not username.strip()
+                    or not password
+                    or not password.get_secret_value().strip()
+                ):
+                    raise ValueError("SMTP username and password must both be nonblank")
+            elif self.SMTP_STARTTLS_ENABLED:
+                raise ValueError("Enabled SMTP requires username and password")
             if self.SMTP_PORT == 465:
                 raise ValueError(
                     "SMTP uses STARTTLS, select a STARTTLS port such as 587"

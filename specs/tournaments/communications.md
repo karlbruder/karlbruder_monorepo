@@ -1,7 +1,7 @@
 # Tournament communications
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-26
+**Last updated**: 2026-12-04
 
 | Field | Value |
 | --- | --- |
@@ -28,7 +28,7 @@ The acceptance criteria for acknowledgments and editable templates apply when th
 - **COM-004:** Email delivery failure must not silently change the underlying registration or payment decision. Participants can still consult their status in the application.
 - **COM-005:** Waitlist contact follows staff judgment under CAP-005. Messages do not select a participant, reserve a seat, or impose a system-defined invitation expiry. Do not automate waitlist ordering or promotion. Automatic payment-reminder scheduling remains deferred under COM-Q3.
 - **COM-006:** Send refund confirmation only after guild staff records the completed refund, not when the user first cancels. Cancellation without payment does not trigger refund confirmation. When staff approves payment, email the user that their registration is confirmed if a seat is assigned. If the tournament is full, email the user that they are waitlisted and have no confirmed seat.
-- **COM-007:** The backend sends application emails through AWS SES using SMTP. SMTP credentials and connection settings are backend configuration. Local SMTP setup is deferred, likely real SES with real AWS/SES credentials. No local mail emulator is chosen by the S3/Ministack decision.
+- **COM-007:** Production application email uses AWS SES SMTP. SMTP credentials and connection settings are backend configuration. Local and test settings enable SMTP capture through Mailpit by default. Mail is disabled when SMTP is not enabled.
 - **COM-008:** Send application email in Portuguese. The sender is backend configuration (`SMTP_FROM`), defaulting to `Suporte Karlbrüder <no-reply@karlbruder.com.br>`. Use the user's current account email at delivery time, not a stale registration email or stripped comparison value. Ownership remains the Supabase UUID after an email change.
 - **COM-009:** Rejected payment evidence notifies the participant with the rejection message and a resubmission path. Tournament-fact change notifications are deferred under CAT-008. Ordinary staff corrections to registration fields do not require notifications. Required workflow notices still apply.
 
@@ -71,16 +71,16 @@ The payment-review helper makes one bounded delivery attempt after the calling
 workflow commits and releases its database locks. It returns a typed delivery
 result and logs the review ID, notification type, and result. Failures are logged at
 error level with the exception traceback when available. Provider responses can include
-recipient addresses, so restrict access to these logs. Lookup or SMTP failure does not change the decision. Duplicate decisions must not replay delivery.
+recipient addresses, so restrict access to these logs. Lookup or mail delivery failure does not change the decision. Duplicate decisions must not replay delivery.
 There is no automatic retry or durable outbox. A crash between commit and send can
 lose the notice. The decision command calls the helper after commit.
 Confirmation, waitlist, and rejection messages contain the registration number and an authenticated
 application link. They are addressed to the tournament registrant, using their current account
 address and Portuguese copy. The workflow passes the configured sender explicitly
 to the mail adapter. The deciding admin is not a recipient.
-SMTP uses authenticated STARTTLS with certificate verification and finite operation
+Production SMTP uses authenticated STARTTLS with certificate verification and finite operation
 timeouts. Configuration and Auth lookup bounds are documented in the
-[backend guide](../../backend/README.md#application-mail-configuration). Local SMTP configuration remains explicitly deferred, likely real SES with real credentials; do not re-ask it during unrelated feature work.
+[backend guide](../../backend/README.md#application-mail-configuration). Local capture uses the Mailpit SMTP inbox when enabled.
 
 ## Related specifications
 

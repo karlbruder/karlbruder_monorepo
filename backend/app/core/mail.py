@@ -1,4 +1,4 @@
-"""Bounded authenticated STARTTLS delivery of plain-text application mail."""
+"""Bounded delivery of plain-text application mail."""
 
 import smtplib
 import ssl
@@ -54,6 +54,7 @@ class SmtpMailSender:
     username: str | None
     password: str | None = field(repr=False)
     timeout: float
+    starttls_enabled: bool = True
 
     def send(self, *, from_address: str, recipient: str, subject: str, body: str) -> None:
         if not self.enabled:
@@ -68,10 +69,12 @@ class SmtpMailSender:
             message.set_content(body)
             stage = "connect"
             with smtplib.SMTP(self.host, self.port, timeout=self.timeout) as smtp:
-                stage = "starttls"
-                smtp.starttls(context=ssl.create_default_context())
-                stage = "authenticate"
-                smtp.login(self.username, self.password)
+                if self.starttls_enabled:
+                    stage = "starttls"
+                    smtp.starttls(context=ssl.create_default_context())
+                if self.username is not None:
+                    stage = "authenticate"
+                    smtp.login(self.username, self.password)
                 stage = "send"
                 refused = smtp.send_message(message)
                 if refused:

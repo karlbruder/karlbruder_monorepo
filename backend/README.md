@@ -134,7 +134,7 @@ Existing endpoints are migrated only through an explicitly scoped API change.
 
 ## Application mail configuration
 
-Application mail uses AWS SES SMTP with authenticated STARTTLS and certificate
+Production application mail uses AWS SES SMTP with authenticated STARTTLS and certificate
 verification. Set `SMTP_ENABLED=true`, `SMTP_HOST`, `SMTP_PORT` (normally 587),
 `SMTP_USERNAME`, `SMTP_PASSWORD`, and `APP_BASE_URL`. Credentials belong in backend
 environment configuration or Secrets Manager. Do not put them in browser settings.
@@ -144,9 +144,35 @@ or fragment. Links open `/tournaments/registration` with `tournament_id` and
 
 `SMTP_TIMEOUT_SECONDS` defaults to 5 and must be greater than 0 and at most 30.
 Each SMTP network operation uses that timeout. Port 465 is rejected because this
-client uses STARTTLS rather than implicit TLS. Enabled delivery requires all
-connection fields and the application origin at startup. Local and test delivery
-are disabled by default. No mail emulator is included.
+client uses STARTTLS rather than implicit TLS. Production delivery requires all
+connection fields and the application origin at startup. The local and test settings default to Mailpit capture. Production mail stays
+disabled unless explicitly enabled.
+
+
+### Local Mailpit capture
+
+Start Mailpit from the repository root with `docker compose up -d mailpit`.
+The local settings use these values for the Compose backend:
+
+```dotenv
+SMTP_ENABLED=true
+SMTP_HOST=mailpit
+SMTP_PORT=1025
+SMTP_STARTTLS_ENABLED=false
+APP_BASE_URL=http://localhost:5173
+```
+
+Leave `SMTP_USERNAME` and `SMTP_PASSWORD` unset. Remove or comment out both
+lines if they are blank in your environment file. Run `make recreate-backend`.
+For a host-run backend, override `SMTP_HOST=localhost` with the same port. Open
+<http://localhost:8025> to inspect messages. Mailpit captures the messages locally
+and does not relay them in this configuration. Plaintext SMTP is allowed only in
+local and test settings. Production retains authenticated STARTTLS.
+
+The recipient lookup still uses `AUTH_DB_*` for the configured hosted Supabase
+Auth database. Mailpit does not create Supabase accounts or change their email
+addresses. To disable delivery, set `SMTP_ENABLED=false` and run
+`make recreate-backend`.
 
 Current recipients come from a parameterized read of `auth.users.email` by UUID,
 using `AUTH_DB_*`. The lifespan-owned lookup engine uses a 5-second pool wait,

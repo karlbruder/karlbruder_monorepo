@@ -80,7 +80,9 @@ def test_lifespan_initializes_and_disposes_sync_and_async_resources(monkeypatch,
                 "connect_args": {"connect_timeout": 5, "options": "-c statement_timeout=5000"},
             }
             assert karlbruder_app.state.account_email_reader.engine is auth_engine
-            assert karlbruder_app.state.mail_sender.enabled is False
+            assert karlbruder_app.state.mail_sender.enabled is True
+            assert karlbruder_app.state.mail_sender.host == "mailpit"
+            assert karlbruder_app.state.mail_sender.starttls_enabled is False
             assert db.sync_engine is sync_engine
             assert db.async_engine is async_engine
             assert db.sync_session_maker is sync_maker
@@ -180,3 +182,27 @@ def test_lifespan_failure_emits_one_structured_diagnostic(monkeypatch, caplog, p
     ]
     assert len(diagnostics) == 1
     assert diagnostics[0]["phase"] == phase
+
+
+
+def test_lifespan_passes_smtp_transport_settings_to_sender(monkeypatch):
+    from unittest.mock import AsyncMock, Mock
+
+    from app.core import db
+    from app.main import settings
+
+    monkeypatch.setattr(settings, "SMTP_STARTTLS_ENABLED", False)
+    monkeypatch.setattr(settings, "SMTP_ENABLED", True)
+    monkeypatch.setattr(settings, "SMTP_HOST", "mailpit")
+    monkeypatch.setattr(settings, "SMTP_PORT", 1025)
+    monkeypatch.setattr(settings, "SMTP_USERNAME", None)
+    monkeypatch.setattr(settings, "SMTP_PASSWORD", None)
+    monkeypatch.setattr(db, "create_sync_engine", Mock(side_effect=[Mock(), Mock()]))
+    monkeypatch.setattr(db, "create_async_engine_instance", Mock(return_value=Mock(dispose=AsyncMock())))
+    monkeypatch.setattr(db, "create_sync_session_maker", Mock())
+    monkeypatch.setattr(db, "create_async_session_maker", Mock())
+    with TestClient(karlbruder_app):
+        sender = karlbruder_app.state.mail_sender
+        assert sender.enabled and not sender.starttls_enabled
+        assert sender.host == "mailpit" and sender.port == 1025
+        assert sender.username is None and sender.password is None

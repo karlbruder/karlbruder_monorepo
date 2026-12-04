@@ -1,7 +1,7 @@
 # Architecture
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-04
 
 | Field | Value |
 | --- | --- |
@@ -24,7 +24,7 @@ The following stacks describe intended architecture, not verified deployments. [
 | Identity | Hosted Supabase Auth | Hosted Supabase Auth |
 | Domain database | PostgreSQL container, domain objects in `public` | Hosted Supabase PostgreSQL, domain objects in `public`; no PostgreSQL container |
 | Private file storage | Ministack S3 emulation in Compose | Amazon S3 |
-| Application email | Decision deferred; likely real SES with real AWS/SES credentials | AWS SES via SMTP |
+| Application email | Mailpit SMTP capture enabled in local settings | AWS SES via SMTP |
 
 ## Local development stack
 
@@ -110,7 +110,7 @@ The backend checks a trusted admin role. Choosing its storage representation is 
 - **ARCH-009:** Both modes use hosted Supabase Auth. Development mode stores domain data in Docker PostgreSQL. Production mode stores domain data in Supabase PostgreSQL. Both store application domain objects in `public` and leave managed `auth` objects unchanged.
 - **ARCH-010:** `compose.production.yml` contains Nginx, landing, frontend, and backend. Only Nginx publishes a host port, 443. Landing, frontend, and backend stay on the Compose network. Production mode does not include a PostgreSQL container. The `dev` and `prod` environments both use this file.
 - **ARCH-011:** Nginx sends `/api` and `/api/...` to the backend without removing the prefix; other application requests go to the frontend. Internal service ports do not define separate browser-facing application URLs.
-- **ARCH-012:** The backend sends application email using AWS SES through SMTP. Credentials and SMTP settings belong in backend configuration, not browser code. The local setup is deferred; the owner's likely direction is to use real SES with real AWS/SES credentials locally as well.
+- **ARCH-012:** The backend sends application email using AWS SES through SMTP. Credentials and SMTP settings belong in backend configuration, not browser code. Local development captures mail through Mailpit SMTP by default.
 - **ARCH-013:** Ministack is a local Compose service for private file storage. It is not a production dependency.
 - **ARCH-014:** Guild staff (admins) have full application access globally. No event-specific admin assignment is required. Regular users and guild members retain their existing role boundaries.
 - **ARCH-015:** Production uses Cloudflare nameservers and proxied A records for the landing and application names, each aimed at that environment's EC2 Elastic IP. Cloudflare manages browser-facing TLS and the HTTP-to-HTTPS redirect. It connects to Nginx over HTTPS 443 using the origin's self-signed certificate and Full encryption mode.
@@ -195,10 +195,10 @@ Shared financial facts and domain associations are explained in
 The prohibition on application-defined database functions, triggers and procedures is
 recorded in [decision 0010](decisions/0010-database-functions-trigger-and-procedures.md).
 
-Local SMTP setup is explicitly deferred, with real SES as the likely choice. See [identity](identity/authentication-and-access.md), [data storage](platform/data-storage.md), and [deployment](platform/deployment.md) for the related rules.
+Local application mail capture uses Mailpit SMTP when enabled. See [identity](identity/authentication-and-access.md), [data storage](platform/data-storage.md), and [deployment](platform/deployment.md) for the related rules.
 
 ## Service reference
 
-[Ministack's official repository](https://github.com/ministackorg/ministack) documents a local AWS emulator with S3 support and AWS SDK endpoint configuration. Its [LocalStack migration guide](https://www.ministack.org/docs/migrating-from-localstack) documents compatibility. This architecture selects Ministack itself, not LocalStack or MinIO. The SMTP development setup must be verified separately rather than inferred from SES API emulation.
+[Ministack's official repository](https://github.com/ministackorg/ministack) documents a local AWS emulator with S3 support and AWS SDK endpoint configuration. Its [LocalStack migration guide](https://www.ministack.org/docs/migrating-from-localstack) documents compatibility. This architecture selects Ministack itself, not LocalStack or MinIO. Local application mail capture uses Mailpit SMTP, while production uses SES SMTP.
 
 Cloudflare documents [Full mode for self-signed origin certificates](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full/), [edge HTTP-to-HTTPS redirects](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/), and [proxied DNS records](https://developers.cloudflare.com/dns/proxy-status/). Full mode encrypts the origin connection without validating its certificate; the self-signed certificate here is an origin certificate, not the public certificate presented to visitors.
