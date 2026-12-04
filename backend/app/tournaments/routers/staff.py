@@ -14,7 +14,7 @@ from app.core.files import FileStorage, get_file_storage
 from app.tournaments.services import tournament_policy_documents as policy_documents
 from app.tournaments.schemas import PolicyDocumentPublish, PolicyDocumentRead, policy_document_read, PaymentProofUploadUrlRead
 from app.tournaments.schemas import (
-    UpgradeExecuteCreate, UpgradeExecuteRead,
+    UpgradeExecuteCreate, UpgradeExecuteRead, StaffUpgradeRequestQueue,
     DocumentTitleUpdate,
     AdditionalDocumentPublish,
     AdditionalDocumentRead,
@@ -53,6 +53,16 @@ from app.tournaments.services.registration_summary import read_tournament_regist
 from config import settings
 
 router = APIRouter(prefix="/api/staff/tournaments")
+
+
+@router.get("/upgrade-requests", response_model=StaffUpgradeRequestQueue)
+def list_pending_upgrade_requests(
+    admin: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(get_session)],
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
+):
+    return registration_upgrades.list_pending_requests(session, admin, offset=offset, limit=limit)
 
 
 @router.post("", response_model=TournamentRead, status_code=status.HTTP_201_CREATED)

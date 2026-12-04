@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { renderWithQuery as render } from "@/testing/render-with-query";
+import { MemoryRouter } from "react-router-dom";
+import type { ReactElement } from "react";
+import { renderWithQuery } from "@/testing/render-with-query";
 import { StaffRegistrationUpgrades } from "@/features/tournament/components/staff-registration-upgrades";
 import { StaffRegistrationPayments } from "@/features/tournament/components/staff-registration-payments";
 import { RegistrationUpgrades } from "@/features/tournament/components/registration-upgrades";
 import { applyUpgrade, createUpgradeRequest, getUpgradeRequests, getUpgradeTargets } from "@/features/tournament/api/registration-upgrades";
 import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
+
+function render(ui: ReactElement) { return renderWithQuery(<MemoryRouter>{ui}</MemoryRouter>); }
 
 vi.mock("@/features/tournament/api/use-tournament-registration-payment", () => ({ useTournamentRegistrationPayment: () => ({ data: { amount_received: "50.00" } }) }));
 vi.mock("@/features/tournament/api/payment-reviews", () => ({ usePaymentReview: () => ({ data: { documents: [{ id: 1, document_type: "payment_proof", original_file_name: "paid.pdf" }], reviews: [{ document_id: 1, decision: "approved" }] } }) }));
@@ -15,8 +19,8 @@ beforeEach(() => { vi.mocked(getUpgradeTargets).mockResolvedValue([{ offering_id
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 it("lets the participant request an eligible upgrade without applying it", async () => {
   render(<RegistrationUpgrades registration={registration} userId="owner" language="en" onChanged={() => {}} />);
-  fireEvent.change(await screen.findByLabelText("Select an upgrade"), { target: { value: "3" } });
-  fireEvent.click(screen.getByRole("button", { name: "Request upgrade" }));
+  fireEvent.change(await screen.findByLabelText("Select a registration type"), { target: { value: "3" } });
+  fireEvent.click(screen.getByRole("button", { name: "Change" }));
   await waitFor(() => expect(createUpgradeRequest).toHaveBeenCalledWith("owner", 1, "T1", 3, 1));
   expect(applyUpgrade).not.toHaveBeenCalled();
 });
@@ -62,6 +66,8 @@ it("keeps a paid request pending until verified receipts and prior discounts cov
   render(<StaffRegistrationUpgrades registration={registration} userId="admin" language="en" onChanged={async () => {}} />);
   fireEvent.click(await screen.findByRole("button", { name: "Review paid request" }));
   expect(screen.getByText("Remaining to cover").nextSibling).toHaveTextContent("100.00");
+  expect(screen.getByText(/Verify another/)).toHaveTextContent("100.00");
+  expect(screen.getByRole("link", { name: "Review payment proofs" })).toHaveAttribute("href", "/staff/payment-reviews/T1");
   fireEvent.click(screen.getByRole("checkbox"));
   expect(screen.getByRole("button", { name: "Apply request" })).toBeDisabled();
 });

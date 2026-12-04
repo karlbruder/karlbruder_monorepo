@@ -390,3 +390,25 @@ def test_paid_upgrade_uses_verified_payments_made_before_the_request(setup):
     assert result.status_code == 200, result.text
     assert Decimal(result.json()["received"]) == Decimal("100.00")
     assert registration.tournament_product_id == target.id
+
+
+def test_staff_queue_lists_pending_current_requests_and_excludes_applied_ones(setup):
+    """Staff discover requests across tournaments without exposing them to owners."""
+    registration, target, _ = _confirmed(setup)
+    client, key, _, _ = setup
+    owner_path = f"/api/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade-requests"
+    result = client.post(owner_path, json={"target_offering_id": target.id, "expected_version": 0}, headers=_headers(key, user_id=registration.user_id))
+    assert result.status_code == 201
+    path = "/api/staff/tournaments/upgrade-requests"
+    assert client.get(path, headers=_headers(key)).status_code == 403
+    response = client.get(path, headers=_headers(key, role="admin"))
+    assert response.status_code == 200, response.text
+    assert response.json()["total"] == 1
+    item = response.json()["items"][0]
+    assert item["registration_number"] == registration.registration_number
+    assert item["product_name"] == "Target"
+    assert "email" not in item
+    assert client.get(f"{path}?offset=1&limit=1", headers=_headers(key, role="admin")).json()["items"] == []
+    apply_path = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
+    assert client.post(apply_path, json={"target_offering_id": target.id, "expected_version": 0, "mode": "complimentary", "requirements_checked": True, "expected_price_amount": "100.00", "expected_received": "50.00"}, headers=_headers(key, role="admin")).status_code == 200
+    assert client.get(path, headers=_headers(key, role="admin")).json()["total"] == 0

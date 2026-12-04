@@ -183,11 +183,11 @@ waitlist entries. If no recorded amount is available, it shows the agreed
 price. The order item price is retained with the registration.
 After a valid upload, it refreshes the saved status and hides the obsolete reason.
 Confirmed participation means a seat is assigned. Waitlist means payment was
-approved without a seat, with no second payment or automatic promotion. Approved
-and cancelled registrations have no proof-upload controls or Pix payment prompt.
+approved without a seat, with no second payment or automatic promotion. Confirmed registrations permit additional payment proofs under PAY-014.
+Cancelled registrations have no proof-upload controls or Pix payment prompt.
 Participants can refresh the persisted status independently of email delivery.
-The interface provides Portuguese and English copy. Only the latest proof summary
-is shown. Evidence history and staff safety notes remain restricted to staff.
+The interface provides Portuguese and English copy. All submitted proofs and their review status remain available to the owner and staff.
+Staff safety notes remain restricted to staff.
 
 
 No remaining registration-policy questions from this round. The implemented registration-number format and current API paths are documented in the [tournament API guide](../../backend/app/tournaments/README.md). Selected-tournament handoff and later persistence extensions must preserve the rules above.
@@ -197,3 +197,8 @@ Event dates, fees, and category criteria belong in the [event specification](eve
 ## Related specifications
 
 [Identity](../identity/authentication-and-access.md), [catalog](catalog.md), [payments](payments-and-confirmation.md), [capacity](capacity-and-waitlist.md), [consent and privacy](consent-and-privacy.md).
+
+The participant's registration change card follows the payment card and uses the
+same form controls and primary action styling. Its action is “Alterar” in Portuguese.
+Explain that the current tier stays active until staff verifies payment and applies
+the request. Keep pending requests, remaining amounts and change history visible.

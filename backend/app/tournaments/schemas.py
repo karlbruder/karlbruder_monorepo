@@ -774,3 +774,21 @@ class UpgradeTargetRead(BaseModel):
     description: str
     price_id: int
     amount: Decimal
+
+
+class StaffUpgradeRequestRead(BaseModel):
+    id: int
+    tournament_id: int
+    tournament_name: str
+    registration_number: str
+    full_name: str
+    product_name: str
+    quoted_amount: Decimal
+    created_at: datetime
+
+
+class StaffUpgradeRequestQueue(BaseModel):
+    items: list[StaffUpgradeRequestRead]
+    total: int
+    offset: int
+    limit: int

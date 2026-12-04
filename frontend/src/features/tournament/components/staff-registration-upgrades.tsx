@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EditDialog } from "@/components/edit-dialog";
@@ -37,7 +38,7 @@ export function StaffRegistrationUpgrades({ registration, userId, language, onCh
     onSuccess: async () => {
       setSaved(true);
       setMode(null);
-      await Promise.all([onChanged(), client.invalidateQueries({ queryKey: key }), client.invalidateQueries({ queryKey: ["staff-registrations"] }), client.invalidateQueries({ queryKey: ["staff-registration-totals"] }), client.invalidateQueries({ queryKey: ["payment-reviews"] }), client.invalidateQueries({ queryKey: ["tournaments", tournamentId] })]);
+      await Promise.all([client.invalidateQueries({ queryKey: ["registration-upgrade-queue"] }),onChanged(), client.invalidateQueries({ queryKey: key }), client.invalidateQueries({ queryKey: ["staff-registrations"] }), client.invalidateQueries({ queryKey: ["staff-registration-totals"] }), client.invalidateQueries({ queryKey: ["payment-reviews"] }), client.invalidateQueries({ queryKey: ["tournaments", tournamentId] })]);
     },
   });
   async function refresh() {
@@ -87,6 +88,10 @@ export function StaffRegistrationUpgrades({ registration, userId, language, onCh
               {mode === "complimentary" && <div><dt>{en ? "Total discount" : "Desconto total"}</dt><dd>{money(prior + remaining)}</dd></div>}
               <div className="record-ledger-result"><dt>{mode === "paid" ? (en ? "Remaining to cover" : "Valor restante") : (en ? "New discount" : "Novo desconto")}</dt><dd>{money(remaining)}</dd></div>
             </dl>
+            {mode === "paid" && remaining > 0 && <p className="review-notice" id={`${formId}-payment-reason`}>
+              {en ? `Verify another ${money(remaining)} in payments before applying this request.` : `Confirme mais ${money(remaining)} em pagamentos antes de aplicar esta solicitação.`}{" "}
+              <Link to={`/staff/payment-reviews/${encodeURIComponent(number)}`}>{en ? "Review payment proofs" : "Revisar comprovantes"}</Link>
+            </p>}
             <UpgradeConfirmation key={JSON.stringify([mode, choice.id, choice.amount, received, prior, version, mutation.isError])} mode={mode} en={en}
               busy={mutation.isPending} onCancel={() => setMode(null)}
               blocked={mutation.isPending || mutation.isError || (mode === "paid" && remaining > 0)}

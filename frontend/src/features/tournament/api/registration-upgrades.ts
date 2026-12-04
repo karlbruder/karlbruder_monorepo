@@ -23,3 +23,6 @@ export const getUpgradeRequests = async (userId: string, tournamentId: number, n
 };
 export const createUpgradeRequest = (userId: string, tournamentId: number, number: string, target: number, version: number) => request<UpgradeRequest>(userId, `${base(tournamentId, number)}/upgrade-requests`, { method: "POST", body: JSON.stringify({ target_offering_id: target, expected_version: version }) });
 export const applyUpgrade = (userId: string, tournamentId: number, number: string, action: Action) => request(userId, `/staff${base(tournamentId, number)}/upgrade`, { method: "POST", body: JSON.stringify(action) });
+
+export type StaffUpgradeRequest = { id: number; tournament_id: number; tournament_name: string; registration_number: string; full_name: string; product_name: string; quoted_amount: string; created_at: string };
+export const listPendingUpgradeRequests = (userId: string, offset: number, signal?: AbortSignal) => request<{ items: StaffUpgradeRequest[]; total: number; offset: number; limit: number }>(userId, `/staff/tournaments/upgrade-requests?offset=${offset}`, { signal });

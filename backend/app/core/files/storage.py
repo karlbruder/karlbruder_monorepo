@@ -14,8 +14,8 @@ class FileStorageError(Exception):
     """The storage client could not complete the request."""
 
 
-def build_s3_client(*, endpoint_url: str | None):
-    region_name = AWS_REGION
+def build_s3_client(*, endpoint_url: str | None, region_name: str | None = None):
+    region_name = region_name or AWS_REGION
     if IS_LOCAL_ENV and endpoint_url:
         return boto3.client(
             "s3",
@@ -172,6 +172,23 @@ class FileStorage:
 
 
 def get_file_storage() -> FileStorage:
+    if IS_LOCAL_ENV and settings.S3_ENDPOINT_URL and settings.S3_BROWSER_ENDPOINT_URL:
+        client = build_s3_client(endpoint_url=settings.S3_ENDPOINT_URL)
+        try:
+            # Persisted emulator buckets can have a different region from the process.
+            location = client.get_bucket_location(Bucket=settings.S3_BUCKET_NAME)
+        except (ClientError, BotoCoreError) as error:
+            raise FileStorageError("Failed to read local bucket region") from error
+        browser_client = build_s3_client(
+            endpoint_url=settings.S3_BROWSER_ENDPOINT_URL,
+            region_name=location.get("LocationConstraint") or "us-east-1",
+        )
+        return FileStorage(
+            bucket_name=settings.S3_BUCKET_NAME,
+            endpoint_url=settings.S3_ENDPOINT_URL,
+            s3_client=client,
+            browser_s3_client=browser_client,
+        )
     return FileStorage(
         bucket_name=settings.S3_BUCKET_NAME,
         endpoint_url=settings.S3_ENDPOINT_URL,

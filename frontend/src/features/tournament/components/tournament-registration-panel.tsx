@@ -161,9 +161,9 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
       </form>}
       {registration.registration_status === "confirmed" && !registration.parental_consent_required && <p className="registration-notice registration-notice-success" role="status">{language === "en" ? "Your participation is confirmed." : "Sua participação está confirmada."}</p>}
     </section>
-    {!confirmingCancellation && <RegistrationUpgrades registration={registration} userId={user.id} language={language} onChanged={() => { void query.refetch(); }} />}
     {cancelled ? <RegistrationRefundStatus userId={user.id} tournamentId={tournament.id} number={registrationNumber} language={language} /> : <>
       {!confirmingCancellation && <TournamentPaymentPanel tournament={tournament} user={user} registrationNumber={registrationNumber} registrationStatus={registration.registration_status} onProofSubmitted={updateSubmittedStatus} onRegistrationRefresh={() => query.refetch()} language={language} />}
+    {!confirmingCancellation && <RegistrationUpgrades registration={registration} userId={user.id} language={language} onChanged={() => { void query.refetch(); }} />}
       {tournament.refunds_allowed === true && <section className="registration-card">
         {confirmingCancellation ? <>
           <h2 ref={cancellationHeading} tabIndex={-1}>{t("Cancelar participação")}</h2>

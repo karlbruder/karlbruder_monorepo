@@ -181,3 +181,30 @@ def list_targets(session: Session, actor: User, tournament_id: int, number: str)
         .order_by(TournamentProduct.id)).all()
     return [{"offering_id": offering.id, "name": product.name, "description": product.description,
              "price_id": price.id, "amount": price.amount} for offering, product, price in rows]
+
+
+def list_pending_requests(session: Session, actor: User, *, offset: int = 0, limit: int = 50):
+    """List actionable requests across tournaments without exposing registration details."""
+    _admin(actor)
+    version = select(func.count(RegistrationUpgradeEvent.id)).where(
+        RegistrationUpgradeEvent.registration_id == TournamentRegistration.id
+    ).correlate(TournamentRegistration).scalar_subquery()
+    query = select(
+        RegistrationUpgradeRequest.id,
+        TournamentRegistration.tournament_id,
+        TournamentRegistration.registration_number,
+        TournamentRegistration.full_name,
+        Tournament.name.label("tournament_name"),
+        RegistrationUpgradeRequest.product_name,
+        RegistrationUpgradeRequest.quoted_amount,
+        RegistrationUpgradeRequest.created_at,
+    ).join(TournamentRegistration, TournamentRegistration.id == RegistrationUpgradeRequest.registration_id).join(
+        Tournament, Tournament.id == TournamentRegistration.tournament_id
+    ).where(
+        RegistrationUpgradeRequest.status == "pending",
+        TournamentRegistration.registration_status == "confirmed",
+        RegistrationUpgradeRequest.source_version == version,
+    )
+    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    items = session.execute(query.order_by(RegistrationUpgradeRequest.created_at, RegistrationUpgradeRequest.id).offset(offset).limit(limit)).mappings().all()
+    return {"items": items, "total": total, "offset": offset, "limit": limit}

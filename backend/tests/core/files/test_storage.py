@@ -217,12 +217,13 @@ def test_get_file_storage_signs_browser_urls_with_the_browser_endpoint(
         ),
     )
     build_s3_client.return_value = MagicMock()
+    build_s3_client.return_value.get_bucket_location.return_value = {"LocationConstraint": "us-east-2"}
 
     get_file_storage()
 
     assert [call.kwargs for call in build_s3_client.call_args_list] == [
         {"endpoint_url": "http://ministack:4566"},
-        {"endpoint_url": "http://localhost:4566"},
+        {"endpoint_url": "http://localhost:4566", "region_name": "us-east-2"},
     ]
 
 
@@ -238,3 +239,20 @@ def test_archived_html_download_uses_an_attachment_disposition():
         ]
         == 'attachment; filename="rules.txt"'
     )
+
+
+@patch("app.core.files.storage.build_s3_client")
+def test_local_browser_signing_uses_the_persisted_bucket_region(build_client, monkeypatch):
+    """Avoid redirects when the emulator created its bucket in another region."""
+    monkeypatch.setattr("app.core.files.storage.IS_LOCAL_ENV", True)
+    monkeypatch.setattr("app.core.files.storage.settings.S3_ENDPOINT_URL", "http://ministack:4566")
+    monkeypatch.setattr("app.core.files.storage.settings.S3_BROWSER_ENDPOINT_URL", "http://localhost:4566")
+    internal, browser = MagicMock(), MagicMock()
+    internal.get_bucket_location.return_value = {"LocationConstraint": None}
+    build_client.side_effect = [internal, browser]
+    storage = get_file_storage()
+    storage.create_presigned_put_url("proof.pdf", content_type="application/pdf", expires_in=60)
+    assert build_client.call_args_list[-1].kwargs == {
+        "endpoint_url": "http://localhost:4566", "region_name": "us-east-1",
+    }
+    browser.generate_presigned_url.assert_called_once()

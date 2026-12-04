@@ -4,6 +4,7 @@ import { accountRoutes } from "@/config/account-routes";
 import { legalRoutes } from "@/config/legal-routes";
 
 import { StaffAccountsRoute } from "@/app/routes/staff-accounts-route";
+import { RegistrationUpgradeQueueRoute } from "@/app/routes/tournament/registration-upgrade-queue-route";
 import { StaffLayout } from "@/app/routes/tournament/staff-layout";
 import { StaffTournamentListRoute, StaffTournamentCreateRoute, StaffTournamentDetailRoute } from "@/app/routes/tournament/staff-tournament-route";
 import { StaffWaitlistRoute } from "@/app/routes/tournament/staff-waitlist-route";
@@ -50,6 +51,7 @@ export default function AppRouter() {
             <Route path="/staff/tournaments/:tournamentId/athletes/:registrationNumber" element={<StaffAthletesRoute />} />
             <Route path="/staff/payment-reviews" element={<PaymentReviewRoute />} />
             <Route path="/staff/payment-reviews/:registrationNumber" element={<PaymentReviewRoute />} />
+            <Route path="/staff/upgrade-requests" element={<RegistrationUpgradeQueueRoute />} />
             <Route path="/staff/refunds" element={<RegistrationRefundRoute />} />
             <Route path="/staff/users" element={<StaffAccountsRoute />} />
           </Route>

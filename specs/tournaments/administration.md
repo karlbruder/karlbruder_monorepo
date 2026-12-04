@@ -139,3 +139,15 @@ This screen does not provide cancellation, refunds, waitlist selection, generic
 status editing, registration corrections, or exports.
 
 The tournament waitlist screen supports selection, confirmation, and cancellation. The current entry flow adds participants after payment approval. Free tournament registration remains future work.
+
+## Registration change review
+
+Staff navigation includes an “Alterações de inscrição” queue across all tournaments.
+List pending requests for confirmed registrations at their current upgrade version.
+Show the athlete, registration number, tournament, requested tier and quoted price.
+Paginate the queue and provide refresh, loading, empty and failure states.
+Open registration management to review the request. Applied or superseded requests
+and cancelled registrations leave the pending queue.
+When verified payments and prior discounts do not cover the destination price,
+explain the remaining amount beside the disabled apply action and link to payment
+proof review. Checking participation requirements does not waive the payment rule.

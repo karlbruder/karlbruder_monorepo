@@ -704,3 +704,14 @@
 @media (max-width: 900px) {
   .registration-summary-scroll-hint { display: block; font-size: var(--text-xs); }
 }
+
+.registration-upgrade-pending {
+  list-style: none;
+  padding: 1rem;
+  border-left: 3px solid var(--wine);
+  background: var(--surface-inset);
+}
+.registration-upgrade-pending li + li { margin-top: .75rem; }
+.registration-upgrade-form .registration-field { display: grid; gap: .5rem; }
+.registration-upgrade-form p { margin: 0; }
+.registration-upgrade-form .registration-submit { justify-self: start; }
