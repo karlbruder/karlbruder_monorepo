@@ -5,6 +5,14 @@
 
 FastAPI service for the Karlbrüder application, using PostgreSQL for persistence and Poetry for dependency management.
 
+Staff tournament messaging exposes recipients, a side-effect-free preview, confirmation,
+and message history under `/api/staff/tournaments/{tournament_id}/messaging`.
+Preview tokens expire after 30 minutes and are signed with a key derived from the
+backend Supabase service role key. Confirmation records the message and recipient
+snapshots before sending. A repeated confirmation returns the existing record.
+Outcomes distinguish provider acceptance, failure, and an unresolved attempt.
+Production SMTP must accept the signed-in staff member's sender address.
+
 ## Setup and development
 
 For the full local stack, follow the [root setup](../README.md#local-setup-with-docker-compose).

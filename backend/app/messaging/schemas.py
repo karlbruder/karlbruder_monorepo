@@ -44,3 +44,8 @@ class PreviewRequest(BaseModel):
         if len(value) != len(set(value)):
             raise ValueError("Recipients must be unique")
         return value
+
+
+class ConfirmationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: str = Field(min_length=1)
