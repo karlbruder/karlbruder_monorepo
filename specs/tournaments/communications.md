@@ -16,7 +16,7 @@ Keep participants informed about registration, payment, confirmation, and waitli
 
 ## Required communication types
 
-The source calls for form-received acknowledgment, payment instructions, pending-payment reminders, definitive confirmation, waitlist entry, waitlist call-up, documentation-pending notices, cancellation, and general organization messages. The owner's answers require email on confirmation through payment approval, waitlist entry, completed refund, and rejected payment evidence. Each notice is required when its triggering workflow is delivered. Notifications for material event-fact changes are deferred under CAT-008. The broader reminder and announcement suite also remains deferred.
+The source calls for form-received acknowledgment, payment instructions, pending-payment reminders, definitive confirmation, waitlist entry, waitlist call-up, documentation-pending notices, cancellation, and general organization messages. The owner's answers require email on confirmation through payment approval, waitlist entry, completed refund, and rejected payment evidence. Each notice is required when its triggering workflow is delivered. Notifications for material event-fact changes are deferred under CAT-008. Automatic reminder scheduling remains deferred.
 
 The acceptance criteria for acknowledgments and editable templates apply when those later messaging capabilities are delivered. They do not expand PROD-011's first-release notification scope. Staff may contact waitlisted participants as part of their operational judgment; this does not introduce an automated invitation workflow.
 
@@ -29,8 +29,10 @@ The acceptance criteria for acknowledgments and editable templates apply when th
 - **COM-005:** Waitlist contact follows staff judgment under CAP-005. Messages do not select a participant, reserve a seat, or impose a system-defined invitation expiry. Do not automate waitlist ordering or promotion. Automatic payment-reminder scheduling remains deferred under COM-Q3.
 - **COM-006:** Send refund confirmation only after guild staff records the completed refund, not when the user first cancels. Cancellation without payment does not trigger refund confirmation. When staff approves payment, email the user that their registration is confirmed if a seat is assigned. If the tournament is full, email the user that they are waitlisted and have no confirmed seat.
 - **COM-007:** Production application email uses AWS SES SMTP. SMTP credentials and connection settings are backend configuration. Local and test settings enable SMTP capture through Mailpit by default. Mail is disabled when SMTP is not enabled.
-- **COM-008:** Send application email in Portuguese. The sender is backend configuration (`SMTP_FROM`), defaulting to `Suporte Karlbrüder <no-reply@karlbruder.com.br>`. Use the user's current account email at delivery time, not a stale registration email or stripped comparison value. Ownership remains the Supabase UUID after an email change.
+- **COM-008:** Send application email in Portuguese. For workflow notices, the sender is backend configuration (`SMTP_FROM`), defaulting to `Suporte Karlbrüder <no-reply@karlbruder.com.br>`. Use the user's current account email at delivery time, not a stale registration email or stripped comparison value. Ownership remains the Supabase UUID after an email change.
 - **COM-009:** Rejected payment evidence notifies the participant with the rejection message and a resubmission path. Tournament-fact change notifications are deferred under CAT-008. Ordinary staff corrections to registration fields do not require notifications. Required workflow notices still apply.
+- **COM-010:** Guild staff can compose a tournament announcement with a subject and basic rich text. No recipient is selected initially. Staff can select all tournament registrants regardless of status or payment, select individuals, and remove selections. The signed-in staff member is the sender. Staff review the content and recipients before confirming. Each recipient receives a separate email at their current account address.
+- **COM-011:** Preserve the author, tournament, escaped content and recipient records for each confirmed announcement. Record the destination and outcome for each recipient. A provider accepting a message does not confirm delivery. Repeating a confirmation must not send the message twice.
 
 ## Persisted outcome references
 
@@ -56,6 +58,8 @@ Delivery failure leaves the completed refund recorded and is shown to staff.
 - **COM-AC-008:** Production notification delivery uses the configured AWS SES SMTP connection and exposes no SMTP credentials to browser code.
 - **COM-AC-009:** After an account email change, subsequent registration messages use the current account email, in Portuguese, with the configured sender identity.
 - **COM-AC-010:** Rejecting payment evidence sends its reason and resubmission guidance. Notices for changed tournament facts remain future work under CAT-008.
+- **COM-AC-011:** Staff can select any tournament registrants, review an announcement and send it from their signed-in address. Canceling review sends nothing.
+- **COM-AC-012:** Staff can inspect the saved announcement and each recipient's sending outcome. A failed recipient does not prevent attempts to other recipients or alter registration or payment state.
 
 ## Open questions
 
@@ -63,7 +67,7 @@ None for sender, language, recipient selection, required triggers, or waitlist h
 
 ## Deferred questions
 
-- **COM-Q3:** For the later messaging suite, what payment-reminder schedule and general-announcement workflow should guild staff use?
+- **COM-Q3:** What payment-reminder schedule should guild staff use?
 
 ## Implementation decisions
 
