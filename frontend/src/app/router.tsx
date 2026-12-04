@@ -7,6 +7,7 @@ import { StaffAccountsRoute } from "@/app/routes/staff-accounts-route";
 import { RegistrationUpgradeQueueRoute } from "@/app/routes/tournament/registration-upgrade-queue-route";
 import { StaffLayout } from "@/app/routes/tournament/staff-layout";
 import { StaffTournamentListRoute, StaffTournamentCreateRoute, StaffTournamentDetailRoute } from "@/app/routes/tournament/staff-tournament-route";
+import { StaffMessagingRoute } from "@/app/routes/tournament/staff-messaging-route";
 import { StaffWaitlistRoute } from "@/app/routes/tournament/staff-waitlist-route";
 import { StaffAthletesRoute } from "@/app/routes/tournament/staff-athletes-route";
 import { PaymentReviewRoute } from "@/app/routes/tournament/payment-review-route";
@@ -46,6 +47,7 @@ export default function AppRouter() {
             <Route path="/staff/tournaments" element={<StaffTournamentListRoute />} />
             <Route path="/staff/tournaments/new" element={<StaffTournamentCreateRoute />} />
             <Route path="/staff/tournaments/:tournamentId" element={<StaffTournamentDetailRoute />} />
+            <Route path="/staff/tournaments/:tournamentId/messaging" element={<StaffMessagingRoute />} />
             <Route path="/staff/tournaments/:tournamentId/waitlist" element={<StaffWaitlistRoute />} />
             <Route path="/staff/tournaments/:tournamentId/athletes" element={<StaffAthletesRoute />} />
             <Route path="/staff/tournaments/:tournamentId/athletes/:registrationNumber" element={<StaffAthletesRoute />} />

@@ -17,19 +17,14 @@ def list_messaging_recipients(session: Session, actor: User, tournament_id: int)
         raise RegistrationResourceNotFoundError("Tournament not found")
     rows = session.execute(
         select(
-            TournamentRegistration.id,
             TournamentRegistration.user_id,
-            TournamentRegistration.registration_number,
             TournamentRegistration.full_name,
             TournamentRegistration.social_name,
-            TournamentRegistration.registration_status,
         )
         .where(TournamentRegistration.tournament_id == tournament_id)
         .order_by(TournamentRegistration.full_name, TournamentRegistration.id)
     ).all()
     return [
-        {"registration_id": row.id, "user_id": str(row.user_id),
-         "registration_number": row.registration_number,
-         "name": row.social_name or row.full_name, "status": row.registration_status}
+        {"user_id": str(row.user_id), "name": row.social_name or row.full_name}
         for row in rows
     ]

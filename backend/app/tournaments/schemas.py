@@ -792,3 +792,9 @@ class StaffUpgradeRequestQueue(BaseModel):
     total: int
     offset: int
     limit: int
+
+
+class StaffMessageRecipient(BaseModel):
+    user_id: UUID
+    name: str
+    email: str | None

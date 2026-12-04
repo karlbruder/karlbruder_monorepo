@@ -2,6 +2,7 @@
 
 from typing import Literal
 from uuid import UUID
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -52,3 +53,39 @@ class PreviewRequest(BaseModel):
 class ConfirmationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     token: str = Field(min_length=1)
+
+
+class PreviewRecipient(BaseModel):
+    user_id: UUID
+    name: str
+    email: str | None
+
+
+class PreviewResponse(BaseModel):
+    sender: str
+    subject: str
+    text: str
+    html: str
+    recipients: list[PreviewRecipient]
+    token: str
+    count: int
+
+
+class MessageRecipientRead(BaseModel):
+    user_id: UUID
+    name: str
+    destination: str | None
+    outcome: Literal["pending", "unresolved", "accepted", "failed"]
+    attempted_at: datetime | None
+    completed_at: datetime | None
+
+
+class MessageRead(BaseModel):
+    id: int
+    author_id: UUID
+    sender: str
+    subject: str
+    text: str
+    html: str
+    created_at: datetime
+    recipients: list[MessageRecipientRead]

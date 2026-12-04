@@ -81,3 +81,74 @@ def test_tampered_review_is_not_sent(setup):
     response = client.post(f"{base}/confirm", headers=admin, json={"token": token + "x"})
     assert response.status_code == 409
     assert sender.calls == []
+
+
+def test_one_failed_recipient_does_not_stop_later_recipients(setup):
+    client, key, session, _ = setup
+    karlbruder_app.state.account_email_reader = Accounts()
+
+    class FirstFailure(Sender):
+        def send(self, **kwargs):
+            self.calls.append(kwargs)
+            if len(self.calls) == 1:
+                raise MailDeliveryError("rejected")
+
+    sender = FirstFailure()
+    karlbruder_app.state.mail_sender = sender
+    admin = _headers(key, role="admin")
+    ids = [uuid4(), uuid4()]
+    payload = {"subject": "Aviso", "recipients": [{"user_id": str(id), "name": str(id)} for id in ids],
+               "paragraphs": [{"runs": [{"text": "Olá"}]}]}
+    review = client.post('/api/staff/messaging/preview', headers=admin, json=payload).json()
+    response = client.post('/api/staff/messaging/confirm', headers=admin, json={"token": review["token"]})
+    assert response.status_code == 200
+    assert [item['outcome'] for item in response.json()['recipients']] == ['failed', 'accepted']
+    assert [call['recipient'] for call in sender.calls] == [f'{id}@example.test' for id in ids]
+    assert session.scalar(select(Message)).id == response.json()['id']
+
+
+def test_concurrent_confirmation_does_not_send_twice(migrated_database):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from sqlalchemy import delete
+    from sqlalchemy.orm import Session
+
+    from app.auth.models import User
+    from app.messaging.dispatch import confirm
+    from app.messaging.schemas import PreviewRequest
+    from app.messaging.services import preview
+
+    actor = User(id=uuid4(), email='staff@example.test', app_metadata={'karlbruder_role': 'admin'})
+    payload = PreviewRequest.model_validate({'subject': 'Race', 'recipients': [{'user_id': str(uuid4()), 'name': 'Person'}],
+                                            'paragraphs': [{'runs': [{'text': 'Hello'}]}]})
+    token = preview(actor, payload, Accounts(), 'test-secret')['token']
+    entered, release = Event(), Event()
+
+    class BlockingSender(Sender):
+        def send(self, **kwargs):
+            self.calls.append(kwargs)
+            entered.set()
+            assert release.wait(timeout=10)
+
+    sender = BlockingSender()
+    def execute():
+        with Session(migrated_database, expire_on_commit=False) as session:
+            return confirm(session, actor, token, 'test-secret', Accounts(), sender)
+
+    message_id = None
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(execute)
+            assert entered.wait(timeout=10)
+            second = pool.submit(execute).result(timeout=10)
+            message_id = second['id']
+            release.set()
+            assert first.result(timeout=10)['id'] == message_id
+        assert len(sender.calls) == 1
+    finally:
+        release.set()
+        if message_id is not None:
+            with migrated_database.begin() as connection:
+                connection.execute(delete(MessageRecipient).where(MessageRecipient.message_id == message_id))
+                connection.execute(delete(Message).where(Message.id == message_id))

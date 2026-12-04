@@ -49,7 +49,7 @@ def test_recipient_list_and_preview_require_staff_and_scope_selection(setup):
     admin = _headers(key, role="admin")
     result = client.get(recipients_path, headers=admin)
     assert result.status_code == 200
-    assert [item["registration_id"] for item in result.json()] == [registration.id]
+    assert [item["user_id"] for item in result.json()] == [str(registration.user_id)]
     payload = {"subject": "Aviso", "recipients": [{"user_id": str(registration.user_id), "name": "Athlete"}],
                "paragraphs": [{"runs": [{"text": "<script>Olá</script>", "bold": True}]}]}
     response = client.post(f"{base}/preview", headers=admin, json=payload)

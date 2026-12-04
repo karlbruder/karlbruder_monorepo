@@ -59,6 +59,10 @@ services:
       interval: 3s
       timeout: 5s
       retries: 40
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - '127.0.0.1:8026:8025'
   backend:
     build:
       context: ./backend
@@ -91,7 +95,10 @@ services:
       S3_BROWSER_ENDPOINT_URL: http://localhost:4567
       SENTRY_DSN: https://example.invalid/1
       SENTRY_ENABLED: 'false'
-      SMTP_ENABLED: 'false'
+      SMTP_ENABLED: 'true'
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+      SMTP_STARTTLS_ENABLED: 'false'
     volumes:
       - ./backend:/app
       - ${E2E_DIR:?}/backend.env:/app/.env:ro

@@ -1,7 +1,7 @@
 # End-to-end tests
 
 **Created**: 2026-11-20
-**Last updated**: 2026-11-29
+**Last updated**: 2026-12-04
 
 Browser journeys exercise the application across real service boundaries with
 synthetic data. For rules about changing E2E tests and fixtures, also read
@@ -83,7 +83,7 @@ The backend validates real Auth tokens using the local service's JWKS. The
 published ports bind to loopback only. PostgreSQL and the backend are not
 published. The normal development ports do not change. This stack uses an empty
 container-only backend `.env` and does not need development env files or a hosted
-Supabase project. SMTP and Sentry are disabled. Auth automatically confirms
+Supabase project. Application SMTP uses the disposable Mailpit inbox at `localhost:8026`. Sentry is disabled. Auth automatically confirms
 accounts and uses a no-op mailer.
 
 Each run uses a unique Compose project beginning with `kb-e2e-`. You can set

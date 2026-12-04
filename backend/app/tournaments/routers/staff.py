@@ -17,6 +17,7 @@ from app.tournaments.services import tournament_policy_documents as policy_docum
 from app.tournaments.services.messaging_recipients import list_messaging_recipients
 from app.tournaments.schemas import PolicyDocumentPublish, PolicyDocumentRead, policy_document_read, PaymentProofUploadUrlRead
 from app.tournaments.schemas import (
+    StaffMessageRecipient,
     UpgradeExecuteCreate, UpgradeExecuteRead, StaffUpgradeRequestQueue,
     DocumentTitleUpdate,
     AdditionalDocumentPublish,
@@ -447,7 +448,7 @@ def replace_tournament_document(
     return policy_document_read(version) if version.document.purpose else additional_document_read(version)
 
 
-@router.get("/{tournament_id}/messaging-recipients")
+@router.get("/{tournament_id}/messaging-recipients", response_model=list[StaffMessageRecipient])
 def list_message_recipients(
     tournament_id: int,
     request: Request,

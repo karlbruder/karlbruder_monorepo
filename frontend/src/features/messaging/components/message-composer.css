@@ -1,0 +1,18 @@
+.message-composer, .message-history { margin-top: 1.5rem; }
+.message-field { display: grid; gap: .4rem; margin: 1rem 0; }
+.message-field input { width: 100%; }
+.message-field-label { display: block; margin-bottom: .4rem; font-weight: 600; }
+.message-selected, .message-recipient-list { max-height: 15rem; overflow: auto; border: 1px solid var(--line); padding: .75rem; }
+.message-selected { list-style: none; }
+.message-selected li { display: flex; gap: .5rem; align-items: center; overflow-wrap: anywhere; }
+.message-recipient-list label { display: flex; align-items: baseline; gap: .5rem; padding: .35rem 0; overflow-wrap: anywhere; }
+.message-recipient-list input { width: auto; }
+.message-editor { border: 1px solid var(--line); margin-bottom: 1rem; }
+.message-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; padding: .5rem; border-bottom: 1px solid var(--line); }
+.message-toolbar label { display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.message-toolbar select { width: auto; }
+.message-body-input { min-height: 12rem; padding: .75rem; overflow-wrap: anywhere; }
+.message-body-input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.message-rendered { overflow-wrap: anywhere; }
+.message-history details { border-top: 1px solid var(--line); padding: 1rem 0; }
+.message-history summary { cursor: pointer; font-weight: 600; }

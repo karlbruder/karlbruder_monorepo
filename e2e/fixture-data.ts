@@ -30,6 +30,7 @@ type FixtureData = {
   }
   tournament_documents: { tournament_id: number }
   minor_consent: { tournament_id: number; owner_id: string }
+  messaging: { tournament_id: number }
 }
 
 export function fixtureData(): FixtureData {

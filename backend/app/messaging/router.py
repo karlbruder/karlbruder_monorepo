@@ -9,13 +9,13 @@ from app.auth.dependencies import require_admin
 from app.auth.models import User
 from app.core.db.session import get_session
 from app.messaging import dispatch, services
-from app.messaging.schemas import ConfirmationRequest, PreviewRequest
+from app.messaging.schemas import ConfirmationRequest, MessageRead, PreviewRequest, PreviewResponse
 from config import settings
 
 router = APIRouter(prefix="/api/staff/messaging")
 
 
-@router.post("/preview")
+@router.post("/preview", response_model=PreviewResponse)
 def preview_message(payload: PreviewRequest, request: Request,
                     actor: Annotated[User, Depends(require_admin)]):
     try:
@@ -25,7 +25,7 @@ def preview_message(payload: PreviewRequest, request: Request,
         raise HTTPException(status_code=422, detail=str(error)) from error
 
 
-@router.post("/confirm")
+@router.post("/confirm", response_model=MessageRead)
 def confirm_message(payload: ConfirmationRequest, request: Request,
                     actor: Annotated[User, Depends(require_admin)],
                     session: Annotated[Session, Depends(get_session)]):
@@ -36,13 +36,13 @@ def confirm_message(payload: ConfirmationRequest, request: Request,
         raise HTTPException(status_code=409, detail=str(error)) from error
 
 
-@router.get("/messages")
+@router.get("/messages", response_model=list[MessageRead])
 def list_messages(actor: Annotated[User, Depends(require_admin)],
                   session: Annotated[Session, Depends(get_session)]):
     return dispatch.history(session, actor)
 
 
-@router.get("/messages/{message_id}")
+@router.get("/messages/{message_id}", response_model=MessageRead)
 def read_message(message_id: int, actor: Annotated[User, Depends(require_admin)],
                  session: Annotated[Session, Depends(get_session)]):
     try:
