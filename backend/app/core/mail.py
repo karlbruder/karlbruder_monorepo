@@ -1,4 +1,4 @@
-"""Bounded delivery of plain-text application mail."""
+"""Bounded delivery of application mail."""
 
 import smtplib
 import ssl
@@ -43,7 +43,10 @@ def validate_sender_address(value: str) -> str:
 
 
 class MailSender(Protocol):
-    def send(self, *, from_address: str, recipient: str, subject: str, body: str) -> None: ...
+    def send(
+        self, *, from_address: str, recipient: str, subject: str, body: str,
+        html_body: str | None = None,
+    ) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -56,7 +59,10 @@ class SmtpMailSender:
     timeout: float
     starttls_enabled: bool = True
 
-    def send(self, *, from_address: str, recipient: str, subject: str, body: str) -> None:
+    def send(
+        self, *, from_address: str, recipient: str, subject: str, body: str,
+        html_body: str | None = None,
+    ) -> None:
         if not self.enabled:
             raise MailUnavailableError("Application mail is disabled")
         stage = "validate"
@@ -67,6 +73,8 @@ class SmtpMailSender:
             message["To"] = recipient
             message["Subject"] = subject
             message.set_content(body)
+            if html_body is not None:
+                message.add_alternative(html_body, subtype="html")
             stage = "connect"
             with smtplib.SMTP(self.host, self.port, timeout=self.timeout) as smtp:
                 if self.starttls_enabled:
