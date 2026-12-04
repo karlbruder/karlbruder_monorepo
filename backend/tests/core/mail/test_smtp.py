@@ -118,3 +118,17 @@ def test_authentication_failure_preserves_cause_and_smtp_diagnostics():
     assert caught.value.smtp_code == 535
     assert "private" not in str(caught.value)
     assert str(caught.value.__cause__) == "(535, b'private credentials')"
+
+
+def test_local_plaintext_delivery_skips_tls_and_authentication():
+    sender = SmtpMailSender(True, "mailpit", 1025, None, None, 5, starttls_enabled=False)
+    with patch("app.core.mail.smtplib.SMTP") as transport:
+        smtp = transport.return_value.__enter__.return_value
+        smtp.send_message.return_value = {}
+        sender.send(from_address="Suporte <sender@example.test>", recipient="current@example.test",
+                    subject="Inscrição", body="Ilegível: https://example.test/?number=A%2B1")
+        smtp.starttls.assert_not_called()
+        smtp.login.assert_not_called()
+        smtp.send_message.assert_called_once()
+        assert "Ilegível" in smtp.send_message.call_args.args[0].get_content()
+        transport.return_value.__exit__.assert_called_once()

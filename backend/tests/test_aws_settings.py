@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 
 from config.aws import AwsSettings
 
@@ -61,3 +62,17 @@ def test_cloud_settings_reject_a_secret_name_without_a_region(monkeypatch):
             SimpleNamespace(name="dotenv"),
             SimpleNamespace(name="file"),
         )
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_cloud_settings_reject_smtp_without_starttls(monkeypatch, enabled):
+    from config.test import TestSettings
+
+    monkeypatch.setattr(
+        AwsSettings, "settings_customise_sources",
+        classmethod(lambda cls, settings_cls, init_settings, **kwargs: (init_settings,)),
+    )
+    values = TestSettings(_env_file=None).model_dump()
+    values.update(SMTP_ENABLED=enabled, SMTP_STARTTLS_ENABLED=False)
+    with pytest.raises(ValidationError, match="AWS SMTP requires STARTTLS"):
+        AwsSettings(_env_file=None, **values)

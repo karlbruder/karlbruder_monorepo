@@ -31,7 +31,10 @@ class TestSettings(Settings):
 
     S3_BUCKET_NAME: str = "kb-test-bucket"
 
-    SMTP_ENABLED: bool = False
+    SMTP_ENABLED: bool = True
+    SMTP_HOST: str = "mailpit"
+    SMTP_PORT: int = 1025
+    SMTP_STARTTLS_ENABLED: bool = False
     APP_BASE_URL: AnyHttpUrl = "https://app.example.test"
 
     SENTRY_DSN: str = Field(default="https://test-project@example.invalid/1", min_length=1)

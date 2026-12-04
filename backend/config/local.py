@@ -15,5 +15,8 @@ class LocalSettings(Settings):
     S3_ENDPOINT_URL: str = "http://ministack:4566"
     S3_BROWSER_ENDPOINT_URL: str = "http://localhost:4566"
 
-    SMTP_ENABLED: bool = False
+    SMTP_ENABLED: bool = True
+    SMTP_HOST: str = "mailpit"
+    SMTP_PORT: int = 1025
+    SMTP_STARTTLS_ENABLED: bool = False
     APP_BASE_URL: AnyHttpUrl = "http://localhost:5173"

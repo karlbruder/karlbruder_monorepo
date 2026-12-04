@@ -26,7 +26,7 @@ Let a contributor understand the monorepo, configure the relevant applications, 
 - **DEV-008:** Verification commands correspond to the relevant application's actual scripts and dependencies. Report skipped external integration checks rather than describing them as passed.
 - **DEV-009:** Local Compose includes Ministack for S3 emulation. Configure the backend's S3 endpoint for Ministack, using local buckets and credentials. Production uses AWS S3 instead. Ministack does not replace the ordinary local PostgreSQL container.
 - **DEV-010:** The application's browser-facing `/api` prefix is preserved when forwarding to backend routes, matching production. The local frontend may use its development-server proxy; the production Nginx container does not need to be copied into the local stack.
-- **DEV-011:** Application email integration uses SMTP, with AWS SES as the production provider. The local SMTP decision is deferred; the likely approach is real SES with real AWS/SES credentials supplied through local backend configuration. Do not add a mail emulator or require a decision now. Ministack remains the selected local S3 emulator.
+- **DEV-011:** Production application email uses AWS SES SMTP. Local and test settings enable SMTP capture through Mailpit by default. Application mail is disabled when SMTP is not enabled.
 - **DEV-012:** Local Compose serves the application wireframes with Nginx on port 4000. This avoid the agent browser tool blocking the wireframes through file:// URLs.
 - **DEV-013:** Local seeding provides public paid, public free, and internal free tournament fixtures, plus three staff and ten competitor accounts with usable, preconfirmed sign-in. Some competitors participate in multiple tournaments, with examples of no tags, one tag, and multiple tournament-scoped tags. Seed scenarios include awaiting payment, pending proof review, paid confirmation, cancellation, and paid and complimentary upgrades, with consistent synthetic financial evidence in local storage. Seeding sends no emails. A local reset clears application data and all objects in the configured local Ministack bucket before recreating fixtures, while preserving the bucket setup. Internal fixtures enforce the existing guild-member access rules. It preserves existing development registrations on repeated runs and reuses hosted accounts by email without changing them after local database resets. Missing accounts are created with the documented mock credentials and confirmed email. Fixture values, credentials, commands, and recovery procedures belong in the [local development guide](../../docs/local-development.md).
 
@@ -72,6 +72,7 @@ Historical context: the 17 October 2026 README review corrected setup instructio
 - **DEV-AC-004:** Optional remote integration checks are explicitly enabled and identify their target without disclosing credentials.
 - **DEV-AC-005:** Local domain records are written to Docker PostgreSQL's `public` schema while authentication still uses the configured hosted Supabase Auth project.
 - **DEV-AC-006:** File integration checks use Ministack rather than production S3 and do not require switching application business logic.
+- **DEV-AC-007:** With local mail capture enabled, payment review notices appear in the Mailpit inbox. With mail disabled, no notice is captured.
 
 ## Open questions
 
@@ -82,7 +83,7 @@ None about local ports, database placement, hosted authentication, or the `/api`
 - Local Compose includes the landing development server. Landing Jest and frontend Vitest do not use `compose.test.yml`, because those suites do not need the private test database. Run them with `docker compose run --rm --no-deps` against the local development services. Production landing deploys with the application workflow when landing files change.
 - Use the isolated browser stack for end-to-end checks. Ordinary local development continues to use hosted Auth. Issue #21 aligned the observed forwarding and health-check mismatches with the selected local settings.
 
-Local SMTP is a deferred implementation choice, likely SES with real credentials. Existing development ports and `/api` forwarding are implementation settings, not open product questions.
+Local and test settings default to Mailpit SMTP capture. Existing development ports and `/api` forwarding are implementation settings, not open product questions.
 
 ## Related specifications
 

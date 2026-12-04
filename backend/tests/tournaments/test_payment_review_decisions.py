@@ -187,12 +187,14 @@ def test_approval_records_exact_proof_receipt_and_capacity_outcome(
     assert sender.send.call_count == 1
 
 
-def test_rejection_is_visible_and_new_proof_supersedes_it_without_receipt(setup):
+@pytest.mark.parametrize("failure", [None, MailDeliveryError("private")])
+def test_rejection_is_visible_and_new_proof_supersedes_it_without_receipt(setup, failure):
     client, key, session, storage = setup
     registration, documents = _pending(setup)
     registration.tournament.payment_due_at = datetime(2020, 1, 1, tzinfo=UTC)
     session.flush()
-    _clients()
+    _, sender = _clients()
+    sender.send.side_effect = failure
     response = _decide(
         setup,
         registration,
@@ -203,6 +205,7 @@ def test_rejection_is_visible_and_new_proof_supersedes_it_without_receipt(setup)
     )
     assert response.status_code == 200, response.text
     assert response.json()["registration_status"] == "awaiting_payment"
+    assert response.json()["notification_result"] == ("send_failed" if failure else "sent")
     owner = _headers(key, user_id=registration.user_id)
     base = f"/api/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}"
     current = client.get(base + "/payment", headers=owner).json()
