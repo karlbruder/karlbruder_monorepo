@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteTag, getSelection, saveSelection, saveTag, TagRequestError, type TournamentTag } from "@/features/tournament/api/tournament-tags";
 import { tagsKey, useTournamentTags } from "@/features/tournament/api/use-tournament-tags";
 import type { AppLanguage } from "@/utils/app-copy";
+import { EditDialog } from "@/components/edit-dialog";
 import { captureSessionScope } from "@/lib/session-scope";
 import "@/features/tournament/components/tournament-tags.css";
 
@@ -18,6 +19,8 @@ export function TagChoices({ tags, selected, onChange, disabled, language, staff
 }
 export function RegistrationTags({ userId, tournamentId, number, language, closed = false, staff = false }: Common & { number: string; closed?: boolean; staff?: boolean }) {
   const en = language === "en";
+  const client = useQueryClient();
+  const [editing, setEditing] = useState(false);
   const definitions = useTournamentTags({ userId, tournamentId });
   const selection = useQuery({ queryKey: ["registration-tags", userId, String(tournamentId), number, staff], queryFn: ({ signal }) => getSelection(userId, tournamentId, number, staff, signal) });
   const [draft, setDraft] = useState<number[] | null>(null);
@@ -28,10 +31,33 @@ export function RegistrationTags({ userId, tournamentId, number, language, close
     event.preventDefault(); if (saving) return;
     setSaving(true); setMessage(null);
     const scope = captureSessionScope();
-    try { const saved = await saveSelection(userId, tournamentId, number, selected, staff); if (!scope.isCurrent()) return; selection.refetch(); setDraft(saved.map(tag => tag.id)); setMessage("saved"); }
+    try { const saved = await saveSelection(userId, tournamentId, number, selected, staff); if (!scope.isCurrent()) return; client.setQueryData(["registration-tags", userId, String(tournamentId), number, staff], saved); setDraft(null); setEditing(false); setMessage("saved"); }
     catch { if (scope.isCurrent()) setMessage("error"); }
     finally { setSaving(false); }
   }
+  function cancelEditing() {
+    setDraft(null);
+    setMessage(null);
+    setEditing(false);
+  }
+  if (staff) return <section className="staff-record-panel record-tag-summary">
+    <div className="record-panel-heading"><h2>Tags</h2>
+      {Boolean(definitions.data?.length) && selection.data && <button type="button" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); setDraft(null); setMessage(null); setEditing(true); }}>{en ? "Edit tags" : "Alterar tags"}</button>}
+    </div>
+    {(definitions.isPending || selection.isPending) && <p role="status">{en ? "Loading tags…" : "Carregando tags…"}</p>}
+    {(definitions.isError || selection.isError) && <p role="alert">{en ? "Could not load tags." : "Não foi possível carregar as tags."} <button type="button" onClick={() => { void definitions.refetch(); void selection.refetch(); }}>{en ? "Try again" : "Tentar novamente"}</button></p>}
+    {selection.data && <TagPills tags={selection.data} language={language} />}
+    {definitions.data?.length === 0 && <p className="muted">{en ? "No tags are configured for this tournament." : "Este torneio não possui tags configuradas."}</p>}
+    {message === "saved" && <p role="status">{en ? "Tags saved." : "Tags salvas."}</p>}
+    {editing && definitions.data && <EditDialog title={en ? "Edit tags" : "Alterar tags"} closeLabel={en ? "Close" : "Fechar"} busy={saving} onClose={cancelEditing}>
+      <form onSubmit={submit}>
+        <TagChoices tags={definitions.data} selected={selected} onChange={setDraft} disabled={saving} language={language} staff />
+        {message === "error" && <p role="alert">{en ? "Could not save tags. Try again." : "Não foi possível salvar as tags. Tente novamente."}</p>}
+        <div className="edit-dialog-actions"><button type="submit" disabled={saving}>{en ? "Save tags" : "Salvar tags"}</button>
+          <button type="button" disabled={saving} onClick={cancelEditing}>{en ? "Cancel" : "Cancelar"}</button></div>
+      </form>
+    </EditDialog>}
+  </section>;
   if (!staff && definitions.data?.length === 0) return null;
   return <section className="registration-card tag-panel"><h2>{staff ? (en ? "Manage athlete tags" : "Gerenciar tags do atleta") : (en ? "Your tags" : "Suas tags")}</h2>
     {(definitions.isPending || selection.isPending) && <p role="status">{en ? "Loading tags..." : "Carregando tags..."}</p>}

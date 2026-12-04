@@ -1,19 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import type { RegistrationSummary, SummaryMetric } from "@/features/tournament/api/tournaments";
 import { getOwnRegistration, getTournament, getRegistrationSummary, listStaffRegistrations } from "@/features/tournament/api/tournaments";
 import { StaffAthleteTable } from "@/features/tournament/components/staff-athlete-table";
-import { RegistrationUpgrades } from "@/features/tournament/components/registration-upgrades";
+import { StaffRegistrationUpgrades } from "@/features/tournament/components/staff-registration-upgrades";
+import { StaffRegistrationPayments } from "@/features/tournament/components/staff-registration-payments";
+import { RegistrationStatus } from "@/features/tournament/components/registration-status";
+import { paymentLabels } from "@/features/tournament/utils/athlete-payment-labels";
 import { RegistrationEdit } from "@/features/tournament/components/registration-edit";
 import "@/features/tournament/components/tournament-registration.css";
+import "@/features/tournament/components/staff-registration-detail.css";
 import { useLanguage } from "@/hooks/use-language";
 
 export function StaffAthletesRoute() {
   const { tournamentId = "", registrationNumber } = useParams();
   const { session } = useAuthSession();
   const { language } = useLanguage();
-  const navigate = useNavigate();
   const en = language === "en";
   const query = useQuery({ queryKey: ["staff-registrations", session!.user.id, tournamentId], queryFn: ({ signal }) => listStaffRegistrations(session!.user.id, tournamentId, signal), refetchOnMount: "always", enabled: !registrationNumber });
   const totals = useQuery({ queryKey: ["staff-registration-totals", session!.user.id, tournamentId], queryFn: ({ signal }) => getRegistrationSummary(session!.user.id, tournamentId, signal), refetchOnMount: "always", enabled: !registrationNumber });
@@ -27,12 +30,33 @@ export function StaffAthletesRoute() {
     queryFn: ({ signal }) => getTournament(Number(tournamentId), session!.user.id, signal),
     enabled: !!registrationNumber,
   });
-  if (registrationNumber) return <section>
-    {(details.isPending || tournament.isPending) && <p role="status">{en ? "Loading registration..." : "Carregando inscrição..."}</p>}
-    {(details.isError || tournament.isError) && <p role="alert">{en ? "Could not load registration." : "Não foi possível carregar a inscrição."} <button type="button" onClick={() => { void details.refetch(); void tournament.refetch(); }}>{en ? "Try again" : "Tentar novamente"}</button></p>}
-    {(details.isError || tournament.isError) && <button type="button" onClick={() => navigate(`/staff/tournaments/${tournamentId}/athletes`)}>{en ? "Back" : "Voltar"}</button>}
-    {details.data && tournament.data && <><RegistrationUpgrades registration={details.data} userId={session!.user.id} language={language} staff onChanged={() => { void details.refetch(); }} /><RegistrationEdit staff registration={details.data} tournament={tournament.data} user={session!.user} language={language} onBack={() => navigate(`/staff/tournaments/${tournamentId}/athletes`)} onSaved={() => { void details.refetch(); void query.refetch(); }} /></>}
-  </section>;
+  if (registrationNumber) {
+    const record = details.data;
+    return <section className="staff-record" key={registrationNumber} aria-labelledby="staff-record-title">
+      <Link className="record-back" to={`/staff/tournaments/${tournamentId}/athletes`}>← {en ? "Tournament athletes" : "Atletas do torneio"}</Link>
+      <header className="record-heading">
+        <h1 id="staff-record-title">{en ? "Manage registration" : "Gerenciar inscrição"}</h1>
+        {record && <p><strong>{record.full_name}</strong><span>{record.registration_number}</span>{tournament.data?.name && <span>{tournament.data.name}</span>}</p>}
+      </header>
+      {(details.isPending || tournament.isPending) && <p role="status">{en ? "Loading registration..." : "Carregando inscrição..."}</p>}
+      {(details.isError || tournament.isError) && <p role="alert">{en ? "Could not load registration." : "Não foi possível carregar a inscrição."} <button type="button" onClick={() => { void details.refetch(); void tournament.refetch(); }}>{en ? "Try again" : "Tentar novamente"}</button></p>}
+      {record && tournament.data && <>
+        <section className="staff-record-panel record-overview">
+          <h2>{en ? "Registration summary" : "Resumo da inscrição"}</h2>
+          <dl className="record-facts">
+            <div><dt>{en ? "Registration type" : "Tipo de inscrição"}</dt><dd>{record.product_name ?? (en ? "Unavailable" : "Indisponível")}</dd></div>
+            <div><dt>{en ? "Participation" : "Participação"}</dt><dd><RegistrationStatus status={record.registration_status} language={language} /></dd></div>
+            <div><dt>{en ? "Payment" : "Pagamento"}</dt><dd>{record.payment_status ? paymentLabels[record.payment_status][language] : (en ? "Unavailable" : "Indisponível")}</dd></div>
+          </dl>
+          {record.parental_consent_required && record.registration_status !== "cancelled" && <p className="registration-notice" role="status">{en ? "Signed parental consent form missing. Verify before participation." : "Termo de responsabilidade assinado pendente. Verifique antes da participação."}</p>}
+          {record.product_description && <details className="record-description"><summary>{en ? "Description" : "Descrição"}</summary><p>{record.product_description}</p></details>}
+          <StaffRegistrationUpgrades registration={record} userId={session!.user.id} language={language} onChanged={() => details.refetch({ throwOnError: true })} />
+        </section>
+        <StaffRegistrationPayments registration={record} userId={session!.user.id} language={language} />
+        <RegistrationEdit staff registration={record} tournament={tournament.data} user={session!.user} language={language} onSaved={() => { void details.refetch(); void query.refetch(); }} />
+      </>}
+    </section>;
+  }
   const title = en ? "Tournament athletes" : "Atletas do torneio";
   return (
     <section aria-labelledby="tournament-athletes-title">

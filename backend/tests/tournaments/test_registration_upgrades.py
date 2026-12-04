@@ -56,8 +56,10 @@ def test_complimentary_upgrade_preserves_purchase_and_records_discount(setup):
     assert owner.json()["upgrade_version"] == 1
     assert owner.json()["upgrade_history"][0]["discount_increment"] == "50.00"
     assert "verified_amount_received" not in owner.json()
+    assert "payment_status" not in owner.json()
     staff_detail = client.get(owner_path, headers=_headers(key, role="admin"))
     assert staff_detail.json()["verified_amount_received"] == "50.00"
+    assert staff_detail.json()["payment_status"] == "confirmed"
     assert len(session.scalars(select(RegistrationUpgradeEvent)).all()) == 1
 
 

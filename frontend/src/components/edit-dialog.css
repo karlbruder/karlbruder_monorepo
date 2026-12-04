@@ -1,0 +1,18 @@
+.edit-dialog {
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.edit-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.edit-dialog-header { display: flex; align-items: start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.edit-dialog-header h2 { margin: 0; font-size: 1.4rem; }
+.edit-dialog-header > button { width: 2.5rem; min-height: 2.5rem; flex: none; padding: 0; font-size: 1.5rem; }
+.edit-dialog-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+.edit-dialog-actions button { width: auto; }
+html:has(.edit-dialog[open]) { overflow: hidden; }

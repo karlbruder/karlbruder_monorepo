@@ -1,7 +1,7 @@
 # Karlbrüder application wireframes
 
 **Created**: 2026-10-18
-**Last updated**: 2026-12-03
+**Last updated**: 2026-12-04
 
 | Field | Value |
 | --- | --- |
@@ -30,6 +30,8 @@ The participant can review an [unavailable option](index.html#WF-04/unavailable)
 The staff athlete list shows current offering names and a tournament-wide summary, including discounts and the after-discounts subtotal. Compare [list](index.html#WF-26/list), [no registrations](index.html#WF-26/empty), [one search match](index.html#WF-26/matching), [no search matches](index.html#WF-26/filtered), [unlimited](index.html#WF-26/unlimited), and [zero capacity](index.html#WF-26/zero). A missing historical snapshot is unavailable. Total registrations include cancellations and do not change with search. Confirmed registrations are shown separately. See [ADM-013](../../tournaments/administration.md#rules).
 
 Review a participant’s [confirmed registration](index.html#WF-06/confirmed), [upgrade request](index.html#WF-06/upgraderequested), [proof under review](index.html#WF-06/upgradeproof), [paid upgrade](index.html#WF-06/upgradepaid), and [complimentary upgrade](index.html#WF-06/upgradecomplimentary). The participant can submit an [additional proof](index.html#WF-05/additional). Staff review the [additional payment](index.html#WF-10/additional) and then use registration management to apply a [paid request](index.html#WF-25/upgradepaid) or grant a [complimentary upgrade](index.html#WF-25/upgradecomplimentary). The examples show retained proof and discount history. The prototype does not save changes.
+
+For the implemented staff registration detail, WF-25's back link and registration identity come first. Show the current tier, participation and payment together. Place optional paid-request review and registration changes after those facts. Use “Descrição” for product details and “Alterar Inscrição” for the staff change action. Keep the registration change action visible with a disabled state and a short reason when the registration is not confirmed or no eligible destination exists. Open registration changes in a titled dialog with explicit confirmation and cancellation, rather than expanding the action button inline. Show the destination price, verified receipts and discounts before staff confirms an upgrade. Keep product descriptions behind disclosure. Payment proofs and upgrade history remain available independently of upgrade eligibility. Athlete corrections and tags have separate saves. Present saved tags in the same flat panel style as the summary and payments. Open tag selection through “Alterar tags” in a dialog, and discard unsaved choices on cancellation. Cancellation follows these sections.
 
 ## Proposed tournament document uploads
 

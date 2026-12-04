@@ -56,8 +56,22 @@ it("keeps staff-entered descriptions unchanged in the English interface", async 
 it("saves a staff tag change through the staff endpoint", async () => {
   vi.mocked(saveSelection).mockResolvedValue([tag]);
   renderWithQuery(<RegistrationTags {...props} number="T42-1" staff />);
+  fireEvent.click(await screen.findByRole("button", { name: "Alterar tags" }));
   fireEvent.click(await screen.findByRole("checkbox", { name: /Mystai Primeira competição/ }));
   fireEvent.click(screen.getByRole("button", { name: "Salvar tags" }));
   await waitFor(() => expect(saveSelection).toHaveBeenCalledWith("owner", 42, "T42-1", [3], true));
   expect(await screen.findByText("Tags salvas.")).toBeInTheDocument();
+});
+
+it("shows saved tags outside the editor and discards cancelled changes", async () => {
+  renderWithQuery(<RegistrationTags {...props} number="T42-1" staff />);
+  fireEvent.click(await screen.findByRole("button", { name: "Alterar tags" }));
+  expect(screen.getByRole("dialog", { name: "Alterar tags" })).toBeVisible();
+  fireEvent.click(screen.getByRole("checkbox", { name: /Mystai/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(saveSelection).not.toHaveBeenCalled();
+  expect(screen.getByText("Sem tags")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Alterar tags" }));
+  expect(screen.getByRole("checkbox", { name: /Mystai/ })).not.toBeChecked();
 });

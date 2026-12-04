@@ -112,6 +112,25 @@ def list_tournament_registrations_for_staff(session: Session, tournament_id: int
     tags_by_registration: dict[int, list[TournamentTag]] = {}
     for registration_id, tag in selections:
         tags_by_registration.setdefault(registration_id, []).append(tag)
+    payment_statuses = _registration_payment_statuses(session, [registration for registration, _ in registrations])
+
+    return [
+        {
+            "registration_number": registration.registration_number,
+            "full_name": registration.full_name,
+            "social_name": registration.social_name,
+            "registration_status": registration.registration_status,
+            "payment_status": payment_statuses[registration.id],
+            "product_name": (registration.upgrade_events[-1].product_name if registration.upgrade_events else registration.order_item.product_name if registration.order_item else None),
+            "consumes_capacity": consumes_capacity,
+            "parental_consent_required": is_registration_parental_consent_required(registration),
+            "tags": tags_by_registration.get(registration.id, []),
+        }
+        for registration, consumes_capacity in registrations
+    ]
+
+
+def _registration_payment_statuses(session: Session, registrations: list[TournamentRegistration]) -> dict[int, str]:
     reviews = session.execute(
         select(PaymentProofReview.document_id, PaymentProofReview.decision, Payment.id, Refund.refund_status)
         .join(TournamentRegistrationDocument, TournamentRegistrationDocument.id == PaymentProofReview.document_id)
@@ -119,7 +138,7 @@ def list_tournament_registrations_for_staff(session: Session, tournament_id: int
         .outerjoin(PaymentProofPayment, PaymentProofPayment.proof_review_id == PaymentProofReview.id)
         .outerjoin(Payment, Payment.id == PaymentProofPayment.payment_id)
         .outerjoin(Refund, Refund.payment_id == Payment.id)
-        .where(TournamentRegistration.tournament_id == tournament_id)
+        .where(TournamentRegistration.id.in_([registration.id for registration in registrations]))
         .order_by(PaymentProofReview.id.desc())
     ).all()
     latest_reviews = {}
@@ -142,20 +161,7 @@ def list_tournament_registrations_for_staff(session: Session, tournament_id: int
             return "refunded"
         return refund_status or "confirmed"
 
-    return [
-        {
-            "registration_number": registration.registration_number,
-            "full_name": registration.full_name,
-            "social_name": registration.social_name,
-            "registration_status": registration.registration_status,
-            "payment_status": payment_status(registration),
-            "product_name": (registration.upgrade_events[-1].product_name if registration.upgrade_events else registration.order_item.product_name if registration.order_item else None),
-            "consumes_capacity": consumes_capacity,
-            "parental_consent_required": is_registration_parental_consent_required(registration),
-            "tags": tags_by_registration.get(registration.id, []),
-        }
-        for registration, consumes_capacity in registrations
-    ]
+    return {registration.id: payment_status(registration) for registration in registrations}
 
 
 def update_tournament_registration(
@@ -504,10 +510,11 @@ def build_tournament_registration_read(registration: TournamentRegistration, *, 
     }
     values = {
         name: getattr(snapshot if name in evidence_fields else registration, name)
-        for name in schema.model_fields if name not in {"parental_consent_required", "parental_consent_form_available", "product_name", "product_description", "upgrade_version", "upgrade_history", "verified_amount_received"}
+        for name in schema.model_fields if name not in {"parental_consent_required", "parental_consent_form_available", "product_name", "product_description", "upgrade_version", "upgrade_history", "verified_amount_received", "payment_status"}
     }
     if staff:
         session = object_session(registration)
+        values["payment_status"] = _registration_payment_statuses(session, [registration])[registration.id]
         values["verified_amount_received"] = session.scalar(select(func.coalesce(func.sum(Payment.amount_received), 0)).where(
             Payment.order_id == registration.order_item.order_id))
     values["product_name"] = registration.order_item.product_name if registration.order_item else None

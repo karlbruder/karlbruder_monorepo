@@ -1,0 +1,86 @@
+.staff-record {
+  max-width: 64rem;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.staff-record .record-back { display: inline-block; margin-bottom: .85rem; }
+.record-heading { padding-block: .5rem 1.5rem; }
+.record-heading h1 { margin: 0; }
+.record-heading p, .record-subheading, .record-upgrade-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .5rem 1rem;
+}
+.record-heading p { margin: .5rem 0 0; color: var(--muted); }
+.record-heading strong { color: var(--ink); font-size: 1.15rem; }
+.record-heading p span { padding-inline-start: .85rem; border-inline-start: 1px solid var(--line); }
+.staff-record-panel {
+  min-width: 0;
+  padding: clamp(1rem, 2.5vw, 1.6rem);
+  margin-bottom: 1rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.staff-record h2, .record-edit-details > summary { font-size: 1.25rem; margin: 0 0 .85rem; }
+.staff-record h3 { font-size: 1rem; }
+.record-overview { border-block-start: 3px solid var(--accent); }
+.record-facts, .record-money {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .85rem 1.25rem;
+  margin: 0;
+}
+.record-facts dt, .record-money dt { font-size: .875rem; font-weight: 600; color: var(--muted); }
+.record-facts dd, .record-money dd { margin: .2rem 0 0; font-weight: 700; }
+.record-money { display: flex; flex-wrap: wrap; column-gap: 3rem; }
+.record-money dd { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.staff-record summary { width: fit-content; max-width: 100%; cursor: pointer; color: var(--accent); font-weight: 650; }
+.record-description, .record-history { margin-top: 1rem; }
+.record-description p, .record-upgrade-preview details p { max-width: 65ch; }
+.record-subheading { justify-content: space-between; margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.record-subheading h3 { margin: 0; }
+.record-subheading a { font-size: .9375rem; }
+.record-proof-list { list-style: none; padding: 0; margin: .5rem 0 0; }
+.record-proof-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; padding-block: .55rem; border-bottom: 1px solid var(--line); }
+.record-proof-list li span { flex: 1 1 13rem; }
+.record-proof-list li strong { font-size: .875rem; }
+.record-proof-list li p { flex-basis: 100%; margin: 0; }
+.record-upgrade-actions:not(:empty) { padding-top: 1rem; margin-top: 1rem; border-top: 1px solid var(--line); }
+.record-upgrade-actions button { width: auto; }
+.record-upgrade-preview { margin-top: 1rem; padding: 1rem; background: var(--surface-inset); border-inline-start: 3px solid var(--line); }
+.record-upgrade-preview h3 { margin-top: 0; }
+.record-upgrade-preview fieldset { padding: 0; margin: 0; border: 0; }
+.record-upgrade-preview legend { font-weight: 700; }
+.record-transition { font-size: 1.125rem; margin: .5rem 0; }
+.record-transition span { color: var(--muted); }
+.record-ledger { max-width: 34rem; font-variant-numeric: tabular-nums; }
+.record-ledger div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .35rem 0; }
+.record-ledger dd { margin: 0; text-align: end; }
+.record-ledger .record-ledger-result { border-top: 1px solid var(--line); margin-top: .35rem; font-weight: 700; }
+.staff-record .record-choice { display: flex; align-items: center; gap: .6rem; padding-block: .4rem; }
+.staff-record .record-choice input { flex: none; width: 1.125rem; min-height: 0; height: 1.125rem; }
+.record-upgrade-preview .registration-submit { width: auto; margin-top: .75rem; }
+.record-edit-details > summary { width: 100%; margin: 0; color: var(--ink); }
+.record-edit-details .registration-card { border: 0; border-top: 1px solid var(--line); padding: 1rem 0 0; }
+.record-edit-details .registration-card h3 { margin-top: 0; }
+.staff-record .registration-danger { width: fit-content; }
+@media (max-width: 42rem) {
+  .record-facts { grid-template-columns: 1fr; gap: .4rem; }
+  .record-facts > div { display: grid; grid-template-columns: minmax(6rem, .85fr) minmax(0, 1.2fr); align-items: baseline; gap: .5rem; }
+  .record-facts dd { margin: 0; }
+  .record-upgrade-preview { padding-inline: .75rem; }
+}
+
+.record-panel-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .85rem; }
+.record-panel-heading h2 { margin: 0; }
+.record-panel-heading button { width: auto; }
+.record-tag-summary .tag-pills { margin: 0; }
+.edit-dialog .record-upgrade-preview { padding: 0; margin: 0; border: 0; background: transparent; }
+.edit-dialog .registration-submit { margin-top: 0; }
+.edit-dialog .record-ledger { max-width: none; }
+
+.edit-dialog .tag-choice { display: flex; align-items: flex-start; gap: .75rem; font-weight: 400; }
+.edit-dialog .tag-choice input[type="checkbox"] { flex: 0 0 1.125rem; width: 1.125rem; height: 1.125rem; min-height: 0; margin-top: .2rem; padding: 0; }
+.edit-dialog .tag-choice > span { min-width: 0; }
+.edit-dialog .tag-choice > span > span { margin-top: .2rem; color: var(--muted); font-size: .9375rem; line-height: 1.4; }

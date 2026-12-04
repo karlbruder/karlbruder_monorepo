@@ -425,6 +425,12 @@ def test_athlete_list_payment_status_uses_latest_proof_and_receipt(setup, capaci
     def payment_status():
         response = client.get(path, headers=admin)
         assert response.status_code == 200, response.text
+        detail = client.get(
+            f"/api/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}",
+            headers=admin,
+        )
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["payment_status"] == response.json()[0]["payment_status"]
         return response.json()[0]["payment_status"]
 
     assert payment_status() == "awaiting_payment_confirmation"

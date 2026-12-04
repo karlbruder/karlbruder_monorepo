@@ -470,6 +470,7 @@ class StaffRegistrationRead(RegistrationRead):
     """Complete staff view, including restricted safety and acceptance evidence."""
 
     verified_amount_received: Decimal
+    payment_status: Literal["awaiting_payment", "awaiting_payment_confirmation", "proof_rejected", "confirmed", "awaiting_refund", "refunded"]
 
     id: int
     user_id: UUID

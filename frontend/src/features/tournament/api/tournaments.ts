@@ -128,6 +128,7 @@ export type RegistrationCreated = {
 
 export type OwnerRegistration = RegistrationCreated & {
   verified_amount_received?: string | number;
+  payment_status?: AthletePaymentStatus;
   upgrade_version?: number;
   upgrade_history?: { product_name: string; price_amount: string; discount_increment: string; mode: string; created_at: string }[];
   parental_consent_required?: boolean;

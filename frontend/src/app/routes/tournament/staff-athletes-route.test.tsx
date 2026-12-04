@@ -13,7 +13,7 @@ vi.mock("@/features/tournament/api/tournaments", () => ({
   getRegistrationSummary: vi.fn(async () => summary),
   listStaffRegistrations: vi.fn(async () => [{ product_name: "Plena" as string | null, registration_number: "R1", full_name: "Ana", social_name: null, registration_status: "confirmed", parental_consent_required: true, tags: [] }]),
   getOwnRegistration: async () => ({ registration_number: "R1", registration_status: "cancelled", tournament_id: 42, full_name: "Ana", product_name: "Plena", product_description: "Benefícios mantidos: almoço e camiseta", email: "ana@example.test", birth_date: "2000-01-01", identity_document_type: "passport", identity_document_number: "123", phone: "123", city: "Cidade", country: "Brasil", hema_experience_description: "2 anos", previous_tournament_count: 0, emergency_contact_name: "Contato", emergency_contact_phone: "456" }),
-  getTournament: async () => ({ id: 42 }),
+  getTournament: async () => ({ id: 42, name: "Torneio Exemplo" }),
   updateRegistrationDetails: async () => undefined,
   RegistrationRequestError: class extends Error {},
 }));
@@ -23,11 +23,17 @@ it("opens registration management from the athlete list with details and staff t
   renderWithQuery(<MemoryRouter initialEntries={["/staff/tournaments/42/athletes"]}><Routes><Route path="/staff/tournaments/:tournamentId/athletes" element={<StaffAthletesRoute />} /><Route path="/staff/tournaments/:tournamentId/athletes/:registrationNumber" element={<StaffAthletesRoute />} /></Routes></MemoryRouter>);
   expect(await screen.findByText(/Termo de responsabilidade assinado pendente/)).toBeInTheDocument();
   fireEvent.click(await screen.findByRole("link", { name: "Gerenciar inscrição" }));
-  expect(await screen.findByDisplayValue("Ana")).toBeInTheDocument();
-  expect(screen.getByText("Tipo de inscrição: Plena")).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { level: 1, name: "Gerenciar inscrição" })).toBeInTheDocument();
+  expect(await screen.findByText("Torneio Exemplo")).toBeInTheDocument();
+  expect(screen.getByText("Tipo de inscrição").nextSibling).toHaveTextContent("Plena");
+  expect(screen.getByText("Editar dados do atleta").closest("details")).not.toHaveAttribute("open");
+  expect(screen.getByText("Descrição").closest("details")).not.toHaveAttribute("open");
+  fireEvent.click(screen.getByText("Editar dados do atleta"));
+  expect(screen.getByDisplayValue("Ana")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Descrição"));
   expect(screen.getByText("Benefícios mantidos: almoço e camiseta")).toBeInTheDocument();
   expect(screen.getByText("Staff tag controls")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "← Atletas do torneio" }));
+  fireEvent.click(screen.getByRole("link", { name: "← Atletas do torneio" }));
   expect(await screen.findByRole("link", { name: "Gerenciar inscrição" })).toBeInTheDocument();
 });
 

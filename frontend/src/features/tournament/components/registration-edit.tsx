@@ -38,7 +38,7 @@ const allFields = [...personal, ...experience, ...emergency];
 
 export function RegistrationEdit({ registration, tournament, user, language, onBack, onSaved, staff = false }: {
   registration: OwnerRegistration; tournament: Tournament; user: User; language: AppLanguage;
-  onBack: () => void; onSaved: () => void; staff?: boolean;
+  onBack?: () => void; onSaved: () => void; staff?: boolean;
 }) {
   const en = language === "en";
   const record = registration as unknown as Record<string, unknown>;
@@ -86,10 +86,27 @@ export function RegistrationEdit({ registration, tournament, user, language, onB
       if (scope.isCurrent()) { setCancelError(true); onSaved(); }
     } finally { setCancelPending(false); }
   }
-  return <div className="registration-edit"><button type="button" onClick={onBack}>← {staff ? (en ? "Tournament athletes" : "Atletas do torneio") : (en ? "Registration status" : "Acompanhar inscrição")}</button><h2>{staff ? (en ? "Manage registration" : "Gerenciar inscrição") : (en ? "My registration details" : "Meus dados da inscrição")}</h2>{staff && <p>{registration.full_name} · {registration.registration_number}</p>}<p>{en ? "Corrections keep the same owner, tournament and registration number." : "Correções mantêm o mesmo titular, torneio e número."}</p><p>{registration.product_name && <>{en ? "Registration type" : "Tipo de inscrição"}: {registration.product_name}</>}</p>
-    {staff && registration.product_description && <p>{registration.product_description}</p>}
-    {staff && registration.parental_consent_required && !cancelled && <p className="registration-notice" role="status">{en ? "Signed parental consent form missing. Verify before participation." : "Termo de responsabilidade assinado pendente. Verifique antes da participação."}</p>}
-    {staff && <section className="registration-card"><h3>{en ? "Participation" : "Participação"}</h3>
+  const editForm = <form onSubmit={submit}>
+      <section className="registration-card"><h3>{en ? "Personal details" : "Dados pessoais"}</h3><div className="registration-grid">{personal.map(field)}<div className="registration-field"><label htmlFor="edit-document">{en ? "Identity document" : "Documento"} *</label><select id="edit-document" value={values.identity_document_type} onChange={event => setValues(current => ({ ...current, identity_document_type: event.target.value }))}><option value="cpf">CPF</option><option value="passport">{en ? "Passport" : "Passaporte"}</option></select></div></div></section>
+      <section className="registration-card"><h3>{en ? "Experience and team" : "Experiência e equipe"}</h3><div className="registration-grid">{experience.map(field)}<div className="registration-field"><label htmlFor="edit-handedness">{en ? "Handedness" : "Lateralidade"}</label><select id="edit-handedness" value={values.handedness} onChange={event => setValues(current => ({ ...current, handedness: event.target.value }))}><option value="">{en ? "Not specified" : "Não informada"}</option><option value="right">{en ? "Right" : "Destra"}</option><option value="left">{en ? "Left" : "Canhota"}</option><option value="ambidextrous">{en ? "Ambidextrous" : "Ambidestra"}</option></select></div></div></section>
+      <section className="registration-card"><h3>{en ? "Emergency contact" : "Contato de emergência"}</h3><div className="registration-grid">{emergency.map(field)}</div></section>
+      {error && <p role="alert">{error}</p>}{saved && <p role="status">{en ? "Registration details saved." : "Dados da inscrição salvos."}</p>}
+      <button className="registration-submit" type="submit" disabled={pending}>{en ? "Save changes" : "Salvar alterações"}</button>
+    </form>;
+  return <div className="registration-edit">
+    {staff ? <details className="staff-record-panel record-edit-details">
+      <summary>{en ? "Edit athlete details" : "Editar dados do atleta"}</summary>
+      <p className="muted">{en ? "Corrections keep the same owner, tournament and registration number." : "Correções mantêm o mesmo titular, torneio e número."}</p>
+      {editForm}
+    </details> : <>
+      <button type="button" onClick={onBack}>← {en ? "Registration status" : "Acompanhar inscrição"}</button>
+      <h2>{en ? "My registration details" : "Meus dados da inscrição"}</h2>
+      <p>{en ? "Corrections keep the same owner, tournament and registration number." : "Correções mantêm o mesmo titular, torneio e número."}</p>
+      {registration.product_name && <p>{en ? "Registration type" : "Tipo de inscrição"}: {registration.product_name}</p>}
+      {editForm}
+    </>}
+    <RegistrationTags userId={user.id} tournamentId={tournament.id} number={registration.registration_number} language={language} staff={staff} closed={!staff && tagsClosed} />
+    {staff && <section className="registration-card"><h2>{en ? "Participation management" : "Gestão da participação"}</h2>
       {cancelled || registration.registration_status === "cancelled" ? <p role="status">{en ? "Registration cancelled." : "Inscrição cancelada."}</p> : confirmCancel ? <>
         <p>{en ? "Cancellation ends participation and releases any occupied seat immediately." : "O cancelamento encerra a participação e libera qualquer vaga ocupada imediatamente."}</p>
         <p>{tournament.refunds_allowed ? (en ? "A verified payment creates a refund obligation." : "Um pagamento verificado gera uma obrigação de reembolso.") : (en ? "This tournament does not allow refunds." : "Este torneio não permite reembolsos.")}</p>
@@ -97,14 +114,6 @@ export function RegistrationEdit({ registration, tournament, user, language, onB
         <button type="button" className="registration-danger" disabled={cancelPending} onClick={() => void cancel()}>{en ? "Confirm cancellation" : "Confirmar cancelamento"}</button>{" "}<button type="button" disabled={cancelPending} onClick={() => { setConfirmCancel(false); setCancelError(false); }}>{en ? "Keep registration" : "Manter inscrição"}</button>
       </> : <button type="button" className="registration-danger" onClick={() => setConfirmCancel(true)}>{en ? "Cancel participation" : "Cancelar participação"}</button>}
     </section>}
-    <form onSubmit={submit}>
-      <section className="registration-card"><h3>{en ? "Personal details" : "Dados pessoais"}</h3><div className="registration-grid">{personal.map(field)}<div className="registration-field"><label htmlFor="edit-document">{en ? "Identity document" : "Documento"} *</label><select id="edit-document" value={values.identity_document_type} onChange={event => setValues(current => ({ ...current, identity_document_type: event.target.value }))}><option value="cpf">CPF</option><option value="passport">{en ? "Passport" : "Passaporte"}</option></select></div></div></section>
-      <section className="registration-card"><h3>{en ? "Experience and team" : "Experiência e equipe"}</h3><div className="registration-grid">{experience.map(field)}<div className="registration-field"><label htmlFor="edit-handedness">{en ? "Handedness" : "Lateralidade"}</label><select id="edit-handedness" value={values.handedness} onChange={event => setValues(current => ({ ...current, handedness: event.target.value }))}><option value="">{en ? "Not specified" : "Não informada"}</option><option value="right">{en ? "Right" : "Destra"}</option><option value="left">{en ? "Left" : "Canhota"}</option><option value="ambidextrous">{en ? "Ambidextrous" : "Ambidestra"}</option></select></div></div></section>
-      <section className="registration-card"><h3>{en ? "Emergency contact" : "Contato de emergência"}</h3><div className="registration-grid">{emergency.map(field)}</div></section>
-      {error && <p role="alert">{error}</p>}{saved && <p role="status">{en ? "Registration details saved." : "Dados da inscrição salvos."}</p>}
-      <button className="registration-submit" type="submit" disabled={pending}>{en ? "Save changes" : "Salvar alterações"}</button>
-    </form>
-    <RegistrationTags userId={user.id} tournamentId={tournament.id} number={registration.registration_number} language={language} staff={staff} closed={!staff && tagsClosed} />
     {!staff && <details className="registration-card"><summary>{en ? "Review my declarations" : "Rever minhas declarações"}</summary><p>{en ? "Your recorded declarations remain attached to this registration." : "Suas declarações registradas permanecem vinculadas a esta inscrição."}</p><ul>{[
       ["declares_truthful_information", "Informações verdadeiras", "Truthful information"],
       ["declares_has_required_equipment", "Equipamento obrigatório", "Required equipment"],

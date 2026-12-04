@@ -40,7 +40,7 @@ it("lets staff correct a cancelled registration without owner-only controls", as
   const request = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<{ ok: boolean }>>(async () => ({ ok: true }));
   vi.stubGlobal("fetch", request);
   renderWithQuery(<RegistrationEdit staff user={session.user} tournament={tournament} registration={{ ...registration, registration_status: "cancelled" }} language="en" onBack={() => {}} onSaved={() => {}} />);
-  expect(screen.getByRole("heading", { name: "Manage registration" })).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Edit athlete details"));
   expect(screen.queryByText("Review my declarations")).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Full name *"), { target: { value: "Ana Corrected" } });
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -91,7 +91,6 @@ it.each([true, false])("staff confirms cancellation when refunds allowed is %s",
   vi.stubGlobal("fetch", request);
   const saved = vi.fn();
   renderWithQuery(<RegistrationEdit staff user={session.user} tournament={{ ...tournament, refunds_allowed: refundsAllowed }} registration={{ ...registration, parental_consent_required: true }} language="en" onBack={() => {}} onSaved={saved} />);
-  expect(screen.getByText(/Signed parental consent form missing/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Cancel participation" }));
   expect(request).not.toHaveBeenCalled();
   expect(screen.getByText(refundsAllowed ? /verified payment creates a refund obligation/ : /does not allow refunds/)).toBeInTheDocument();
