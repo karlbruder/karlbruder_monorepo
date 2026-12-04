@@ -12,7 +12,7 @@ const summary = { tournament_id: 42, generated_at: "2026-12-01", counts: { total
 vi.mock("@/features/tournament/api/tournaments", () => ({
   getRegistrationSummary: vi.fn(async () => summary),
   listStaffRegistrations: vi.fn(async () => [{ product_name: "Plena" as string | null, registration_number: "R1", full_name: "Ana", social_name: null, registration_status: "confirmed", parental_consent_required: true, tags: [] }]),
-  getOwnRegistration: async () => ({ registration_number: "R1", registration_status: "cancelled", tournament_id: 42, full_name: "Ana", email: "ana@example.test", birth_date: "2000-01-01", identity_document_type: "passport", identity_document_number: "123", phone: "123", city: "Cidade", country: "Brasil", hema_experience_description: "2 anos", previous_tournament_count: 0, emergency_contact_name: "Contato", emergency_contact_phone: "456" }),
+  getOwnRegistration: async () => ({ registration_number: "R1", registration_status: "cancelled", tournament_id: 42, full_name: "Ana", product_name: "Plena", product_description: "Benefícios mantidos: almoço e camiseta", email: "ana@example.test", birth_date: "2000-01-01", identity_document_type: "passport", identity_document_number: "123", phone: "123", city: "Cidade", country: "Brasil", hema_experience_description: "2 anos", previous_tournament_count: 0, emergency_contact_name: "Contato", emergency_contact_phone: "456" }),
   getTournament: async () => ({ id: 42 }),
   updateRegistrationDetails: async () => undefined,
   RegistrationRequestError: class extends Error {},
@@ -24,6 +24,8 @@ it("opens registration management from the athlete list with details and staff t
   expect(await screen.findByText(/Termo de responsabilidade assinado pendente/)).toBeInTheDocument();
   fireEvent.click(await screen.findByRole("link", { name: "Gerenciar inscrição" }));
   expect(await screen.findByDisplayValue("Ana")).toBeInTheDocument();
+  expect(screen.getByText("Tipo de inscrição: Plena")).toBeInTheDocument();
+  expect(screen.getByText("Benefícios mantidos: almoço e camiseta")).toBeInTheDocument();
   expect(screen.getByText("Staff tag controls")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "← Atletas do torneio" }));
   expect(await screen.findByRole("link", { name: "Gerenciar inscrição" })).toBeInTheDocument();
