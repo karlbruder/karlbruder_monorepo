@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 from datetime import UTC, datetime, timedelta
+from email.headerregistry import HeaderRegistry
 from html import escape
 from uuid import uuid4
 
@@ -43,6 +44,17 @@ def token_key(secret: str) -> bytes:
     return hmac.new(secret.encode(), b"messaging-review-v1", hashlib.sha256).digest()
 
 
+def default_sender(actor: User, smtp_from: str) -> str:
+    if actor.email:
+        try:
+            address = validate_email_address(actor.email)
+            if address.rsplit("@", 1)[1].casefold() == "karlbruder.com":
+                return address
+        except ValueError:
+            pass
+    return HeaderRegistry()("From", smtp_from).addresses[0].addr_spec
+
+
 def validate_message_sender(actor: User, sender: str, accounts: AccountEmailReader) -> str:
     address = validate_email_address(sender)
     if actor.email and address.casefold() == actor.email.casefold():
@@ -54,10 +66,10 @@ def validate_message_sender(actor: User, sender: str, accounts: AccountEmailRead
     return address
 
 
-def preview(actor: User, payload: PreviewRequest, accounts: AccountEmailReader, secret: str) -> dict:
+def preview(actor: User, payload: PreviewRequest, accounts: AccountEmailReader, secret: str, smtp_from: str) -> dict:
     if get_application_role(actor) != "admin":
         raise AdminAccessRequiredException()
-    sender = validate_message_sender(actor, payload.sender if payload.sender is not None else actor.email or "", accounts)
+    sender = validate_message_sender(actor, payload.sender if payload.sender is not None else default_sender(actor, smtp_from), accounts)
     plain, html = render_content(payload)
     emails = accounts.read_emails([recipient.user_id for recipient in payload.recipients])
     selected = [{"user_id": str(recipient.user_id), "name": recipient.name,

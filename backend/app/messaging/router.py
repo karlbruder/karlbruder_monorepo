@@ -16,12 +16,17 @@ from config import settings
 router = APIRouter(prefix="/api/staff/messaging")
 
 
+@router.get("/default-sender")
+def get_default_sender(actor: Annotated[User, Depends(require_admin)]) -> dict[str, str]:
+    return {"sender": services.default_sender(actor, settings.SMTP_FROM)}
+
+
 @router.post("/preview", response_model=PreviewResponse)
 def preview_message(payload: PreviewRequest, request: Request,
                     actor: Annotated[User, Depends(require_admin)]):
     try:
         return services.preview(actor, payload, request.app.state.account_email_reader,
-                                settings.SUPABASE_SERVICE_ROLE_KEY)
+                                settings.SUPABASE_SERVICE_ROLE_KEY, settings.SMTP_FROM)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     except AccountEmailReadError as error:

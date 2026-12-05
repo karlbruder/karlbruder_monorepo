@@ -203,7 +203,7 @@ def test_concurrent_confirmation_does_not_send_twice(migrated_database):
     actor = User(id=uuid4(), email='staff@example.test', app_metadata={'karlbruder_role': 'admin'})
     payload = PreviewRequest.model_validate({'subject': 'Race', 'recipients': [{'user_id': str(uuid4()), 'name': 'Person'}],
                                             'paragraphs': [{'runs': [{'text': 'Hello'}]}]})
-    token = preview(actor, payload, Accounts(), 'test-secret')['token']
+    token = preview(actor, payload, Accounts(), 'test-secret', 'no-reply@karlbruder.com')['token']
     entered, release = Event(), Event()
 
     class BlockingSender(Sender):

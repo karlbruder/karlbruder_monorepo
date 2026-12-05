@@ -12,7 +12,9 @@ Preview tokens expire after 30 minutes and are signed with a key derived from th
 backend Supabase service role key. Confirmation records the message and recipient
 snapshots before sending. A repeated confirmation returns the existing record.
 Outcomes distinguish provider acceptance, failure, and an unresolved attempt.
-The sender defaults to the signed-in staff member. An alternative must use
+The sender defaults to the signed-in staff member when their address uses
+`@karlbruder.com`. Otherwise it defaults to the configured `SMTP_FROM` address.
+An alternative must use
 `@karlbruder.com` and cannot belong to another registered account. The backend
 checks ownership during review and again before sending. Production SMTP must
 accept the selected sender address.

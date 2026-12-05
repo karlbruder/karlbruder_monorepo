@@ -17,7 +17,7 @@ test('staff reviews and sends an announcement only to selected registrants', asy
   await page.goto(`/staff/tournaments/${tournamentId}/messaging`)
   await expect(page.getByText(/^0 selecionado/)).toBeVisible()
   expect(recipientRequests).toHaveLength(1)
-  await expect(page.getByLabel('De', { exact: true })).toHaveValue('messaging-staff@example.test')
+  await expect(page.getByLabel('De', { exact: true })).toHaveValue('noreply-dev@karlbruder.com')
   await page.getByRole('combobox', { name: 'Para' }).click()
   await expect(page.getByRole('option', { name: /messaging-confirmed@example.test/ })).toBeVisible()
   await expect(page.getByRole('option', { name: /messaging-unpaid@example.test/ })).toBeVisible()

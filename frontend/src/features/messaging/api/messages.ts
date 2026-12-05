@@ -20,3 +20,6 @@ export function confirmMessage(userId: string, token: string) {
 export function getMessages(userId: string, signal?: AbortSignal) {
   return request<MessageRecord[]>(userId, "messages", { signal });
 }
+export function getDefaultSender(userId: string) {
+  return request<{ sender: string }>(userId, "default-sender");
+}

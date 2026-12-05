@@ -9,7 +9,8 @@ const loadRecipients = vi.hoisted(() => vi.fn());
 vi.mock("@/features/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { user: { id: "staff" } } }) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "pt" }) }));
 vi.mock("@/features/tournament/api/messaging-recipients", () => ({ getTournamentMessageRecipients: loadRecipients }));
-vi.mock("@/features/messaging/components/message-composer", () => ({ MessageComposer: () => <p>Composer ready</p> }));
+vi.mock("@/features/messaging/api/messages", () => ({ getDefaultSender: vi.fn().mockResolvedValue({ sender: "noreply@karlbruder.com" }) }));
+vi.mock("@/features/messaging/components/message-composer", () => ({ MessageComposer: ({ senderEmail }: { senderEmail: string }) => <p>Composer ready: {senderEmail}</p> }));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 it("shares the pending recipient request across Strict Mode remounts", async () => {
@@ -19,6 +20,6 @@ it("shares the pending recipient request across Strict Mode remounts", async () 
   await waitFor(() => expect(loadRecipients).toHaveBeenCalledTimes(1));
   expect(loadRecipients).toHaveBeenCalledWith("staff", "42");
   resolve([]);
-  expect(await screen.findByText("Composer ready")).toBeVisible();
+  expect(await screen.findByText("Composer ready: noreply@karlbruder.com")).toBeVisible();
   expect(loadRecipients).toHaveBeenCalledTimes(1);
 });

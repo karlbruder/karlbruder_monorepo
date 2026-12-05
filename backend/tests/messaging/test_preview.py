@@ -9,7 +9,7 @@ from app.messaging.models import Message, MessageRecipient
 from app.auth.models import User
 from app.auth.account_email import AccountEmailReadError
 from app.messaging.schemas import PreviewRequest
-from app.messaging.services import preview, validate_message_sender
+from app.messaging.services import default_sender, preview, validate_message_sender
 from tests.tournaments.test_payment_proof_reviews import _pending
 from tests.tournaments.test_tournament_registrations import _headers, setup as registration_setup
 
@@ -23,6 +23,18 @@ class Accounts:
 
     def email_owned_by_another_user(self, email, user_id):
         return False
+
+
+@pytest.mark.parametrize(("email", "expected"), [
+    ("staff@karlbruder.com", "staff@karlbruder.com"),
+    ("staff@KARLBRUDER.COM", "staff@KARLBRUDER.COM"),
+    ("staff@gmail.com", "noreply@karlbruder.com"),
+    ("staff@karlbruder.com.evil.test", "noreply@karlbruder.com"),
+    (None, "noreply@karlbruder.com"),
+])
+def test_default_sender_uses_guild_account_or_configured_smtp_address(email, expected):
+    actor = User(id=uuid4(), email=email)
+    assert default_sender(actor, "Support <noreply@karlbruder.com>") == expected
 
 
 def test_sender_allows_signed_in_email_and_unregistered_guild_address():
@@ -71,6 +83,19 @@ def test_preview_requires_staff_for_alternative_sender(setup):
     assert client.post("/api/staff/messaging/preview", headers=_headers(key), json=payload).status_code == 403
 
 
+def test_default_sender_endpoint_requires_staff_and_returns_configured_fallback(setup, monkeypatch):
+    from config import settings
+
+    client, key, _, _ = setup
+    monkeypatch.setattr(settings, "SMTP_FROM", "Support <noreply@karlbruder.com>")
+    path = "/api/staff/messaging/default-sender"
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers=_headers(key)).status_code == 403
+    response = client.get(path, headers=_headers(key, role="admin"))
+    assert response.status_code == 200
+    assert response.json() == {"sender": "noreply@karlbruder.com"}
+
+
 def test_message_tables_do_not_depend_on_tournament_registration():
     for model in (Message, MessageRecipient):
         assert not {"tournament_id", "registration_id", "registration_number"} & set(model.__table__.columns.keys())
@@ -82,7 +107,7 @@ def test_preview_accepts_recipient_accounts_without_tournament_context():
     recipient = uuid4()
     payload = PreviewRequest.model_validate({"subject": "Hello", "recipients": [{"user_id": str(recipient), "name": "Person"}],
                                             "paragraphs": [{"runs": [{"text": "Hello"}]}]})
-    result = preview(actor, payload, Accounts(), "test-only-secret")
+    result = preview(actor, payload, Accounts(), "test-only-secret", "no-reply@karlbruder.com")
     assert result["recipients"][0]["email"] == f"{recipient}@example.test"
 
 
@@ -111,7 +136,8 @@ def test_recipient_list_and_preview_require_staff_and_scope_selection(setup):
     response = client.post(f"{base}/preview", headers=admin, json=payload)
     assert response.status_code == 200, response.text
     review = response.json()
-    assert review["sender"] == "fixture@example.test"
+    from config import settings
+    assert review["sender"] == default_sender(User(id=uuid4(), email="fixture@example.test"), settings.SMTP_FROM)
     assert review["count"] == 1
     assert review["html"] == "<p><strong>&lt;script&gt;Olá&lt;/script&gt;</strong></p>"
     assert review["text"] == "<script>Olá</script>"
@@ -173,11 +199,14 @@ def test_preview_batches_accounts_and_reports_missing_individuals():
             self.calls.append(user_ids)
             return {user_id: f"{user_id}@example.test" for user_id in user_ids[:-1]}
 
+        def email_owned_by_another_user(self, email, user_id):
+            return False
+
     accounts = BatchAccounts()
     payload = PreviewRequest.model_validate({"subject": "Notice", "recipients": [
         {"user_id": str(user_id), "name": "Athlete"} for user_id in ids
     ], "paragraphs": [{"runs": [{"text": "Hello"}]}]})
-    result = preview(actor, payload, accounts, "test-only-secret")
+    result = preview(actor, payload, accounts, "test-only-secret", "no-reply@karlbruder.com")
     assert accounts.calls == [ids]
     assert result["recipients"][0]["email"] == f"{ids[0]}@example.test"
     assert result["recipients"][-1]["email"] is None
@@ -187,6 +216,9 @@ def test_preview_reports_account_database_failure(setup, monkeypatch):
     client, key, _, _ = setup
 
     class UnavailableAccounts:
+        def email_owned_by_another_user(self, email, user_id):
+            return False
+
         def read_emails(self, user_ids):
             raise AccountEmailReadError("unavailable")
 
