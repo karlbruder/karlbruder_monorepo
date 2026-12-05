@@ -19,6 +19,9 @@ class Accounts:
     def read_emails(self, user_ids):
         return {user_id: self.read_email(user_id) for user_id in user_ids}
 
+    def email_owned_by_another_user(self, email, user_id):
+        return False
+
 
 class Sender:
     def __init__(self, fail=False):
@@ -84,6 +87,81 @@ def test_tampered_review_is_not_sent(setup):
     response = client.post(f"{base}/confirm", headers=admin, json={"token": token + "x"})
     assert response.status_code == 409
     assert sender.calls == []
+
+
+def test_selected_guild_sender_is_used_and_preserved_in_history(setup):
+    client, key, session, _ = setup
+    karlbruder_app.state.account_email_reader = Accounts()
+    sender = Sender()
+    karlbruder_app.state.mail_sender = sender
+    admin = _headers(key, role="admin", email="staff@gmail.test")
+    payload = {"sender": "support@karlbruder.com", "subject": "Aviso",
+               "recipients": [{"user_id": str(uuid4()), "name": "Athlete"}],
+               "paragraphs": [{"runs": [{"text": "Olá"}]}]}
+    review = client.post("/api/staff/messaging/preview", headers=admin, json=payload)
+    assert review.status_code == 200, review.text
+    assert review.json()["sender"] == "support@karlbruder.com"
+    response = client.post("/api/staff/messaging/confirm", headers=admin, json={"token": review.json()["token"]})
+    assert response.status_code == 200, response.text
+    assert sender.calls[0]["from_address"] == "support@karlbruder.com"
+    assert response.json()["sender"] == "support@karlbruder.com"
+    assert session.scalar(select(Message)).sender == "support@karlbruder.com"
+
+
+def test_confirmation_rechecks_sender_account_ownership_before_sending(setup):
+    client, key, session, _ = setup
+
+    class ChangingAccounts(Accounts):
+        owned = False
+
+        def email_owned_by_another_user(self, email, user_id):
+            return self.owned
+
+    accounts = ChangingAccounts()
+    karlbruder_app.state.account_email_reader = accounts
+    sender = Sender()
+    karlbruder_app.state.mail_sender = sender
+    admin = _headers(key, role="admin", email="staff@gmail.test")
+    payload = {"sender": "support@karlbruder.com", "subject": "Aviso",
+               "recipients": [{"user_id": str(uuid4()), "name": "Athlete"}],
+               "paragraphs": [{"runs": [{"text": "Olá"}]}]}
+    review = client.post("/api/staff/messaging/preview", headers=admin, json=payload)
+    assert review.status_code == 200
+    accounts.owned = True
+    response = client.post("/api/staff/messaging/confirm", headers=admin, json={"token": review.json()["token"]})
+    assert response.status_code == 409
+    assert sender.calls == []
+    assert session.scalar(select(Message)) is None
+
+
+def test_confirmation_fails_closed_if_sender_ownership_lookup_is_unavailable(setup):
+    from app.auth.account_email import AccountEmailReadError
+
+    client, key, session, _ = setup
+
+    class UnavailableAccounts(Accounts):
+        unavailable = False
+
+        def email_owned_by_another_user(self, email, user_id):
+            if self.unavailable:
+                raise AccountEmailReadError("unavailable")
+            return False
+
+    accounts = UnavailableAccounts()
+    karlbruder_app.state.account_email_reader = accounts
+    sender = Sender()
+    karlbruder_app.state.mail_sender = sender
+    admin = _headers(key, role="admin", email="staff@gmail.test")
+    payload = {"sender": "support@karlbruder.com", "subject": "Aviso",
+               "recipients": [{"user_id": str(uuid4()), "name": "Athlete"}],
+               "paragraphs": [{"runs": [{"text": "Olá"}]}]}
+    review = client.post("/api/staff/messaging/preview", headers=admin, json=payload)
+    assert review.status_code == 200
+    accounts.unavailable = True
+    response = client.post("/api/staff/messaging/confirm", headers=admin, json={"token": review.json()["token"]})
+    assert response.status_code == 503
+    assert sender.calls == []
+    assert session.scalar(select(Message)) is None
 
 
 def test_one_failed_recipient_does_not_stop_later_recipients(setup):

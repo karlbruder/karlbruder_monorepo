@@ -9,7 +9,7 @@ from app.messaging.models import Message, MessageRecipient
 from app.auth.models import User
 from app.auth.account_email import AccountEmailReadError
 from app.messaging.schemas import PreviewRequest
-from app.messaging.services import preview
+from app.messaging.services import preview, validate_message_sender
 from tests.tournaments.test_payment_proof_reviews import _pending
 from tests.tournaments.test_tournament_registrations import _headers, setup as registration_setup
 
@@ -20,6 +20,55 @@ class Accounts:
 
     def read_emails(self, user_ids):
         return {user_id: self.read_email(user_id) for user_id in user_ids}
+
+    def email_owned_by_another_user(self, email, user_id):
+        return False
+
+
+def test_sender_allows_signed_in_email_and_unregistered_guild_address():
+    actor = User(id=uuid4(), email="staff@gmail.test", app_metadata={"karlbruder_role": "admin"})
+    assert validate_message_sender(actor, "STAFF@gmail.test", Accounts()) == "STAFF@gmail.test"
+    assert validate_message_sender(actor, "support@KARLBRUDER.COM", Accounts()) == "support@KARLBRUDER.COM"
+
+
+@pytest.mark.parametrize("address", ["user@karlbruder.com.br", "user@other.test", "user@karlbruder.com.evil.test", "user@karlbruder.com\nBcc:other@example.test"])
+def test_sender_rejects_invalid_or_other_domains(address):
+    actor = User(id=uuid4(), email="staff@gmail.test")
+    with pytest.raises(ValueError):
+        validate_message_sender(actor, address, Accounts())
+
+
+def test_sender_rejects_guild_address_owned_by_another_account():
+    actor = User(id=uuid4(), email="staff@gmail.test")
+
+    class OwnedAccounts(Accounts):
+        def email_owned_by_another_user(self, email, user_id):
+            assert email == "other@karlbruder.com"
+            assert user_id == actor.id
+            return True
+
+    with pytest.raises(ValueError, match="another account"):
+        validate_message_sender(actor, "other@karlbruder.com", OwnedAccounts())
+
+
+def test_sender_fails_closed_when_account_ownership_cannot_be_checked():
+    actor = User(id=uuid4(), email="staff@gmail.test")
+
+    class UnavailableAccounts(Accounts):
+        def email_owned_by_another_user(self, email, user_id):
+            raise AccountEmailReadError("unavailable")
+
+    with pytest.raises(AccountEmailReadError):
+        validate_message_sender(actor, "support@karlbruder.com", UnavailableAccounts())
+
+
+def test_preview_requires_staff_for_alternative_sender(setup):
+    client, key, _, _ = setup
+    payload = {"sender": "support@karlbruder.com", "subject": "Notice",
+               "recipients": [{"user_id": str(uuid4()), "name": "Athlete"}],
+               "paragraphs": [{"runs": [{"text": "Hello"}]}]}
+    assert client.post("/api/staff/messaging/preview", json=payload).status_code == 401
+    assert client.post("/api/staff/messaging/preview", headers=_headers(key), json=payload).status_code == 403
 
 
 def test_message_tables_do_not_depend_on_tournament_registration():

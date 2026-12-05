@@ -7,8 +7,9 @@ React and TypeScript application built with Vite. Supabase owns authentication.
 FastAPI owns domain rules and data. The public website lives in `landing/`.
 
 Staff can open Comunicação from a tournament to select registrants and compose an
-announcement. The review shows the signed-in sender and selected recipients before
-sending. Message history is shared across the application and shows each outcome.
+announcement. The sender defaults to the signed-in account. Staff can choose an
+eligible `@karlbruder.com` address instead. The review shows the sender and selected
+recipients before sending. Message history is shared across the application and shows each outcome.
 
 ## Source map
 

@@ -28,6 +28,7 @@ class RecipientSelection(BaseModel):
 
 class PreviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    sender: str | None = Field(default=None, max_length=320)
     subject: str = Field(min_length=1, max_length=200)
     paragraphs: list[Paragraph] = Field(min_length=1, max_length=100)
     recipients: list[RecipientSelection] = Field(min_length=1, max_length=10000)

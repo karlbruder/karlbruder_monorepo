@@ -47,3 +47,14 @@ class SupabaseAccountEmailReader:
                 except ValueError:
                     continue
         return emails
+
+    def email_owned_by_another_user(self, email: str, user_id: UUID) -> bool:
+        statement = text(
+            "SELECT EXISTS (SELECT 1 FROM auth.users "
+            "WHERE lower(email) = lower(:email) AND id <> :user_id)"
+        )
+        try:
+            with self.engine.connect() as connection:
+                return bool(connection.execute(statement, {"email": email, "user_id": user_id}).scalar_one())
+        except SQLAlchemyError as error:
+            raise AccountEmailReadError("Account email ownership unavailable") from error

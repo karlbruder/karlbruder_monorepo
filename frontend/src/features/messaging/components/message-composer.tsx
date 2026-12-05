@@ -14,6 +14,7 @@ export function MessageComposer({ userId, senderEmail, language, recipients }: P
   const en = language === "en";
   const [selected, setSelected] = useState<string[]>([]);
   const [search, setSearch] = useState("");
+  const [sender, setSender] = useState(senderEmail ?? "");
   const [subject, setSubject] = useState("");
   const [recipientPickerOpen, setRecipientPickerOpen] = useState(false);
   const [activeRecipient, setActiveRecipient] = useState(0);
@@ -41,12 +42,14 @@ export function MessageComposer({ userId, senderEmail, language, recipients }: P
     inFlight.current = true; setPending(true); setError("");
     const scope = captureSessionScope();
     try {
-      const result = await previewMessage(userId, subject, readMessageEditor(editor.current), selectedRows);
+      const result = await previewMessage(userId, subject, readMessageEditor(editor.current), selectedRows, sender.trim());
       if (scope.isCurrent()) setReview(result);
     } catch (caught) {
       if (scope.isCurrent()) setError(caught instanceof Error && caught.message === "http-503"
         ? (en ? "Account emails are temporarily unavailable. Try reviewing again." : "Os e-mails das contas estão temporariamente indisponíveis. Tente revisar novamente.")
-        : (en ? "Could not prepare the review. Enter a subject, message, and at least one recipient." : "Não foi possível preparar a revisão. Informe assunto, mensagem e pelo menos um destinatário."));
+        : caught instanceof Error && caught.message === "http-422"
+          ? (en ? "Check the sender, subject, message, and recipients. An alternate sender must use @karlbruder.com and cannot belong to another account." : "Confira o remetente, o assunto, a mensagem e os destinatários. Um remetente alternativo deve usar @karlbruder.com e não pode pertencer a outra conta.")
+          : (en ? "Could not prepare the review. Try again." : "Não foi possível preparar a revisão. Tente novamente."));
     } finally { inFlight.current = false; setPending(false); }
   }
   async function send() {
@@ -74,7 +77,7 @@ export function MessageComposer({ userId, senderEmail, language, recipients }: P
     <section className="review-card message-composer">
       <h2>{en ? "Compose email" : "Escrever e-mail"}</h2>
       <div className="message-envelope">
-        <div className="message-envelope-row"><span className="message-envelope-label">{en ? "From" : "De"}</span><span className="message-sender">{senderEmail || (en ? "Signed-in account" : "Conta conectada")}</span></div>
+        <div className="message-envelope-row"><label className="message-envelope-label" htmlFor={`${recipientListId}-sender`}>{en ? "From" : "De"}</label><input id={`${recipientListId}-sender`} className="message-subject-input" type="email" autoComplete="email" maxLength={320} value={sender} onChange={event => setSender(event.target.value)} /></div>
         <div className="message-envelope-row message-to-row">
           <label className="message-envelope-label" htmlFor={`${recipientListId}-input`}>{en ? "To" : "Para"}</label>
           <div className="message-recipient-field" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setRecipientPickerOpen(false); }}>
@@ -107,10 +110,11 @@ export function MessageComposer({ userId, senderEmail, language, recipients }: P
         </div>
         <div className="message-envelope-row"><label className="message-envelope-label" htmlFor={`${recipientListId}-subject`}>{en ? "Subject" : "Assunto"}</label><input id={`${recipientListId}-subject`} className="message-subject-input" maxLength={200} value={subject} onChange={event => setSubject(event.target.value)} /></div>
       </div>
+      <p className="message-recipient-summary">{en ? "Use your account email or an @karlbruder.com address not registered to another account." : "Use o e-mail da sua conta ou um endereço @karlbruder.com que não esteja cadastrado em outra conta."}</p>
       <p className="message-recipient-summary" aria-live="polite">{en ? `${selected.length} selected. Each person receives a separate email.` : `${selected.length} selecionado(s). Cada pessoa recebe um e-mail individual.`}</p>
       <MessageEditor ref={editor} en={en} />
       {error && !review && <p role="alert">{error}</p>}
-      <button className="staff-primary-button" type="button" disabled={pending || !selected.length || !subject.trim()} onClick={() => void prepare()}>{en ? "Review email" : "Revisar e-mail"}</button>
+      <button className="staff-primary-button" type="button" disabled={pending || !selected.length || !subject.trim() || !sender.trim()} onClick={() => void prepare()}>{en ? "Review email" : "Revisar e-mail"}</button>
     </section>
     {sent && <p role="status">{en ? "Message processed. Check each recipient's outcome below." : "Mensagem processada. Confira abaixo o resultado de cada destinatário."}</p>}
     <section className="review-card message-history"><h2>{en ? "Message history" : "Histórico de mensagens"}</h2>

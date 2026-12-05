@@ -73,3 +73,25 @@ def test_bulk_lookup_failure_is_not_mistaken_for_missing_emails():
     engine.connect.side_effect = OperationalError("private", {}, Exception("timeout"))
     with pytest.raises(AccountEmailReadError, match="Current account emails unavailable"):
         SupabaseAccountEmailReader(engine).read_emails([uuid4()])
+
+
+@pytest.mark.parametrize("owned", [True, False])
+def test_sender_ownership_lookup_excludes_current_user_and_compares_case_insensitively(owned):
+    engine = MagicMock()
+    connection = engine.connect.return_value.__enter__.return_value
+    connection.execute.return_value.scalar_one.return_value = owned
+    actor_id = uuid4()
+    assert SupabaseAccountEmailReader(engine).email_owned_by_another_user(
+        "Support@karlbruder.com", actor_id
+    ) is owned
+    statement, parameters = connection.execute.call_args.args
+    assert "lower(email) = lower(:email)" in str(statement)
+    assert "id <> :user_id" in str(statement)
+    assert parameters == {"email": "Support@karlbruder.com", "user_id": actor_id}
+
+
+def test_sender_ownership_lookup_fails_closed_when_auth_is_unavailable():
+    engine = MagicMock()
+    engine.connect.side_effect = OperationalError("private", {}, Exception("timeout"))
+    with pytest.raises(AccountEmailReadError, match="Account email ownership unavailable"):
+        SupabaseAccountEmailReader(engine).email_owned_by_another_user("support@example.test", uuid4())

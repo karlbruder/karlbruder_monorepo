@@ -11,8 +11,8 @@ async function request<T>(userId: string, path: string, init: RequestInit = {}):
   return response.json();
 }
 
-export function previewMessage(userId: string, subject: string, paragraphs: { runs: TextRun[] }[], recipients: Recipient[]) {
-  return request<MessageReview>(userId, "preview", { method: "POST", body: JSON.stringify({ subject, paragraphs, recipients: recipients.map(({ user_id, name }) => ({ user_id, name })) }) });
+export function previewMessage(userId: string, subject: string, paragraphs: { runs: TextRun[] }[], recipients: Recipient[], sender: string) {
+  return request<MessageReview>(userId, "preview", { method: "POST", body: JSON.stringify({ sender, subject, paragraphs, recipients: recipients.map(({ user_id, name }) => ({ user_id, name })) }) });
 }
 export function confirmMessage(userId: string, token: string) {
   return request<MessageRecord>(userId, "confirm", { method: "POST", body: JSON.stringify({ token }) });

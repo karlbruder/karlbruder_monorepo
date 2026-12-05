@@ -43,15 +43,26 @@ def token_key(secret: str) -> bytes:
     return hmac.new(secret.encode(), b"messaging-review-v1", hashlib.sha256).digest()
 
 
+def validate_message_sender(actor: User, sender: str, accounts: AccountEmailReader) -> str:
+    address = validate_email_address(sender)
+    if actor.email and address.casefold() == actor.email.casefold():
+        return address
+    if address.rsplit("@", 1)[1].casefold() != "karlbruder.com":
+        raise ValueError("Alternate sender must use the karlbruder.com domain")
+    if accounts.email_owned_by_another_user(address, actor.id):
+        raise ValueError("Alternate sender belongs to another account")
+    return address
+
+
 def preview(actor: User, payload: PreviewRequest, accounts: AccountEmailReader, secret: str) -> dict:
     if get_application_role(actor) != "admin":
         raise AdminAccessRequiredException()
-    sender = validate_email_address(actor.email or "")
+    sender = validate_message_sender(actor, payload.sender if payload.sender is not None else actor.email or "", accounts)
     plain, html = render_content(payload)
     emails = accounts.read_emails([recipient.user_id for recipient in payload.recipients])
     selected = [{"user_id": str(recipient.user_id), "name": recipient.name,
                  "email": emails.get(recipient.user_id)} for recipient in payload.recipients]
-    data = {"actor": str(actor.id), "sender": sender, "subject": payload.subject,
+    data = {"actor": str(actor.id), "actor_email": actor.email, "sender": sender, "subject": payload.subject,
             "text": plain, "html": html, "recipients": selected, "key": str(uuid4())}
     token = jwt.encode({**data, "exp": datetime.now(UTC) + timedelta(minutes=30)},
                        token_key(secret), algorithm="HS256")

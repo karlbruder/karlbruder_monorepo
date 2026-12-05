@@ -37,6 +37,8 @@ def confirm_message(payload: ConfirmationRequest, request: Request,
                                 request.app.state.account_email_reader, request.app.state.mail_sender)
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
+    except AccountEmailReadError as error:
+        raise HTTPException(status_code=503, detail="Account emails unavailable") from error
 
 
 @router.get("/messages", response_model=list[MessageRead])

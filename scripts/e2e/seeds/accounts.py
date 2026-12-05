@@ -29,13 +29,13 @@ def seed_accounts() -> dict:
             ('offering-b', 'regular_user'), ('offering-c', 'regular_user'),
             ('offering-d', 'regular_user'), ('offering-e', 'regular_user'),
             ('messaging-confirmed', 'regular_user'), ('messaging-unpaid', 'regular_user'),
-            ('messaging-staff', 'admin'),
+            ('messaging-staff', 'admin'), ('messaging-owned', 'regular_user'),
             ('resubmission-owner', 'regular_user'), ('resubmission-staff', 'admin'),
             ('cancellation-owner', 'regular_user'), ('cancellation-staff-owner', 'regular_user'),
             ('cancellation-admin', 'admin'),
             ('staff-role-manager', 'admin'), ('staff-role-target', 'regular_user'),
         ]:
-            email = f'{name}@example.test'
+            email = f'{name}@karlbruder.com' if name == 'messaging-owned' else f'{name}@example.test'
             metadata = {'karlbruder_role': role}
             if name == 'staff-role-target':
                 metadata['staff_role_marker'] = 'preserve-me'

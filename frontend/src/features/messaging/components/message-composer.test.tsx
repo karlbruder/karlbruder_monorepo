@@ -15,7 +15,7 @@ it("starts empty, allows selecting everyone and removing a recipient before revi
   mocks.preview.mockResolvedValue({ token: "token", sender: "staff@example.test", subject: "Aviso", html: "<p>Olá</p>", count: 1, recipients: [recipients[1]] });
   renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
   expect(screen.getByText(/^0 selecionado/)).toBeInTheDocument();
-  expect(screen.getByText("staff@example.test")).toBeInTheDocument();
+  expect(screen.getByLabelText("De")).toHaveValue("staff@example.test");
   fireEvent.focus(screen.getByRole("combobox", { name: "Para" }));
   expect(screen.getByRole("option", { name: /Ana/ })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Selecionar todos" }));
@@ -26,7 +26,7 @@ it("starts empty, allows selecting everyone and removing a recipient before revi
   fireEvent.click(screen.getByRole("button", { name: "Revisar e-mail" }));
   const dialog = await screen.findByRole("dialog", { name: "Revisar e-mail" });
   expect(within(dialog).getByText(/bia@example.test/)).toBeInTheDocument();
-  expect(mocks.preview).toHaveBeenCalledWith("staff", "Aviso", [{ runs: [{ text: "Olá", bold: false, italic: false, size: "normal" }] }], [recipients[1]]);
+  expect(mocks.preview).toHaveBeenCalledWith("staff", "Aviso", [{ runs: [{ text: "Olá", bold: false, italic: false, size: "normal" }] }], [recipients[1]], "staff@example.test");
   fireEvent.click(within(dialog).getByRole("button", { name: "Voltar para editar" }));
   expect(mocks.confirm).not.toHaveBeenCalled();
   expect(screen.getByRole("button", { name: "Remover Bia" })).toBeInTheDocument();
@@ -89,4 +89,18 @@ it("retains the draft and offers another review when account emails are unavaila
   expect(body).toHaveTextContent("Olá");
   expect(screen.getByRole("button", { name: "Remover Ana" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Revisar e-mail" })).toBeEnabled();
+});
+
+it("defaults to the signed-in sender and includes an edited sender in review", async () => {
+  mocks.preview.mockResolvedValue({ token: "token", sender: "support@karlbruder.com", subject: "Aviso", html: "<p>Olá</p>", count: 1, recipients: [recipients[0]] });
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
+  expect(screen.getByLabelText("De")).toHaveValue("staff@example.test");
+  fireEvent.change(screen.getByLabelText("De"), { target: { value: "support@karlbruder.com" } });
+  fireEvent.focus(screen.getByRole("combobox", { name: "Para" }));
+  fireEvent.click(screen.getByRole("option", { name: /Ana/ }));
+  fireEvent.change(screen.getByLabelText("Assunto"), { target: { value: "Aviso" } });
+  screen.getByRole("textbox", { name: "Mensagem" }).textContent = "Olá";
+  fireEvent.click(screen.getByRole("button", { name: "Revisar e-mail" }));
+  expect(await screen.findByRole("dialog", { name: "Revisar e-mail" })).toHaveTextContent("support@karlbruder.com");
+  expect(mocks.preview).toHaveBeenCalledWith("staff", "Aviso", expect.any(Array), [recipients[0]], "support@karlbruder.com");
 });

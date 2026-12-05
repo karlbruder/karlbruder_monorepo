@@ -12,7 +12,10 @@ Preview tokens expire after 30 minutes and are signed with a key derived from th
 backend Supabase service role key. Confirmation records the message and recipient
 snapshots before sending. A repeated confirmation returns the existing record.
 Outcomes distinguish provider acceptance, failure, and an unresolved attempt.
-Production SMTP must accept the signed-in staff member's sender address.
+The sender defaults to the signed-in staff member. An alternative must use
+`@karlbruder.com` and cannot belong to another registered account. The backend
+checks ownership during review and again before sending. Production SMTP must
+accept the selected sender address.
 
 ## Setup and development
 
@@ -191,7 +194,7 @@ to the required fields. The backend does not modify managed Auth tables.
 
 Portuguese waitlist and rejected-proof helpers receive the sender as an explicit
 `from_address` parameter. The workflow supplies `SMTP_FROM`, which defaults to
-`Suporte Karlbrüder <no-reply@karlbruder.com.br>` and may be overridden in backend
+`Suporte Karlbrüder (DEV) <noreply-dev@karlbruder.com>` and may be overridden in backend
 configuration. The recipient is the tournament registrant, using their current
 account address. The deciding admin does not receive these notices.
 They attempt delivery once and return `sent`, `lookup_failed`, `unavailable`, or

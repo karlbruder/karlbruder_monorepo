@@ -15,7 +15,7 @@ from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
 from app.core.mail import MailDeliveryError, MailSender
 from app.messaging.models import Message, MessageRecipient
-from app.messaging.services import token_key
+from app.messaging.services import token_key, validate_message_sender
 
 
 def _authorize(actor: User):
@@ -59,8 +59,9 @@ def confirm(session: Session, actor: User, token: str,
             return _read(session, existing)
         if data["exp"] <= datetime.now(UTC).timestamp():
             raise ValueError("Review expired")
-        if actor.email != data["sender"]:
+        if "actor_email" not in data or actor.email != data["actor_email"]:
             raise ValueError("Sender changed; review the message again")
+        validate_message_sender(actor, data["sender"], accounts)
         message = Message(confirmation_key=data["key"], author_id=actor.id, sender=data["sender"], subject=escape(data["subject"]),
                           body_text=escape(data["text"]), body_html=data["html"])
         session.add(message)
