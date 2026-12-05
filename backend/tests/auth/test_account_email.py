@@ -44,3 +44,54 @@ def test_lookup_timeout_is_a_typed_failure():
         AccountEmailReadError, match="Current account email unavailable"
     ):
         SupabaseAccountEmailReader(engine).read_email(uuid4())
+
+
+def test_bulk_lookup_uses_one_query_and_omits_missing_or_invalid_emails():
+    engine = MagicMock()
+    connection = engine.connect.return_value.__enter__.return_value
+    first, second, missing = uuid4(), uuid4(), uuid4()
+    connection.execute.return_value.all.return_value = [
+        (first, "first@example.test"), (second, "invalid")
+    ]
+    result = SupabaseAccountEmailReader(engine).read_emails([first, second, missing, first])
+    assert result == {first: "first@example.test"}
+    engine.connect.assert_called_once()
+    connection.execute.assert_called_once()
+    statement, parameters = connection.execute.call_args.args
+    assert "WHERE id IN" in str(statement)
+    assert parameters == {"user_ids": [first, second, missing]}
+
+
+def test_empty_bulk_lookup_never_connects():
+    engine = MagicMock()
+    assert SupabaseAccountEmailReader(engine).read_emails([]) == {}
+    engine.connect.assert_not_called()
+
+
+def test_bulk_lookup_failure_is_not_mistaken_for_missing_emails():
+    engine = MagicMock()
+    engine.connect.side_effect = OperationalError("private", {}, Exception("timeout"))
+    with pytest.raises(AccountEmailReadError, match="Current account emails unavailable"):
+        SupabaseAccountEmailReader(engine).read_emails([uuid4()])
+
+
+@pytest.mark.parametrize("owned", [True, False])
+def test_sender_ownership_lookup_excludes_current_user_and_compares_case_insensitively(owned):
+    engine = MagicMock()
+    connection = engine.connect.return_value.__enter__.return_value
+    connection.execute.return_value.scalar_one.return_value = owned
+    actor_id = uuid4()
+    assert SupabaseAccountEmailReader(engine).email_owned_by_another_user(
+        "Support@karlbruder.com", actor_id
+    ) is owned
+    statement, parameters = connection.execute.call_args.args
+    assert "lower(email) = lower(:email)" in str(statement)
+    assert "id <> :user_id" in str(statement)
+    assert parameters == {"email": "Support@karlbruder.com", "user_id": actor_id}
+
+
+def test_sender_ownership_lookup_fails_closed_when_auth_is_unavailable():
+    engine = MagicMock()
+    engine.connect.side_effect = OperationalError("private", {}, Exception("timeout"))
+    with pytest.raises(AccountEmailReadError, match="Account email ownership unavailable"):
+        SupabaseAccountEmailReader(engine).email_owned_by_another_user("support@example.test", uuid4())

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -27,3 +27,34 @@ class SupabaseAccountEmailReader:
             return validate_email_address(email)
         except (SQLAlchemyError, ValueError) as error:
             raise AccountEmailReadError("Current account email unavailable") from error
+
+    def read_emails(self, user_ids: list[UUID]) -> dict[UUID, str]:
+        if not user_ids:
+            return {}
+        statement = text("SELECT id, email FROM auth.users WHERE id IN :user_ids").bindparams(
+            bindparam("user_ids", expanding=True)
+        )
+        try:
+            with self.engine.connect() as connection:
+                rows = connection.execute(statement, {"user_ids": list(dict.fromkeys(user_ids))}).all()
+        except SQLAlchemyError as error:
+            raise AccountEmailReadError("Current account emails unavailable") from error
+        emails = {}
+        for user_id, email in rows:
+            if isinstance(email, str):
+                try:
+                    emails[user_id] = validate_email_address(email)
+                except ValueError:
+                    continue
+        return emails
+
+    def email_owned_by_another_user(self, email: str, user_id: UUID) -> bool:
+        statement = text(
+            "SELECT EXISTS (SELECT 1 FROM auth.users "
+            "WHERE lower(email) = lower(:email) AND id <> :user_id)"
+        )
+        try:
+            with self.engine.connect() as connection:
+                return bool(connection.execute(statement, {"email": email, "user_id": user_id}).scalar_one())
+        except SQLAlchemyError as error:
+            raise AccountEmailReadError("Account email ownership unavailable") from error

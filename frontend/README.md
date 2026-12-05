@@ -1,10 +1,15 @@
 # Karlbrüder frontend
 
 **Created**: 2026-01-11
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-04
 
 React and TypeScript application built with Vite. Supabase owns authentication.
 FastAPI owns domain rules and data. The public website lives in `landing/`.
+
+Staff can open Comunicação from a tournament to select registrants and compose an
+announcement. The sender defaults to the signed-in account. Staff can choose an
+eligible `@karlbruder.com` address instead. The review shows the sender and selected
+recipients before sending. Message history is shared across the application and shows each outcome.
 
 ## Source map
 

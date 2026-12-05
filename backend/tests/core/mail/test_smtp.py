@@ -39,6 +39,26 @@ def test_sender_uses_starttls_auth_timeout_and_plain_text_without_attachments():
         assert "Lista de espera" in message.get_content()
 
 
+def test_formatted_mail_includes_plain_text_and_html_alternatives():
+    with patch("app.core.mail.smtplib.SMTP") as transport:
+        smtp = transport.return_value.__enter__.return_value
+        smtp.send_message.return_value = {}
+        _sender().send(
+            from_address="staff@example.test",
+            recipient="athlete@example.test",
+            subject="Aviso",
+            body="Olá atleta",
+            html_body="<p>Olá <strong>atleta</strong></p>",
+        )
+        message = smtp.send_message.call_args.args[0]
+        assert message.get_content_type() == "multipart/alternative"
+        plain, formatted = list(message.iter_parts())
+        assert plain.get_content_type() == "text/plain"
+        assert plain.get_content().strip() == "Olá atleta"
+        assert formatted.get_content_type() == "text/html"
+        assert formatted.get_content().strip() == "<p>Olá <strong>atleta</strong></p>"
+
+
 @pytest.mark.parametrize(
     "failure",
     [

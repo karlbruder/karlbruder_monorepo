@@ -70,8 +70,8 @@ test('Proof history survives replacement, staff queue review, and paid and compl
     expect(decision.review).toMatchObject({ document_id: idA, decision: 'rejected', rejection_reason: reason, reviewed_by_user_id: data.staff_id })
     expect(Date.parse(decision.review.reviewed_at)).not.toBeNaN()
     expect(decision.registration_status).toBe('awaiting_payment')
-    expect(decision.notification_result).toBe('unavailable')
-    await expect(staff.getByRole('status').getByText('A análise foi registrada, mas o e-mail não foi enviado.')).toBeVisible()
+    expect(decision.notification_result).toBe('sent')
+    await expect(staff.getByRole('status').getByText('E-mail enviado.')).toBeVisible()
 
     await owner.reload()
     await expect(registration.getByText('Aguardando pagamento', { exact: true })).toBeVisible()

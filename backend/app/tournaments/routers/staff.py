@@ -1,6 +1,7 @@
 """Tournament configuration and payment-review routes requiring guild staff."""
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.orm import Session
@@ -9,11 +10,14 @@ from app.auth.dependencies import (
     require_admin,
 )
 from app.auth.models import User
+from app.auth.account_email import AccountEmailReadError
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
 from app.tournaments.services import tournament_policy_documents as policy_documents
+from app.tournaments.services.messaging_recipients import list_messaging_recipients
 from app.tournaments.schemas import PolicyDocumentPublish, PolicyDocumentRead, policy_document_read, PaymentProofUploadUrlRead
 from app.tournaments.schemas import (
+    StaffMessageRecipient,
     UpgradeExecuteCreate, UpgradeExecuteRead, StaffUpgradeRequestQueue,
     DocumentTitleUpdate,
     AdditionalDocumentPublish,
@@ -442,3 +446,22 @@ def replace_tournament_document(
 ):
     version = policy_documents.publish(session, storage, tournament_id, None, admin, payload.storage_key, payload.original_file_name, document_id=document_id)
     return policy_document_read(version) if version.document.purpose else additional_document_read(version)
+
+
+@router.get("/{tournament_id}/messaging-recipients", response_model=list[StaffMessageRecipient])
+def list_message_recipients(
+    tournament_id: int,
+    request: Request,
+    admin: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(get_session)],
+):
+    rows = list_messaging_recipients(session, admin, tournament_id)
+    try:
+        emails = request.app.state.account_email_reader.read_emails(
+            [UUID(row["user_id"]) for row in rows]
+        )
+    except AccountEmailReadError as error:
+        raise HTTPException(status_code=503, detail="Account emails unavailable") from error
+    for row in rows:
+        row["email"] = emails.get(UUID(row["user_id"]))
+    return rows

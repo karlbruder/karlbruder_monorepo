@@ -5,6 +5,25 @@
 
 FastAPI service for the Karlbrüder application, using PostgreSQL for persistence and Poetry for dependency management.
 
+Staff messaging exposes a side-effect-free preview, confirmation, and shared message
+history under `/api/staff/messaging`. Tournament recipient choices are provided by
+the tournament API. Messaging accepts recipient account identities in its request.
+Preview tokens expire after 30 minutes and are signed with a key derived from the
+backend Supabase service role key. Confirmation records the message and recipient
+snapshots before sending. A repeated confirmation uses the existing record.
+If an account lookup fails before a delivery attempt, retrying the same review
+continues with recipients whose delivery has not started. It does not resend
+accepted or uncertain attempts.
+Outcomes distinguish provider acceptance, failure, and an unresolved attempt.
+The sender defaults to the signed-in staff member when their address uses
+`@karlbruder.com`. Otherwise it defaults to the configured `SMTP_FROM` address.
+If the configured default is ineligible for staff announcements, the composer
+reports the problem and staff can enter an eligible sender.
+An alternative must use
+`@karlbruder.com` and cannot belong to another registered account. The backend
+checks ownership during review and again before sending. Production SMTP must
+accept the selected sender address.
+
 ## Setup and development
 
 For the full local stack, follow the [root setup](../README.md#local-setup-with-docker-compose).
@@ -182,7 +201,7 @@ to the required fields. The backend does not modify managed Auth tables.
 
 Portuguese waitlist and rejected-proof helpers receive the sender as an explicit
 `from_address` parameter. The workflow supplies `SMTP_FROM`, which defaults to
-`Suporte Karlbrüder <no-reply@karlbruder.com.br>` and may be overridden in backend
+`Suporte Karlbrüder (DEV) <noreply-dev@karlbruder.com>` and may be overridden in backend
 configuration. The recipient is the tournament registrant, using their current
 account address. The deciding admin does not receive these notices.
 They attempt delivery once and return `sent`, `lookup_failed`, `unavailable`, or

@@ -159,8 +159,8 @@ test('owner cancels, registers again, and staff completes the old refund', async
     await staff.getByRole('button', { name: 'Registrar devolução concluída' }).click()
     const saved = await completion
     expect(saved.ok()).toBeTruthy()
-    expect((await saved.json()).notification_result).toBe('unavailable')
-    await expect(staff.getByRole('status')).toContainText('O e-mail de confirmação não foi enviado')
+    expect((await saved.json()).notification_result).toBe('sent')
+    await expect(staff.getByRole('status')).toContainText('Reembolso registrado.')
     await staff.reload()
     await staff.getByLabel('Buscar inscrição exata').fill(number)
     const filteredQueue = staff.waitForResponse(r => r.request().method() === 'GET' && r.url().includes('/staff/tournaments/refunds?') && new URL(r.url()).searchParams.get('registration_number') === number)
