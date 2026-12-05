@@ -17,6 +17,8 @@ accepted or uncertain attempts.
 Outcomes distinguish provider acceptance, failure, and an unresolved attempt.
 The sender defaults to the signed-in staff member when their address uses
 `@karlbruder.com`. Otherwise it defaults to the configured `SMTP_FROM` address.
+If the configured default is ineligible for staff announcements, the composer
+reports the problem and staff can enter an eligible sender.
 An alternative must use
 `@karlbruder.com` and cannot belong to another registered account. The backend
 checks ownership during review and again before sending. Production SMTP must

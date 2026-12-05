@@ -19,8 +19,13 @@ router = APIRouter(prefix="/api/staff/messaging")
 @router.get("/default-sender")
 def get_default_sender(request: Request, actor: Annotated[User, Depends(require_admin)]) -> dict[str, str]:
     try:
-        email = request.app.state.account_email_reader.read_email(actor.id)
-        return {"sender": services.default_sender(actor.model_copy(update={"email": email}), settings.SMTP_FROM)}
+        accounts = request.app.state.account_email_reader
+        email = accounts.read_email(actor.id)
+        current_actor = actor.model_copy(update={"email": email})
+        sender = services.default_sender(current_actor, settings.SMTP_FROM)
+        return {"sender": services.validate_message_sender(current_actor, sender, accounts, current_email=email)}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail="Configured default sender is not eligible") from error
     except AccountEmailReadError as error:
         raise HTTPException(status_code=503, detail="Account emails unavailable") from error
 

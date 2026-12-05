@@ -114,6 +114,37 @@ def test_default_sender_uses_current_account_address_instead_of_stale_token(setu
     assert response.json() == {"sender": "current@karlbruder.com"}
 
 
+@pytest.mark.parametrize(("smtp_from", "owned"), [
+    ("Support <noreply@other.test>", False),
+    ("Support <noreply@karlbruder.com>", True),
+])
+def test_default_sender_rejects_ineligible_configured_fallback(setup, monkeypatch, smtp_from, owned):
+    from config import settings
+
+    client, key, _, _ = setup
+
+    class OwnedAccounts(Accounts):
+        def email_owned_by_another_user(self, email, user_id):
+            return owned
+
+    monkeypatch.setattr(karlbruder_app.state, "account_email_reader", OwnedAccounts())
+    monkeypatch.setattr(settings, "SMTP_FROM", smtp_from)
+    response = client.get("/api/staff/messaging/default-sender", headers=_headers(key, role="admin"))
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Configured default sender is not eligible"
+
+
+def test_default_sender_reports_account_lookup_outage(setup, monkeypatch):
+    client, key, _, _ = setup
+
+    class UnavailableAccounts(Accounts):
+        def email_owned_by_another_user(self, email, user_id):
+            raise AccountEmailReadError("unavailable")
+
+    monkeypatch.setattr(karlbruder_app.state, "account_email_reader", UnavailableAccounts())
+    assert client.get("/api/staff/messaging/default-sender", headers=_headers(key, role="admin")).status_code == 503
+
+
 def test_message_tables_do_not_depend_on_tournament_registration():
     for model in (Message, MessageRecipient):
         assert not {"tournament_id", "registration_id", "registration_number"} & set(model.__table__.columns.keys())
