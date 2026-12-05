@@ -39,8 +39,12 @@ def test_default_sender_uses_guild_account_or_configured_smtp_address(email, exp
 
 def test_sender_allows_signed_in_email_and_unregistered_guild_address():
     actor = User(id=uuid4(), email="staff@gmail.test", app_metadata={"karlbruder_role": "admin"})
-    assert validate_message_sender(actor, "STAFF@gmail.test", Accounts()) == "STAFF@gmail.test"
-    assert validate_message_sender(actor, "support@KARLBRUDER.COM", Accounts()) == "support@KARLBRUDER.COM"
+    class CurrentAccounts(Accounts):
+        def read_email(self, user_id):
+            return "staff@gmail.test"
+
+    assert validate_message_sender(actor, "STAFF@gmail.test", CurrentAccounts()) == "STAFF@gmail.test"
+    assert validate_message_sender(actor, "support@KARLBRUDER.COM", CurrentAccounts()) == "support@KARLBRUDER.COM"
 
 
 @pytest.mark.parametrize("address", ["user@karlbruder.com.br", "user@other.test", "user@karlbruder.com.evil.test", "user@karlbruder.com\nBcc:other@example.test"])
@@ -94,6 +98,20 @@ def test_default_sender_endpoint_requires_staff_and_returns_configured_fallback(
     response = client.get(path, headers=_headers(key, role="admin"))
     assert response.status_code == 200
     assert response.json() == {"sender": "noreply@karlbruder.com"}
+
+
+def test_default_sender_uses_current_account_address_instead_of_stale_token(setup, monkeypatch):
+    client, key, _, _ = setup
+
+    class ChangedAccounts(Accounts):
+        def read_email(self, user_id):
+            return "current@karlbruder.com"
+
+    monkeypatch.setattr(karlbruder_app.state, "account_email_reader", ChangedAccounts())
+    response = client.get("/api/staff/messaging/default-sender",
+                          headers=_headers(key, role="admin", email="old@karlbruder.com"))
+    assert response.status_code == 200
+    assert response.json() == {"sender": "current@karlbruder.com"}
 
 
 def test_message_tables_do_not_depend_on_tournament_registration():
@@ -160,6 +178,9 @@ def test_recipient_list_batches_account_lookups(setup, monkeypatch):
         def __init__(self):
             self.calls = []
 
+        def read_email(self, user_id):
+            return "staff@example.test"
+
         def read_emails(self, user_ids):
             self.calls.append(user_ids)
             return {user_id: f"{user_id}@example.test" for user_id in user_ids}
@@ -195,6 +216,9 @@ def test_preview_batches_accounts_and_reports_missing_individuals():
         def __init__(self):
             self.calls = []
 
+        def read_email(self, user_id):
+            return "staff@example.test"
+
         def read_emails(self, user_ids):
             self.calls.append(user_ids)
             return {user_id: f"{user_id}@example.test" for user_id in user_ids[:-1]}
@@ -216,6 +240,9 @@ def test_preview_reports_account_database_failure(setup, monkeypatch):
     client, key, _, _ = setup
 
     class UnavailableAccounts:
+        def read_email(self, user_id):
+            raise AccountEmailReadError("unavailable")
+
         def email_owned_by_another_user(self, email, user_id):
             return False
 

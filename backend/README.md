@@ -10,7 +10,10 @@ history under `/api/staff/messaging`. Tournament recipient choices are provided 
 the tournament API. Messaging accepts recipient account identities in its request.
 Preview tokens expire after 30 minutes and are signed with a key derived from the
 backend Supabase service role key. Confirmation records the message and recipient
-snapshots before sending. A repeated confirmation returns the existing record.
+snapshots before sending. A repeated confirmation uses the existing record.
+If an account lookup fails before a delivery attempt, retrying the same review
+continues with recipients whose delivery has not started. It does not resend
+accepted or uncertain attempts.
 Outcomes distinguish provider acceptance, failure, and an unresolved attempt.
 The sender defaults to the signed-in staff member when their address uses
 `@karlbruder.com`. Otherwise it defaults to the configured `SMTP_FROM` address.

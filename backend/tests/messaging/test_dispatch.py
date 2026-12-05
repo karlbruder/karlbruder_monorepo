@@ -134,6 +134,65 @@ def test_confirmation_rechecks_sender_account_ownership_before_sending(setup):
     assert session.scalar(select(Message)) is None
 
 
+def test_confirmation_rejects_stale_sender_after_account_email_changes(setup):
+    client, key, session, _ = setup
+
+    class ChangingAccounts(Accounts):
+        current = "old@karlbruder.com"
+
+        def read_email(self, user_id):
+            return self.current
+
+    accounts = ChangingAccounts()
+    karlbruder_app.state.account_email_reader = accounts
+    sender = Sender()
+    karlbruder_app.state.mail_sender = sender
+    admin = _headers(key, role="admin", email="old@karlbruder.com")
+    payload = {"sender": "old@karlbruder.com", "subject": "Notice",
+               "recipients": [{"user_id": str(uuid4()), "name": "Athlete"}],
+               "paragraphs": [{"runs": [{"text": "Hello"}]}]}
+    review = client.post("/api/staff/messaging/preview", headers=admin, json=payload)
+    assert review.status_code == 200
+    accounts.current = "new@karlbruder.com"
+    response = client.post("/api/staff/messaging/confirm", headers=admin, json={"token": review.json()["token"]})
+    assert response.status_code == 409
+    assert sender.calls == []
+    assert session.scalar(select(Message)) is None
+
+
+def test_lookup_outage_retries_only_recipients_without_a_delivery_attempt(setup):
+    from app.auth.account_email import AccountEmailReadError
+
+    client, key, _, _ = setup
+    ids = [uuid4(), uuid4()]
+
+    class OutageAccounts(Accounts):
+        fail = False
+
+        def read_emails(self, user_ids):
+            if self.fail and user_ids == [ids[1]]:
+                raise AccountEmailReadError("unavailable")
+            return super().read_emails(user_ids)
+
+    accounts = OutageAccounts()
+    karlbruder_app.state.account_email_reader = accounts
+    sender = Sender()
+    karlbruder_app.state.mail_sender = sender
+    admin = _headers(key, role="admin")
+    payload = {"subject": "Notice", "recipients": [{"user_id": str(i), "name": "Athlete"} for i in ids],
+               "paragraphs": [{"runs": [{"text": "Hello"}]}]}
+    review = client.post("/api/staff/messaging/preview", headers=admin, json=payload)
+    assert review.status_code == 200
+    accounts.fail = True
+    assert client.post("/api/staff/messaging/confirm", headers=admin, json={"token": review.json()["token"]}).status_code == 503
+    assert [call["recipient"] for call in sender.calls] == [f"{ids[0]}@example.test"]
+    accounts.fail = False
+    response = client.post("/api/staff/messaging/confirm", headers=admin, json={"token": review.json()["token"]})
+    assert response.status_code == 200
+    assert [row["outcome"] for row in response.json()["recipients"]] == ["accepted", "accepted"]
+    assert [call["recipient"] for call in sender.calls] == [f"{i}@example.test" for i in ids]
+
+
 def test_confirmation_fails_closed_if_sender_ownership_lookup_is_unavailable(setup):
     from app.auth.account_email import AccountEmailReadError
 
@@ -226,6 +285,58 @@ def test_concurrent_confirmation_does_not_send_twice(migrated_database):
             message_id = second['id']
             release.set()
             assert first.result(timeout=10)['id'] == message_id
+        assert len(sender.calls) == 1
+    finally:
+        release.set()
+        if message_id is not None:
+            with migrated_database.begin() as connection:
+                connection.execute(delete(MessageRecipient).where(MessageRecipient.message_id == message_id))
+                connection.execute(delete(Message).where(Message.id == message_id))
+
+
+def test_concurrent_confirmation_does_not_claim_recipient_during_lookup(migrated_database):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from sqlalchemy import delete
+    from sqlalchemy.orm import Session
+    from app.auth.account_email import AccountEmailReadError
+    from app.auth.models import User
+    from app.messaging.dispatch import confirm
+    from app.messaging.schemas import PreviewRequest
+    from app.messaging.services import preview
+
+    actor = User(id=uuid4(), email="staff@example.test", app_metadata={"karlbruder_role": "admin"})
+    recipient = uuid4()
+    payload = PreviewRequest.model_validate({"subject": "Notice", "recipients": [{"user_id": str(recipient), "name": "Person"}],
+                                             "paragraphs": [{"runs": [{"text": "Hello"}]}]})
+    entered, release = Event(), Event()
+
+    class BlockingAccounts(Accounts):
+        block = False
+
+        def read_emails(self, user_ids):
+            if self.block:
+                entered.set()
+                assert release.wait(timeout=10)
+            return super().read_emails(user_ids)
+
+    accounts, sender = BlockingAccounts(), Sender()
+    token = preview(actor, payload, accounts, "test-secret", "no-reply@karlbruder.com")["token"]
+    accounts.block = True
+
+    def execute():
+        with Session(migrated_database, expire_on_commit=False) as session:
+            return confirm(session, actor, token, "test-secret", accounts, sender)
+
+    message_id = None
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(execute)
+            assert entered.wait(timeout=10)
+            with pytest.raises(AccountEmailReadError):
+                pool.submit(execute).result(timeout=10)
+            release.set()
+            message_id = first.result(timeout=10)["id"]
         assert len(sender.calls) == 1
     finally:
         release.set()

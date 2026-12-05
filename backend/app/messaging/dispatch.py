@@ -55,21 +55,23 @@ def confirm(session: Session, actor: User, token: str,
         if data["actor"] != str(actor.id):
             raise ValueError("Review belongs to another user")
         existing = session.scalar(select(Message).where(Message.confirmation_key == data["key"]))
-        if existing is not None:
-            return _read(session, existing)
-        if data["exp"] <= datetime.now(UTC).timestamp():
+        if existing is None and data["exp"] <= datetime.now(UTC).timestamp():
             raise ValueError("Review expired")
-        if "actor_email" not in data or actor.email != data["actor_email"]:
+        current_email = accounts.read_email(actor.id)
+        if "actor_email" not in data or current_email != data["actor_email"]:
             raise ValueError("Sender changed; review the message again")
-        validate_message_sender(actor, data["sender"], accounts)
-        message = Message(confirmation_key=data["key"], author_id=actor.id, sender=data["sender"], subject=escape(data["subject"]),
-                          body_text=escape(data["text"]), body_html=data["html"])
-        session.add(message)
-        session.flush()
-        for item in data["recipients"]:
-            session.add(MessageRecipient(message_id=message.id, user_id=UUID(item["user_id"]),
-                        name=escape(item["name"]), outcome="pending"))
-        session.commit()
+        validate_message_sender(actor, data["sender"], accounts, current_email=current_email)
+        if existing is None:
+            message = Message(confirmation_key=data["key"], author_id=actor.id, sender=data["sender"], subject=escape(data["subject"]),
+                              body_text=escape(data["text"]), body_html=data["html"])
+            session.add(message)
+            session.flush()
+            for item in data["recipients"]:
+                session.add(MessageRecipient(message_id=message.id, user_id=UUID(item["user_id"]),
+                            name=escape(item["name"]), outcome="pending"))
+            session.commit()
+        else:
+            message = existing
     except jwt.PyJWTError as error:
         raise ValueError("Invalid review") from error
     except IntegrityError as error:
@@ -79,15 +81,27 @@ def confirm(session: Session, actor: User, token: str,
         existing = session.scalar(select(Message).where(Message.confirmation_key == data["key"]))
         if existing is None:
             raise
-        return _read(session, existing)
+        message = existing
 
     message_id = message.id
-    rows = session.scalars(select(MessageRecipient).where(MessageRecipient.message_id == message_id)
-                           .order_by(MessageRecipient.id)).all()
-    for row in rows:
+    while True:
+        # Keep the row locked until the lookup succeeds so an outage is retryable.
+        row = session.scalar(select(MessageRecipient).where(
+            MessageRecipient.message_id == message_id, MessageRecipient.outcome == "pending"
+        ).order_by(MessageRecipient.id).with_for_update(skip_locked=True).limit(1))
+        if row is None:
+            pending = session.scalar(select(MessageRecipient.id).where(
+                MessageRecipient.message_id == message_id, MessageRecipient.outcome == "pending"
+            ).limit(1))
+            if pending is not None:
+                raise AccountEmailReadError("Recipient lookup in progress")
+            break
         try:
-            address = accounts.read_email(row.user_id)
+            address = accounts.read_emails([row.user_id]).get(row.user_id)
         except AccountEmailReadError:
+            session.rollback()
+            raise
+        if address is None:
             row.outcome = "failed"
             row.completed_at = datetime.now(UTC)
             session.commit()

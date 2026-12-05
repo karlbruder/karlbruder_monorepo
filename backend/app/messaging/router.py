@@ -17,8 +17,12 @@ router = APIRouter(prefix="/api/staff/messaging")
 
 
 @router.get("/default-sender")
-def get_default_sender(actor: Annotated[User, Depends(require_admin)]) -> dict[str, str]:
-    return {"sender": services.default_sender(actor, settings.SMTP_FROM)}
+def get_default_sender(request: Request, actor: Annotated[User, Depends(require_admin)]) -> dict[str, str]:
+    try:
+        email = request.app.state.account_email_reader.read_email(actor.id)
+        return {"sender": services.default_sender(actor.model_copy(update={"email": email}), settings.SMTP_FROM)}
+    except AccountEmailReadError as error:
+        raise HTTPException(status_code=503, detail="Account emails unavailable") from error
 
 
 @router.post("/preview", response_model=PreviewResponse)
