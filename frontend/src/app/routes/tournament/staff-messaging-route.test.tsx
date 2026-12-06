@@ -30,5 +30,5 @@ it("lets staff enter a sender when the configured default is ineligible", async 
   loadSender.mockRejectedValue(new Error("http-422"));
   renderWithQuery(<MemoryRouter initialEntries={["/staff/tournaments/42/messaging"]}><Routes><Route path="/staff/tournaments/:tournamentId/messaging" element={<StaffMessagingRoute />} /></Routes></MemoryRouter>);
   expect(await screen.findByRole("alert")).toHaveTextContent("Informe um remetente permitido");
-  expect(screen.getByText("Composer ready:")).toBeVisible();
+  expect(await screen.findByText("Composer ready:")).toBeVisible();
 });

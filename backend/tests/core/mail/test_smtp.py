@@ -5,13 +5,20 @@ from unittest.mock import patch
 
 import pytest
 
-from app.core.mail import SmtpMailSender, MailDeliveryError, MailUnavailableError
+from app.core.mail import MailDeliveryError, MailFile, MailUnavailableError, SmtpMailSender, validate_mail_size
 
 
 def _sender(enabled=True):
     return SmtpMailSender(
         enabled, "smtp.example.test", 587, "fixture-user", "fixture-password", 3
     )
+
+
+def test_size_validation_checks_encoded_mime(monkeypatch):
+    monkeypatch.setattr("app.core.mail.MAX_MIME_BYTES", 1000)
+    with pytest.raises(ValueError, match="size limit"):
+        validate_mail_size(from_address="staff@example.test", subject="Notice", body="body", html_body=None,
+                           files=(MailFile("a.pdf", "application/pdf", b"a" * 800),))
 
 
 def test_sender_uses_starttls_auth_timeout_and_plain_text_without_attachments():
@@ -152,3 +159,37 @@ def test_local_plaintext_delivery_skips_tls_and_authentication():
         smtp.send_message.assert_called_once()
         assert "Ilegível" in smtp.send_message.call_args.args[0].get_content()
         transport.return_value.__exit__.assert_called_once()
+
+
+
+def test_media_mail_keeps_plain_alternative_and_embeds_matching_content_id():
+    with patch("app.core.mail.smtplib.SMTP") as transport:
+        smtp = transport.return_value.__enter__.return_value
+        smtp.send_message.return_value = {}
+        _sender().send(
+            from_address="staff@example.test",
+            recipient="athlete@example.test",
+            subject="Aviso",
+            body="Olá atleta [Marca]",
+            html_body='<p>Olá atleta <img src="cid:fixture@karlbruder.com"></p>',
+            files=(
+                MailFile("marca.png", "image/png", b"fixture image bytes", "fixture@karlbruder.com"),
+                MailFile("regras.pdf", "application/pdf", b"fixture pdf bytes"),
+            ),
+        )
+        message = smtp.send_message.call_args.args[0]
+        assert message.get_content_type() == "multipart/mixed"
+        alternative, attachment = list(message.iter_parts())
+        assert alternative.get_content_type() == "multipart/alternative"
+        plain, related = list(alternative.iter_parts())
+        assert plain.get_content().strip() == "Olá atleta [Marca]"
+        assert related.get_content_type() == "multipart/related"
+        html, image = list(related.iter_parts())
+        assert f'cid:{image["Content-ID"][1:-1]}' in html.get_content()
+        assert image.get_content_type() == "image/png"
+        assert image.get_content_disposition() == "inline"
+        assert image.get_payload(decode=True) == b"fixture image bytes"
+        assert attachment.get_filename() == "regras.pdf"
+        assert attachment.get_content_type() == "application/pdf"
+        assert attachment.get_content_disposition() == "attachment"
+        assert attachment.get_payload(decode=True) == b"fixture pdf bytes"

@@ -22,6 +22,13 @@ from app.karlmart.catalog.exceptions import (
     ProductInactiveError,
     ProductNotFoundError,
 )
+from app.messaging.exceptions import (
+    MessagingFileError,
+    MessagingFileInvalidError,
+    MessagingFileNotFoundError,
+    MessagingFileTooLargeError,
+    MessagingFileTypeError,
+)
 from app.tournaments.exceptions import (
     ParentalConsentFormNotAllowedError,
     ParentalConsentFormRequiredError,
@@ -37,6 +44,10 @@ from app.tournaments.exceptions import (
 logger = logging.getLogger(__name__)
 
 _ERROR_STATUS = {
+    MessagingFileNotFoundError: 404,
+    MessagingFileTooLargeError: 413,
+    MessagingFileTypeError: 415,
+    MessagingFileInvalidError: 422,
     ProductNotFoundError: 404,
     ProductInactiveError: 409,
     ProductAlreadyActiveError: 409,
@@ -68,9 +79,10 @@ def register_api_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(AuthenticationError)
     @app.exception_handler(CatalogError)
+    @app.exception_handler(MessagingFileError)
     @app.exception_handler(TournamentError)
     def handle_domain_error(
-        _request: Request, error: AuthenticationError | TournamentError | CatalogError
+        _request: Request, error: AuthenticationError | TournamentError | CatalogError | MessagingFileError
     ) -> JSONResponse:
         headers = (
             {"WWW-Authenticate": "Bearer"}
