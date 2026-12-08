@@ -62,6 +62,9 @@ test('Real roles enforce staff, private-record, and catalog access through the p
     const status = name === 'guest' ? 401 : 403
     expect((await request.get(staffPath, { headers: auth })).status()).toBe(status)
     expect((await request.post(`${staffPath}/decisions`, { headers: auth, data: decision })).status()).toBe(status)
+    expect((await request.post(`${api}/staff/products`, { headers: auth, data: { name: 'Blocked product', description: 'Synthetic', amount: '10' } })).status()).toBe(status)
+    expect((await request.post(`${api}/staff/products/1/reactivate`, { headers: auth })).status()).toBe(status)
+    expect((await request.get(`${api}/staff/products/1/prices`, { headers: auth })).status()).toBe(status)
   }
   const editable = Object.fromEntries(['full_name', 'social_name', 'birth_date', 'identity_document_type', 'identity_document_number', 'email', 'phone', 'city', 'state_or_province', 'country', 'school_or_team_name', 'instructor_name', 'hema_experience_description', 'hema_started_year', 'previous_tournament_count', 'hema_ratings_reference', 'handedness', 'category_or_eligibility_note', 'emergency_contact_name', 'emergency_contact_phone'].map(key => [key, owner[key]]))
   const upload = await request.post(`${otherPath}/payment-proof/upload-url`, { headers: headers('other'), data: { original_file_name: 'other-proof.pdf' } })

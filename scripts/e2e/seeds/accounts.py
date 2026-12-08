@@ -28,6 +28,8 @@ def seed_accounts() -> dict:
             ('capacity-unpaid', 'regular_user'), ('capacity-applicant', 'regular_user'), ('offering-staff', 'admin'), ('offering-a', 'regular_user'),
             ('offering-b', 'regular_user'), ('offering-c', 'regular_user'),
             ('offering-d', 'regular_user'), ('offering-e', 'regular_user'),
+            ('catalog-staff', 'admin'), ('catalog-participant-a', 'regular_user'),
+            ('catalog-participant-b', 'regular_user'),
             ('messaging-confirmed', 'regular_user'), ('messaging-unpaid', 'regular_user'),
             ('messaging-staff', 'admin'), ('messaging-owned', 'regular_user'),
             ('resubmission-owner', 'regular_user'), ('resubmission-staff', 'admin'),
