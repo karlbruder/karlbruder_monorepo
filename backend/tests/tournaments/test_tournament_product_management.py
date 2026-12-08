@@ -77,6 +77,9 @@ def test_invalid_offerings_roll_back_tournament_and_catalog(setup):
 
 @pytest.mark.parametrize('method,path,payload', [
     ('get', '/api/staff/products', None),
+    ('post', '/api/staff/products', {'name': 'Entry', 'description': 'Entry', 'amount': '10'}),
+    ('post', '/api/staff/products/1/reactivate', None),
+    ('get', '/api/staff/products/1/prices', None),
     ('get', '/api/staff/tournaments/products', None),
     ('patch', '/api/staff/products/1', {'name': 'Entry', 'description': 'Entry'}),
     ('post', '/api/staff/products/1/prices', {'amount': '10'}),
@@ -155,6 +158,37 @@ def test_new_registration_uses_updated_terms_and_inactive_product_is_rejected(se
     assert response.status_code == 400
 
 
+def test_reactivated_product_is_offered_again_while_purchases_keep_their_terms(setup):
+    """CAT-012 reactivation with CAT-AC-010 and REG-019 snapshots."""
+    client, key, session, _ = setup
+    admin = _headers(key, role='admin')
+    event = _create_event(client, key)
+    product = client.post('/api/staff/products', headers=admin,
+                          json={'name': 'Plena', 'description': 'Entry and prizes', 'amount': '100'}).json()
+    attached = client.post(f'/api/staff/tournaments/{event}/products', headers=admin,
+                           json={'existing_product_ids': [product['id']]})
+    assert attached.status_code == 200, attached.text
+    link = session.scalar(select(TournamentProduct).where(TournamentProduct.tournament_id == event, TournamentProduct.product_id == product['id']))
+    first = _post_registration(client, event, _headers(key), _registration(tournament_product_id=link.id, price_id=product['price_id']))
+    assert first.status_code == 201, first.text
+    item_id = session.scalar(select(TournamentRegistration.order_item_id).where(
+        TournamentRegistration.registration_number == first.json()['registration_number']))
+
+    assert client.post(f"/api/staff/products/{product['id']}/deactivate", headers=admin).status_code == 200
+    assert all(row['product_id'] != product['id'] for row in client.get(f'/api/tournaments/{event}/products').json())
+    assert client.post(f"/api/staff/products/{product['id']}/reactivate", headers=admin).status_code == 200
+    assert client.patch(f"/api/staff/products/{product['id']}", headers=admin,
+                        json={'name': 'Plena 2027', 'description': 'New benefits'}).status_code == 200
+    offered = client.get(f'/api/tournaments/{event}/products').json()
+    assert [(row['product_id'], row['name'], row['price_id']) for row in offered] == [(product['id'], 'Plena 2027', product['price_id'])]
+
+    second = _post_registration(client, event, _headers(key, email='second@example.test'), _registration(
+        email='second@example.test', document='SECOND', tournament_product_id=link.id, price_id=product['price_id']))
+    assert second.status_code == 201, second.text
+    item = session.get(OrderItem, item_id)
+    assert (item.product_name, item.product_description, item.unit_amount) == ('Plena', 'Entry and prizes', Decimal('100.00'))
+
+
 def test_catalog_validation_rejects_blank_and_extra_fields(setup):
     client, key, _, _ = setup
     admin = _headers(key, role='admin')
@@ -168,6 +202,7 @@ def test_staff_services_reject_non_admin_actor(setup):
 
     from app.auth.exceptions import AdminAccessRequiredException
     from app.auth.models import User
+    from app.karlmart.catalog.schemas import ProductDraft
     from app.tournaments.schemas import OfferingInput
     from app.karlmart.catalog import services as catalog
     from app.tournaments.services import tournament_products, tournament_registrations
@@ -180,5 +215,11 @@ def test_staff_services_reject_non_admin_actor(setup):
         tournament_products.attach_tournament_products(session, actor, 1, OfferingInput())
     with pytest.raises(AdminAccessRequiredException):
         catalog.change_product(session, actor, 1, deactivate=True)
+    with pytest.raises(AdminAccessRequiredException):
+        catalog.create_catalog_product(session, actor, ProductDraft(name='Entry', description='Entry', amount=Decimal('10')))
+    with pytest.raises(AdminAccessRequiredException):
+        catalog.reactivate_product(session, actor, 1)
+    with pytest.raises(AdminAccessRequiredException):
+        catalog.list_price_history(session, actor, 1)
     with pytest.raises(AdminAccessRequiredException):
         tournament_registrations.registration_totals(session, actor, 1)

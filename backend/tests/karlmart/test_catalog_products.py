@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import func, select
 
 from app.karlmart.catalog.models import Price, Product
 from tests.tournaments.test_tournament_registrations import (
@@ -35,4 +36,73 @@ def test_shared_catalog_includes_unattached_products_without_tournament_data(set
     changed = client.patch(f'/api/staff/products/{product.id}', headers=admin, json={'name': 'Changed', 'description': 'Shared catalog'})
     assert changed.status_code == 200
     assert changed.json()['name'] == 'Changed'
+
+
+def test_admin_creates_unattached_product_with_initial_brl_price(setup):
+    client, key, _, _ = setup
+    admin = _headers(key, role='admin')
+    created = client.post('/api/staff/products', headers=admin,
+                          json={'name': '  Iniciante ', 'description': ' First competition ', 'amount': '80.5'})
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert (body['name'], body['description'], body['is_active'], body['amount'], body['currency']) == (
+        'Iniciante', 'First competition', True, '80.50', 'BRL')
+    assert body['price_id'] is not None
+    assert any(item['id'] == body['id'] for item in client.get('/api/staff/products', headers=admin).json())
+    uses = client.get('/api/staff/tournaments/products', headers=admin).json()
+    assert next(item for item in uses if item['id'] == body['id'])['tournaments'] == []
+
+
+@pytest.mark.parametrize('draft', [
+    {'name': '  ', 'description': 'Entry', 'amount': '1'},
+    {'name': 'Name', 'description': ' ', 'amount': '1'},
+    {'name': 'X' * 256, 'description': 'Entry', 'amount': '1'},
+    {'name': 'Name', 'description': 'Entry', 'amount': '-1'},
+    {'name': 'Name', 'description': 'Entry', 'amount': '0.001'},
+    {'name': 'Name', 'description': 'Entry', 'amount': 'NaN'},
+    {'name': 'Name', 'description': 'Entry', 'amount': '10000000000.00'},
+    {'name': 'Name', 'description': 'Entry'},
+    {'name': 'Name', 'description': 'Entry', 'amount': '1', 'consumes_capacity': False},
+])
+def test_product_creation_rejects_invalid_drafts_without_persisting(setup, draft):
+    client, key, session, _ = setup
+    before = session.scalar(select(func.count()).select_from(Product))
+    response = client.post('/api/staff/products', headers=_headers(key, role='admin'), json=draft)
+    assert response.status_code == 422
+    assert session.scalar(select(func.count()).select_from(Product)) == before
+
+
+def test_reactivation_restores_only_inactive_products(setup):
+    client, key, _, _ = setup
+    admin = _headers(key, role='admin')
+    product = client.post('/api/staff/products', headers=admin,
+                          json={'name': 'Plus', 'description': 'Welcome pack', 'amount': '200'}).json()
+    active = client.post(f"/api/staff/products/{product['id']}/reactivate", headers=admin)
+    assert active.status_code == 409
+    assert client.post(f"/api/staff/products/{product['id']}/deactivate", headers=admin).status_code == 200
+    assert client.patch(f"/api/staff/products/{product['id']}", headers=admin,
+                        json={'name': 'Edited', 'description': 'While inactive'}).status_code == 409
+    restored = client.post(f"/api/staff/products/{product['id']}/reactivate", headers=admin)
+    assert restored.status_code == 200, restored.text
+    assert (restored.json()['is_active'], restored.json()['price_id'], restored.json()['amount']) == (
+        True, product['price_id'], '200.00')
+    assert client.post(f"/api/staff/products/{product['id']}/reactivate", headers=admin).status_code == 409
+    assert client.post('/api/staff/products/999999/reactivate', headers=admin).status_code == 404
+
+
+def test_price_history_lists_every_price_newest_first_and_marks_the_current_one(setup):
+    client, key, session, _ = setup
+    admin = _headers(key, role='admin')
+    product = client.post('/api/staff/products', headers=admin,
+                          json={'name': 'Plena', 'description': 'Entry and prizes', 'amount': '90'}).json()
+    newer = client.post(f"/api/staff/products/{product['id']}/prices", headers=admin, json={'amount': '100'}).json()
+    assert client.post(f"/api/staff/products/{product['id']}/deactivate", headers=admin).status_code == 200
+    history = client.get(f"/api/staff/products/{product['id']}/prices", headers=admin)
+    assert history.status_code == 200, history.text
+    rows = history.json()
+    assert [(row['id'], row['amount'], row['currency'], row['is_current']) for row in rows] == [
+        (newer['price_id'], '100.00', 'BRL', True), (product['price_id'], '90.00', 'BRL', False)]
+    assert all(row['is_active'] and row['created_at'] for row in rows)
+    assert session.get(Price, product['price_id']).amount == Decimal('90.00')
+    assert client.get('/api/staff/products/999999/prices', headers=admin).status_code == 404
 
