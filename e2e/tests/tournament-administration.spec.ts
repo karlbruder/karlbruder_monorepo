@@ -12,8 +12,11 @@ async function findTournament(page: Page, name: string) {
   const link = page.getByRole('link', { name, exact: true })
   const next = page.getByRole('button', { name: 'Próxima', exact: true })
   await expect(next).toBeVisible()
+  // Wait for the requested page only. A background refetch of the previous page can finish after the click.
+  let offset = 0
   while (await link.count() === 0 && await next.isEnabled()) {
-    const response = page.waitForResponse(response => response.url().includes('/api/staff/tournaments?') && response.request().method() === 'GET')
+    offset += 20
+    const response = page.waitForResponse(response => response.url().includes(`/api/staff/tournaments?limit=20&offset=${offset}`) && response.request().method() === 'GET')
     await next.click()
     const result = await (await response).json()
     if (result.items.length) await expect(page.locator(`a[href="/staff/tournaments/${result.items[0].id}"]`)).toBeVisible()
