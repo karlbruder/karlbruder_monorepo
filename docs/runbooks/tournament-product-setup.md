@@ -23,11 +23,12 @@ before opening registration. Event values remain configuration inputs.
    the option from new registrations in every linked tournament.
 
 Staff can also manage products outside a tournament in **Administração → Produtos**.
-Search by name or description, create a product with its initial BRL price, or edit
-its details and price. Each edit, deactivation, and reactivation opens a review of
-the known uses. Confirm only when the effect on every listed tournament is intended.
-Reactivate an inactive product before editing it. Reactivation offers it again at its
-current price. **Histórico de preços** lists earlier price records for reference.
+Search by name or description, or create a product with its initial BRL price.
+Edit a product's name and description there. Change a price on the tournament screen.
+Each edit, deactivation, and reactivation opens a review of the known uses. Confirm
+only when the effect on every listed tournament is intended. Reactivate an inactive
+product before editing it. Reactivation offers it again at its current price.
+**Histórico de preços** lists earlier price records for reference.
 
 An offering’s seat classification can be changed only before its first purchase. Create a new product for a different classification in that tournament after that.
 
