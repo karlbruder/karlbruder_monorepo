@@ -1,7 +1,7 @@
 # Tournament catalog
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-04
+**Last updated**: 2026-12-08
 
 | Field | Value |
 | --- | --- |
@@ -27,6 +27,8 @@ Let application users discover the tournaments Karlbrüder hosts, review partici
 - **CAT-008:** Guild staff may edit any tournament facts at any time, including after registrations begin, subject to domain constraints such as the confirmed-capacity minimum. Participant notifications about tournament fact changes are deferred. Future notification work covers event dates, registration dates, payment deadline, schedule, location, regulation, equipment requirements, and cancellation policy. Preserve earlier policy acceptances when documents change.
 - **CAT-009:** The tournament catalog lists and describes `Tournament` resources. Staff configure event facts and the products offered for each tournament. Each registration product has a name, description of included benefits, and a price in BRL. A tournament may offer multiple products. Staff can create products or reuse existing active products during tournament creation and for existing tournaments. A shared product remains one product across its linked tournaments. Staff can see every linked tournament before changing it. Pix destination and receiving-account details are payment configuration.
 - **CAT-010:** Staff may change a product name, description, or price for future registrations, or deactivate the product. The change affects every linked tournament. The staff interface shows those tournaments and the shared effect before confirmation. Deactivation makes the product unavailable for new registrations in all linked tournaments. An existing order retains the selected product name, description, and agreed amount. Price terms are fixed when the price record is created. A new amount uses a new price record, even before a purchase.
+- **CAT-011:** Staff manage shared products from a standalone screen, separate from any tournament. Staff can list and search all products, including inactive products and products no tournament offers. Staff can create a product with a name, description and initial BRL price without attaching it to a tournament. Staff can edit details, deactivate, reactivate and view price history. Before an edit, deactivation or reactivation takes effect, the screen shows the product's known uses and requires confirmation, even when there are none. Linked tournaments are the known uses today. A new price for an existing product stays in the tournament workflow.
+- **CAT-012:** Reactivation makes an inactive product available again for new registrations in every linked tournament, at its current price. Reactivating an active product is rejected. An inactive product cannot be edited or repriced until it is reactivated. Existing orders keep their recorded terms.
 
 Each tournament offering declares whether confirmed registrations consume competitor capacity under [CAP-011](capacity-and-waitlist.md#rules). Staff may change this classification only before the first purchase of that offering. After its first purchase, the classification is immutable for that tournament. Create a new product for a different classification. The same product may have a different classification in another tournament. Product quantities and inventory are separate future capabilities.
 
@@ -65,6 +67,8 @@ Guild staff (admins) can create and manage all tournaments. API naming and displ
 - **CAT-AC-007:** Staff can rename, replace, and remove each current tournament document. Failed changes preserve its previous state. Tournament edits preserve prior acceptance evidence. Notifications about changed tournament facts remain future work.
 - **CAT-AC-009:** Staff can configure multiple registration products with distinct prices and descriptions during tournament creation and for an existing tournament. Staff can reuse a product and see each linked tournament before a shared change.
 - **CAT-AC-010:** Changing or deactivating a shared product affects future availability or terms across its linked tournaments. Existing registrations retain the agreed product name, description, and amount. A new amount creates a new price record.
+- **CAT-AC-011:** An admin can create, find, edit, deactivate, reactivate and view the price history of a product that no tournament offers, without database access. Cancelling a confirmation leaves the product unchanged. Guests and non-admin users cannot perform these operations through direct API requests.
+- **CAT-AC-012:** After reactivation, the product is offered again in every linked tournament at its current price. Existing registrations still keep the product name, description and amount captured when they were created.
 - **CAT-AC-008:** Explicitly closing new registrations rejects new submissions even within the date window. A full event that remains open displays a waitlist warning without claiming that form submission itself assigns waitlist status.
 
 ## Open questions
