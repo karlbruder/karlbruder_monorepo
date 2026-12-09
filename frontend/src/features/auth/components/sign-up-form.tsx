@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { accountRoutes } from "@/config/account-routes";
-import { getEmailConfirmationRedirectUrl } from "@/features/auth/utils/account-navigation";
 import { signUp } from "@/features/auth/api/auth";
 import { appCopy } from "@/utils/app-copy";
 import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
@@ -12,7 +11,7 @@ import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-bu
 
 type Props = {
   returnTo: string;
-  onSuccess: (email: string) => void;
+  onSuccess: (email: string, hasSession: boolean) => void;
   language: AppLanguage;
   authLoading: boolean;
   authError: AppCopyKey | null;
@@ -33,11 +32,7 @@ export default function SignUpForm({ returnTo, onSuccess, language, authLoading,
     setServiceUnavailable(false);
     setPending(true);
     try {
-      const { error } = await signUp({
-        email,
-        password,
-        options: { emailRedirectTo: getEmailConfirmationRedirectUrl() },
-      });
+      const { data, error } = await signUp({ email, password });
       if (error) {
         if (isSupabaseAuthServiceUnavailable(error)) {
           setServiceUnavailable(true);
@@ -46,7 +41,7 @@ export default function SignUpForm({ returnTo, onSuccess, language, authLoading,
         }
         return;
       }
-      onSuccess(email);
+      onSuccess(email, Boolean(data.session));
     } catch {
       setServiceUnavailable(true);
     } finally {

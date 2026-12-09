@@ -1,9 +1,5 @@
 import { accountRoutes } from "@/config/account-routes";
 
-export function getEmailConfirmationRedirectUrl(): string {
-  return `${window.location.origin}${accountRoutes.signIn}`;
-}
-
 export function getPasswordRecoveryRedirectUrl(returnTo?: string | null): string {
   const url = new URL(`${window.location.origin}${accountRoutes.newPassword}`);
   if (returnTo) {
