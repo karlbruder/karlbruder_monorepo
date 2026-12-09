@@ -250,13 +250,48 @@ describe('Account email auth flows', () => {
     expect(field).toHaveValue('999999')
   })
 
-  it('resends the sign-up code and confirms it was sent', async () => {
+  it('resends the sign-up code and words the confirmation as conditional', async () => {
     await signUpToVerification()
 
     fireEvent.click(screen.getByRole('button', { name: 'Reenviar código' }))
 
     await waitFor(() => expect(supabase.auth.resend).toHaveBeenCalledWith({ type: 'signup', email: 'new@example.test' }))
-    expect(await screen.findByText('Enviamos um novo código.')).toBeInTheDocument()
+    expect(await screen.findByText('Se houver um cadastro pendente para este e-mail, enviamos um novo código.')).toBeInTheDocument()
+  })
+
+  it('shows sign-in and password recovery links that keep the return path on the code screen', async () => {
+    const returnTo = '/tournaments/registration?source=landing'
+    await signUpToVerification(returnTo)
+
+    const hrefs = (name: string) => screen.getAllByRole('link', { name }).map((link) => link.getAttribute('href'))
+    expect(hrefs('Entrar')).toContain(`/account/sign-in?returnTo=${encodeURIComponent(returnTo)}`)
+    expect(hrefs('Esqueci minha senha')).toContain(`/account/recover?returnTo=${encodeURIComponent(returnTo)}`)
+  })
+
+  it('disables resend and ignores its click while a code verification is pending', async () => {
+    vi.mocked(supabase.auth.verifyOtp).mockReturnValue(new Promise(() => {}) as ReturnType<typeof supabase.auth.verifyOtp>)
+    const field = await signUpToVerification()
+
+    fireEvent.change(field, { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Verificar e-mail' }))
+
+    const resendButton = screen.getByRole('button', { name: 'Reenviar código' })
+    await waitFor(() => expect(resendButton).toBeDisabled())
+    fireEvent.click(resendButton)
+    expect(supabase.auth.resend).not.toHaveBeenCalled()
+  })
+
+  it('disables verification and ignores its click while a resend is pending', async () => {
+    vi.mocked(supabase.auth.resend).mockReturnValue(new Promise(() => {}) as ReturnType<typeof supabase.auth.resend>)
+    const field = await signUpToVerification()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reenviar código' }))
+
+    const verifyButton = screen.getByRole('button', { name: 'Verificar e-mail' })
+    await waitFor(() => expect(verifyButton).toBeDisabled())
+    fireEvent.change(field, { target: { value: '123456' } })
+    fireEvent.click(verifyButton)
+    expect(supabase.auth.verifyOtp).not.toHaveBeenCalled()
   })
 
   it('shows the rate-limit message when resend is limited and keeps verification enabled', async () => {
