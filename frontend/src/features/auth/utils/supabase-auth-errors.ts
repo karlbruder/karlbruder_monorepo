@@ -2,7 +2,7 @@ import { isAuthRetryableFetchError, isAuthWeakPasswordError, type AuthError } fr
 import { appCopy } from "@/utils/app-copy";
 import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
 
-export type SupabaseAuthErrorContext = "sign_in" | "sign_up" | "recover" | "update_password";
+export type SupabaseAuthErrorContext = "sign_in" | "sign_up" | "recover" | "update_password" | "verify_email" | "resend_verification";
 
 const AUTH_ERROR_COPY: Partial<Record<string, AppCopyKey>> = {
   bad_code_verifier: "Não foi possível concluir o acesso. Tente novamente.",
@@ -32,6 +32,13 @@ const AUTH_ERROR_COPY: Partial<Record<string, AppCopyKey>> = {
   weak_password: "Use uma senha com pelo menos 8 caracteres, com letras maiúsculas e minúsculas, números e símbolos.",
 };
 
+const CONTEXT_ERROR_COPY: Partial<Record<SupabaseAuthErrorContext, Partial<Record<string, AppCopyKey>>>> = {
+  verify_email: {
+    otp_expired: "Código incorreto ou expirado. Tente novamente.",
+    validation_failed: "Código incorreto ou expirado. Tente novamente.",
+  },
+};
+
 const WEAK_PASSWORD_LENGTH_COPY_KEY: AppCopyKey = "Use pelo menos 8 caracteres na senha.";
 const WEAK_PASSWORD_PWNED_COPY_KEY: AppCopyKey =
   "Esta senha apareceu em vazamentos conhecidos. Escolha outra.";
@@ -41,6 +48,8 @@ const CONTEXT_FALLBACK: Record<SupabaseAuthErrorContext, AppCopyKey> = {
   sign_up: "Não foi possível criar a conta. Tente novamente.",
   recover: "Não foi possível enviar o link de recuperação. Tente novamente.",
   update_password: "Não foi possível atualizar a senha. Tente novamente.",
+  verify_email: "Não foi possível verificar o código. Tente novamente.",
+  resend_verification: "Não foi possível reenviar o código. Tente novamente.",
 };
 
 function readAuthErrorCode(error: AuthError): string | undefined {
@@ -80,6 +89,10 @@ export function supabaseAuthErrorCopyKey(
   const code = readAuthErrorCode(error);
   if (code === "weak_password") {
     return weakPasswordCopyKey(error);
+  }
+  const contextCopy = code ? CONTEXT_ERROR_COPY[context]?.[code] : undefined;
+  if (contextCopy) {
+    return contextCopy;
   }
   if (code && AUTH_ERROR_COPY[code]) {
     return AUTH_ERROR_COPY[code]!;
