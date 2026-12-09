@@ -1,7 +1,7 @@
 # End-to-end tests
 
 **Created**: 2026-11-20
-**Last updated**: 2026-12-04
+**Last updated**: 2026-12-09
 
 Browser journeys exercise the application across real service boundaries with
 synthetic data. For rules about changing E2E tests and fixtures, also read
@@ -83,16 +83,21 @@ The backend validates real Auth tokens using the local service's JWKS. The
 published ports bind to loopback only. PostgreSQL and the backend are not
 published. The normal development ports do not change. This stack uses an empty
 container-only backend `.env` and does not need development env files or a hosted
-Supabase project. Application SMTP uses the disposable Mailpit inbox at `localhost:8026`. Sentry is disabled. Auth automatically confirms
-accounts and uses a no-op mailer.
+Supabase project. Application SMTP uses the disposable Mailpit inbox at `localhost:8026`. Sentry is disabled. Auth requires email confirmation
+and sends its mail to the same Mailpit inbox, using the Portuguese sign-up code
+template from `docs/runbooks/supabase-auth-email-templates`. Seeded accounts are
+confirmed through the admin API.
 
 Each run uses a unique Compose project beginning with `kb-e2e-`. You can set
 `E2E_PROJECT` to another unique name with that prefix. The runner refuses to
 reuse existing project resources. Fixed host ports prevent concurrent E2E runs.
 
 The password and recovery journey checks password persistence, active sessions,
-recovery request instructions, and the sessionless reset guard. Auth mail is
-discarded, so it does not verify email delivery or recovery through an email link.
+recovery request instructions, and the sessionless reset guard. Recovery mail reaches
+Mailpit, but the journey does not follow its link.
+
+The email sign-up journey creates an account through the UI, reads the
+verification code from Mailpit, and lands signed in on tournament registration.
 
 The staff role changes journey checks persisted roles, fresh Auth sessions, and
 access across dedicated public and internal tournaments.
