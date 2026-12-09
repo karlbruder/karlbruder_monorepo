@@ -32,7 +32,7 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (verifying) return;
+    if (verifying || resending) return;
     resetFeedback();
     setVerifying(true);
     try {
@@ -54,7 +54,7 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
   };
 
   const resendCode = async () => {
-    if (resending) return;
+    if (verifying || resending) return;
     resetFeedback();
     setResending(true);
     try {
@@ -67,7 +67,7 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
         }
         return;
       }
-      setResendNotice(t("Enviamos um novo código."));
+      setResendNotice(t("Se houver um cadastro pendente para este e-mail, enviamos um novo código."));
     } catch {
       setServiceUnavailable(true);
     } finally {
@@ -96,11 +96,11 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
             required
           />
         </div>
-        <button className="account-auth-submit" type="submit" disabled={verifying}>
+        <button className="account-auth-submit" type="submit" disabled={verifying || resending}>
           {t("Verificar e-mail")}
         </button>
       </form>
-      <button className="account-auth-text-button" type="button" onClick={resendCode} disabled={resending}>
+      <button className="account-auth-text-button" type="button" onClick={resendCode} disabled={verifying || resending}>
         {t("Reenviar código")}
       </button>
       {resendNotice && <p className="account-auth-muted" role="status">{resendNotice}</p>}
@@ -109,6 +109,13 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
       <p className="account-auth-switch">
         {t("E-mail errado?")}{" "}
         <Link to={`${accountRoutes.signUp}?returnTo=${encodeURIComponent(returnTo)}`}>{t("Usar outro e-mail")}</Link>
+      </p>
+      <p className="account-auth-switch">
+        {t("Já tem acesso?")}{" "}
+        <Link to={`${accountRoutes.signIn}?returnTo=${encodeURIComponent(returnTo)}`}>{t("Entrar")}</Link>
+      </p>
+      <p className="account-auth-switch">
+        <Link to={`${accountRoutes.recover}?returnTo=${encodeURIComponent(returnTo)}`}>{t("Esqueci minha senha")}</Link>
       </p>
     </>
   );

@@ -67,7 +67,7 @@ const english = {
   "Reenviar código": "Resend code",
   "E-mail errado?": "Wrong email?",
   "Usar outro e-mail": "Use another email",
-  "Enviamos um novo código.": "We sent a new code.",
+  "Se houver um cadastro pendente para este e-mail, enviamos um novo código.": "If this email has a pending sign-up, we sent a new code.",
   "Não encontramos o e-mail da sua conta. Crie a conta novamente.": "We could not find your account email. Create the account again.",
   "Voltar para criar conta": "Back to create account",
   "Não foi possível verificar o código. Tente novamente.": "We could not verify the code. Please try again.",
