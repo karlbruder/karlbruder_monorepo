@@ -1,7 +1,7 @@
 # Karlbrüder application wireframes
 
 **Created**: 2026-10-18
-**Last updated**: 2026-12-08
+**Last updated**: 2026-12-11
 
 | Field | Value |
 | --- | --- |
@@ -37,7 +37,7 @@ For the implemented staff registration detail, WF-25's back link and registratio
 
 WF-27 manages shared products outside any tournament. A product can exist before a tournament offers it. Compare [the list](index.html#WF-27/list), [search results](index.html#WF-27/search), [no search results](index.html#WF-27/searchempty), [no products](index.html#WF-27/empty), [loading](index.html#WF-27/loading), and [failed load](index.html#WF-27/error). Staff can [create a product](index.html#WF-27/create) with an initial BRL price. Compare [invalid fields](index.html#WF-27/createinvalid), [failed creation](index.html#WF-27/createerror), and [success](index.html#WF-27/created).
 
-Every change goes through a review that lists the product's known uses. Linked tournaments are the only known use today. Compare [editing details](index.html#WF-27/edit), [review with uses](index.html#WF-27/confirm), [review without uses](index.html#WF-27/confirmunused), [uses failed to load](index.html#WF-27/useserror), [deactivation](index.html#WF-27/deactivate), and [reactivation](index.html#WF-27/reactivate). Also compare [pending](index.html#WF-27/saving), [failure](index.html#WF-27/changeerror), [a concurrent change](index.html#WF-27/conflict), [success](index.html#WF-27/saved), and [price history](index.html#WF-27/pricehistory). Cancelling a review sends no change. An inactive product must be reactivated before editing. A new price for an existing product stays on the tournament screen. See [CAT-011 and CAT-012](../../tournaments/catalog.md#rules).
+Every change goes through a review that lists the product's known uses. Linked tournaments are the only known use today. Compare [editing details](index.html#WF-27/edit), [changing the price](index.html#WF-27/price), [review with uses](index.html#WF-27/confirm), [price review](index.html#WF-27/priceconfirm), [review without uses](index.html#WF-27/confirmunused), [uses failed to load](index.html#WF-27/useserror), [deactivation](index.html#WF-27/deactivate), and [reactivation](index.html#WF-27/reactivate). Also compare [pending](index.html#WF-27/saving), [failure](index.html#WF-27/changeerror), [a concurrent change](index.html#WF-27/conflict), [success](index.html#WF-27/saved), and [price history](index.html#WF-27/pricehistory). Cancelling a review sends no change. An inactive product must be reactivated before editing or repricing. The price change has its own action and shows the current and new amounts. The tournament screen can still change the same price. See [CAT-011 and CAT-012](../../tournaments/catalog.md#rules).
 
 ## Proposed tournament document uploads
 

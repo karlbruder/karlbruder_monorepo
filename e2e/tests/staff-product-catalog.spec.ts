@@ -3,7 +3,7 @@ import { fixturePassword } from '../fixture-data'
 import { capture } from '../visual-evidence'
 
 const original = { name: 'E2E Catalog Standalone', description: 'Benefícios do catálogo', price: '60,00' }
-const revised = { name: 'E2E Catalog Revised', description: 'Benefícios revisados' }
+const revised = { name: 'E2E Catalog Revised', description: 'Benefícios revisados', price: '75,50' }
 const tournamentName = 'E2E Catalog Tournament'
 
 async function signIn(page: Page, account: string) {
@@ -140,6 +140,29 @@ test('staff manage a standalone product whose changes reach linked tournaments w
     await expect(registration).toContainText(original.description)
     await expect(first.getByRole('region', { name: 'Pagamento da inscrição' })).toContainText('R$ 60,00')
     await capture(first, testInfo, '06-existing-registration-keeps-original-terms')
+
+    await product.getByRole('button', { name: 'Alterar preço' }).click()
+    await product.getByLabel('Novo preço em BRL *').fill(revised.price)
+    await product.getByRole('button', { name: 'Revisar alteração' }).click()
+    await expect(product.getByRole('link', { name: tournamentName })).toBeVisible()
+    await expect(product).toContainText('R$ 60,00')
+    await expect(product).toContainText('R$ 75,50')
+    await capture(staff, testInfo, '07-price-review-lists-linked-tournament')
+    await product.getByRole('button', { name: 'Confirmar novo preço' }).click()
+    await expect(product).toContainText('Alteração salva.')
+    await expect(product.locator('.product-card-price')).toContainText('R$ 75,50')
+    await expect(product.getByRole('table')).toContainText('R$ 75,50')
+    await expect(product.getByRole('table')).toContainText('R$ 60,00')
+    await capture(staff, testInfo, '08-new-price-recorded-in-history')
+
+    await second.reload()
+    await expect(second.getByRole('radio', { name: new RegExp(`${revised.name}.*75,50`) })).toBeVisible()
+    await capture(second, testInfo, '09-new-price-offered-to-new-registrations')
+
+    await first.reload()
+    await expect(first.getByRole('region', { name: 'Pagamento da inscrição' })).toContainText('R$ 60,00')
+    await expect(first.getByRole('region', { name: 'Pagamento da inscrição' })).not.toContainText('R$ 75,50')
+    await capture(first, testInfo, '10-existing-registration-keeps-agreed-amount-after-price-change')
   } finally {
     await Promise.all(contexts.map(context => context.close()))
   }

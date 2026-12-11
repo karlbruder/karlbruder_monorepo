@@ -1,7 +1,7 @@
 # Configure tournament registration products
 
 **Created**: 2026-11-14
-**Last updated**: 2026-12-08
+**Last updated**: 2026-12-11
 
 Guild staff configure registration products in the application. Confirm the
 name, description, BRL price, and included benefits with the tournament organizer
@@ -24,10 +24,11 @@ before opening registration. Event values remain configuration inputs.
 
 Staff can also manage products outside a tournament in **Administração → Produtos**.
 Search by name or description, or create a product with its initial BRL price.
-Edit a product's name and description there. Change a price on the tournament screen.
-Each edit, deactivation, and reactivation opens a review of the known uses. Confirm
+Use **Editar detalhes** to change its name and description. Use **Alterar preço** to set
+a new price. Each edit, price change, deactivation, and reactivation opens a review of
+the known uses. Confirm
 only when the effect on every listed tournament is intended. Reactivate an inactive
-product before editing it. Reactivation offers it again at its current price.
+product before editing or repricing it. Reactivation offers it again at its current price.
 **Histórico de preços** lists earlier price records for reference.
 
 An offering’s seat classification can be changed only before its first purchase. Create a new product for a different classification in that tournament after that.

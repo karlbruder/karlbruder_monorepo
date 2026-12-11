@@ -90,6 +90,26 @@ def test_reactivation_restores_only_inactive_products(setup):
     assert client.post('/api/staff/products/999999/reactivate', headers=admin).status_code == 404
 
 
+def test_price_change_adds_a_record_only_for_a_different_amount_on_an_active_product(setup):
+    client, key, session, _ = setup
+    admin = _headers(key, role='admin')
+    product = client.post('/api/staff/products', headers=admin,
+                          json={'name': 'Plena', 'description': 'Entry and prizes', 'amount': '90'}).json()
+    path = f"/api/staff/products/{product['id']}/prices"
+
+    def prices():
+        return session.scalar(select(func.count()).select_from(Price).where(Price.product_id == product['id']))
+
+    same = client.post(path, headers=admin, json={'amount': '90.00'})
+    assert (same.status_code, same.json()['price_id'], prices()) == (201, product['price_id'], 1)
+    changed = client.post(path, headers=admin, json={'amount': '100'})
+    assert (changed.status_code, Decimal(changed.json()['amount']), prices()) == (201, Decimal('100'), 2)
+    assert changed.json()['price_id'] != product['price_id']
+    assert client.post(f"/api/staff/products/{product['id']}/deactivate", headers=admin).status_code == 200
+    assert client.post(path, headers=admin, json={'amount': '110'}).status_code == 409
+    assert prices() == 2
+
+
 def test_price_history_lists_every_price_newest_first_and_marks_the_current_one(setup):
     client, key, session, _ = setup
     admin = _headers(key, role='admin')

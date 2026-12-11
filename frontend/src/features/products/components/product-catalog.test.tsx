@@ -39,6 +39,7 @@ it("lists active, inactive and unused products and searches name and description
   expect(within(card("Inscrição Iniciante")).getByText("Nenhum uso conhecido")).toBeInTheDocument();
   expect(within(card("Inscrição Plus")).getByText("Inativo")).toBeInTheDocument();
   expect(within(card("Inscrição Plus")).queryByRole("button", { name: "Editar detalhes" })).not.toBeInTheDocument();
+  expect(within(card("Inscrição Plus")).queryByRole("button", { name: "Alterar preço" })).not.toBeInTheDocument();
   expect(within(card("Inscrição Plus")).getByText("Reative o produto para editar.")).toBeInTheDocument();
 
   const search = screen.getByRole("searchbox", { name: "Buscar produtos" });
@@ -120,6 +121,65 @@ it("reviews an edit with its known uses and sends nothing when cancelled", async
   expect(await item.findByText("Alteração salva.")).toBeInTheDocument();
   expect(JSON.parse(calls("PATCH", "/staff/products/1")[0][1].body)).toEqual({ name: "Plena 2027", description: "Participação e prêmios" });
   expect(onChanged).toHaveBeenCalled();
+});
+
+it("reviews a new price with its known uses and sends one price record only after confirmation", async () => {
+  let repriced = false;
+  fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
+    if (init?.method === "POST") { repriced = true; return json({ ...plena, price_id: 12, amount: "120.50" }, 201); }
+    return json([repriced ? { ...plena, price_id: 12, amount: "120.50" } : plena]);
+  });
+  const { source, onChanged } = renderCatalog();
+  await screen.findByRole("heading", { name: "Inscrição Plena" });
+  const item = within(card("Inscrição Plena"));
+  fireEvent.click(item.getByRole("button", { name: "Alterar preço" }));
+  const field = item.getByLabelText("Novo preço em BRL *");
+  expect(field).toHaveValue("100,00");
+  expect(field).toHaveFocus();
+
+  fireEvent.click(item.getByRole("button", { name: "Revisar alteração" }));
+  expect(item.getByRole("alert")).toHaveTextContent("igual ao preço atual");
+  fireEvent.change(field, { target: { value: "100.00" } });
+  fireEvent.click(item.getByRole("button", { name: "Revisar alteração" }));
+  expect(item.getByRole("alert")).toHaveTextContent("igual ao preço atual");
+  fireEvent.change(field, { target: { value: "120,555" } });
+  fireEvent.click(item.getByRole("button", { name: "Revisar alteração" }));
+  expect(item.getByRole("alert")).toHaveTextContent("até duas casas decimais");
+  expect(source.reload).not.toHaveBeenCalled();
+
+  fireEvent.change(field, { target: { value: "120,5" } });
+  fireEvent.click(item.getByRole("button", { name: "Revisar alteração" }));
+  expect(await item.findByRole("link", { name: "Monomachia 2027" })).toHaveAttribute("href", "/staff/tournaments/7");
+  expect(item.getByText("Preço atual").nextSibling).toHaveTextContent(/R\$\s100,00/);
+  expect(item.getByText("Novo preço").nextSibling).toHaveTextContent(/R\$\s120,50/);
+  fireEvent.click(item.getByRole("button", { name: "Cancelar" }));
+  expect(calls("POST", "/staff/products/1/prices")).toHaveLength(0);
+
+  fireEvent.click(item.getByRole("button", { name: "Alterar preço" }));
+  fireEvent.change(item.getByLabelText("Novo preço em BRL *"), { target: { value: "120,5" } });
+  fireEvent.click(item.getByRole("button", { name: "Revisar alteração" }));
+  const confirm = await item.findByRole("button", { name: "Confirmar novo preço" });
+  fireEvent.click(confirm);
+  fireEvent.click(confirm);
+  expect(await item.findByText("Alteração salva.")).toBeInTheDocument();
+  const posts = calls("POST", "/staff/products/1/prices");
+  expect(posts).toHaveLength(1);
+  expect(JSON.parse(posts[0][1].body)).toEqual({ amount: "120.5" });
+  expect(onChanged).toHaveBeenCalled();
+  expect(await item.findByText(/R\$\s120,50/)).toBeInTheDocument();
+});
+
+it("explains a price change that conflicts with a concurrent deactivation", async () => {
+  fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "POST" ? json({ detail: "Product is inactive" }, 409) : json([iniciante]));
+  renderCatalog();
+  await screen.findByRole("heading", { name: "Inscrição Iniciante" });
+  const item = within(card("Inscrição Iniciante"));
+  fireEvent.click(item.getByRole("button", { name: "Alterar preço" }));
+  fireEvent.change(item.getByLabelText("Novo preço em BRL *"), { target: { value: "90" } });
+  fireEvent.click(item.getByRole("button", { name: "Revisar alteração" }));
+  fireEvent.click(await item.findByRole("button", { name: "Confirmar novo preço" }));
+  expect(await item.findByText(/O produto mudou desde que a lista foi carregada/)).toBeInTheDocument();
+  expect(item.getByRole("button", { name: "Confirmar novo preço" })).toBeDisabled();
 });
 
 it("confirms deactivation and reactivation, including a product with no known uses", async () => {
