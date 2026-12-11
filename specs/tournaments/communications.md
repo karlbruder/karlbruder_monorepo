@@ -1,7 +1,7 @@
 # Tournament communications
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-06
+**Last updated**: 2026-12-11
 
 | Field | Value |
 | --- | --- |
@@ -36,7 +36,7 @@ The acceptance criteria for acknowledgments and editable templates apply when th
 - **COM-012:** If current account addresses cannot be retrieved, show staff an error and allow retry. Retrying the same confirmation attempts recipients whose delivery has not started. It does not resend accepted or uncertain attempts. Do not present a service outage as missing email addresses. If the configured default sender is ineligible, show an error and allow staff to enter an eligible sender.
 - **COM-013:** Staff can insert and remove inline JPEG or PNG images and attach or remove PDF, JPEG, or PNG files. A message may include up to 10 distinct files, limited to 5 MiB per file and 20 MiB of file content in total. Images must be still and contain at most 20 megapixels. Validate uploads and enforce the limits on the server. An invalid or failed upload is not sent. Removal before confirmation excludes that file from the confirmed message.
 - **COM-014:** Use the React Email editor for formatted announcements, including headings, links, lists, text styling and email layouts. Treat its output as untrusted. The server accepts safe email markup and approved uploaded images. External images are rejected before review. Store uploaded bytes privately and authorize upload and download on the server. Confirmed announcement history preserves the content and file information available at send time. Deliver an HTML part, a plain-text alternative, referenced inline images, and the selected attachments. Do not change the delivery format of existing workflow notices.
-- **COM-015:** Staff can delete their unconfirmed uploads. Confirmed message files remain available to staff in message history. Unconfirmed uploads older than seven days are eligible for cleanup when another upload is made.
+- **COM-015:** Staff can delete their unconfirmed uploads. An inline image removed from an open draft remains available for editor undo. It is excluded from review and delivery unless restored. After a successful send, unused inline uploads are deleted where possible. Confirmed message files remain available to staff in message history. Unconfirmed uploads older than seven days are eligible for cleanup when another upload is made.
 
 ## Persisted outcome references
 

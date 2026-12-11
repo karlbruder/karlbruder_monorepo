@@ -1,7 +1,7 @@
 # Karlbrüder backend
 
 **Created**: 2026-01-09
-**Last updated**: 2026-12-06
+**Last updated**: 2026-12-11
 
 FastAPI service for the Karlbrüder application, using PostgreSQL for persistence and Poetry for dependency management.
 
@@ -38,7 +38,9 @@ inline files using `<img src="cid:<cid>">` and pass attachment IDs in
 `attachment_ids`. The backend validates and sanitizes the review. It confirms
 only the files referenced by the reviewed content and attachment list. Removed
 or abandoned draft uploads are not sent or listed in shared message history.
-Explicitly removed files are deleted. On a later upload, the backend also removes
+Removed attachments are deleted. Removed inline images remain available for undo
+while editing and are deleted where possible after a successful send if unused.
+On a later upload, the backend also removes
 up to 25 unconfirmed uploads older than seven days. Confirmed files are retained.
 
 Only still JPEG and PNG images are allowed inline. Attachments may also be PDF.

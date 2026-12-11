@@ -114,7 +114,7 @@ it("reviews only files still in the draft and loads inline previews through the 
   fireEvent.click(await screen.findByRole("button", { name: "Remover imagem discard.png" }));
   fireEvent.change(attachmentPicker, { target: { files: [new File(["pdf"], "discard.pdf", { type: "application/pdf" })] } });
   fireEvent.click(await screen.findByRole("button", { name: "Remover anexo discard.pdf" }));
-  expect(mocks.removeFile).toHaveBeenCalledWith("staff", 11);
+  expect(mocks.removeFile).not.toHaveBeenCalledWith("staff", 11);
   expect(mocks.removeFile).toHaveBeenCalledWith("staff", 13);
   fireEvent.change(attachmentPicker, { target: { files: [new File(["pdf"], "schedule.pdf", { type: "application/pdf" })] } });
   await screen.findByRole("button", { name: "Remover anexo schedule.pdf" });
@@ -128,6 +128,10 @@ it("reviews only files still in the draft and loads inline previews through the 
   expect(await within(dialog).findByRole("img", { name: "poster.png" })).toHaveAttribute("src", "blob:local-3");
   expect(within(dialog).getAllByRole("img")).toHaveLength(1);
   expect(mocks.getFile).toHaveBeenCalledWith("staff", 10, expect.any(AbortSignal));
+  mocks.confirm.mockResolvedValue({ id: 1, recipients: [] });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar e enviar" }));
+  await waitFor(() => expect(mocks.removeFile).toHaveBeenCalledWith("staff", 11));
+  expect(mocks.removeFile).not.toHaveBeenCalledWith("staff", 10);
 });
 
 it("rejects unsupported files and surfaces a failed upload without adding it", async () => {
@@ -184,6 +188,31 @@ it("uploads a pasted image through the same private file workflow", async () => 
   fireEvent.paste(editor, { clipboardData: { files: [image], getData: () => "" } });
   expect(await screen.findByRole("button", { name: "Remover imagem pasted.png" })).toBeVisible();
   expect(mocks.upload).toHaveBeenCalledWith("staff", image, "inline", expect.any(AbortSignal));
+});
+
+it("keeps an image usable when removal is undone before review", async () => {
+  vi.stubGlobal("URL", Object.assign(class extends URL {}, { createObjectURL: vi.fn(() => "blob:undo"), revokeObjectURL: vi.fn() }));
+  const image = { id: 20, kind: "inline", file_name: "poster.png", content_type: "image/png", size_bytes: 3, cid: "poster@example.test" };
+  mocks.upload.mockResolvedValue(image);
+  mocks.preview.mockImplementation(async (_user, _subject, html) => {
+    if (mocks.removeFile.mock.calls.some(([, id]) => id === image.id)) throw new Error("http-422");
+    return { token: "review", sender: "staff@example.test", subject: "Aviso", html, count: 1, recipients: [recipients[0]], files: [image] };
+  });
+  mocks.getFile.mockResolvedValue(new Blob(["image"], { type: "image/png" }));
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
+  fireEvent.focus(screen.getByRole("combobox", { name: "Para" }));
+  fireEvent.click(screen.getByRole("option", { name: /Ana/ }));
+  fireEvent.change(screen.getByLabelText("Assunto"), { target: { value: "Aviso" } });
+  await typeMessage("Olá");
+  fireEvent.change(screen.getByLabelText("Inserir imagem"), { target: { files: [new File(["png"], "poster.png", { type: "image/png" })] } });
+  const remove = await screen.findByRole("button", { name: "Remover imagem poster.png" });
+  await new Promise(resolve => setTimeout(resolve, 600));
+  fireEvent.click(remove);
+  fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+  expect(await screen.findByRole("button", { name: "Remover imagem poster.png" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Revisar e-mail" }));
+  expect(await screen.findByRole("dialog", { name: "Revisar e-mail" })).toBeVisible();
+  expect(mocks.preview).toHaveBeenCalledWith("staff", "Aviso", expect.stringContaining('src="cid:poster@example.test"'), [recipients[0]], "staff@example.test", []);
 });
 
 it("searches and selects recipients with the keyboard", () => {

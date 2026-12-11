@@ -3,7 +3,7 @@ import { getMessageFile } from "@/features/messaging/api/messages";
 import type { MessageFile } from "@/features/messaging/api/messages";
 
 const noFiles: MessageFile[] = [];
-const supportedElements = new Set(["p", "span", "br", "strong", "b", "em", "i",
+const supportedElements = new Set(["div", "p", "span", "br", "strong", "b", "em", "i",
   "u", "s", "ul", "ol", "li", "blockquote", "code", "pre", "hr",
   "h1", "h2", "h3", "h4", "h5", "h6", "table", "thead", "tbody", "tr", "td", "th", "caption", "sup"]);
 
@@ -19,6 +19,7 @@ function safeMessageMarkup(html: string, imageUrls: ReadonlyMap<string, string>)
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     const element = node as HTMLElement;
     const tag = element.localName;
+    let safe: HTMLElement;
     if (tag === "img") {
       const src = imageUrls.get(element.getAttribute("src") ?? "");
       const alt = element.getAttribute("alt") ?? "";
@@ -29,18 +30,12 @@ function safeMessageMarkup(html: string, imageUrls: ReadonlyMap<string, string>)
       const image = document.createElement("img");
       image.src = src;
       image.alt = alt;
-      for (const name of ["width", "height"]) {
-        const value = element.getAttribute(name);
-        if (value && /^[0-9]{1,4}%?$/.test(value)) image.setAttribute(name, value);
-      }
-      target.append(image);
+      safe = image;
+    } else if (supportedElements.has(tag) || tag === "a") {
+      safe = document.createElement(tag);
+    } else {
       return;
     }
-    if (!supportedElements.has(tag) && tag !== "a") {
-      if (tag === "div") element.childNodes.forEach(child => append(target, child));
-      return;
-    }
-    const safe = document.createElement(tag);
     const styles: Record<string, RegExp> = {
       "font-family": /^[a-z0-9 ,'"-]{1,120}$/i,
       "font-size": /^(?:[0-9.]+(?:px|pt|em|rem|%)|small|medium|large)$/,

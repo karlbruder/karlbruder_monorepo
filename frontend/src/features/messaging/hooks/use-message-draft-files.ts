@@ -97,6 +97,9 @@ export function useMessageDraftFiles(userId: string, en: boolean, editor: RefObj
   }
 
   function reset() {
+    for (const [url, file] of images) {
+      if (!imageUrls.includes(url)) discard(file.id);
+    }
     localUrls.current.forEach(url => URL.revokeObjectURL(url));
     localUrls.current.clear();
     setAttachments([]); setImages(new Map()); setImageUrls([]); setFileError(""); setFailedFile(null);
@@ -115,6 +118,6 @@ export function useMessageDraftFiles(userId: string, en: boolean, editor: RefObj
     cancelUpload: () => uploadController.current?.abort(),
     clearFailure: () => { setFailedFile(null); setFileError(""); },
     removeAttachment: (id: number) => { setAttachments(current => current.filter(item => item.id !== id)); discard(id); },
-    removeImage: (url: string, id: number) => { editor.current?.removeImage(url); discard(id); },
+    removeImage: (url: string) => { editor.current?.removeImage(url); },
   };
 }

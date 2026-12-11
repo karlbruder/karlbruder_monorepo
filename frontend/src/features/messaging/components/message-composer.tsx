@@ -159,7 +159,7 @@ export function MessageComposer({ userId, senderEmail, language, recipients }: P
         {draftFiles.activeImages.map(({ url, file }) => <li key={file.id}>
           <span>{en ? "Inline image" : "Imagem no corpo"}: {file.file_name}</span>
           <button type="button" disabled={pending || draftFiles.uploading} aria-label={`${en ? "Remove image" : "Remover imagem"} ${file.file_name}`}
-            onClick={() => draftFiles.removeImage(url, file.id)}>{en ? "Remove" : "Remover"}</button>
+            onClick={() => draftFiles.removeImage(url)}>{en ? "Remove" : "Remover"}</button>
         </li>)}
         {draftFiles.attachments.map(file => <li key={file.id}>
           <span>{en ? "Attachment" : "Anexo"}: {file.file_name}</span>
