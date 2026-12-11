@@ -1,7 +1,7 @@
 # Karlbrüder backend
 
 **Created**: 2026-01-09
-**Last updated**: 2026-12-04
+**Last updated**: 2026-12-11
 
 FastAPI service for the Karlbrüder application, using PostgreSQL for persistence and Poetry for dependency management.
 
@@ -23,6 +23,33 @@ An alternative must use
 `@karlbruder.com` and cannot belong to another registered account. The backend
 checks ownership during review and again before sending. Production SMTP must
 accept the selected sender address.
+
+### Announcement media
+
+Prepare an upload with `POST /api/staff/messaging/files`. Send the filename,
+content type, size, and `kind` (`inline` or `attachment`). Upload to the returned
+private S3 URL, then call `POST /api/staff/messaging/files/{id}/complete`. The
+backend validates the bytes and stores an immutable copy. A completed upload is
+visible to its author until confirmed. Any staff member may download confirmed
+media through `GET /api/staff/messaging/files/{id}`.
+
+Preview accepts `html` or the earlier `paragraphs` contract. Refer to uploaded
+inline files using `<img src="cid:<cid>">` and pass attachment IDs in
+`attachment_ids`. The backend validates and sanitizes the review. It confirms
+only the files referenced by the reviewed content and attachment list. Removed
+or abandoned draft uploads are not sent or listed in shared message history.
+Removed attachments are deleted. Removed inline images remain available for undo
+while editing and are deleted where possible after a successful send if unused.
+On a later upload, the backend also removes
+up to 25 unconfirmed uploads older than seven days. Confirmed files are retained.
+
+Only still JPEG and PNG images are allowed inline. Attachments may also be PDF.
+Files are limited to 5 MiB each, up to 10 files and 20 MiB of raw media per
+message. The server validates formats but does not scan for sensitive content
+or malware. Staff must not upload payment proofs or other sensitive records.
+SMTP carries the images by content ID and the files as attachments. The encoded
+message must be below 40,000,000 bytes. Existing
+workflow emails remain plain text.
 
 ## Setup and development
 
