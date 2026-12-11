@@ -1,7 +1,7 @@
 # Tournament conduction
 
 **Created**: 2026-11-19
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-11
 
 | Field | Value |
 | --- | --- |
@@ -74,7 +74,7 @@ Issue #91 does not deliver production features, API contracts, detailed entity m
 - **TC-022:** Retried submissions must not duplicate a bound, promotion, result confirmation or import. Pending or failed operations must not appear accepted. Concurrent stale edits must show a conflict and require refreshing the state instead of silently overwriting another staff member's work. Describe these observable guarantees without choosing request formats or synchronization technology in this issue.
 - **TC-023:** Confirm qualifiers only from completed, eligible results and resolved relevant ties. Complete the tournament only after its required phases and podium decisions are settled. An unresolved sporting exception remains a visible organizational decision and blocks dependent confirmation rather than inventing a winner. Staff separately publish final results.
 - **TC-024:** Keep the adopted rules used for a match and result identifiable. Later rule changes must not silently reinterpret already official history. The prototype identifies the Monomachia policy and its approved examples without prescribing technical ruleset version storage.
-- **TC-025:** Each tournament selects a validated sporting configuration from supported policies, parameters and identified strategies. Staff can edit it before the explicit conduction start. Starting binds the tournament to an identifiable version and locks its sporting configuration for the rest of that tournament, including later matches. A rejected or stale edit must not change the binding. Other tournaments and new versions remain independent. Configuration is not executable user-written code.
+- **TC-025:** Each tournament selects a validated sporting configuration from supported policies, parameters and identified strategies. Staff can edit it before the explicit conduction start. Saving a draft requires a complete configuration with valid parameters and consistent phase references. Starting binds the tournament to an identifiable version and locks its sporting configuration for the rest of that tournament, including later matches. A rejected or stale edit must not change the binding. Other tournaments and new versions remain independent. Configuration is not executable user-written code.
 - **TC-026:** The configuration lock does not prevent staff from conducting the configured competition, generating its later rounds, final or tie-breaks, or correcting records under the same rules. Corrections preserve history and require review and reconciliation under TC-019/020. Conduction start is distinct from catalog dates, registration status and event completion.
 
 ## User flow or contract
