@@ -1,5 +1,6 @@
 """Validated inputs and projections for shared catalog products and BRL prices."""
 
+from datetime import datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -30,3 +31,14 @@ class ProductRead(BaseModel):
     price_id: int | None
     amount: Decimal | None
     currency: str | None
+
+
+class PriceHistoryRead(BaseModel):
+    """One price record. `is_current` marks the price new registrations use."""
+
+    id: int
+    amount: Decimal
+    currency: str
+    is_active: bool
+    is_current: bool
+    created_at: datetime

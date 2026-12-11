@@ -1,7 +1,7 @@
 # Karlmart
 
 **Created**: 2026-11-14
-**Last updated**: 2026-11-26
+**Last updated**: 2026-12-08
 
 Karlmart owns shared purchase and payment records. It gives tournament registration
 packages a common product, price, order, and payment model. This lets one event
@@ -13,8 +13,9 @@ sell options with different prices and included benefits.
 | `orders` | Purchases and item snapshots |
 | `payments` | Recorded payments and refund obligations |
 
-The catalog staff API lists and updates products at `/api/staff/products`.
-It creates a new price record for a changed amount and can deactivate a product.
+The catalog staff API lists, creates, and updates products at `/api/staff/products`.
+It creates a new price record for a changed amount. It can deactivate and
+reactivate a product and list its price history.
 These operations do not depend on tournaments. The tournament API supplies its
 own product associations and linked-tournament projection. Product creation
 within a tournament uses the catalog service in the caller's transaction.

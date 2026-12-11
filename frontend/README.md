@@ -1,7 +1,7 @@
 # Karlbrüder frontend
 
 **Created**: 2026-01-11
-**Last updated**: 2026-12-04
+**Last updated**: 2026-12-11
 
 React and TypeScript application built with Vite. Supabase owns authentication.
 FastAPI owns domain rules and data. The public website lives in `landing/`.
@@ -177,6 +177,7 @@ Its rounder letterforms and softer corners can change heading wraps. The
 | WF-04, WF-05, WF-06 | Registration form, Pix and proof, and status panels within the tournament registration route |
 | WF-08, WF-24 | Participant corrections and tag selection within the existing registration journey |
 | WF-18, WF-19, WF-20, WF-12 | Guild panel navigation, tournament list, settings, deletion confirmation, and document publishing. The tournament list is the current staff entry. |
+| WF-27 | Standalone product screen at `/staff/products`, with search, creation, edits, price changes, deactivation, reactivation, and price history |
 | WF-21, WF-22 | User directory with inline role editing and feedback |
 | WF-26, WF-25 | Athlete list and registration management, including staff tag controls |
 | WF-09, WF-10, WF-13 | Payment verification queue and decision, cancellation and refund status, and staff refund recording. Existing access rules and inline confirmations apply. |

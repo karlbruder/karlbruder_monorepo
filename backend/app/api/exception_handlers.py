@@ -16,7 +16,12 @@ from app.auth.supabase.exceptions import (
     SupabaseAdminUnavailableError,
 )
 from app.core.files import FileStorageError
-from app.karlmart.catalog.exceptions import CatalogError, ProductInactiveError, ProductNotFoundError
+from app.karlmart.catalog.exceptions import (
+    CatalogError,
+    ProductAlreadyActiveError,
+    ProductInactiveError,
+    ProductNotFoundError,
+)
 from app.tournaments.exceptions import (
     ParentalConsentFormNotAllowedError,
     ParentalConsentFormRequiredError,
@@ -34,6 +39,7 @@ logger = logging.getLogger(__name__)
 _ERROR_STATUS = {
     ProductNotFoundError: 404,
     ProductInactiveError: 409,
+    ProductAlreadyActiveError: 409,
     SupabaseAccountNotFoundError: 404,
     SupabaseAdminUnavailableError: 503,
     InvalidCredentialsException: 401,
