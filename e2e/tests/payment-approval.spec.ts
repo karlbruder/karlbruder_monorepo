@@ -79,6 +79,9 @@ test.describe('Payment review', () => {
       expect(decision.review.reviewed_by_user_id).toBe(data.staff_id)
       expect(Date.parse(decision.review.reviewed_at)).not.toBeNaN()
       expect(decision.registration_status).toBe('confirmed')
+      await expect(staff.getByRole('status').getByText('Participação confirmada.')).toBeVisible()
+      await expect(confirmedCount).toHaveText('1')
+      await expect(capacityCount).toHaveText('1')
       const subject = `Inscrição ${data.payment_registration_number}: confirmada`
       await expect.poll(async () => {
         const inbox = await (await request.get('http://localhost:8026/api/v1/messages')).json()
@@ -91,9 +94,6 @@ test.describe('Payment review', () => {
       expect(mail.Text).toContain(data.payment_registration_number)
       expect(mail.Text).toContain('Seu pagamento foi aprovado')
       expect(mail.HTML ?? '').toBe('')
-      await expect(staff.getByRole('status').getByText('Participação confirmada.')).toBeVisible()
-      await expect(confirmedCount).toHaveText('1')
-      await expect(capacityCount).toHaveText('1')
 
       await capture(staff, testInfo, '03-staff-payment-approved-seat-filled')
 
