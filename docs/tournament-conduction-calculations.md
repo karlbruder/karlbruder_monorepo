@@ -1,7 +1,7 @@
 # Tournament conduction calculations and corrections
 
 **Created**: 2026-11-27
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-11
 
 This technical proposal works through the [policy model](tournament-conduction-model.md) and [persistence and operations contracts](tournament-conduction-persistence.md). The governing rules are [TC-014–026](../specs/tournaments/conduction.md#rules), [MONO-006–022](../specs/tournaments/events/monomachia-2027.md#conduction-rules) and [RES-006–012](../specs/tournaments/results.md#confirmed-direction). All athletes, events and times below are fictional. No example is evidence that production conduction exists.
 
@@ -83,6 +83,8 @@ Suppose a regular match has six accepted valid bounds and one accepted inconclus
 The same ending rule applies when a correction creates a red or the first valid scoring attack in a tie-break duel. For the red case, an athlete already has three accepted verbal warnings in the current match and no prior yellow. Correct a fourth inconclusive occurrence to add a warning for that athlete. The four warnings create two yellows and a red. The match stops for disciplinary review from running or paused. For the duel case, correct an accepted inconclusive occurrence to A's Membros attack. That first scoring attack stops the duel for review from running or paused. Neither case is official before confirmation. If both athletes simultaneously reach red, keep the winner pending.
 
 If a correction removes a seventh valid ending and time remains, keep review until a reasoned explicit return to paused. A separate resume action is required. An accepted correction cannot create an eighth valid bound. A void removes its warning effects. Changing the occurrence to inconclusive does not automatically remove them.
+
+For example, staff confirmed a match after its seventh valid bound while time remained. They reopen the official result with a reason and void that bound. Six valid bounds remain and no other ending applies. The match stays `UnderReview` until staff explicitly return it to `Paused` with a reason. The old official result and affected dependent decisions remain identifiable as under review. No corrected result is confirmed. The clock stays stopped until a separate resume action. Later confirmation and reconciliation follow the ordinary correction process.
 
 For a published qualification result, retain official result R1 and publication P1 when staff reopen with a reason. Mark P1 and each affected later pairing, tie, qualifier, final entry or podium decision under review. Rebuild score, standings and card progression under the same bound version, and retain the old result and decision references. Staff confirm the corrected result as R2. Affected started or published matches stay intact. Staff explicitly reconcile every impact, including whether a changed qualifier requires an organizational decision. Only when required reviews are settled may staff publish P2. P1 remains identifiable as an earlier publication and must not be shown as current. A duplicated confirmation with the same key returns R2, not R3 or duplicate ranking credit. A stale edit fails and requires a fresh read.
 

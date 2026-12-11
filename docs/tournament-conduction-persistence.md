@@ -1,7 +1,7 @@
 # Tournament conduction persistence and operations
 
 **Created**: 2026-11-27
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-11
 
 This proposal extends the [policy model](tournament-conduction-model.md). It describes a future backend, not existing tables or endpoints. The governing rules remain [TC-001–026](../specs/tournaments/conduction.md#rules), [MONO-006–022](../specs/tournaments/events/monomachia-2027.md#conduction-rules), and [RES-001–012](../specs/tournaments/results.md#confirmed-direction). The identifiers and routes below illustrate a consistent implementation contract. The current catalog, registration and identity systems remain authoritative for their own data.
 
@@ -82,13 +82,14 @@ stateDiagram-v2
     Review --> Paused: ending removed and policy allows, explicit action
     Official --> UnderReview: reopen with reason
     UnderReview --> Official: confirm corrected result
+    UnderReview --> Paused: ending removed with time remaining, explicit action
     Scheduled --> Cancelled: cancel without sporting outcome
     Ready --> Cancelled: cancel without sporting outcome
     Running --> Cancelled: cancel without sporting outcome
     Paused --> Cancelled: cancel without sporting outcome
 ```
 
-The explicit transition from `Review` to `Paused` never resumes combat by itself. A no-ending correction preserves the existing running or paused clock. A result revision becomes official only after drafts are settled, the ending is valid and staff confirm. An accepted bound affects the provisional view immediately. A saved draft, rejected request or failed transaction never does. An official result alone contributes to official standings. Final publication is a separate action.
+The explicit transition from `Review` or `UnderReview` to `Paused` never resumes combat by itself. For a reopened result, it is available when the correction removes the bound-limit ending, time remains, no other ending applies and the bound policy allows the return. Staff supply a reason. The earlier official result remains identifiable as under review, and affected dependent decisions remain under review after the match becomes paused. This transition does not confirm a corrected result or release dependent decisions. A separate resume action is required. A no-ending correction to an already running or paused match preserves its clock state. A result revision becomes official only after drafts are settled, the ending is valid and staff confirm. An accepted bound affects the provisional view immediately. A saved draft, rejected request or failed transaction never does. An official result alone contributes to official standings. Final publication is a separate action.
 
 Phases move from draft to ready, running and completed. Rounds move from draft to published and completed. Staff review pairings and byes before publishing. All matches must be official and byes confirmed to complete a round. Later rounds and qualifiers require their configured predecessors and resolved relevant ties. A correction marks each affected dependency under review. It does not rewind or rewrite already published or started decisions. Confirmation and publication of affected dependents remain blocked until explicit reconciliation.
 
@@ -117,6 +118,7 @@ All mutation examples are proposed HTTP operations under `/api/tournaments/{tour
 | `POST /arenas` and `POST /rounds/{id}/allocate` | Save a numbered Arena or allocate reviewed ordered matches cyclically. The transaction locks the allocation cursor and appends stable per-Arena queue positions. Zero Arenas gives `409 arena_required`. Allocating eight matches to three Arenas in one batch or two yields 1,2,3,1,2,3,1,2 with queues of 3,3,2. |
 | `POST /rounds/{id}/publish` and `POST /matches/{id}/call` | Validate same-phase distinct entries, exclusive bye/match allocations, required predecessor and reviewed pairings before publishing. Calling selects the next queued match explicitly. Missing check-in or call response does not create WO. Started opponents cannot be replaced by ordinary editing. |
 | `POST /matches/{id}/clock/{start,pause,resume}` | Lock match and settle expired time first. Verify transition and expected revision. Record server clock event and new accumulated duration in one transaction. A transition after expiry conflicts with `match_in_review`. |
+| `POST /matches/{id}/return-to-paused` | From `Review` or `UnderReview`, require an explicit reason and verify that the bound-limit ending was removed, time remains, no other ending applies and the bound policy permits return. Under the same locks and revision checks, record the transition and preserve the stopped elapsed time. Keep earlier result and dependent review records under review. Reject an unmet guard without changing state. This does not resume the clock or confirm a result. |
 | `POST /matches/{id}/bounds` | Create a draft occurrence with unique order. `POST /bounds/{id}/confirm` validates the selected outcome, side and warning recipients against the bound policy, then accepts the revision and recalculates provisional effects. A newly reached regular or exceptional ending stops the clock and moves to review in the same transaction. Reject an eighth valid Monomachia bound. |
 | `POST /matches/{id}/result/confirm` | Settle expired time, reject unresolved drafts or an absent ending, snapshot the confirmed result and apply official standing effects once. Repeating an accepted key returns the same result. A new duplicate confirmation cannot award credit again. |
 | `POST /rounds/{id}/complete`, `/phases/{id}/qualifiers`, `/tie-resolutions/{id}/confirm`, `/publish` | Confirm byes and complete only when all matches are official. Confirm eligible qualifiers and tie decisions only when prerequisites are settled. Create later configured rounds/final or extra duels as operational actions under the frozen version. Publish a retained, identified final revision only when affected review items are reconciled. |

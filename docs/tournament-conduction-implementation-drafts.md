@@ -1,7 +1,7 @@
 # Tournament conduction implementation issue drafts
 
 **Created**: 2026-11-27
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-11
 
 These are complete draft issue texts for review. They have not been created on GitHub. Their identifiers D1–D7 are local references, not issue numbers. Replace dependencies with actual issue links if the owner later authorizes publication. This document delivers no production code, migration or data import.
 
@@ -153,6 +153,7 @@ Each draft includes tests for its own outcome. Where a backend slice precedes it
 
 - [ ] In reverse-created minigroup duels, playing the later-created duel first and confirming it keeps its result intact when a second yellow in the later-played duel creates a red there. Cover equal and distinct timestamps and reload. Correcting the first played duel marks the later result and tie group for review.
 - [ ] A correction creating a seventh valid bound, a red or the first scoring duel attack stops a running **or** paused clock for explicit confirmation. A correction with no ending preserves running/paused state. Removing an ending requires explicit return to paused and a separate resume. An eighth valid bound is rejected.
+- [ ] Given an official result ended by the seventh valid bound with time remaining, reopen it and void that bound. When six valid bounds remain and no other ending applies, an explicit reasoned action moves `UnderReview` to `Paused`. The previous result and affected dependencies remain under review. The clock stays stopped until a separate resume. No corrected result is confirmed by the return action. Reject the return when its guards are unmet.
 - [ ] Void removes associated warnings. Inconclusive retains applicable warnings. Recalculation adds no duplicate deduction, credit or red. Correction reversing expulsion marks its future effects for review.
 - [ ] Reopening a published result retains R1/P1. Confirming R2 does not silently change later decisions. Affected confirmations and publication remain blocked until explicit reconciliation. Republication creates P2 and leaves P1 identifiable as under review or superseded.
 - [ ] Retry with the same idempotency key returns the same revision. A stale or failed correction creates no accepted revision. Run backend Compose tests and clean up the unique project.
