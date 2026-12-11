@@ -11,7 +11,7 @@ async function signIn(page: Page, email: string) {
 }
 
 test.describe('Payment review', () => {
-  test('Owner submits proof and staff confirms the available seat', async ({ browser }, testInfo) => {
+  test('Owner submits proof and staff confirms the available seat', async ({ browser, request }, testInfo) => {
     test.setTimeout(90000)
     const data = fixtureData()
     const registrationUrl = `http://localhost:5174/tournaments/registration?tournament_id=${data.payment_tournament_id}&registration_number=${data.payment_registration_number}`
@@ -79,6 +79,18 @@ test.describe('Payment review', () => {
       expect(decision.review.reviewed_by_user_id).toBe(data.staff_id)
       expect(Date.parse(decision.review.reviewed_at)).not.toBeNaN()
       expect(decision.registration_status).toBe('confirmed')
+      const subject = `Inscrição ${data.payment_registration_number}: confirmada`
+      await expect.poll(async () => {
+        const inbox = await (await request.get('http://localhost:8026/api/v1/messages')).json()
+        return inbox.messages.filter((message: { Subject: string }) => message.Subject === subject).length
+      }).toBe(1)
+      const inbox = await (await request.get('http://localhost:8026/api/v1/messages')).json()
+      const captured = inbox.messages.find((message: { Subject: string }) => message.Subject === subject)
+      const mail = await (await request.get(`http://localhost:8026/api/v1/message/${captured.ID}`)).json()
+      expect(mail.To.map((recipient: { Address: string }) => recipient.Address)).toEqual(['owner@example.test'])
+      expect(mail.Text).toContain(data.payment_registration_number)
+      expect(mail.Text).toContain('Seu pagamento foi aprovado')
+      expect(mail.HTML ?? '').toBe('')
       await expect(staff.getByRole('status').getByText('Participação confirmada.')).toBeVisible()
       await expect(confirmedCount).toHaveText('1')
       await expect(capacityCount).toHaveText('1')

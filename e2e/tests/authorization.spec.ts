@@ -37,6 +37,22 @@ test('Real roles enforce staff, private-record, and catalog access through the p
   const otherPath = `${api}/tournaments/${data.other_tournament_id}/registrations/${data.other_registration_number}`
   const staffPath = `${api}/staff/tournaments/payment-reviews/${data.owner_registration_number}`
   const get = (path: string, name: string) => request.get(path, { headers: headers(name) })
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGMQy6yAIwbiOACLgw9x6Q/dBQAAAABJRU5ErkJggg==', 'base64')
+  const mediaPath = `${api}/staff/messaging/files`
+  const media = { name: 'announcement.png', content_type: 'image/png', size_bytes: image.length, kind: 'inline' }
+  const prepared = await request.post(mediaPath, { headers: headers('admin'), data: media })
+  expect(prepared.status()).toBe(201)
+  const draft = await prepared.json()
+  expect((await request.put(draft.upload_url, { headers: draft.required_headers, data: image })).status()).toBe(200)
+  expect((await request.post(`${mediaPath}/${draft.id}/complete`, { headers: headers('admin') })).status()).toBe(200)
+  expect(await (await get(`${mediaPath}/${draft.id}`, 'admin')).body()).toEqual(image)
+  for (const name of ['guest', 'owner', 'other', 'member']) {
+    const auth = name === 'guest' ? {} : headers(name)
+    const status = name === 'guest' ? 401 : 403
+    expect((await request.post(mediaPath, { headers: auth, data: media })).status()).toBe(status)
+    expect((await request.get(`${mediaPath}/${draft.id}`, { headers: auth })).status()).toBe(status)
+  }
+  expect((await request.delete(`${mediaPath}/${draft.id}`, { headers: headers('admin') })).status()).toBe(204)
   const ownerResponse = await get(ownerPath, 'owner')
   expect(ownerResponse.status()).toBe(200)
   const owner = await ownerResponse.json()
