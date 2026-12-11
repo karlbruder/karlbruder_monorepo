@@ -32,3 +32,11 @@ export function resetPasswordForEmail(...args: Parameters<typeof supabase.auth.r
 export function updateUser(...args: Parameters<typeof supabase.auth.updateUser>) {
   return supabase.auth.updateUser(...args);
 }
+
+export function verifyOtp(...args: Parameters<typeof supabase.auth.verifyOtp>) {
+  return supabase.auth.verifyOtp(...args);
+}
+
+export function resend(...args: Parameters<typeof supabase.auth.resend>) {
+  return supabase.auth.resend(...args);
+}

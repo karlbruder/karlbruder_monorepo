@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
-import { AuthRetryableFetchError, AuthWeakPasswordError } from '@supabase/supabase-js'
+import { AuthApiError, AuthRetryableFetchError, AuthWeakPasswordError } from '@supabase/supabase-js'
 import AppRouter from '@/app/router'
 import AppProvider from '@/app/provider'
 import { supabase } from '@/lib/supabase-client'
@@ -21,6 +21,8 @@ vi.mock('@/lib/supabase-client', () => ({
       signInWithPassword: vi.fn(),
       resetPasswordForEmail: vi.fn(),
       updateUser: vi.fn(),
+      verifyOtp: vi.fn(),
+      resend: vi.fn(),
     },
   },
 }))
@@ -76,6 +78,11 @@ beforeEach(() => {
     return { data: { session: signedInSession, user: signedInSession.user }, error: null }
   })
   vi.mocked(supabase.auth.resetPasswordForEmail).mockResolvedValue({ data: {}, error: null })
+  vi.mocked(supabase.auth.verifyOtp).mockImplementation(async () => {
+    authStateListener?.('SIGNED_IN', signedInSession)
+    return { data: { session: signedInSession, user: signedInSession.user }, error: null }
+  })
+  vi.mocked(supabase.auth.resend).mockResolvedValue({ data: {}, error: null } as Awaited<ReturnType<typeof supabase.auth.resend>>)
 })
 
 afterEach(() => {
@@ -183,10 +190,160 @@ describe('Account email auth flows', () => {
     await waitFor(() => expect(supabase.auth.signUp).toHaveBeenCalledWith({
       email: 'new@example.test',
       password: 'ValidPass1!',
-      options: { emailRedirectTo: `${window.location.origin}${accountRoutes.signIn}` },
     }))
-    expect(await screen.findByText('Enviamos as instruções de verificação')).toBeInTheDocument()
+    expect(await screen.findByText('Enviamos um código para seu e-mail')).toBeInTheDocument()
     expect(screen.getByText('new@example.test')).toBeInTheDocument()
+    expect(screen.getByLabelText('Código de verificação')).toBeInTheDocument()
+  })
+
+  async function signUpToVerification(returnTo = '/') {
+    render(
+      <MemoryRouter initialEntries={[`${accountRoutes.signUp}?returnTo=${encodeURIComponent(returnTo)}`]}>
+        <App />
+        <CurrentLocation />
+      </MemoryRouter>,
+    )
+    const english = window.localStorage.getItem('registrationLanguage') === 'en'
+    fireEvent.change(screen.getByLabelText(english ? 'Email' : 'E-mail'), { target: { value: 'new@example.test' } })
+    fireEvent.change(screen.getByLabelText(english ? 'Password' : 'Senha'), { target: { value: 'ValidPass1!' } })
+    fireEvent.click(screen.getByRole('button', { name: english ? 'Create my account' : 'Criar minha conta' }))
+    return screen.findByLabelText(english ? 'Verification code' : 'Código de verificação')
+  }
+
+  it('AUTH-AC-009 verifies the emailed code and returns to the preserved registration route', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ items: [tournament], total: 1, limit: 2, offset: 0 }),
+    }))
+    const field = await signUpToVerification('/tournaments/registration?source=landing')
+
+    fireEvent.change(field, { target: { value: ' 123 456 ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Verificar e-mail' }))
+
+    await waitFor(() => expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({
+      email: 'new@example.test',
+      token: '123456',
+      type: 'email',
+    }))
+    expect(await screen.findByRole('heading', { name: 'Inscrição pessoal' })).toBeInTheDocument()
+    expect(screen.getByTestId('current-location')).toHaveTextContent('/tournaments/registration?source=landing')
+    expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['pt', 'Código incorreto ou expirado. Tente novamente.'],
+    ['en', 'Incorrect or expired code. Please try again.'],
+  ])('shows the %s expired-code message, hides the raw message, and keeps the typed code', async (language, message) => {
+    window.localStorage.setItem('registrationLanguage', language)
+    vi.mocked(supabase.auth.verifyOtp).mockResolvedValue({
+      data: { user: null, session: null },
+      error: new AuthApiError('Token has expired or is invalid', 403, 'otp_expired'),
+    } as Awaited<ReturnType<typeof supabase.auth.verifyOtp>>)
+    const field = await signUpToVerification()
+
+    fireEvent.change(field, { target: { value: '999999' } })
+    fireEvent.click(screen.getByRole('button', { name: language === 'en' ? 'Verify email' : 'Verificar e-mail' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.queryByText(/Token has expired/)).not.toBeInTheDocument()
+    expect(field).toHaveValue('999999')
+  })
+
+  it('resends the sign-up code and words the confirmation as conditional', async () => {
+    await signUpToVerification()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reenviar código' }))
+
+    await waitFor(() => expect(supabase.auth.resend).toHaveBeenCalledWith({ type: 'signup', email: 'new@example.test' }))
+    expect(await screen.findByText('Se houver um cadastro pendente para este e-mail, enviamos um novo código.')).toBeInTheDocument()
+  })
+
+  it('shows sign-in and password recovery links that keep the return path on the code screen', async () => {
+    const returnTo = '/tournaments/registration?source=landing'
+    await signUpToVerification(returnTo)
+
+    const hrefs = (name: string) => screen.getAllByRole('link', { name }).map((link) => link.getAttribute('href'))
+    expect(hrefs('Entrar')).toContain(`/account/sign-in?returnTo=${encodeURIComponent(returnTo)}`)
+    expect(hrefs('Esqueci minha senha')).toContain(`/account/recover?returnTo=${encodeURIComponent(returnTo)}`)
+  })
+
+  it('disables resend and ignores its click while a code verification is pending', async () => {
+    vi.mocked(supabase.auth.verifyOtp).mockReturnValue(new Promise(() => {}) as ReturnType<typeof supabase.auth.verifyOtp>)
+    const field = await signUpToVerification()
+
+    fireEvent.change(field, { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Verificar e-mail' }))
+
+    const resendButton = screen.getByRole('button', { name: 'Reenviar código' })
+    await waitFor(() => expect(resendButton).toBeDisabled())
+    fireEvent.click(resendButton)
+    expect(supabase.auth.resend).not.toHaveBeenCalled()
+  })
+
+  it('disables verification and ignores its click while a resend is pending', async () => {
+    vi.mocked(supabase.auth.resend).mockReturnValue(new Promise(() => {}) as ReturnType<typeof supabase.auth.resend>)
+    const field = await signUpToVerification()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reenviar código' }))
+
+    const verifyButton = screen.getByRole('button', { name: 'Verificar e-mail' })
+    await waitFor(() => expect(verifyButton).toBeDisabled())
+    fireEvent.change(field, { target: { value: '123456' } })
+    fireEvent.click(verifyButton)
+    expect(supabase.auth.verifyOtp).not.toHaveBeenCalled()
+  })
+
+  it('shows the rate-limit message when resend is limited and keeps verification enabled', async () => {
+    vi.mocked(supabase.auth.resend).mockResolvedValue({
+      data: { user: null, session: null },
+      error: new AuthApiError('rate limited', 429, 'over_email_send_rate_limit'),
+    } as Awaited<ReturnType<typeof supabase.auth.resend>>)
+    await signUpToVerification()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reenviar código' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Aguarde alguns minutos antes de tentar novamente.')
+    expect(screen.getByRole('button', { name: 'Verificar e-mail' })).toBeEnabled()
+  })
+
+  it('goes straight to the return route when sign-up already returns a session', async () => {
+    vi.mocked(supabase.auth.signUp).mockResolvedValue({
+      data: { user: signedInSession.user, session: signedInSession },
+      error: null,
+    })
+    render(
+      <MemoryRouter initialEntries={[`${accountRoutes.signUp}?returnTo=${encodeURIComponent('/account/password')}`]}>
+        <App />
+        <CurrentLocation />
+      </MemoryRouter>,
+    )
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'new@example.test' } })
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'ValidPass1!' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Criar minha conta' }))
+
+    await waitFor(() => expect(screen.getByTestId('current-location')).toHaveTextContent('/account/password'))
+    expect(screen.queryByLabelText('Código de verificação')).not.toBeInTheDocument()
+  })
+
+  it('asks to create the account again when check-email has no email', () => {
+    render(<MemoryRouter initialEntries={[accountRoutes.checkEmail]}><App /></MemoryRouter>)
+
+    expect(screen.queryByLabelText('Código de verificação')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Voltar para criar conta' })).toBeInTheDocument()
+  })
+
+  it('shows the unavailable notice when code verification hits a retryable network error', async () => {
+    vi.mocked(supabase.auth.verifyOtp).mockResolvedValue({
+      data: { user: null, session: null },
+      error: new AuthRetryableFetchError('Failed to fetch', 0),
+    } as Awaited<ReturnType<typeof supabase.auth.verifyOtp>>)
+    const field = await signUpToVerification()
+
+    fireEvent.change(field, { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Verificar e-mail' }))
+
+    expect(await screen.findByText('Serviço temporariamente indisponível')).toBeInTheDocument()
   })
 
   it('calls signInWithPassword from registration and returns to that route and query string', async () => {

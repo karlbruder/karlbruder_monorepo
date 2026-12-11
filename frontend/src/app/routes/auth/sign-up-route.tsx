@@ -26,7 +26,11 @@ export default function SignUpRoute() {
         authLoading={auth.authLoading}
         authError={auth.authError}
         onGoogleSignIn={() => auth.signInWithGoogle(`${window.location.origin}${returnTo}`)}
-        onSuccess={(email) => navigate(`${accountRoutes.checkEmail}?email=${encodeURIComponent(email)}&returnTo=${encodeURIComponent(returnTo)}`, { replace: true })}
+        onSuccess={(email, hasSession) =>
+          hasSession
+            ? navigate(returnTo, { replace: true })
+            : navigate(`${accountRoutes.checkEmail}?email=${encodeURIComponent(email)}&returnTo=${encodeURIComponent(returnTo)}`, { replace: true })
+        }
       />
     </AuthPageFrame>
   );

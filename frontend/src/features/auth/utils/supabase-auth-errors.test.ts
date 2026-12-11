@@ -44,6 +44,26 @@ describe("supabaseAuthErrorCopyKey", () => {
     );
   });
 
+  it("maps otp_expired to the code copy in verify_email and to the link copy in recover", () => {
+    const error = authApiError("otp_expired", "Token has expired or is invalid");
+    expect(supabaseAuthErrorCopyKey(error, "verify_email")).toBe("Código incorreto ou expirado. Tente novamente.");
+    expect(supabaseAuthErrorCopyKey(error, "recover")).toBe("Este link expirou ou já foi usado. Solicite um novo link.");
+  });
+
+  it("maps validation_failed to the code copy in verify_email", () => {
+    expect(supabaseAuthErrorCopyKey(authApiError("validation_failed", "bad"), "verify_email")).toBe(
+      "Código incorreto ou expirado. Tente novamente.",
+    );
+  });
+
+  it("falls back to the verification and resend messages when the code is unknown", () => {
+    const error = authApiError("unexpected_failure", "fail");
+    expect(supabaseAuthErrorCopyKey(error, "verify_email")).toBe("Não foi possível verificar o código. Tente novamente.");
+    expect(supabaseAuthErrorCopyKey(error, "resend_verification")).toBe(
+      "Não foi possível reenviar o código. Tente novamente.",
+    );
+  });
+
   it("falls back to the flow-specific message when the code is unknown", () => {
     expect(supabaseAuthErrorCopyKey(authApiError("unexpected_failure", "fail"), "sign_up")).toBe(
       "Não foi possível criar a conta. Tente novamente.",

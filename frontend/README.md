@@ -1,7 +1,7 @@
 # Karlbrüder frontend
 
 **Created**: 2026-01-11
-**Last updated**: 2026-12-04
+**Last updated**: 2026-12-09
 
 React and TypeScript application built with Vite. Supabase owns authentication.
 FastAPI owns domain rules and data. The public website lives in `landing/`.
@@ -50,9 +50,9 @@ Use a publishable key beginning with `sb_publishable_`. All `VITE_*` values ente
 
 | Path | Use |
 | --- | --- |
-| `/account/sign-in` | Email sign-in and return target after email confirmation |
+| `/account/sign-in` | Email sign-in |
 | `/account/sign-up` | Email sign-up |
-| `/account/check-email` | Check your email after sign-up |
+| `/account/check-email` | Enter the emailed sign-up code |
 | `/account/recover` | Request a password recovery link |
 | `/account/new-password` | Set a new password from a recovery link |
 | `/account/password` | Change password while already signed in |
@@ -68,9 +68,10 @@ Allow these three redirect paths on every applicable origin:
 
 Use the Supabase project matching that environment's `VITE_SUPABASE_URL`.
 Configure shared projects once. Keep the Google redirect to
-`/tournaments/registration`. Email confirmation uses `emailRedirectTo` with
-`/account/sign-in`. Recovery uses `redirectTo` with `/account/new-password`,
-optionally carrying a validated `returnTo` for a deep link.
+`/tournaments/registration`. Email sign-up sends a one-time code entered on
+`/account/check-email`, so it needs no redirect. Keep `/account/sign-in` allowed
+while older confirmation links may still be in inboxes. Recovery uses
+`redirectTo` with `/account/new-password`, optionally carrying a validated `returnTo` for a deep link.
 
 Enable the email provider and confirmation in each Supabase project. Configure Portuguese templates for every enabled Auth message type under [AUTH-011](../specs/identity/authentication-and-access.md#authentication-rules). Auth email remains Portuguese even when the interface is English.
 
