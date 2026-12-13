@@ -1,9 +1,10 @@
+import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { updateUser } from "@/features/auth/api/auth";
 import { appCopy } from "@/utils/app-copy";
 import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
-import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage } from "@/features/auth/utils/supabase-auth-errors";
+import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
 
 type Props = {
@@ -17,13 +18,13 @@ export function PasswordUpdateForm({ language, onSuccess, children }: Props) {
   const [password, setPassword] = useState("");
   const [passwordRepeat, setPasswordRepeat] = useState("");
   const [pending, setPending] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const { formError, errorField, setFormError, formRef, errorRef } = useAuthFormError();
   const [serviceUnavailable, setServiceUnavailable] = useState(false);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (password !== passwordRepeat) {
-      setFormError(t("As senhas precisam ser iguais."));
+      setFormError(t("As senhas precisam ser iguais."), "passwordRepeat");
       return;
     }
     setPending(true);
@@ -35,7 +36,7 @@ export function PasswordUpdateForm({ language, onSuccess, children }: Props) {
         if (isSupabaseAuthServiceUnavailable(error)) {
           setServiceUnavailable(true);
         } else {
-          setFormError(supabaseAuthErrorMessage(error, language, "update_password"));
+          setFormError(supabaseAuthErrorMessage(error, language, "update_password"), supabaseAuthErrorField(error, "update_password"));
         }
         return;
       }
@@ -51,11 +52,14 @@ export function PasswordUpdateForm({ language, onSuccess, children }: Props) {
     <>
       {children}
       {serviceUnavailable && <AuthStatusNotice language={language} kind="unavailable" />}
-      <form onSubmit={submit}>
+      <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "password-update-form-error" : undefined}>
         <div className="account-auth-field">
           <label htmlFor="matching-password">{t("Nova senha")}</label>
           <input
             id="matching-password"
+            name="password"
+            aria-invalid={errorField === "password" || undefined}
+            aria-describedby={errorField === "password" ? "password-update-form-error" : undefined}
             type="password"
             autoComplete="new-password"
             value={password}
@@ -67,6 +71,9 @@ export function PasswordUpdateForm({ language, onSuccess, children }: Props) {
           <label htmlFor="matching-password-repeat">{t("Repita a nova senha")}</label>
           <input
             id="matching-password-repeat"
+            name="passwordRepeat"
+            aria-invalid={errorField === "passwordRepeat" || undefined}
+            aria-describedby={errorField === "passwordRepeat" ? "password-update-form-error" : undefined}
             type="password"
             autoComplete="new-password"
             value={passwordRepeat}
@@ -78,7 +85,7 @@ export function PasswordUpdateForm({ language, onSuccess, children }: Props) {
           {t("Atualizar senha")}
         </button>
       </form>
-      {formError && <p className="account-auth-error" role="alert">{formError}</p>}
+      {formError && <p id="password-update-form-error" ref={errorRef} tabIndex={-1} className="account-auth-error" role="alert">{formError}</p>}
     </>
   );
 }
