@@ -1,3 +1,4 @@
+import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -5,7 +6,7 @@ import { accountRoutes } from "@/config/account-routes";
 import { signUp } from "@/features/auth/api/auth";
 import { appCopy } from "@/utils/app-copy";
 import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
-import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage } from "@/features/auth/utils/supabase-auth-errors";
+import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
 import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";
 
@@ -23,7 +24,7 @@ export default function SignUpForm({ returnTo, onSuccess, language, authLoading,
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const { formError, errorField, setFormError, formRef, errorRef } = useAuthFormError();
   const [serviceUnavailable, setServiceUnavailable] = useState(false);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -37,7 +38,7 @@ export default function SignUpForm({ returnTo, onSuccess, language, authLoading,
         if (isSupabaseAuthServiceUnavailable(error)) {
           setServiceUnavailable(true);
         } else {
-          setFormError(supabaseAuthErrorMessage(error, language, "sign_up"));
+          setFormError(supabaseAuthErrorMessage(error, language, "sign_up"), supabaseAuthErrorField(error, "sign_up"));
         }
         return;
       }
@@ -55,11 +56,14 @@ export default function SignUpForm({ returnTo, onSuccess, language, authLoading,
       {authError && <p className="account-auth-error" role="alert">{t(authError)}</p>}
       <GoogleSignInButton language={language} loading={authLoading} onSignIn={onGoogleSignIn} />
       <p className="account-auth-or">{t("ou use seu e-mail")}</p>
-      <form onSubmit={submit}>
+      <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "sign-up-form-error" : undefined}>
         <div className="account-auth-field">
           <label htmlFor="sign-up-email">{t("E-mail")}</label>
           <input
             id="sign-up-email"
+            name="email"
+            aria-invalid={errorField === "email" || undefined}
+            aria-describedby={errorField === "email" ? "sign-up-form-error" : undefined}
             type="email"
             autoComplete="email"
             value={email}
@@ -71,6 +75,9 @@ export default function SignUpForm({ returnTo, onSuccess, language, authLoading,
           <label htmlFor="sign-up-password">{t("Senha")}</label>
           <input
             id="sign-up-password"
+            name="password"
+            aria-invalid={errorField === "password" || undefined}
+            aria-describedby={errorField === "password" ? "sign-up-form-error" : undefined}
             type="password"
             autoComplete="new-password"
             value={password}
@@ -87,7 +94,7 @@ export default function SignUpForm({ returnTo, onSuccess, language, authLoading,
         {t("Já tem acesso?")}{" "}
         <Link to={`${accountRoutes.signIn}?returnTo=${encodeURIComponent(returnTo)}`}>{t("Entrar")}</Link>
       </p>
-      {formError && <p className="account-auth-error" role="alert">{formError}</p>}
+      {formError && <p id="sign-up-form-error" ref={errorRef} tabIndex={-1} className="account-auth-error" role="alert">{formError}</p>}
     </>
   );
 }

@@ -248,6 +248,64 @@ describe('Account email auth flows', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(screen.queryByText(/Token has expired/)).not.toBeInTheDocument()
     expect(field).toHaveValue('999999')
+    expect(field).toHaveFocus()
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription(message)
+  })
+
+  it('clears the invalid code association when resending succeeds', async () => {
+    vi.mocked(supabase.auth.verifyOtp).mockResolvedValue({
+      data: { user: null, session: null },
+      error: new AuthApiError('invalid', 403, 'otp_expired'),
+    })
+    const field = await signUpToVerification()
+    fireEvent.change(field, { target: { value: '999999' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Verificar e-mail' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reenviar código' }))
+    expect(await screen.findByText('Se houver um cadastro pendente para este e-mail, enviamos um novo código.')).toBeInTheDocument()
+    expect(field).not.toHaveAttribute('aria-invalid')
+    expect(field).not.toHaveAttribute('aria-describedby')
+    expect(field).toHaveValue('999999')
+  })
+
+  it.each([
+    [accountRoutes.signUp, 'signUp', 'weak_password', 'Senha', 'Criar minha conta'],
+    [accountRoutes.signUp, 'signUp', 'email_address_invalid', 'E-mail', 'Criar minha conta'],
+    [accountRoutes.signIn, 'signInWithPassword', 'email_address_invalid', 'E-mail', 'Entrar'],
+    [accountRoutes.recover, 'resetPasswordForEmail', 'email_address_invalid', 'E-mail', 'Enviar link de recuperação'],
+  ] as const)('associates %s %s %s errors with %s and focuses it', async (route, method, code, label, button) => {
+    const result = {
+      data: { user: null, session: null },
+      error: new AuthApiError('provider detail', 422, code),
+    }
+    if (method === 'signUp') vi.mocked(supabase.auth.signUp).mockResolvedValue(result)
+    else if (method === 'signInWithPassword') vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue(result)
+    else vi.mocked(supabase.auth.resetPasswordForEmail).mockResolvedValue({ data: null, error: result.error })
+    render(<MemoryRouter initialEntries={[route]}><App /></MemoryRouter>)
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'new@example.test' } })
+    if (route !== accountRoutes.recover) fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'ValidPass1!' } })
+    screen.getByRole('button', { name: button }).focus()
+    fireEvent.click(screen.getByRole('button', { name: button }))
+    const error = await screen.findByRole('alert')
+    const field = screen.getByLabelText(label)
+    await waitFor(() => expect(field).toHaveFocus())
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription(error.textContent!)
+  })
+
+  it('focuses ambiguous credential errors as a form alert without blaming either field', async () => {
+    vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
+      data: { user: null, session: null },
+      error: new AuthApiError('invalid', 400, 'invalid_credentials'),
+    })
+    render(<MemoryRouter initialEntries={[accountRoutes.signIn]}><App /></MemoryRouter>)
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'new@example.test' } })
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'ValidPass1!' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByRole('alert')).toHaveFocus()
+    expect(screen.getByLabelText('E-mail')).not.toHaveAttribute('aria-invalid')
+    expect(screen.getByLabelText('Senha')).not.toHaveAttribute('aria-invalid')
   })
 
   it('resends the sign-up code and words the confirmation as conditional', async () => {
@@ -305,6 +363,9 @@ describe('Account email auth flows', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Aguarde alguns minutos antes de tentar novamente.')
     expect(screen.getByRole('button', { name: 'Verificar e-mail' })).toBeEnabled()
+    expect(screen.getByRole('alert')).toHaveFocus()
+    expect(screen.getByLabelText('Código de verificação')).not.toHaveAttribute('aria-invalid')
+    expect(screen.getByLabelText('Código de verificação')).not.toHaveAttribute('aria-describedby')
   })
 
   it('goes straight to the return route when sign-up already returns a session', async () => {
@@ -485,6 +546,19 @@ describe('Account password updates', () => {
     vi.mocked(supabase.auth.updateUser).mockResolvedValue({ data: { user: signedInSession.user }, error: null })
   })
 
+  it('marks the repeated password invalid and focuses it when passwords differ', async () => {
+    render(<MemoryRouter initialEntries={[accountRoutes.password]}><App /></MemoryRouter>)
+    fireEvent.change(await screen.findByLabelText('Nova senha'), { target: { value: 'ValidPass1!' } })
+    fireEvent.change(screen.getByLabelText('Repita a nova senha'), { target: { value: 'DifferentPass1!' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar senha' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('As senhas precisam ser iguais.')
+    expect(screen.getByLabelText('Repita a nova senha')).toHaveFocus()
+    expect(screen.getByLabelText('Repita a nova senha')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Repita a nova senha')).toHaveAccessibleDescription('As senhas precisam ser iguais.')
+    expect(screen.getByLabelText('Nova senha')).not.toHaveAttribute('aria-invalid')
+    expect(supabase.auth.updateUser).not.toHaveBeenCalled()
+  })
+
   it('keeps the same admin account menu through navigation and falls back to initials if the Google photo fails', async () => {
     const photo = 'https://lh3.googleusercontent.com/sample-avatar'
     const admin = {
@@ -600,6 +674,9 @@ describe('Account password updates', () => {
       'Use uma senha com pelo menos 8 caracteres, com letras maiúsculas e minúsculas, números e símbolos.',
     )
     expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'weak' })
+    expect(screen.getByLabelText('Nova senha')).toHaveFocus()
+    expect(screen.getByLabelText('Nova senha')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Nova senha')).toHaveAccessibleDescription(screen.getByRole('alert').textContent!)
     expect(screen.getByText('Você já está autenticada.')).toBeInTheDocument()
     expect(supabase.auth.signOut).not.toHaveBeenCalled()
   })

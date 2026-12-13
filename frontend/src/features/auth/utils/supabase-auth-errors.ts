@@ -2,6 +2,8 @@ import { isAuthRetryableFetchError, isAuthWeakPasswordError, type AuthError } fr
 import { appCopy } from "@/utils/app-copy";
 import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
 
+export type AuthErrorField = "email" | "password" | "passwordRepeat" | "code";
+
 export type SupabaseAuthErrorContext = "sign_in" | "sign_up" | "recover" | "update_password" | "verify_email" | "resend_verification";
 
 const AUTH_ERROR_COPY: Partial<Record<string, AppCopyKey>> = {
@@ -73,6 +75,18 @@ function weakPasswordCopyKey(error: AuthError): AppCopyKey {
 
 function isSupabaseAuthError(error: unknown): error is AuthError {
   return typeof error === "object" && error !== null && "__isAuthError" in error;
+}
+
+export function supabaseAuthErrorField(error: unknown, context: SupabaseAuthErrorContext): AuthErrorField | null {
+  if (!isSupabaseAuthError(error)) return null;
+  const code = readAuthErrorCode(error);
+  if (context === "verify_email") return code === "otp_expired" || code === "validation_failed" ? "code" : null;
+  if (context === "resend_verification") return null;
+  if (code === "weak_password" || code === "same_password") return context === "recover" ? null : "password";
+  if (context === "update_password") return null;
+  if (["email_address_invalid", "email_address_not_authorized", "email_exists", "user_already_exists", "email_not_confirmed"].includes(code ?? "")) return "email";
+  if (code === "validation_failed") return "email";
+  return null;
 }
 
 export function isSupabaseAuthServiceUnavailable(error: unknown): boolean {

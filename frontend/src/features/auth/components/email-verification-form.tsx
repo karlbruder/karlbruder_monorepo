@@ -1,3 +1,4 @@
+import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -5,7 +6,7 @@ import { accountRoutes } from "@/config/account-routes";
 import { resend, verifyOtp } from "@/features/auth/api/auth";
 import { appCopy } from "@/utils/app-copy";
 import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
-import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage } from "@/features/auth/utils/supabase-auth-errors";
+import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
 
 type Props = {
@@ -20,7 +21,7 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
   const [code, setCode] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const { formError, errorField, setFormError, formRef, errorRef } = useAuthFormError();
   const [resendNotice, setResendNotice] = useState<string | null>(null);
   const [serviceUnavailable, setServiceUnavailable] = useState(false);
 
@@ -41,7 +42,7 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
         if (isSupabaseAuthServiceUnavailable(error)) {
           setServiceUnavailable(true);
         } else {
-          setFormError(supabaseAuthErrorMessage(error, language, "verify_email"));
+          setFormError(supabaseAuthErrorMessage(error, language, "verify_email"), supabaseAuthErrorField(error, "verify_email"));
         }
         return;
       }
@@ -83,11 +84,14 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
         <p className="account-auth-muted">{t("Digite o código recebido para ativar o acesso e continuar.")}</p>
       </div>
       <p>{email}</p>
-      <form onSubmit={submit}>
+      <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "email-verification-form-error" : undefined}>
         <div className="account-auth-field">
           <label htmlFor="email-verification-code">{t("Código de verificação")}</label>
           <input
             id="email-verification-code"
+            name="code"
+            aria-invalid={errorField === "code" || undefined}
+            aria-describedby={errorField === "code" ? "email-verification-form-error" : undefined}
             type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -104,7 +108,7 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
         {t("Reenviar código")}
       </button>
       {resendNotice && <p className="account-auth-muted" role="status">{resendNotice}</p>}
-      {formError && <p className="account-auth-error" role="alert">{formError}</p>}
+      {formError && <p id="email-verification-form-error" ref={errorRef} tabIndex={-1} className="account-auth-error" role="alert">{formError}</p>}
       <hr className="account-auth-divider" />
       <p className="account-auth-switch">
         {t("E-mail errado?")}{" "}
