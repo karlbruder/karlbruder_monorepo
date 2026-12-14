@@ -7,15 +7,19 @@ import { TournamentDocumentButton } from "@/features/tournament/components/tourn
 import { tournamentPolicies } from "@/features/tournament/utils/tournament-policies";
 import { appCopy, type AppLanguage } from "@/utils/app-copy";
 
+import "./staff-bracket-settings.css";
+
 type Props = { userId: string; tournamentId: number; language: AppLanguage };
 const maxBytes = 10 * 1024 * 1024;
 
-function StaffDocumentUpload({ userId, tournamentId, language, purpose, label, document, children, onRemoved }: Props & {
+function StaffDocumentUpload({ userId, tournamentId, language, purpose, label, document, children, onRemoved, fixedTitle, requiredMime }: Props & {
   purpose?: PolicyPurpose;
   label: string;
   document?: { id: number; document_id: number; title: string; original_file_name: string };
   children?: ReactNode;
   onRemoved?: () => void;
+  fixedTitle?: string;
+  requiredMime?: "image/png" | "application/pdf";
 }) {
   const inputId = useId();
   const toggle = useRef<HTMLButtonElement>(null);
@@ -43,7 +47,7 @@ function StaffDocumentUpload({ userId, tournamentId, language, purpose, label, d
   const errors = {
     empty: en ? "Choose a file with content." : "Selecione um arquivo com conteúdo.",
     large: en ? "Choose a file up to 10 MiB." : "Escolha um arquivo de até 10 MiB.",
-    type: en ? "Choose a PDF, JPEG, or PNG file." : "Escolha um arquivo PDF, JPEG ou PNG.",
+    type: requiredMime ? (en ? `Choose a ${requiredMime === "image/png" ? "PNG" : "PDF"} file.` : `Escolha um arquivo ${requiredMime === "image/png" ? "PNG" : "PDF"}.`) : (en ? "Choose a PDF, JPEG, or PNG file." : "Escolha um arquivo PDF, JPEG ou PNG."),
     name: en ? "Use a file name with up to 255 characters." : "Use um nome de arquivo com até 255 caracteres.",
     publish: en ? "Could not publish the file. Try again." : "Não foi possível publicar o arquivo. Tente novamente.",
   };
@@ -69,15 +73,16 @@ function StaffDocumentUpload({ userId, tournamentId, language, purpose, label, d
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || !file || (!purpose && !document && !title.trim())) return;
+    if (pending || !file || (!purpose && !document && !fixedTitle && !title.trim())) return;
     if (!file.size) return setError("empty");
+    if (requiredMime && file.type !== requiredMime) return setError("type");
     if (file.size > maxBytes) return setError("large");
     if ([...file.name].length > 255) return setError("name");
     setError(null);
     const scope = captureSessionScope();
     try {
       if (document) await manage.mutateAsync({ action: "replace", file, purpose });
-      else await publish.mutateAsync({ file, title: purpose ? undefined : title.trim() });
+      else await publish.mutateAsync({ file, title: purpose ? undefined : fixedTitle ?? title.trim() });
       if (scope.isCurrent()) { closeForm(); setSaved("published"); }
     } catch (caught) {
       if (!scope.isCurrent()) return;
@@ -114,10 +119,10 @@ function StaffDocumentUpload({ userId, tournamentId, language, purpose, label, d
               tournamentId={tournamentId} purpose={purpose} versionId={document.id} userId={userId} language={language}>
               {document.original_file_name} <span aria-hidden="true">↗</span>
             </TournamentDocumentButton></>
-          ) : purpose && <p>{en ? "No file published." : "Nenhum arquivo publicado."}</p>}
+          ) : (purpose || fixedTitle) && <p>{en ? "No file published." : "Nenhum arquivo publicado."}</p>}
         </div>
         <div className="staff-policy-actions">
-        {document && <><button ref={editToggle} type="button" disabled={pending || open || removing} onClick={() => { setTitle(document.title); setSaved(null); setManagementError(false); setEditing(true); }}>{en ? "Edit title" : "Editar título"}</button>
+        {document && <>{!fixedTitle && <button ref={editToggle} type="button" disabled={pending || open || removing} onClick={() => { setTitle(document.title); setSaved(null); setManagementError(false); setEditing(true); }}>{en ? "Edit title" : "Editar título"}</button>}
           <button ref={removeToggle} type="button" disabled={pending || open || editing} onClick={() => { setSaved(null); setManagementError(false); setRemoving(true); }}>{en ? "Remove" : "Remover"}</button></>}
         <button ref={toggle} type="button" aria-expanded={open} aria-controls={`${inputId}-form`}
           aria-disabled={pending || editing || removing}
@@ -147,7 +152,7 @@ function StaffDocumentUpload({ userId, tournamentId, language, purpose, label, d
       <div id={`${inputId}-form`} hidden={!open}>
         {open && (
           <form className="staff-policy-upload" onSubmit={submit}>
-            {!purpose && !document && (
+            {!purpose && !document && !fixedTitle && (
               <>
                 <label htmlFor={`${inputId}-document-title`}>{en ? "Document title" : "Título do documento"}</label>
                 <input id={`${inputId}-document-title`} type="text" required maxLength={200} ref={titleInput}
@@ -155,15 +160,15 @@ function StaffDocumentUpload({ userId, tournamentId, language, purpose, label, d
               </>
             )}
             <label htmlFor={inputId}>{en ? "File" : "Arquivo"}</label>
-            <input id={inputId} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+            <input id={inputId} type="file" accept={requiredMime === "image/png" ? ".png,image/png" : requiredMime === "application/pdf" ? ".pdf,application/pdf" : ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"}
               ref={fileInput}
               aria-describedby={`${inputId}-hint`} disabled={pending}
               onChange={(event) => { setFile(event.target.files?.[0] ?? null); setError(null); }} />
-            <p id={`${inputId}-hint`}>PDF, JPEG {en ? "or" : "ou"} PNG · {en ? "up to" : "até"} 10 MiB</p>
+            <p id={`${inputId}-hint`}>{requiredMime ? (requiredMime === "image/png" ? "PNG" : "PDF") : (en ? "PDF, JPEG or PNG" : "PDF, JPEG ou PNG")} · {en ? "up to" : "até"} 10 MiB</p>
             {error && <p role="alert">{errors[error]}</p>}
             {pending && <p role="status">{en ? "Publishing document..." : "Publicando documento..."}</p>}
             <div className="staff-policy-actions">
-              <button type="submit" className="staff-primary-button" disabled={!file || pending || (!purpose && !document && !title.trim())}>
+              <button type="submit" className="staff-primary-button" disabled={!file || pending || (!purpose && !document && !fixedTitle && !title.trim())}>
                 {purpose || document ? (en ? "Publish document" : "Publicar documento") : (en ? "Add file" : "Adicionar arquivo")}
               </button>
               <button type="button" onClick={closeForm} disabled={pending}>{en ? "Cancel" : "Cancelar"}</button>
@@ -184,9 +189,17 @@ export function StaffTournamentDocuments(props: Props) {
   const [removedAdditional, setRemovedAdditional] = useState(false);
   const query = useStaffPolicyDocuments(userId, tournamentId);
   const additional = useAdditionalTournamentDocuments(userId, tournamentId);
+  const slots = [
+    { title: "Capa do torneio", label: en ? "Tournament cover" : "Capa do torneio", mime: "image/png" },
+    { title: "Cronograma", label: en ? "Schedule" : "Cronograma", mime: "image/png" },
+    { title: "Requisitos de equipamento", label: en ? "Gear requirements" : "Requisitos de equipamento", mime: "application/pdf" },
+    { title: "Termos e condições do torneio", label: en ? "Tournament terms" : "Termos e condições do torneio", mime: "application/pdf" },
+  ] as const;
+  const matches = (title: string) => (additional.data ?? []).filter(doc => doc.title === title);
+  const otherDocuments = (additional.data ?? []).filter(doc => !slots.some(slot => slot.title === doc.title && matches(slot.title).length === 1));
   return (
-    <section className="review-card staff-tournament-documents" aria-labelledby={titleId}>
-      <h2 id={titleId} ref={heading} tabIndex={-1}>{appCopy(language, "Documentos do torneio")}</h2>
+    <section className="review-card staff-tournament-documents staff-bracket-documents" aria-labelledby={titleId}>
+      <h2 id={titleId} ref={heading} tabIndex={-1}>{en ? "Visual identity and documents" : "Identidade visual e documentação"}</h2>
       {removedAdditional && <p role="status">{en ? "Document removed." : "Documento removido."}</p>}
       <h3 className="staff-registration-documents-title">{en ? "Registration documents" : "Documentos da inscrição"}</h3>
       <p>{en ? "Athletes review these files before accepting the terms. Earlier acceptances keep their recorded versions."
@@ -195,20 +208,22 @@ export function StaffTournamentDocuments(props: Props) {
       {query.isError && <p role="alert">{en ? "Could not load documents." : "Não foi possível carregar os documentos."}
         {" "}<button type="button" onClick={() => void query.refetch()}>{appCopy(language, "Tentar novamente")}</button></p>}
       {query.data && tournamentPolicies.map(([purpose, key]) => (
-        <StaffDocumentUpload key={purpose} {...props} purpose={purpose} label={appCopy(language, key)} document={query.data[purpose]} />
+        <StaffDocumentUpload key={purpose} {...props} purpose={purpose}
+          label={purpose === "rules" ? (en ? "Ruleset" : "Regulamento técnico") : appCopy(language, key)}
+          requiredMime={purpose === "rules" ? "application/pdf" : undefined} document={query.data[purpose]} />
       ))}
+      {additional.isPending && <p role="status">{en ? "Loading documents..." : "Carregando documentos..."}</p>}
+      {additional.isError && <p role="alert">{en ? "Could not load additional documents." : "Não foi possível carregar os documentos adicionais."} <button type="button" onClick={() => void additional.refetch()}>{appCopy(language, "Tentar novamente")}</button></p>}
+      {additional.isSuccess && slots.map(slot => {
+        const found = matches(slot.title);
+        return found.length > 1 ? <p key={slot.title} role="alert">{slot.label}: {en ? "Duplicate titles. Rename or remove duplicates below before adding another file." : "Há documentos com títulos duplicados. Renomeie ou remova as duplicatas abaixo antes de enviar outro arquivo."}</p> :
+          <StaffDocumentUpload key={slot.title} {...props} label={slot.label} fixedTitle={slot.title} requiredMime={slot.mime} document={found[0]} />;
+      })}
       <StaffDocumentUpload {...props} label={en ? "Additional documents" : "Documentos adicionais"}>
-        {additional.isPending && <p role="status">{en ? "Loading additional documents..." : "Carregando documentos adicionais..."}</p>}
-        {additional.isError && <p role="alert">{en ? "Could not load additional documents." : "Não foi possível carregar os documentos adicionais."}
-          {" "}<button type="button" onClick={() => void additional.refetch()}>{appCopy(language, "Tentar novamente")}</button></p>}
-        {additional.data?.length === 0 && <p>{en ? "No documents added." : "Nenhum documento adicionado."}</p>}
-        {Boolean(additional.data?.length) && (
-          <ul className="staff-additional-documents">
-            {additional.data?.map(document => (
-              <li key={document.document_id}><StaffDocumentUpload {...props} label={document.title} document={document} onRemoved={() => { setRemovedAdditional(true); heading.current?.focus(); }} /></li>
-            ))}
-          </ul>
-        )}
+        {additional.isSuccess && otherDocuments.length === 0 && <p>{en ? "No other documents added." : "Nenhum outro documento adicionado."}</p>}
+        {otherDocuments.length > 0 && <ul className="staff-additional-documents">
+          {otherDocuments.map(document => <li key={document.document_id}><StaffDocumentUpload {...props} label={document.title} document={document} onRemoved={() => { setRemovedAdditional(true); heading.current?.focus(); }} /></li>)}
+        </ul>}
       </StaffDocumentUpload>
     </section>
   );

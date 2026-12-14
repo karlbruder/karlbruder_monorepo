@@ -4,27 +4,67 @@
   align-items: center;
 }
 
-.nav-dropdown-trigger {
+.nav-dropdown > button.nav-dropdown-trigger {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 
   padding: 12px 0;
+  margin: 0;
 
+  appearance: none;
   background: transparent;
   border: none;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
 
-  color: inherit;
+  color: #b0b0b0;
   font: inherit;
+  font-weight: 400;
+  text-transform: none;
 
   cursor: pointer;
+
+  transition: color 180ms ease;
 }
 
+/* Hover e interação */
+.nav-dropdown > button.nav-dropdown-trigger:hover,
+.nav-dropdown > button.nav-dropdown-trigger:active,
+.nav-dropdown:hover > button.nav-dropdown-trigger {
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+
+  color: #ffffff;
+}
+
+/* Foco por clique */
+.nav-dropdown > button.nav-dropdown-trigger:focus {
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+/* Foco por teclado */
+.nav-dropdown > button.nav-dropdown-trigger:focus-visible {
+  color: #ffffff;
+  outline: 2px solid #c48a53;
+  outline-offset: 4px;
+}
+
+/* Seta do dropdown */
 .nav-dropdown-arrow {
+  color: inherit;
   font-size: 12px;
+
   transition: transform 180ms ease;
 }
 
+/* Menu suspenso */
 .nav-dropdown-menu {
   position: absolute;
   top: 100%;
@@ -45,31 +85,37 @@
   z-index: 1000;
 }
 
+/* Links do menu suspenso */
 .nav-dropdown-menu a {
   display: block;
 
   padding: 12px 16px;
 
-  color: #d1d1d1;
+  color: #b0b0b0;
   text-decoration: none;
   white-space: nowrap;
 
   border-radius: 4px;
 
-  transition: background-color 180ms ease;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
 }
 
+/* Links selecionados ou em hover */
 .nav-dropdown-menu a:hover,
 .nav-dropdown-menu a.active {
   background: #34393c;
-  color: #eedfc0;
+  color: #ffffff;
 }
 
+/* Exibição do menu */
 .nav-dropdown:hover .nav-dropdown-menu,
 .nav-dropdown:focus-within .nav-dropdown-menu {
   display: flex;
 }
 
+/* Rotação da seta */
 .nav-dropdown:hover .nav-dropdown-arrow,
 .nav-dropdown:focus-within .nav-dropdown-arrow {
   transform: rotate(180deg);

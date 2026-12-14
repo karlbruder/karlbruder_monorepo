@@ -6,9 +6,9 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useLanguage } from "@/hooks/use-language";
 import { deleteStaffTournament, StaffTournamentError, useStaffTournament, useStaffTournaments } from "@/features/tournament/api/staff-tournaments";
 import { StaffTournamentForm } from "@/features/tournament/components/staff-tournament-form";
-import { TournamentProducts } from "@/features/tournament/components/tournament-products";
+// import { TournamentProducts } from "@/features/tournament/components/tournament-products";
 import { StaffTournamentDocuments } from "@/features/tournament/components/staff-tournament-documents";
-import { StaffTagConfiguration } from "@/features/tournament/components/tournament-tags";
+// import { StaffTagConfiguration } from "@/features/tournament/components/tournament-tags";
 
 function useActiveVisit() {
   const { key } = useLocation();
@@ -28,7 +28,7 @@ export function StaffTournamentListRoute() {
   const en = language === "en";
   return <section className="staff-tournaments">
     <div className="staff-page-heading"><h1>{en ? "Tournaments" : "Torneios"}</h1>
-    <Link className="staff-primary-button" to="/staff/tournaments/new">{en ? "Create tournament" : "Criar torneio"}</Link></div>
+    <Link className="staff-primary-button" to="/chaves/novo">{en ? "Create tournament" : "Criar torneio"}</Link></div>
     {query.isLoading && <p role="status">{en ? "Loading tournaments..." : "Carregando torneios..."}</p>}
     {query.isError && <p role="alert">{en ? "Could not load tournaments." : "Não foi possível carregar os torneios."} <button onClick={() => query.refetch()}>{en ? "Try again" : "Tentar novamente"}</button></p>}
     {query.data && <><ul className="staff-tournament-list">{query.data.items.map(event => <li key={event.id}><Link to={`/staff/tournaments/${event.id}`}><strong>{event.name}</strong><span aria-hidden="true">→</span></Link></li>)}</ul>
@@ -88,10 +88,10 @@ export function StaffTournamentDetailRoute() {
   return <section><Link to="/staff/tournaments">← {en ? "Tournaments" : "Torneios"}</Link>
     {query.isLoading && <p role="status">{en ? "Loading tournament..." : "Carregando torneio..."}</p>}
     {query.isError && <p role="alert">{en ? "Could not load this tournament." : "Não foi possível carregar este torneio."} <button onClick={() => query.refetch()}>{en ? "Try again" : "Tentar novamente"}</button></p>}
-    {query.data && !missing && <><h1>{query.data.name}</h1><p><Link to={`/staff/tournaments/${tournamentId}/athletes`}>{en ? "Manage athletes" : "Gerenciar atletas"}</Link>{" · "}<Link to={`/staff/tournaments/${tournamentId}/messaging`}>{en ? "Messaging" : "Comunicação"}</Link>{" · "}<Link to={`/staff/tournaments/${tournamentId}/waitlist`}>{en ? "Waitlist" : "Lista de espera"}</Link>{" · "}<Link to="/staff/payment-reviews">{en ? "Payment review" : "Conferência de pagamentos"}</Link></p><StaffTournamentForm key={query.data.id} userId={session!.user.id} event={query.data} language={language} onSaved={() => { client.invalidateQueries({ queryKey: ["staff-tournaments"] }); client.invalidateQueries({ queryKey: ["staff-tournament", session!.user.id, tournamentId], refetchType: "none" }); if (isActiveVisit()) navigate("/staff/tournaments"); }} />
-      <TournamentProducts userId={session!.user.id} tournamentId={tournamentId} language={language} />
-      <StaffTagConfiguration userId={session!.user.id} tournamentId={tournamentId} language={language} />
+    {query.data && !missing && <><h1>{en ? "Manage tournament" : "Gerenciar torneio"}</h1><p>{query.data.name}</p><p><Link to={`/staff/tournaments/${tournamentId}/athletes`}>{en ? "Manage athletes" : "Gerenciar atletas"}</Link>{" · "}<Link to={`/staff/tournaments/${tournamentId}/messaging`}>{en ? "Messaging" : "Comunicação"}</Link>{" · "}<Link to={`/staff/tournaments/${tournamentId}/waitlist`}>{en ? "Waitlist" : "Lista de espera"}</Link>{" · "}<Link to="/staff/payment-reviews">{en ? "Payment review" : "Conferência de pagamentos"}</Link></p><StaffTournamentForm key={query.data.id} userId={session!.user.id} event={query.data} language={language} onSaved={() => { void client.invalidateQueries({ queryKey: ["brackets-tournaments"] }); void client.invalidateQueries({ queryKey: ["tournaments"] }); client.invalidateQueries({ queryKey: ["staff-tournaments"] }); client.invalidateQueries({ queryKey: ["staff-tournament", session!.user.id, tournamentId], refetchType: "none" }); if (isActiveVisit()) navigate("/staff/tournaments"); }} />
       <StaffTournamentDocuments key={`policies-${query.data.id}`} userId={session!.user.id} tournamentId={query.data.id} language={language} />
+      {/* <TournamentProducts userId={session!.user.id} tournamentId={tournamentId} language={language} />
+      <StaffTagConfiguration userId={session!.user.id} tournamentId={tournamentId} language={language} /> */}
       <div className="review-card staff-delete-panel">
       {!confirming ? <button className="staff-danger-button" onClick={() => setConfirming(true)}>{en ? "Delete tournament" : "Excluir torneio"}</button> : <div><p>{en ? "Delete this tournament? This cannot be undone." : "Excluir este torneio? Esta ação não pode ser desfeita."}</p><button className="staff-danger-button" disabled={deleting} onClick={remove}>{en ? "Confirm deletion" : "Confirmar exclusão"}</button>{" "}<button disabled={deleting} onClick={() => setConfirming(false)}>{en ? "Cancel" : "Cancelar"}</button></div>}
       </div>

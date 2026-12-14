@@ -104,13 +104,13 @@ export function BracketsHome() {
               </Link>
 
               <Link
-                to="/staff/tournaments/new"
-                className="brackets-button primary"
-              >
-                + {en
-                  ? "Create tournament"
-                  : "Criar torneio"}
-              </Link>
+              to="/chaves/novo"
+              className="brackets-button primary"
+            >
+              + {en
+                ? "Create tournament"
+                : "Criar torneio"}
+            </Link>
 
             </div>
           )}

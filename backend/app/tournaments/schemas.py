@@ -23,8 +23,84 @@ from app.karlmart.catalog.schemas import ProductDraft
 from app.tournaments.services import TOURNAMENT_SLUG_PATTERN
 
 
+Modality = Literal[
+    "longsword",
+    "sabre",
+    "rapier",
+    "rapier_dagger",
+    "singlestick",
+    "sword_buckler",
+    "sidesword",
+]
+
+CompetitionFormat = Literal[
+    "round_robin",
+    "double_elimination",
+    "single_elimination",
+    "swiss",
+]
+
+PoolFormat = Literal[
+    "none",
+    "round_robin",
+    "double_elimination",
+    "single_elimination",
+    "swiss",
+]
+
+
+class ModalityPoints(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    limbs: int = Field(ge=0, le=3, strict=True)
+    torso: int = Field(ge=0, le=3, strict=True)
+    head: int = Field(ge=0, le=3, strict=True)
+
+    @model_validator(mode="after")
+    def validate_points(self):
+        if self.limbs == self.torso == self.head == 0:
+            raise ValueError(
+                "At least one region must award points"
+            )
+
+        return self
+
+
+class TournamentModality(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    modality: Modality
+    points: ModalityPoints
+
+
+class BracketSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    modalities: list[TournamentModality] = Field(
+        min_length=1,
+        max_length=7,
+    )
+
+    pool_format: PoolFormat
+    elimination_format: CompetitionFormat
+
+    @model_validator(mode="after")
+    def validate_modalities(self):
+        names = [
+            item.modality
+            for item in self.modalities
+        ]
+
+        if len(names) != len(set(names)):
+            raise ValueError("Duplicate modalities")
+
+        return self
+    
+
 class TournamentCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    bracket_settings: BracketSettings | None = None
 
     name: str = Field(min_length=1, max_length=200)
     slug: str | None = None
@@ -102,6 +178,7 @@ class LinkedTournamentRead(BaseModel):
     offering_id: int
     consumes_capacity: bool
     capacity_editable: bool
+    bracket_settings: BracketSettings | None = None
 
 
 class StaffProductRead(BaseModel):

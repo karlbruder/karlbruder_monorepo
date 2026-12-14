@@ -106,6 +106,8 @@ def update_tournament(
         raise RegistrationResourceNotFoundError("Tournament not found")
 
     values = payload.model_dump(exclude={"pix_key"})
+    if "bracket_settings" not in payload.model_fields_set:
+        values.pop("bracket_settings", None)
     values["slug"] = resolve_tournament_slug(
         payload.name, payload.discipline, payload.starts_at, payload.slug
     )

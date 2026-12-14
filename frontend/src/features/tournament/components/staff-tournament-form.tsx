@@ -5,14 +5,18 @@ import { TournamentProductSelection } from "@/features/tournament/components/tou
 import type { AppLanguage } from "@/utils/app-copy";
 import { saveStaffTournament, StaffTournamentError, type StaffTournament } from "@/features/tournament/api/staff-tournaments";
 
+import { StaffBracketSettings, bracketSettingsError, type BracketSettings } from "./staff-bracket-settings";
+
+const generalKeys = new Set(["name", "description", "starts_at", "ends_at", "competitor_capacity"]);
+
 type Field = { key: string; pt: string; en: string; type?: string; required?: boolean; multiline?: boolean };
 const fields: Field[] = [
-  { key: "name", pt: "Nome", en: "Name", required: true },
+  { key: "name", pt: "Nome do torneio", en: "Tournament name", required: true },
   { key: "slug", pt: "Identificador", en: "Slug" },
   { key: "description", pt: "Descrição", en: "Description", multiline: true },
-  { key: "discipline", pt: "Modalidade", en: "Discipline" },
-  { key: "starts_at", pt: "Início", en: "Start", type: "date", required: true },
-  { key: "ends_at", pt: "Término", en: "End", type: "date" },
+  { key: "discipline", pt: "Modalidade (texto)", en: "Discipline (text)" },
+  { key: "starts_at", pt: "Data de início", en: "Start date", type: "date", required: true },
+  { key: "ends_at", pt: "Data de término", en: "End date", type: "date" },
   { key: "location", pt: "Local", en: "Location" },
   { key: "schedule", pt: "Programação", en: "Schedule", multiline: true },
   { key: "competitor_capacity", pt: "Capacidade de participantes", en: "Competitor capacity", type: "number" },
@@ -61,6 +65,7 @@ function saveErrorMessage(error: unknown, en: boolean): string {
   return generic;
 }
 export function StaffTournamentForm({ userId, event, language, onSaved }: { userId: string; event?: StaffTournament; language: AppLanguage; onSaved: (saved: StaffTournament) => void }) {
+  const [bracketSettings, setBracketSettings] = useState<BracketSettings | null>(() => (event?.bracket_settings as BracketSettings | null | undefined) ?? null);
   const [originalValues] = useState(() => initialValues(event));
   const [values, setValues] = useState(originalValues);
   const [internal, setInternal] = useState(event?.is_internal ?? false);
@@ -73,9 +78,10 @@ export function StaffTournamentForm({ userId, event, language, onSaved }: { user
   const inFlight = useRef(false);
   const [error, setError] = useState<unknown>(null);
   const en = language === "en";
+  const bracketError = bracketSettingsError(bracketSettings, en);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (inFlight.current) return;
+    if (inFlight.current || bracketError) return;
     if (!event && selection.new_products.some(draft => !validProductDraft(draft))) { setProductError(true); return; }
     setProductError(false);
     const scope = captureSessionScope();
@@ -92,6 +98,7 @@ export function StaffTournamentForm({ userId, event, language, onSaved }: { user
           ? event && value === originalValues[field.key] ? event[field.key] : new Date(`${value}T${time}`).toISOString()
           : field.key === "competitor_capacity" ? Number(value) : value;
       }
+      if (event && bracketSettings) payload.bracket_settings = bracketSettings;
       if (!event) {
         payload.existing_product_ids = selection.existing_product_ids;
         payload.new_products = selection.new_products.map(normalizedDraft);
@@ -102,19 +109,36 @@ export function StaffTournamentForm({ userId, event, language, onSaved }: { user
       if (scope.isCurrent()) setError(caught);
     } finally { inFlight.current = false; setPending(false); }
   }
-  return <form className="staff-tournament-form review-card" onSubmit={submit}>
+  function renderFields(group: Field[]) {
+    return <div className="staff-form-grid">{group.map(field => <label key={field.key} className={field.multiline || field.key === "name" ? "staff-field-wide" : undefined}>{en ? field.en : field.pt}
+      {field.multiline ? <textarea value={values[field.key]} onChange={e => setValues({ ...values, [field.key]: e.target.value })} /> : <input type={field.type ?? "text"} required={field.required} min={field.type === "number" ? "0" : undefined} value={values[field.key]} onChange={e => setValues({ ...values, [field.key]: e.target.value })} />}
+    </label>)}</div>;
+  }
+  return <form className={`staff-tournament-form review-card${event ? " staff-bracket-edit" : ""}`} onSubmit={submit}>
     <p>{en ? "Leave optional fields empty when not configured." : "Deixe os campos opcionais vazios quando não estiverem configurados."}</p>
     <p>{en ? "Event and payment dates use your browser time zone:" : "As datas do evento e do pagamento usam o fuso horário do navegador:"} {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
-    <div className="staff-form-grid">
-    {fields.map(field => <label key={field.key} className={field.multiline ? "staff-field-wide" : undefined}>{en ? field.en : field.pt}{" "}
-      {field.multiline ? <textarea value={values[field.key]} onChange={e => setValues({ ...values, [field.key]: e.target.value })} /> : <input type={field.type ?? "text"} required={field.required} min={field.type === "number" ? "0" : undefined} value={values[field.key]} onChange={e => setValues({ ...values, [field.key]: e.target.value })} />}
-    </label>)}
-    </div>
-    <div className="staff-tournament-options">
+    {event ? <>
+      <section className="staff-bracket-panel">
+        <h2>{en ? "General information" : "Informações gerais"}</h2>
+        {renderFields(fields.filter(field => generalKeys.has(field.key)))}
+      </section>
+      <StaffBracketSettings value={bracketSettings} onChange={setBracketSettings} language={language} disabled={pending} />
+      <details className="staff-bracket-advanced">
+        <summary>{en ? "Additional administrative settings" : "Configurações administrativas adicionais"}</summary>
+        <div>{renderFields(fields.filter(field => !generalKeys.has(field.key)))}
+        <div className="staff-tournament-options">
+    <label className="review-check"><input type="checkbox" checked={internal} onChange={e => setInternal(e.target.checked)} /> {en ? "Internal tournament" : "Torneio interno"}</label>
+    <label className="review-check"><input type="checkbox" checked={closed} onChange={e => setClosed(e.target.checked)} /> {en ? "Registration closed" : "Inscrições encerradas"}</label>
+    <label className="review-check"><input type="checkbox" checked={refundsAllowed} disabled={!event} onChange={e => setRefundsAllowed(e.target.checked)} /> {en ? "Allow refunds under the cancellation policy" : "Permitir reembolsos conforme a política de cancelamento"}</label>
+    </div></div>
+      </details>
+    </> : <>{renderFields(fields)}
+      <div className="staff-tournament-options">
     <label className="review-check"><input type="checkbox" checked={internal} onChange={e => setInternal(e.target.checked)} /> {en ? "Internal tournament" : "Torneio interno"}</label>
     <label className="review-check"><input type="checkbox" checked={closed} onChange={e => setClosed(e.target.checked)} /> {en ? "Registration closed" : "Inscrições encerradas"}</label>
     <label className="review-check"><input type="checkbox" checked={refundsAllowed} disabled={!event} onChange={e => setRefundsAllowed(e.target.checked)} /> {en ? "Allow refunds under the cancellation policy" : "Permitir reembolsos conforme a política de cancelamento"}</label>
     </div>
+    </>}
     {!event && <section aria-label={en ? "Registration products" : "Produtos de inscrição"}>
       {products.isLoading && <p role="status">{en ? "Loading products..." : "Carregando produtos..."}</p>}
       {products.isError && <p role="alert">{en ? "Could not load products." : "Não foi possível carregar os produtos."} <button type="button" onClick={() => void products.refetch()}>{en ? "Try again" : "Tentar novamente"}</button></p>}
@@ -122,6 +146,6 @@ export function StaffTournamentForm({ userId, event, language, onSaved }: { user
       {productError && <p role="alert">{en ? "Enter a name, description and valid BRL price for each product." : "Informe nome, descrição e preço em BRL válido para cada produto."}</p>}
     </section>}
     {error != null && <p role="alert">{saveErrorMessage(error, en)} {!event && error instanceof StaffTournamentError && (error.status === 404 || error.status === 409) && <button type="button" onClick={() => void products.refetch()}>{en ? "Refresh products" : "Atualizar produtos"}</button>}</p>}
-    <p><button className="staff-primary-button" disabled={pending}>{pending ? (en ? "Saving..." : "Salvando...") : (en ? "Save tournament" : "Salvar torneio")}</button></p>
+    <p><button className="staff-primary-button" disabled={pending || Boolean(bracketError)}>{pending ? (en ? "Saving..." : "Salvando...") : (en ? "Save tournament" : "Salvar torneio")}</button></p>
   </form>;
 }
