@@ -24,6 +24,7 @@ import PasswordRecoveryRoute from "@/app/routes/auth/password-recovery-route";
 import CheckEmailRoute from "@/app/routes/auth/check-email-route";
 import ResetPasswordRoute from "@/app/routes/auth/reset-password-route";
 import ChangePasswordRoute from "@/app/routes/auth/change-password-route";
+import BracketsRoute from "@/app/routes/tournament/brackets-route";
 
 const AppRoutes = isInitialized() ? wrapReactRouterRouting(Routes) : Routes;
 
@@ -31,6 +32,7 @@ export default function AppRouter() {
   return (
     <AppRoutes>
       <Route element={<ApplicationLayout />}>
+       <Route path="/chaves" element={<BracketsRoute />} />
         <Route path={legalRoutes.terms} element={<LegalDocumentRoute documentType="terms" />} />
         <Route path={legalRoutes.privacy} element={<LegalDocumentRoute documentType="privacy" />} />
         <Route path="/tournaments/registration" element={<RegistrationRoute />} />

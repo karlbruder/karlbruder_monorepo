@@ -13,6 +13,7 @@ const translations = {
       pageTitle: "Monomachia 2027 | Campeonato de Esgrima Histórica",
       backHomeLabel: "Voltar para Karlbrüder",
       navLabel: "Navegação da página Monomachia",
+      brackets: "Chaves",
       championshipNav: "O campeonato",
       sponsorsNav: "Patrocinadores",
       homeNav: "Início",

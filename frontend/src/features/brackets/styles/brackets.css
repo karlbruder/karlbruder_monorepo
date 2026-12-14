@@ -1,0 +1,712 @@
+/* =========================================================
+   BRACKETS — DESIGN TOKENS
+   ========================================================= */
+
+.brackets-page {
+  --brackets-primary: #722d2a;
+  --brackets-primary-hover: #59201e;
+  --brackets-accent: #c48a53;
+  --brackets-cream: #eedfc0;
+
+  --brackets-background: #f4f2ed;
+  --brackets-surface: #ffffff;
+  --brackets-text: #202427;
+  --brackets-muted: #77746f;
+  --brackets-border: #dedbd4;
+
+  --brackets-radius: 12px;
+  --brackets-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+
+  flex: 1;
+  min-height: calc(100vh - 160px);
+  padding: 56px 24px 80px;
+
+  background: var(--brackets-background);
+  color: var(--brackets-text);
+}
+
+.brackets-page,
+.brackets-page * {
+  box-sizing: border-box;
+}
+
+
+/* =========================================================
+   CONTAINER
+   ========================================================= */
+
+.brackets-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+
+.brackets-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  gap: 24px;
+  margin-bottom: 32px;
+  padding-bottom: 28px;
+
+  border-bottom: 1px solid var(--brackets-border);
+}
+
+.brackets-header h1 {
+  margin: 0 0 8px;
+
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -1px;
+
+  color: var(--brackets-text);
+}
+
+.brackets-header p {
+  margin: 0;
+
+  font-size: 1.05rem;
+  line-height: 1.6;
+
+  color: var(--brackets-muted);
+}
+
+
+/* =========================================================
+   ADMIN ACTIONS
+   ========================================================= */
+
+.brackets-admin-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.brackets-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 44px;
+  padding: 10px 20px;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  cursor: pointer;
+
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.brackets-button.primary {
+  background: var(--brackets-primary);
+  color: #ffffff;
+}
+
+.brackets-button.primary:hover {
+  background: var(--brackets-primary-hover);
+  transform: translateY(-2px);
+}
+
+.brackets-button.secondary {
+  background: transparent;
+  border-color: var(--brackets-border);
+  color: var(--brackets-text);
+}
+
+.brackets-button.secondary:hover {
+  background: var(--brackets-surface);
+  border-color: var(--brackets-primary);
+  color: var(--brackets-primary);
+}
+
+
+/* =========================================================
+   TOURNAMENT TABS
+   ========================================================= */
+
+.brackets-tabs {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+
+  padding: 5px;
+  margin-bottom: 24px;
+
+  background: var(--brackets-surface);
+  border: 1px solid var(--brackets-border);
+  border-radius: 10px;
+}
+
+.brackets-tabs button {
+  flex: 1;
+
+  padding: 12px 24px;
+
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  color: var(--brackets-muted);
+
+  cursor: pointer;
+
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.brackets-tabs button:hover {
+  background: var(--brackets-background);
+  color: var(--brackets-text);
+}
+
+.brackets-tabs button.active {
+  background: var(--brackets-primary);
+  color: #ffffff;
+
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+
+/* =========================================================
+   SEARCH
+   ========================================================= */
+
+.brackets-search {
+  display: block;
+
+  width: 100%;
+  max-width: 420px;
+  min-height: 46px;
+
+  margin-bottom: 32px;
+  padding: 12px 18px;
+
+  background: var(--brackets-surface);
+  border: 1px solid var(--brackets-border);
+  border-radius: 8px;
+
+  color: var(--brackets-text);
+
+  font: inherit;
+  font-size: 0.95rem;
+
+  outline: none;
+
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.brackets-search::placeholder {
+  color: var(--brackets-muted);
+}
+
+.brackets-search:hover {
+  border-color: var(--brackets-accent);
+}
+
+.brackets-search:focus {
+  border-color: var(--brackets-primary);
+  box-shadow: 0 0 0 3px rgba(114, 45, 42, 0.12);
+}
+
+
+/* =========================================================
+   TOURNAMENT GRID
+   ========================================================= */
+
+.brackets-grid {
+  display: grid;
+
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, 320px), 1fr)
+  );
+
+  gap: 24px;
+  align-items: stretch;
+}
+
+
+/* =========================================================
+   TOURNAMENT CARD
+   ========================================================= */
+
+.brackets-tournament-card {
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+
+  background: var(--brackets-surface);
+  border: 1px solid var(--brackets-border);
+  border-radius: var(--brackets-radius);
+
+  color: var(--brackets-text);
+  text-decoration: none;
+
+  overflow: hidden;
+
+  box-shadow: var(--brackets-shadow);
+
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.brackets-tournament-card:hover {
+  transform: translateY(-5px);
+
+  border-color: var(--brackets-accent);
+
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+}
+
+
+/* =========================================================
+   CARD BANNER
+   ========================================================= */
+
+.brackets-card-banner {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 160px;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(196, 138, 83, 0.28),
+      transparent 75%
+    ),
+    linear-gradient(
+      135deg,
+      #722d2a 0%,
+      #59201e 100%
+    );
+
+  overflow: hidden;
+}
+
+.brackets-card-banner::before {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0,
+    transparent 24px,
+    rgba(238, 223, 192, 0.05) 24px,
+    rgba(238, 223, 192, 0.05) 25px
+  );
+
+  pointer-events: none;
+}
+
+.brackets-card-banner::after {
+  content: "";
+
+  position: absolute;
+  inset: 12px;
+
+  border: 1px solid rgba(238, 223, 192, 0.25);
+
+  pointer-events: none;
+}
+
+.brackets-card-banner span {
+  position: relative;
+  z-index: 1;
+
+  color: var(--brackets-cream);
+
+  font-size: 3.5rem;
+  font-weight: 800;
+  letter-spacing: 4px;
+}
+
+
+/* =========================================================
+   CARD CONTENT
+   ========================================================= */
+
+.brackets-card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+
+  gap: 10px;
+  padding: 24px;
+}
+
+.brackets-card-content h2 {
+  margin: 4px 0;
+
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+
+  color: var(--brackets-text);
+
+  overflow-wrap: anywhere;
+}
+
+.brackets-card-content p {
+  margin: 0;
+
+  font-size: 0.95rem;
+  line-height: 1.5;
+
+  color: var(--brackets-muted);
+}
+
+
+/* =========================================================
+   TOURNAMENT STATUS
+   ========================================================= */
+
+.brackets-status {
+  display: inline-flex;
+  align-items: center;
+
+  width: fit-content;
+  padding: 5px 11px;
+
+  border-radius: 6px;
+
+  background: rgba(196, 138, 83, 0.15);
+  color: var(--brackets-primary);
+
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+
+/* =========================================================
+   CARD FOOTER
+   ========================================================= */
+
+.brackets-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  width: 100%;
+
+  margin-top: auto;
+  padding-top: 20px;
+
+  border-top: 1px solid var(--brackets-border);
+
+  color: var(--brackets-primary);
+
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.brackets-card-footer span:last-child {
+  font-size: 1.4rem;
+
+  transition: transform 180ms ease;
+}
+
+.brackets-tournament-card:hover
+.brackets-card-footer span:last-child {
+  transform: translateX(5px);
+}
+
+
+/* =========================================================
+   EMPTY AND ERROR STATES
+   ========================================================= */
+
+.brackets-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  grid-column: 1 / -1;
+
+  min-height: 220px;
+
+  padding: 48px 24px;
+
+  background: var(--brackets-surface);
+  border: 1px dashed var(--brackets-border);
+  border-radius: var(--brackets-radius);
+
+  text-align: center;
+}
+
+.brackets-empty h3 {
+  margin: 0 0 10px;
+
+  color: var(--brackets-text);
+
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.brackets-empty p {
+  margin: 0;
+
+  font-size: 0.95rem;
+  line-height: 1.6;
+
+  color: var(--brackets-muted);
+}
+
+.brackets-empty button {
+  margin-top: 20px;
+  padding: 10px 24px;
+
+  background: var(--brackets-primary);
+  border: none;
+  border-radius: 7px;
+
+  color: #ffffff;
+
+  font: inherit;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: background-color 180ms ease;
+}
+
+.brackets-empty button:hover {
+  background: var(--brackets-primary-hover);
+}
+
+
+/* =========================================================
+   LOADING STATE
+   ========================================================= */
+
+.brackets-container > [role="status"] {
+  padding: 40px 20px;
+
+  text-align: center;
+
+  color: var(--brackets-muted);
+  font-size: 1rem;
+}
+
+
+/* =========================================================
+   ACCESSIBILITY
+   ========================================================= */
+
+.brackets-page button:focus-visible,
+.brackets-page a:focus-visible {
+  outline: 2px solid var(--brackets-accent);
+  outline-offset: 4px;
+}
+
+
+/* =========================================================
+   DARK MODE
+   ========================================================= */
+
+[data-theme="dark"] .brackets-page,
+.dark .brackets-page {
+  --brackets-primary: #c48a53;
+  --brackets-primary-hover: #a96e38;
+
+  --brackets-background: #191c1e;
+  --brackets-surface: #24282b;
+  --brackets-text: #f4f2ed;
+  --brackets-muted: #b5b3ae;
+  --brackets-border: #3c4144;
+
+  --brackets-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="dark"] .brackets-button.primary,
+[data-theme="dark"] .brackets-tabs button.active,
+[data-theme="dark"] .brackets-empty button,
+.dark .brackets-button.primary,
+.dark .brackets-tabs button.active,
+.dark .brackets-empty button {
+  color: #191c1e;
+}
+
+
+/* =========================================================
+   RESPONSIVE — TABLET
+   ========================================================= */
+
+@media (max-width: 900px) {
+  .brackets-page {
+    padding: 40px 24px 60px;
+  }
+
+  .brackets-grid {
+    gap: 20px;
+  }
+
+  .brackets-header {
+    align-items: flex-start;
+  }
+}
+
+
+/* =========================================================
+   RESPONSIVE — MOBILE
+   ========================================================= */
+
+@media (max-width: 600px) {
+  .brackets-page {
+    padding: 28px 16px 48px;
+  }
+
+  .brackets-header {
+    flex-direction: column;
+    align-items: flex-start;
+
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+
+  .brackets-admin-actions {
+    width: 100%;
+  }
+
+  .brackets-admin-actions .brackets-button {
+    flex: 1;
+  }
+
+  .brackets-tabs {
+    width: 100%;
+  }
+
+  .brackets-tabs button {
+    padding: 10px 8px;
+    font-size: 0.85rem;
+    white-space: normal;
+  }
+
+  .brackets-search {
+    max-width: none;
+    margin-bottom: 24px;
+  }
+
+  .brackets-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .brackets-card-banner {
+    min-height: 140px;
+  }
+
+  .brackets-card-banner span {
+    font-size: 2.8rem;
+  }
+
+  .brackets-card-content {
+    padding: 20px;
+  }
+
+  .brackets-empty {
+    min-height: 180px;
+    padding: 32px 16px;
+  }
+}
+
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .brackets-page *,
+  .brackets-page *::before,
+  .brackets-page *::after {
+    transition: none;
+    animation: none;
+  }
+
+  .brackets-tournament-card:hover,
+  .brackets-button.primary:hover {
+    transform: none;
+  }
+}
+
+/* =========================================================
+   ESGRIMINHO MASCOT
+   ========================================================= */
+
+.brackets-mascot {
+  position: fixed;
+
+  bottom: 0;
+  right: 24px;
+
+  width: 180px;
+  height: auto;
+
+  object-fit: contain;
+
+  z-index: 20;
+
+  pointer-events: none;
+  user-select: none;
+}
+
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .brackets-mascot {
+    width: 100px;
+    right: 8px;
+    bottom: 0;
+  }
+}
+
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+  .brackets-mascot {
+    display: none;
+  }
+}
