@@ -188,3 +188,17 @@ class ConductionConfiguration(Policy):
                         f"{', '.join(sorted(invalid))}"
                     )
         return phases
+
+
+class ConductionVersionRead(BaseModel):
+    id: int
+    version: int
+    configuration: ConductionConfiguration
+
+
+class ConductionRead(BaseModel):
+    tournament_id: int
+    state: Literal["preparing", "running", "completed", "cancelled"]
+    revision: int
+    draft: ConductionVersionRead | None
+    bound: ConductionVersionRead | None

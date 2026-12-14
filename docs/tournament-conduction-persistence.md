@@ -1,9 +1,9 @@
 # Tournament conduction persistence and operations
 
 **Created**: 2026-11-27
-**Last updated**: 2026-12-11
+**Last updated**: 2026-12-14
 
-This proposal extends the [policy model](tournament-conduction-model.md). It describes a future backend, not existing tables or endpoints. The governing rules remain [TC-001–026](../specs/tournaments/conduction.md#rules), [MONO-006–022](../specs/tournaments/events/monomachia-2027.md#conduction-rules), and [RES-001–012](../specs/tournaments/results.md#confirmed-direction). The identifiers and routes below illustrate a consistent implementation contract. The current catalog, registration and identity systems remain authoritative for their own data.
+This document extends the [policy model](tournament-conduction-model.md). Configuration and start are implemented. Other operations and entities remain proposals. The governing rules remain [TC-001–026](../specs/tournaments/conduction.md#rules), [MONO-006–022](../specs/tournaments/events/monomachia-2027.md#conduction-rules), and [RES-001–012](../specs/tournaments/results.md#confirmed-direction). The current catalog, registration and identity systems remain authoritative for their own data.
 
 ## Persistence ownership and relationships
 
@@ -38,8 +38,8 @@ erDiagram
 
 | Entity | Key fields, ownership and integrity | Rule / purpose |
 | --- | --- | --- |
-| Conduction | One row per existing tournament, unique `tournament_id`. State `preparing`, `running`, `completed` or `cancelled`, a revision counter, draft version ID, bound version ID and Arena allocation cursor. Composite references ensure versions belong to this conduction. | TC-001, TC-025/026. Separate from catalog dates and registration lifecycle. |
-| ConfigVersion | Conduction ID, monotonically assigned version, complete validated strategy IDs and parameters, creation actor/time and lifecycle `draft` or `bound`. Unique `(conduction_id, version)`. An edit creates a new version and moves the draft pointer. A start binds the current version. Backend services reject later edits to that conduction's binding. | TC-024/025. Match and result resolve through the bound ID. Historical versions remain identifiable without DB immutability triggers. |
+| Conduction | One row per existing tournament, unique `tournament_id`. State `preparing`, `running`, `completed` or `cancelled`, a revision counter, draft version ID and bound version ID. Composite references ensure versions belong to this conduction. The Arena allocation cursor is proposed. | TC-001, TC-025/026. Separate from catalog dates and registration lifecycle. |
+| ConfigVersion | Conduction ID, monotonically assigned version, complete validated strategy IDs and parameters, and creation actor/time. Unique `(conduction_id, version)`. An edit creates a new version and moves the draft pointer. A start binds the current version. The pointers identify draft and bound versions. Backend services reject later edits to that conduction's binding. | TC-024/025. Match and result resolve through the bound ID. Historical versions remain identifiable without DB immutability triggers. |
 | Participant | Conduction ID, optional source registration ID, source origin, explicit local display-name override, attendance and participation state. Unique `(conduction_id, source_registration_id)` when linked. A scoped foreign key ensures the registration belongs to the same tournament. Never identify or merge by name. | TC-004–007. Source refresh reports created, updated, unchanged and conflicting records. Omission never deletes history. |
 | Phase / PhaseEntry | Phase has conduction ID, configured phase key, order and operational state. Entry has phase ID, participant ID, eligibility/inclusion and state. Unique participant per phase. Scoped references require participant and phase in the same conduction. | TC-011/012. Final entries reuse participants with phase-local standings. |
 | Arena | Conduction ID, positive number, optional name and configured sequence. Numbers and sequence positions are unique within a conduction. | TC-008–010. Numbered Arena is separate from sporting pairing. |
@@ -107,7 +107,11 @@ Build projections from committed accepted records and their bound policy. Staff 
 
 ## Application and API contract
 
-All mutation examples are proposed HTTP operations under `/api/tournaments/{tournament_id}/conduction`. They require existing global admin authorization, `Idempotency-Key` and an `If-Match` revision of the named aggregate. Responses use `200` for accepted transitions, `201` for creation, `400` for malformed input, `403` for forbidden access, `404` for an unavailable scoped object, `409` for state, revision or dependency conflicts and `422` for invalid policy or sporting values. A successful response contains the new revision and accepted state. A failed mutation rolls back all of its changes. The final route names are implementation choices. The observable contracts are not optional.
+Staff can read `GET /api/staff/tournaments/{tournament_id}/conduction`, replace the complete draft with `PUT /api/staff/tournaments/{tournament_id}/conduction/configuration`, and start with `POST /api/staff/tournaments/{tournament_id}/conduction/start`. Each requires a global admin. A read before any draft returns `preparing`, revision zero, and null draft and binding. A successful response includes the tournament ID, state, revision, and draft and bound versions with their IDs and configurations. It also sets an `ETag` containing the quoted revision, such as `"0"`.
+
+Both mutations require that quoted revision in `If-Match` and a nonblank `Idempotency-Key` of at most 200 characters. A successful mutation returns `200` and an updated `ETag`. A retry by the same actor with the same key, operation, resource, body and revision returns its original accepted response and ETag. A reused key with different input returns `409` with `detail.code` set to `idempotency_key_reused`. A new stale request returns `409 stale_revision`, the current revision and a refresh instruction. A locked configuration returns `409 configuration_locked`. Starting without a draft returns `409 configuration_required`. Invalid policy returns `422 invalid_configuration` with field errors. Malformed headers return `400`. Anonymous callers receive `401`, non-admins `403`, and unknown tournaments `404`. A failed mutation leaves no accepted receipt or partial change.
+
+The first two rows summarize the implemented operations. The other operations are proposed. Their paths are illustrative. They require existing global admin authorization, `Idempotency-Key` and an `If-Match` revision of the named aggregate. Responses use `200` for accepted transitions, `201` for creation, `400` for malformed input, `403` for forbidden access, `404` for an unavailable scoped object, `409` for state, revision or dependency conflicts and `422` for invalid policy or sporting values. A successful response contains the new revision and accepted state. A failed mutation rolls back all of its changes.
 
 | Operation | Input, atomic effect and representative conflicts |
 | --- | --- |
