@@ -8,6 +8,13 @@ class TournamentError(Exception):
     """A tournament operation could not satisfy its domain requirements."""
 
 
+class ConductionConflictError(TournamentError):
+    def __init__(self, code: str, current_revision: int | None = None):
+        self.code = code
+        self.current_revision = current_revision
+        super().__init__(code)
+
+
 class ParentalConsentFormRequiredError(TournamentError):
     """The participant is a minor and must attach a parental consent form."""
 

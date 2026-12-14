@@ -14,6 +14,9 @@ from .payment_proof_review import PaymentProofReview
 from .payment_proof_payment import PaymentProofPayment
 from .registration_upgrade_request import RegistrationUpgradeRequest
 from .registration_upgrade_event import RegistrationUpgradeEvent
+from .tournament_conduction import TournamentConduction
+from .conduction_config_version import ConductionConfigVersion
+from .conduction_mutation_receipt import ConductionMutationReceipt
 
 __all__ = [
     "Tournament",
@@ -30,4 +33,7 @@ __all__ = [
     "PaymentProofPayment",
     "RegistrationUpgradeRequest",
     "RegistrationUpgradeEvent",
+    "TournamentConduction",
+    "ConductionConfigVersion",
+    "ConductionMutationReceipt",
 ]

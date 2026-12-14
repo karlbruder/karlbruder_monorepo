@@ -18,6 +18,7 @@ from app.tournaments.models import (
     TournamentProduct,
     TournamentRegistration,
     TournamentTag,
+    TournamentConduction,
 )
 from app.tournaments.schemas import (
     StaffTournamentList,
@@ -185,6 +186,10 @@ def delete_tournament(session: Session, actor: User, tournament_id: int) -> None
             raise RegistrationConflictError(
                 "Tournament with registrations cannot be deleted"
             )
+        if session.scalar(select(TournamentConduction.id).where(
+            TournamentConduction.tournament_id == tournament_id
+        )) is not None:
+            raise RegistrationConflictError("Tournament with conduction history cannot be deleted")
         session.execute(delete(TournamentTag).where(TournamentTag.tournament_id == tournament_id))
         session.execute(delete(TournamentProduct).where(TournamentProduct.tournament_id == tournament_id))
         session.delete(tournament)
