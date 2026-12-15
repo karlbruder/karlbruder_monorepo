@@ -135,7 +135,7 @@ export function StaffTournamentForm({ userId, event, language, onSaved }: { user
 
 
   return <form className={`staff-tournament-form review-card${event ? " staff-bracket-edit" : ""}`} onSubmit={submit}>
-    <p>{en ? "Leave optional fields empty when not configured." : "Deixe os campos opcionais vazios quando não estiverem configurados."}</p>
+    {/* <p>{en ? "Leave optional fields empty when not configured." : "Deixe os campos opcionais vazios quando não estiverem configurados."}</p> */}
     <p>{en ? "Event and payment dates use your browser time zone:" : "As datas do evento e do pagamento usam o fuso horário do navegador:"} {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
     {event ? <>
       <section className="staff-bracket-panel">

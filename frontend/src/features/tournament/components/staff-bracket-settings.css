@@ -31,3 +31,205 @@
   .staff-bracket-format-grid { grid-template-columns: 1fr; }
   .staff-bracket-points { gap: 6px; }
 }
+
+/* === Karlbrüder | gerenciamento de torneios === */
+/* Paleta semântica de ações: neutra, primária e destrutiva. */
+.payment-reviews {
+  --staff-action-neutral: var(--surface, #ffffff);
+  --staff-action-neutral-text: var(--ink, #202427);
+  --staff-action-neutral-line: var(--line, #dedbd4);
+  --staff-action-neutral-hover: var(--surface-inset, #f4f2ed);
+  --staff-action-primary: #722d2a;
+  --staff-action-primary-hover: #54201e;
+  --staff-action-danger: var(--error-tint, #f6e8e6);
+  --staff-action-danger-text: var(--danger, #782e32);
+  --staff-action-danger-line: var(--danger-line, #b89190);
+  --staff-action-danger-hover: color-mix(in srgb, var(--staff-action-danger) 88%, var(--staff-action-danger-text));
+  --staff-action-radius: 8px;
+}
+.payment-reviews:has(> section > .staff-tournament-form) .staff-nav,
+.payment-reviews:has(.tournament-create) .staff-nav {
+  display: flex; flex-wrap: wrap; gap: 6px; padding: 7px; margin-bottom: 22px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+}
+.payment-reviews:has(> section > .staff-tournament-form) .staff-nav a,
+.payment-reviews:has(.tournament-create) .staff-nav a {
+  display: inline-flex; align-items: center; min-height: 42px; padding: 10px 14px;
+  color: var(--muted); border: 0; border-radius: 8px; text-decoration: none;
+}
+.payment-reviews:has(> section > .staff-tournament-form) .staff-nav a.active,
+.payment-reviews:has(.tournament-create) .staff-nav a.active { background: #722d2a; color: #fff2de; }
+.payment-reviews:has(> section > .staff-tournament-form) .staff-nav a:not(.active):hover,
+.payment-reviews:has(.tournament-create) .staff-nav a:not(.active):hover { background: var(--surface-inset); color: var(--ink); }
+.payment-reviews > section:has(> .staff-tournament-form) > a:first-child {
+  display: inline-flex; align-items: center; padding: 9px 14px; text-decoration: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px;
+}
+.payment-reviews > section:has(> .staff-bracket-edit) > h1 {
+  color: #fff2da; margin: 0; padding: 27px 30px 5px;
+  background: #722d2a; border-radius: 16px 16px 0 0; font-size: clamp(1.7rem,3vw,2.3rem);
+}
+.payment-reviews > section:has(> .staff-bracket-edit) > h1 + p {
+  background: #722d2a; color: #eedfc0; padding: 5px 30px 26px; margin: 0 0 14px;
+  max-inline-size: none; font-size: 1.15rem; font-weight: 650;
+  border-radius: 0 0 16px 16px; border-bottom: 3px solid #c48a53;
+  box-shadow: 0 8px 22px #39241a16;
+}
+.payment-reviews > section:has(> .staff-bracket-edit) > h1 + p + p {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 9px; max-inline-size: none; margin: 0 0 20px;
+  font-size: 0; /* hide decorative separators only; links have explicit font size */
+}
+.payment-reviews > section:has(> .staff-bracket-edit) > h1 + p + p > a {
+  font-size: .9rem; font-weight: 650; text-decoration: none; display: inline-flex; align-items: center;
+  padding: 10px 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--accent);
+}
+.payment-reviews > section:has(> .staff-bracket-edit) > h1 + p + p > a:hover { border-color: var(--accent); background: var(--wine-tint); }
+.payment-reviews .staff-tournament-form.staff-bracket-edit {
+  padding: 0; border: 0; background: transparent; box-shadow: none; gap: 20px;
+}
+.payment-reviews .staff-bracket-edit > p:not(:last-child):not([role=alert]) { margin: 0; max-inline-size: none; color: var(--muted); }
+.payment-reviews .staff-bracket-edit .staff-bracket-panel,
+.payment-reviews .staff-bracket-edit .staff-bracket-advanced,
+.payment-reviews .staff-bracket-documents {
+  background: var(--surface); padding: clamp(18px,3vw,30px); border: 1px solid var(--line);
+  border-top: 3px solid #c48a53; border-radius: 15px; box-shadow: 0 5px 20px #39241a0a;
+}
+.payment-reviews .staff-bracket-settings { gap: 20px; }
+.payment-reviews .staff-bracket-panel > h2,
+.payment-reviews .staff-bracket-documents > h2 {
+  display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line); font-size: 1.3rem;
+}
+.payment-reviews .staff-bracket-panel > h2::before,
+.payment-reviews .staff-bracket-documents > h2::before {
+  content: ''; flex: 0 0 5px; align-self: stretch; background: #c48a53; border-radius: 4px;
+}
+.payment-reviews .staff-bracket-edit :is(.staff-form-grid,.staff-bracket-points) { gap: 16px; }
+.payment-reviews .staff-bracket-edit :is(.staff-form-grid,.staff-bracket-points) > label { font-size: .94rem; font-weight: 650; }
+.payment-reviews .staff-tournament-form :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+.payment-reviews .staff-bracket-documents .staff-policy-upload input {
+  background: var(--surface-inset); border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px;
+  min-height: 46px; font-size: 1rem; transition: border-color .15s,box-shadow .15s;
+}
+.payment-reviews .staff-tournament-form textarea { min-height: 132px; }
+.payment-reviews .staff-tournament-form :is(input:not([type=checkbox]):not([type=radio]),select,textarea):focus,
+.payment-reviews .staff-bracket-documents .staff-policy-upload input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--wine-tint); }
+.payment-reviews .staff-bracket-dropdown { border-radius: 12px; overflow: hidden; }
+.payment-reviews .staff-bracket-dropdown summary { background: var(--surface-inset); color: var(--accent); padding: 17px; }
+.payment-reviews .staff-bracket-modality { padding: 12px 15px; }
+.payment-reviews .staff-bracket-edit label.staff-bracket-option { min-height: 48px; border-radius: 9px; background: var(--surface); }
+.payment-reviews .staff-bracket-edit label.staff-bracket-option:hover { border-color: var(--accent); }
+.payment-reviews .staff-bracket-edit label.staff-bracket-option:has(input:checked) { background: var(--wine-tint); border-color: var(--accent); box-shadow: inset 3px 0 var(--accent); font-weight: 650; }
+.payment-reviews .staff-bracket-edit .staff-bracket-option input:is([type=radio],[type=checkbox]),
+.payment-reviews .staff-bracket-edit .review-check input[type=checkbox] {
+  width: 18px; min-width: 18px; max-width: 18px; height: 18px; min-height: 18px; max-height: 18px;
+  padding: 0; margin: 0; flex: 0 0 18px; accent-color: var(--accent);
+}
+.payment-reviews .staff-bracket-edit .staff-bracket-points select { font-weight: 700; color: var(--accent); text-align: center; }
+.payment-reviews .staff-bracket-edit .staff-bracket-format-grid fieldset { background: var(--surface-inset); border-radius: 12px; padding: 15px; }
+.payment-reviews .staff-bracket-format-grid legend { color: var(--accent); }
+.payment-reviews .staff-bracket-edit .staff-bracket-advanced { padding: 0; overflow: hidden; }
+.payment-reviews .staff-bracket-advanced > summary { padding: 20px; color: var(--accent); background: var(--surface-inset); }
+.payment-reviews .staff-bracket-advanced > div { padding: clamp(16px,3vw,26px); }
+.payment-reviews .staff-bracket-edit .staff-tournament-options { margin-top: 20px; }
+.payment-reviews .staff-bracket-edit .review-check { align-items: center; padding: 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-inset); }
+.payment-reviews .staff-bracket-edit .review-check:has(input:checked) { background: var(--wine-tint); border-color: var(--accent); }
+.payment-reviews .staff-bracket-edit > p:last-child {
+  position: sticky; bottom: 0; z-index: 4; margin: 0; max-inline-size: none;
+  display: flex; justify-content: flex-end; padding: 15px 20px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 -4px 18px #39241a12;
+}
+/* Padrão de botões: neutro por padrão; cor definida pela ação. */
+.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel) button:not(.staff-policy-file) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid var(--staff-action-neutral-line);
+  border-radius: var(--staff-action-radius);
+  background: var(--staff-action-neutral);
+  color: var(--staff-action-neutral-text);
+  font-size: .95rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-decoration: none;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel) button:not(.staff-policy-file):not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--staff-action-neutral-hover);
+  border-color: var(--muted, #a5a29d);
+}
+/* Ações primárias: salvar e publicar. */
+.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents) button.staff-primary-button:not(.staff-policy-file) {
+  background: var(--staff-action-primary);
+  border-color: var(--staff-action-primary);
+  color: #fff;
+  padding-inline: 24px;
+}
+.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents) button.staff-primary-button:not(.staff-policy-file):not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--staff-action-primary-hover);
+  border-color: var(--staff-action-primary-hover);
+  color: #fff;
+}
+/* Ações destrutivas: somente remover/excluir e suas confirmações. */
+.payment-reviews :is(.staff-bracket-documents,.staff-delete-panel) button:is(.staff-document-danger,.staff-danger-button):not(.staff-policy-file) {
+  background: var(--staff-action-danger);
+  border-color: var(--staff-action-danger-line);
+  color: var(--staff-action-danger-text);
+}
+.payment-reviews :is(.staff-bracket-documents,.staff-delete-panel) button:is(.staff-document-danger,.staff-danger-button):not(.staff-policy-file):not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--staff-action-danger-hover);
+  border-color: var(--staff-action-danger-text);
+  color: var(--staff-action-danger-text);
+}
+.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel) button:not(.staff-policy-file):focus-visible {
+  outline: 2px solid #c48a53;
+  outline-offset: 3px;
+}
+.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel) button:not(.staff-policy-file):is(:disabled,[aria-disabled="true"]) {
+  opacity: .5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+/* O painel de exclusão é neutro, inclusive durante a confirmação. */
+.payment-reviews > section:has(> .staff-bracket-edit) .staff-delete-panel {
+  background: var(--staff-action-neutral);
+  color: var(--staff-action-neutral-text);
+  border: 1px solid var(--staff-action-neutral-line);
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: none;
+}
+.payment-reviews > section:has(> .staff-bracket-edit) .staff-delete-panel > div > p {
+  color: var(--ink);
+  margin: 0 0 14px;
+}
+.payment-reviews .staff-bracket-edit .staff-bracket-warning,
+.payment-reviews .staff-bracket-edit > p[role=alert] { background: var(--error-tint); color: var(--danger); border: 1px solid var(--danger-line); border-radius: 9px; padding: 14px; max-inline-size: none; }
+.payment-reviews .staff-bracket-documents { display: grid; gap: 12px; }
+.payment-reviews .staff-bracket-documents > :is(h2,h3,p) { margin: 0; max-inline-size: none; }
+.payment-reviews .staff-bracket-documents .staff-policy-row {
+  border: 1px solid var(--line); background: var(--surface-inset); border-radius: 11px;
+  padding: 16px; margin: 0; min-width: 0;
+}
+.payment-reviews .staff-bracket-documents .staff-policy-heading { gap: 12px 18px; }
+.payment-reviews .staff-bracket-documents .staff-policy-heading > div:first-child { flex: 1 1 250px; }
+.payment-reviews .staff-bracket-documents .staff-policy-heading h3 { font-size: 1rem; color: var(--ink); }
+.payment-reviews .staff-bracket-documents .staff-policy-file { overflow-wrap: anywhere; max-width: 100%; color: var(--accent); }
+.payment-reviews .staff-bracket-documents .staff-policy-actions { justify-content: flex-end; }
+.payment-reviews .staff-bracket-documents .staff-policy-upload { background: var(--surface); border-radius: 10px; padding: 15px; }
+.payment-reviews .staff-bracket-documents .staff-policy-upload input::file-selector-button { background: var(--staff-action-neutral); color: var(--staff-action-neutral-text); border: 1px solid var(--staff-action-neutral-line); border-radius: 6px; padding: 8px 12px; font-weight: 650; cursor: pointer; }
+
+@media (max-width: 700px) {
+  .payment-reviews > section:has(> .staff-bracket-edit) > h1 { padding: 20px 18px 5px; }
+  .payment-reviews > section:has(> .staff-bracket-edit) > h1 + p { padding: 5px 18px 20px; }
+  .payment-reviews .staff-bracket-documents .staff-policy-actions { flex: 1 1 100%; justify-content: flex-start; }
+  .payment-reviews .staff-bracket-edit > p:last-child { padding: 12px; }
+  .payment-reviews .staff-bracket-edit > p:last-child button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel) * { transition: none !important; }
+}

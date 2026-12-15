@@ -134,7 +134,25 @@ export function ScoringSettings({
         do método selecionado.
       </p>
 
-      {unsupported ? (
+          {unsupported && (
+  <div className="scoring-warning" role="alert">
+    <strong>
+      Sistema de pontuação ainda não implementado
+    </strong>
+
+    <p>
+      Atualmente, apenas o método Ponto limpo,
+      sem Double, está disponível.
+    </p>
+
+    <p>
+      As demais configurações serão implementadas
+      em futuras atualizações.
+    </p>
+  </div>
+)}
+
+      {/* {unsupported ? (
   <div className="scoring-warning" role="alert">
     <strong>
       Sistema de pontuação ainda não implementado
@@ -154,7 +172,8 @@ export function ScoringSettings({
   <div className="scoring-available">
     ✓ Sistema de pontuação disponível.
   </div>
-)}
+)
+} */}
     </fieldset>
   );
 }

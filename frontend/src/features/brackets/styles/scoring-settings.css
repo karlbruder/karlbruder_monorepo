@@ -242,3 +242,35 @@
 .dark .scoring-settings .scoring-available {
   color: #82c99b;
 }
+
+/* === Karlbrüder | configuração de pontuação compartilhada === */
+.tournament-create .scoring-settings,
+.payment-reviews .staff-bracket-edit .scoring-settings {
+  --tc-border: var(--line,#dedbd4);
+  display: grid; gap: 15px; width: 100%; min-width: 0; padding: 5px 0 0; margin: 0;
+  border: 0; border-radius: 0;
+}
+.tournament-create .scoring-settings legend,
+.payment-reviews .staff-bracket-edit .scoring-settings legend {
+  font-size: 1.3rem; font-weight: 700; color: var(--ink,#202427); width: 100%;
+  padding: 0 0 13px 13px; margin: 0 0 10px; border-bottom: 1px solid var(--line,#dedbd4);
+  border-left: 5px solid #c48a53;
+}
+.scoring-settings .scoring-options { gap: 12px; }
+:is(.tournament-create,.payment-reviews) .scoring-settings label.scoring-option {
+  min-height: 56px; padding: 15px; border-radius: 10px; background: var(--surface-inset,#f8f6f2); font-weight: 650;
+}
+:is(.tournament-create,.payment-reviews) .scoring-settings label.scoring-option.selected {
+  background: var(--wine-tint,#f2e2df); border-color: var(--accent,#722d2a); box-shadow: inset 3px 0 var(--accent,#722d2a);
+}
+:is(.tournament-create,.payment-reviews) .scoring-settings .scoring-option input:is([type=radio],[type=checkbox]) {
+  width: 18px; min-width: 18px; max-width: 18px; height: 18px; min-height: 18px; max-height: 18px;
+  accent-color: var(--accent,#722d2a); margin: 0; padding: 0; flex: 0 0 18px;
+}
+:is(.tournament-create,.payment-reviews) .scoring-settings .scoring-hint { margin: 0; opacity: 1; color: var(--muted,#696762); max-width: none; }
+:is(.tournament-create,.payment-reviews) .scoring-settings .scoring-available {
+  background: var(--green-tint,#e4efe6); border: 1px solid var(--green-line,#d2dfcd); color: var(--green,#286047);
+  padding: 10px 13px; border-radius: 8px; font-weight: 650;
+}
+:is(.tournament-create,.payment-reviews) .scoring-settings .scoring-warning { border-radius: 10px; }
+@media(max-width: 700px) { .scoring-settings .scoring-options { grid-template-columns: 1fr; } }
