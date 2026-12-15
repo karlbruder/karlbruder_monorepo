@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getRegistrations, type Participant } from "@/features/brackets/api/competition";
+import { getRegistrations, getRegistrationSources, type Participant } from "@/features/brackets/api/competition";
 import { parseCompetitorCsv, type CsvCompetitor } from "./competitor-csv";
 import "../styles/competitor-import.css";
 
@@ -23,6 +23,7 @@ const registrationStatusLabels: Record<string, string> = {
 
 export function CompetitorImport({ id, admin, participants, busy, act }: Props) {
   const [mode, setMode] = useState<Mode>("db");
+  const [sourceId, setSourceId] = useState<number | undefined>();
   const [passIds, setPassIds] = useState<number[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
   const [name, setName] = useState("");
@@ -36,17 +37,24 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
   const submitLock = useRef(false);
   const csvInput = useRef<HTMLInputElement>(null);
   const disabled = busy || submitting;
+  const sources = useQuery({
+    queryKey: ["competition-registration-sources", id, admin],
+    queryFn: ({ signal }) => getRegistrationSources(id, admin, signal),
+    enabled: mode === "db",
+    retry: false,
+  });
   const registrations = useQuery({
-    queryKey: ["competition-registrations", id, admin],
-    queryFn: ({ signal }) => getRegistrations(id, admin, signal),
+    queryKey: ["competition-registrations", id, admin, sourceId ?? "local"],
+    queryFn: ({ signal }) => getRegistrations(id, admin, signal, sourceId),
     enabled: mode === "db",
   });
 
   const all = registrations.data ?? [];
   const linked = new Set(participants.map(person => person.registration_id));
+  const isLinked = (regId: number) => linked.has(sourceId === undefined ? regId : `krb-prod:${regId}`);
   const passes = Array.from(new Map(all.map(reg => [reg.pass_id, reg.pass_name])).entries())
     .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
-  const available = all.filter(reg => passIds.includes(reg.pass_id) && !linked.has(reg.id));
+  const available = all.filter(reg => passIds.includes(reg.pass_id) && !isLinked(reg.id));
   const chosen = available.filter(reg => selected.includes(reg.id)).map(reg => reg.id);
   const ready = !disabled;
 
@@ -131,12 +139,26 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
 
       {mode === "db" && (
         <div className="bc-import-body">
+          {sources.isError && <p className="bc-error" role="alert">{sources.error instanceof Error ? sources.error.message : "Não foi possível carregar o krb-prod."}</p>}
+          {(sources.data?.enabled || sourceId !== undefined) && (
+            <label>Origem das inscrições
+              <select value={sourceId ?? "local"} disabled={disabled} onChange={event => {
+                setSourceId(event.target.value === "local" ? undefined : Number(event.target.value));
+                setPassIds([]);
+                setSelected([]);
+                setNotice("");
+              }}>
+                <option value="local">Banco local — torneio atual</option>
+                {(sources.data?.tournaments ?? []).map(t => <option key={t.id} value={t.id}>krb-prod — {t.name} (#{t.id})</option>)}
+              </select>
+            </label>
+          )}
           <h4>Selecione os passes de competidor</h4>
           <p className="bc-muted">Selecione os inscritos pelos passes desejados, independentemente da confirmação de pagamento. Inscrições canceladas não são exibidas.</p>
           {registrations.isPending && <p role="status">Carregando inscrições...</p>}
           {registrations.isError && (
             <div className="bc-stack" role="alert">
-              <p>Não foi possível recuperar as inscrições.</p>
+              <p>{registrations.error instanceof Error ? registrations.error.message : "Não foi possível recuperar as inscrições."}</p>
               <button type="button" disabled={disabled} onClick={() => void registrations.refetch()}>
                 Tentar novamente
               </button>
@@ -149,7 +171,7 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
                 <input type="checkbox" checked={passIds.includes(passId)} disabled={disabled}
                   onChange={event => togglePass(passId, event.target.checked)} />
                 <span>{passName}</span>
-                <small>{all.filter(reg => reg.pass_id === passId && !linked.has(reg.id)).length} disponíveis</small>
+                <small>{all.filter(reg => reg.pass_id === passId && !isLinked(reg.id)).length} disponíveis</small>
               </label>
             ))}
           </div>}
@@ -183,7 +205,7 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
           )}
           <div className="bc-import-actions">
             <button type="button" className="bc-primary" disabled={!ready || !chosen.length || registrations.isError || registrations.isFetching}
-              onClick={() => void submit({ action: "import", registration_ids: chosen, pass_ids: passIds }, () => setSelected([]))}>
+              onClick={() => void submit({ action: "import", registration_ids: chosen, pass_ids: passIds, source_tournament_id: sourceId }, () => setSelected([]))}>
               Importar selecionados ({chosen.length})
             </button>
           </div>
