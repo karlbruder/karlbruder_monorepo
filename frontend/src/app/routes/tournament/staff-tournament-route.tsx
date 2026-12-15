@@ -5,6 +5,8 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useLanguage } from "@/hooks/use-language";
 import { deleteStaffTournament, StaffTournamentError, useStaffTournament, useStaffTournaments } from "@/features/tournament/api/staff-tournaments";
+import { TournamentCover } from "@/features/brackets/components/tournament-cover";
+import "@/app/routes/tournament/staff-tournament-list.css";
 import { StaffTournamentForm } from "@/features/tournament/components/staff-tournament-form";
 // import { TournamentProducts } from "@/features/tournament/components/tournament-products";
 import { StaffTournamentDocuments } from "@/features/tournament/components/staff-tournament-documents";
@@ -20,22 +22,77 @@ function useActiveVisit() {
   return () => activeKey.current === key;
 }
 
+function StaffListIcon({ name }: { name: "plus" | "calendar" | "arrow" | "swords" }) {
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    {name === "plus" && <path d="M12 5v14M5 12h14" />}
+    {name === "calendar" && <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></>}
+    {name === "arrow" && <path d="M5 12h14m-6-6 6 6-6 6"/>}
+    {name === "swords" && <><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M3 21l3-3M10 8l5-5h6v6l-5 5M3 15l6 6M6 18l3-3"/></>}
+  </svg>;
+}
+
 export function StaffTournamentListRoute() {
   const { session } = useAuthSession();
   const { language } = useLanguage();
   const [offset, setOffset] = useState(0);
   const query = useStaffTournaments(session!.user.id, offset);
   const en = language === "en";
-  return <section className="staff-tournaments">
-    <div className="staff-page-heading"><h1>{en ? "Tournaments" : "Torneios"}</h1>
-    <Link className="staff-primary-button" to="/chaves/novo">{en ? "Create tournament" : "Criar torneio"}</Link></div>
-    {query.isLoading && <p role="status">{en ? "Loading tournaments..." : "Carregando torneios..."}</p>}
-    {query.isError && <p role="alert">{en ? "Could not load tournaments." : "Não foi possível carregar os torneios."} <button onClick={() => query.refetch()}>{en ? "Try again" : "Tentar novamente"}</button></p>}
-    {query.data && <><ul className="staff-tournament-list">{query.data.items.map(event => <li key={event.id}><Link to={`/staff/tournaments/${event.id}`}><strong>{event.name}</strong><span aria-hidden="true">→</span></Link></li>)}</ul>
-      {query.data.items.length === 0 && <div className="operational-empty"><p>{en ? "No tournaments found." : "Nenhum torneio encontrado."}</p></div>}
-      <div className="staff-pagination"><button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 20))}>{en ? "Previous" : "Anterior"}</button>{" "}
-      <button disabled={offset + 20 >= query.data.total} onClick={() => setOffset(offset + 20)}>{en ? "Next" : "Próxima"}</button></div></>}
-  </section>;
+  const total = query.data?.total;
+  const dateFormat = new Intl.DateTimeFormat(en ? "en-US" : "pt-BR", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "America/Sao_Paulo",
+  });
+  const viewerKey = `${session!.user.id}:admin`;
+  return (
+    <section className="staff-tournaments st-dashboard">
+      <header className="st-hero">
+        <div className="st-hero-copy">
+          <p className="st-kicker"><StaffListIcon name="swords" />{en ? "Competition management" : "Gestão de competições"}</p>
+          <h1>{en ? "Tournaments" : "Torneios"}</h1>
+          <p>{en ? "Create events, organize registrations and manage competitions." : "Crie eventos, organize inscrições e gerencie suas competições."}</p>
+        </div>
+        <Link className="st-create" to="/chaves/novo"><StaffListIcon name="plus" />{en ? "Create tournament" : "Criar torneio"}</Link>
+      </header>
+
+      <div className="st-list-heading">
+        <div>
+          <p className="st-section-kicker">{en ? "Administration" : "Administração"}</p>
+          <h2>{en ? "Your tournaments" : "Torneios cadastrados"}</h2>
+        </div>
+        {total !== undefined && <span className="st-count">{total} {total === 1 ? (en ? "tournament" : "torneio") : (en ? "tournaments" : "torneios")}</span>}
+      </div>
+      {query.isLoading && <div className="st-state" role="status">{en ? "Loading tournaments..." : "Carregando torneios..."}</div>}
+      {query.isError && <div className="st-state st-error" role="alert"><p>{en ? "Could not load tournaments." : "Não foi possível carregar os torneios."}</p><button type="button" onClick={() => void query.refetch()}>{en ? "Try again" : "Tentar novamente"}</button></div>}
+      {query.data && <>
+        {query.data.items.length > 0 ? <ul className="st-grid">
+          {query.data.items.map(event => {
+            const date = new Date(event.starts_at);
+            const title = event.name;
+            const location = typeof event.location === "string" ? event.location.trim() : "";
+            return <li className="st-card" key={event.id}>
+              <Link className="st-card-link" to={`/staff/tournaments/${event.id}`} aria-labelledby={`st-title-${event.id}`}>
+                <div className="st-cover"><TournamentCover id={event.id} name={title} startsAt={event.starts_at} viewerKey={viewerKey} /></div>
+                <div className="st-card-body">
+                  <div className="st-status-line">
+                    <span className={`st-status ${event.is_registration_closed ? "st-closed" : "st-open"}`}><span aria-hidden="true" />{event.is_registration_closed ? (en ? "Registration closed" : "Inscrições fechadas") : (en ? "Registration enabled" : "Inscrições habilitadas")}</span>
+                    {event.is_internal && <span className="st-internal">{en ? "Internal" : "Interno"}</span>}
+                  </div>
+                  <h3 id={`st-title-${event.id}`}>{title}</h3>
+                  {!Number.isNaN(date.getTime()) && <p className="st-date"><StaffListIcon name="calendar"/><time dateTime={date.toISOString()}>{dateFormat.format(date)}</time></p>}
+                  {location && <p className="st-location">{location}</p>}
+                  <div className="st-card-action"><span>{en ? "Manage tournament" : "Gerenciar torneio"}</span><StaffListIcon name="arrow" /></div>
+                </div>
+              </Link>
+            </li>;
+          })}
+        </ul> : <div className="st-state st-empty"><StaffListIcon name="swords"/><p>{en ? "No tournaments found." : "Nenhum torneio encontrado."}</p><p>{en ? "Use the button above to create your first tournament." : "Use o botão acima para criar seu primeiro torneio."}</p></div>}
+        {(query.data.total > 20 || offset > 0) && <div className="st-pagination">
+          <span>{en ? "Page" : "Página"} {Math.floor(offset / 20) + 1} {en ? "of" : "de"} {Math.max(1, Math.ceil(query.data.total / 20))}</span>
+          <div><button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 20))}>← {en ? "Previous" : "Anterior"}</button>
+          <button type="button" disabled={offset + 20 >= query.data.total} onClick={() => setOffset(offset + 20)}>{en ? "Next" : "Próxima"} →</button></div>
+        </div>}
+      </>}
+    </section>
+  );
 }
 export function StaffTournamentCreateRoute() {
   const { session } = useAuthSession();

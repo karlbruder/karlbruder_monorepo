@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import get_current_user, require_admin
 from app.auth.models import AnonymousUser, User
 from app.core.db.session import get_session
+from app.core.files import FileStorage, get_file_storage
+from app.tournaments.models import TournamentDocument
 from app.tournaments.models.bracket_competition import BracketCompetition
 from app.tournaments.models.tournament_registration import TournamentRegistration
 from app.tournaments.services.tournament_catalog import load_visible_tournament
@@ -76,6 +78,8 @@ def video_url(value):
 
 def projection(tournament, row, state, staff=False):
     safe = deepcopy(state)
+    if staff:
+        engine.update_round_target(safe)
     for phase in ("qualification_ties", "final_ties"): safe.setdefault(phase, [])
     if not staff:
         safe["participants"] = [{"id": p["id"], "name": p["name"], "club": p["club"], "active": p["active"]} for p in safe["participants"]] if safe["published"] else []
@@ -101,7 +105,26 @@ def points_for(tournament, modality):
 @router.get("/api/tournaments/{tournament_id}/competition")
 def overview(tournament_id: int, session: DB, user: Viewer):
     t = load_visible_tournament(session, tournament_id, user)
-    return {"id": t.id,"name":t.name,"description":t.description,"location":t.location,"modalities":competition_options(t)}
+    return {"id": t.id,"name":t.name,"description":t.description,"location":t.location,"starts_at":t.starts_at,"modalities":competition_options(t)}
+
+
+@router.get("/api/tournaments/{tournament_id}/competition-cover")
+def competition_cover(tournament_id: int, session: DB, user: Viewer,
+                      storage: Annotated[FileStorage, Depends(get_file_storage)]):
+    # Public cover only; do not expose other additional documents or old versions.
+    load_visible_tournament(session, tournament_id, user)
+    documents = session.scalars(select(TournamentDocument).where(
+        TournamentDocument.tournament_id == tournament_id,
+        TournamentDocument.purpose.is_(None),
+        TournamentDocument.is_current.is_(True),
+        TournamentDocument.title == "Capa do torneio",
+    )).all()
+    if len(documents) != 1 or documents[0].current_version is None:
+        return {"url": None}
+    file = documents[0].current_version.archive.file
+    if file.content_type not in ("image/png", "image/jpeg"):
+        return {"url": None}
+    return {"url": storage.create_presigned_get_url(file.storage_key, expires_in=900)}
 
 
 @router.get("/api/tournaments/{tournament_id}/competition/{modality}")
@@ -163,6 +186,7 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
             person=next((x for x in state["participants"] if x["id"]==p.participant_id),None)
             if not person: engine.fail("Atleta não encontrado.")
             person["active"]=p.active
+            engine.update_round_target(state)
         elif action=="generate_round": engine.generate_round(state)
         elif action=="generate_finals": engine.generate_finals(state)
         elif action=="generate_ties":
@@ -181,6 +205,7 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
             elif action=="close_round":
                 if not r["published"] or not all(m["confirmed"] for m in r["matches"]): engine.fail("Publique a rodada e confirme todas as lutas.")
                 r["closed"]=True
+                if p.phase == "rounds": engine.update_round_target(state)
             else:
                 m=next((x for x in r["matches"] if x["id"]==p.match_id),None)
                 if not m: engine.fail("Luta não encontrada.")

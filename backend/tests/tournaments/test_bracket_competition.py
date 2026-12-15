@@ -15,8 +15,8 @@ def finish_round(s,r):
     r.update(closed=True,published=True)
 
 
-@pytest.mark.parametrize("n,round_count",[(4,2),(5,3),(60,6)])
-def test_swiss_rounds_have_distinct_opponents(n,round_count):
+@pytest.mark.parametrize("n,round_count",[(4,7),(5,9),(13,8),(60,7)])
+def test_swiss_minimum_fights(n,round_count):
     s=state(n); seen=set()
     for _ in range(round_count):
         e.generate_round(s); r=s["rounds"][-1]
@@ -26,9 +26,13 @@ def test_swiss_rounds_have_distinct_opponents(n,round_count):
         assert (r["bye"] is not None)==bool(n%2)
         assert r["bye"] not in ids
         for m in r["matches"]:
-            pair=frozenset((m["a"],m["b"])); assert pair not in seen; seen.add(pair)
+            pair=frozenset((m["a"],m["b"]))
+            if n==60: assert pair not in seen
+            seen.add(pair)
         finish_round(s,r)
+    e.update_round_target(s)
     assert s["round_count"]==round_count
+    assert all(row["fights"]>=7 for row in e.standings(s))
     with pytest.raises(e.CompetitionError): e.generate_round(s)
 
 
@@ -42,7 +46,7 @@ def test_exact_win_credit_and_bye():
 
 def test_final_is_round_robin_with_fresh_ranking():
     s=state(4)
-    for _ in range(2):
+    for _ in range(7):
         e.generate_round(s);finish_round(s,s["rounds"][-1])
     e.generate_finals(s)
     assert len(s["finals"])==3
@@ -59,7 +63,7 @@ def test_unclosed_round_blocks_next_round():
 
 def test_cut_tie_requires_extra_match():
     s=state(5)
-    for _ in range(3):
+    for _ in range(9):
         e.generate_round(s)
         r=s["rounds"][-1]
         for m in r["matches"]: m.update(confirmed=True,score_a=0,score_b=0)
@@ -93,3 +97,32 @@ def test_provisional_score_updates_and_confirmed_result_is_locked():
         e.score_match(s, m, {**deepcopy(draft), "yellow_a": 2})
     assert m == snapshot
     assert m["confirmed"]
+
+
+def test_absence_and_bye_do_not_count_for_absent_athlete():
+    s=state(5); e.generate_round(s); r=s["rounds"][0]; finish_round(s,r)
+    m=r["matches"][0]; m["outcome"]="a_absent"; m["score_a"]=m["score_b"]=0
+    rows={x["id"]:x for x in e.standings(s)}
+    assert rows[m["a"]]["fights"]==0
+    assert rows[m["b"]]["fights"]==1
+    assert rows[r["bye"]]["fights"]==0
+    with pytest.raises(e.CompetitionError,match="sete lutas"): e.generate_finals(s)
+
+
+def test_old_unfinished_tournament_gets_more_rounds():
+    s=state(13);s["round_count"]=4
+    for _ in range(4):
+        e.generate_round(s);finish_round(s,s["rounds"][-1])
+    e.update_round_target(s)
+    assert s["round_count"]>=8
+    while len(s["rounds"])<s["round_count"]:
+        e.generate_round(s);finish_round(s,s["rounds"][-1]);e.update_round_target(s)
+    assert min(r["fights"] for r in e.standings(s))>=7
+
+
+def test_same_club_is_allowed():
+    s=state(4)
+    for p in s["participants"]: p["club"]="Mesmo clube"
+    for _ in range(7):
+        e.generate_round(s);finish_round(s,s["rounds"][-1])
+    assert all(r["fights"]==7 for r in e.standings(s))

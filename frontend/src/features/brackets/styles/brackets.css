@@ -674,39 +674,103 @@
    ESGRIMINHO MASCOT
    ========================================================= */
 
-.brackets-mascot {
+.brackets-page button.brackets-mascot,
+.brackets-page button.brackets-mascot:hover,
+.brackets-page button.brackets-mascot:active {
   position: fixed;
+  right: 20px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 22;
 
-  bottom: 0;
-  right: 24px;
-
-  width: 180px;
+  display: block;
+  width: clamp(100px, 13vw, 180px);
   height: auto;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
 
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 160ms ease;
+}
+
+.brackets-page button.brackets-mascot:hover {
+  transform: scale(1.08);
+}
+
+.brackets-page button.brackets-mascot:active {
+  transform: scale(0.93);
+}
+
+.brackets-mascot img {
+  display: block;
+  width: 100%;
+  height: auto;
   object-fit: contain;
-
-  z-index: 20;
-
   pointer-events: none;
   user-select: none;
 }
 
+.brackets-mascot-rain {
+  position: fixed;
+  inset: 0;
+  z-index: 21;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
 
-/* MOBILE */
+.brackets-mascot-drop {
+  position: absolute;
+  top: 0;
+  left: clamp(40px, var(--drop-x), calc(100% - 40px));
+  display: block;
+  width: var(--drop-size);
+  height: auto;
+  max-width: none;
+  pointer-events: none;
 
-@media (max-width: 600px) {
-  .brackets-mascot {
-    width: 100px;
-    right: 8px;
-    bottom: 0;
+  animation: esgriminho-fall var(--drop-duration) linear both;
+}
+
+@keyframes esgriminho-fall {
+  from {
+    transform: translate3d(-50%, calc(-100% - 10px), 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(
+      calc(-50% + var(--drop-drift)),
+      calc(100vh + 20px),
+      0
+    ) rotate(var(--drop-rotation));
   }
 }
 
+@media (max-width: 600px) {
+  .brackets-page button.brackets-mascot,
+  .brackets-page button.brackets-mascot:hover,
+  .brackets-page button.brackets-mascot:active {
+    right: 8px;
+    width: 100px;
+  }
 
-/* REDUCED MOTION */
+  .brackets-mascot-drop {
+    width: min(var(--drop-size), 95px);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .brackets-mascot {
+  .brackets-page button.brackets-mascot,
+  .brackets-page button.brackets-mascot:hover,
+  .brackets-page button.brackets-mascot:active,
+  .brackets-mascot-rain {
     display: none;
   }
 }

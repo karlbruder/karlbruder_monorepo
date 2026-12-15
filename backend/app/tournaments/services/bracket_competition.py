@@ -1,5 +1,8 @@
 """Competition calculations for the supplied Monomachia regulation, v30.11.26."""
 from math import ceil, log2
+from collections import Counter
+
+MIN_FIGHTS = 7
 from uuid import uuid4
 
 
@@ -21,7 +24,7 @@ def standings(state, phase="rounds"):
     ids = None if phase == "rounds" else {p for r in state[phase] for m in r["matches"] for p in (m["a"], m["b"])}
     rows = {p["id"]: {"id": p["id"], "name": p["name"], "club": p["club"], "active": p["active"],
                       "for": 0, "against": 0, "wins": 0, "losses": 0, "draws": 0, "balance": 0,
-                      "units": 0, "first_bloods": 0, "byes": 0} for p in state["participants"] if ids is None or p["id"] in ids}
+                      "units": 0, "first_bloods": 0, "byes": 0, "fights": 0} for p in state["participants"] if ids is None or p["id"] in ids}
     for r in state[phase]:
         if r.get("bye") and r.get("closed"):
             row = rows[r["bye"]]; row["units"] += 42; row["byes"] += 1
@@ -37,9 +40,11 @@ def standings(state, phase="rounds"):
             if result == "both_absent":
                 a["units"] -= 42*m.get("red_a",0); b["units"] -= 42*m.get("red_b",0)
                 continue
+            if result == "normal":
+                a["fights"] += 1; b["fights"] += 1
             if result in ("a_absent", "b_absent"):
                 winner, loser = (b,a) if result == "a_absent" else (a,b)
-                winner["wins"] += 1; loser["losses"] += 1; winner["units"] += 42
+                winner["wins"] += 1; loser["losses"] += 1; winner["units"] += 42; winner["fights"] += 1
             elif sa == sb:
                 a["draws"] += 1; b["draws"] += 1
                 if sa != 0: a["units"] += 21; b["units"] += 21
@@ -57,48 +62,70 @@ def match(a,b):
             "yellow_a": 0, "yellow_b": 0, "red_a": 0, "red_b": 0}
 
 
-def pair_players(players, previous, values, byes):
-    """Find a non-repeating matching. Prefer nearby ratings and different clubs.
-
-    Bounded backtracking never silently relaxes the no-rematch restriction.
-    """
+def pair_players(players, previous, values, byes, fights):
+    """Prioritize athletes with fewer fights; avoid rematches when feasible."""
     by_id = {p["id"]: p for p in players}
-    budget = 150000
-    def search(ids):
-        nonlocal budget
-        budget -= 1
-        if budget < 0: return None
-        if not ids: return []
-        def candidates(a):
-            return [b for b in ids if a != b and frozenset((a,b)) not in previous]
-        a = min(ids, key=lambda x: (len(candidates(x)), -values[x], x))
-        others = sorted(candidates(a), key=lambda b: (bool(by_id[a]["club"] and by_id[a]["club"].casefold()==by_id[b]["club"].casefold()), abs(values[a]-values[b]), b))
-        for b in others:
-            rest = search([i for i in ids if i not in (a,b)])
-            if rest is not None: return [(a,b)] + rest
-        return None
     ids = list(by_id)
-    choices = sorted(ids, key=lambda i:(byes.get(i,0), values[i], i)) if len(ids)%2 else [None]
-    for bye in choices:
-        result = search([i for i in ids if i != bye])
-        if result is not None: return result, bye
-    fail("Não foi encontrado um pareamento sem revanches. Revise os atletas ativos; nenhum confronto foi alterado.")
+    choices = sorted(ids, key=lambda i: (-fights.get(i, 0), byes.get(i, 0), values[i], i)) if len(ids) % 2 else [None]
+    if choices[0] is not None:
+        # Never give a bye to an athlete with fewer completed fights if a
+        # more experienced-in-this-event athlete can sit out instead.
+        choices = [i for i in choices if fights.get(i, 0) == fights.get(choices[0], 0)]
+    for allow_repeat in (False, True):
+        for bye in choices:
+            budget = 12000
+            def search(remaining):
+                nonlocal budget
+                budget -= 1
+                if budget < 0: return None
+                if not remaining: return []
+                def candidates(a):
+                    return [b for b in remaining if a != b and (allow_repeat or not previous.get(frozenset((a,b)), 0))]
+                a = min(remaining, key=lambda x: (len(candidates(x)), -values[x], x))
+                others = sorted(candidates(a), key=lambda b: (previous.get(frozenset((a,b)),0), bool(by_id[a]["club"] and by_id[a]["club"].casefold()==by_id[b]["club"].casefold()), abs(values[a]-values[b]), b))
+                for b in others:
+                    rest = search([i for i in remaining if i not in (a,b)])
+                    if rest is not None: return [(a,b)] + rest
+                return None
+            result = search([i for i in ids if i != bye])
+            if result is not None: return result, bye
+    fail("Não foi possível gerar os confrontos. Revise os atletas ativos.")
+
+
+def update_round_target(state):
+    """Extend an unfinished qualifying phase without rewriting old results."""
+    rounds = state["rounds"]
+    if state["completed"] or state["finals"] or state.get("qualification_ties"):
+        return
+    if rounds and not rounds[-1]["closed"]:
+        return
+    active = [r for r in standings(state) if r["active"]]
+    n = len(active)
+    if n < 2: return
+    deficits = [max(0, MIN_FIGHTS-r["fights"]) for r in active]
+    remaining = max(max(deficits), ceil(sum(deficits)/(2*(n//2))))
+    state["round_count"] = max(state["round_count"] or 0, ceil(log2(n)), len(rounds)+remaining)
+
+
+def require_minimum_fights(state):
+    missing = [r for r in standings(state) if r["active"] and r["fights"] < MIN_FIGHTS]
+    if missing:
+        fail("Cada atleta ativo precisa completar pelo menos sete lutas classificatórias. Gere rodadas adicionais.")
 
 
 def generate_round(state):
-    if state["completed"] or state["finals"]: fail("A classificatória já terminou.")
+    if state["completed"] or state["finals"] or state.get("qualification_ties"): fail("A classificatória já terminou.")
     rounds = state["rounds"]
     if rounds and not rounds[-1]["closed"]: fail("Encerre a rodada anterior antes de gerar outra.")
     players = [p for p in state["participants"] if p["active"]]
     if len(players)<2: fail("São necessários pelo menos dois atletas ativos.")
-    if state["round_count"] is None:
-        if len(players)<4: fail("O torneio precisa de pelo menos quatro atletas ativos para a fase final.")
-        state["round_count"] = ceil(log2(len(players)))
+    if not rounds and len(players)<4: fail("O torneio precisa de pelo menos quatro atletas ativos para a fase final.")
+    update_round_target(state)
     if len(rounds)>=state["round_count"]: fail("Todas as rodadas classificatórias já foram geradas.")
     rows = standings(state)
     values = {p["id"]:p["experience"] for p in players} if not rounds else {r["id"]:r["units"]*10000+r["first_bloods"] for r in rows}
-    previous = {frozenset((m["a"],m["b"])) for r in rounds for m in r["matches"]}
-    pairs, bye = pair_players(players,previous,values,{r["id"]:r["byes"] for r in rows})
+    previous = Counter(frozenset((m["a"],m["b"])) for r in rounds for m in r["matches"])
+    pairs, bye = pair_players(players,previous,values,{r["id"]:r["byes"] for r in rows},{r["id"]:r["fights"] for r in rows})
     rounds.append({"number": len(rounds)+1,"matches":[match(a,b) for a,b in pairs],"bye":bye,"closed":False,"published":False})
 
 
@@ -113,7 +140,10 @@ def generate_ties(state, phase):
     key = "qualification_ties" if phase=="rounds" else "final_ties"
     if state[key]: fail("Os combates de desempate já foram gerados.")
     if not state[phase] or not all(r["closed"] for r in state[phase]): fail("Encerre os combates regulares primeiro.")
-    if phase=="rounds" and len(state[phase]) != state["round_count"]: fail("Conclua todas as rodadas classificatórias.")
+    if phase=="rounds":
+        update_round_target(state)
+        require_minimum_fights(state)
+        if len(state[phase]) != state["round_count"]: fail("Conclua todas as rodadas classificatórias.")
     groups=tie_groups(state,phase)
     if not groups: fail("Não há empate decisivo nesta fase.")
     rounds=[]
@@ -147,6 +177,8 @@ def resolved_order(state,phase):
 
 def generate_finals(state):
     if state["finals"]: fail("A fase final já foi gerada.")
+    update_round_target(state)
+    require_minimum_fights(state)
     if not state["round_count"] or len(state["rounds"]) != state["round_count"] or not all(r["closed"] for r in state["rounds"]): fail("Conclua todas as rodadas classificatórias.")
     rows = resolved_order(state,"rounds")
     if len(rows)<4: fail("O regulamento exige quatro finalistas ativos.")
