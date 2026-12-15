@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient, useQueries } from "@tanstack/react-query";
-import { getOverview, getCompetition, getRegistrations, mutateCompetition, type Competition, type Standing, type Match, type Round, type Phase, type Assault, type Overview, type TournamentDocument, getPolicyDocuments, getAdditionalDocuments, getDocumentBlob } from "@/features/brackets/api/competition";
+import { getOverview, getCompetition, mutateCompetition, type Competition, type Standing, type Match, type Round, type Phase, type Assault, type Overview, type TournamentDocument, getPolicyDocuments, getAdditionalDocuments, getDocumentBlob, isPairingAuthorizationRequired } from "@/features/brackets/api/competition";
 import { TournamentCover, tournamentDisplayName } from "./tournament-cover";
+import { PairingAudit, SwissPairingEditor } from "./swiss-pairing-editor";
+import { matchResult } from "./match-result";
+import { CompetitorImport } from "./competitor-import";
 import { EditDialog } from "@/components/edit-dialog";
 import "@/features/brackets/styles/bracket-competition.css";
 
@@ -26,8 +29,8 @@ function Ranking({rows,title}:{rows:Standing[];title:string}){
 }
 function MatchCard({match,names,onClick}:{match:Match;names:Record<string,string>;onClick:()=>void}){
  const status=match.confirmed?"done":match.assaults.length?"live":"waiting";
- const played=match.outcome==="normal";
- const winner=match.confirmed&&played?(match.score_a>match.score_b?"a":match.score_b>match.score_a?"b":null):null;
+ const result = matchResult(match);
+ const winner = result?.kind === "win" ? result.side : null;
  return <button type="button" className={`bc-match bc-match-${status}`} onClick={onClick}>
    <small className={`bc-match-status bc-status-${status}`}>{match.confirmed?"Resultado confirmado":match.assaults.length?"Placar provisório":"Aguardando combate"}</small>
    <span className={`bc-match-fighter bc-fighter-a ${winner==="a"?"bc-winner":""}`}><b>{names[match.a]}{winner==="a"&&<em>Vencedor</em>}</b><strong>{status==="waiting"?"—":match.score_a}</strong></span>
@@ -58,6 +61,7 @@ function MatchDetail({m,round,phase,names,admin,act,busy,close,points}:{m:Match;
   const [redB,setRedB]=useState(m.red_b);
   const [feedback,setFeedback]=useState<{error:boolean;text:string}|null>(null);
   const base={phase,round_number:round.number,match_id:m.id};
+  const result = matchResult(m);
   const editable=admin&&!m.confirmed&&round.published&&!round.closed;
   const pts=(a:Assault)=>(a.kind==="none"||a.kind==="inconclusive")?0:a.kind==="control"?3:points[a.kind];
   const update=(index:number,patch:Partial<Assault>)=>{setFeedback(null);setAssaults(old=>old.map((a,i)=>i===index?{...a,...patch}:a));};
@@ -82,6 +86,29 @@ function MatchDetail({m,round,phase,names,admin,act,busy,close,points}:{m:Match;
   return (
     <EditDialog title="Detalhes da luta" closeLabel="Fechar detalhes da luta" busy={busy} onClose={requestClose}>
     <section className="bc-detail bc-stack" aria-label="Dados da luta">
+      {result && (
+        <div className={`bc-match-result bc-match-result-${result.kind}`} role="status">
+          <span className="bc-match-result-icon" aria-hidden="true">
+            {result.kind === "win" ? "♛" : result.kind === "draw" ? "=" : "–"}
+          </span>
+          <div>
+            <span className="bc-match-result-label">
+              {result.kind === "win" ? "Vencedor da luta" : "Resultado final"}
+            </span>
+            <strong>
+              {result.kind === "win"
+                ? names[m[result.side]] ?? "Atleta vencedor"
+                : result.kind === "draw" ? "Empate" : "Sem vencedor"}
+            </strong>
+            <small>
+              {result.kind === "win" && result.walkover
+                ? "Vitória por W.O. — ausência do adversário"
+                : result.kind === "absent" ? "Ausência dos dois atletas"
+                : `Placar confirmado: ${m.score_a} × ${m.score_b}`}
+            </small>
+          </div>
+        </div>
+      )}
       <p className="bc-muted">{phaseLabel(phase)} · Rodada {round.number}</p>
       <div className="bc-row"><span className="bc-chip">{m.confirmed?"Resultado confirmado":editable?"Placar em edição":m.assaults.length?"Placar provisório":"Aguardando combate"}</span><small className="bc-muted">{editable?"O placar abaixo acompanha os assaltos em tempo real.":"Placar registrado"}</small></div>
       <div className="bc-score bc-scoreboard" aria-live="polite">
@@ -118,14 +145,22 @@ function MatchDetail({m,round,phase,names,admin,act,busy,close,points}:{m:Match;
   );
 }
 function Manage({id,admin,data,act,busy,openMatch}:{id:number;admin:string;data:Competition;act:Act;busy:boolean;openMatch:(s:Selection)=>void}){
- const {state}=data; const [name,setName]=useState("");const [club,setClub]=useState("");const [authorized,setAuthorized]=useState(false);const [selected,setSelected]=useState<number[]>([]);const [participantFilter,setParticipantFilter]=useState("");
- const regs=useQuery({queryKey:["competition-registrations",id,admin],queryFn:({signal})=>getRegistrations(id,admin,signal),enabled:!state.rounds.length});
+ const {state}=data; const [dirtyRevision,setDirtyRevision]=useState<number|null>(null);const [blockedRevision,setBlockedRevision]=useState<number|null>(null);const [rematchAuthorized,setRematchAuthorized]=useState(false);const [participantFilter,setParticipantFilter]=useState("");
+
  const names=Object.fromEntries(state.participants.map(p=>[p.id,p.name]));const last=state.rounds.at(-1);
- const available=(regs.data??[]).filter(r=>!state.participants.some(p=>p.registration_id===r.id));
+
  const people=[...state.participants].filter(p=>`${p.name} ${p.club}`.toLocaleLowerCase("pt-BR").includes(participantFilter.trim().toLocaleLowerCase("pt-BR"))).sort((a,b)=>a.name.localeCompare(b.name,"pt-BR"));
  const run=(body:Record<string,unknown>)=>void act(body).catch(()=>{});
- const add=async(e:FormEvent)=>{e.preventDefault();try{await act({action:"add",name,club,publication_authorized:authorized});setName("");setClub("");}catch{/* mutation shows error */}};
- return <div className="bc-stack"><div className="bc-row"><h2>Operação da competição</h2><Link to={`/staff/tournaments/${id}`}>Editar informações e documentos →</Link></div><section className="bc-panel"><div className="bc-row"><h3>Participantes · {state.participants.length}</h3><span className="bc-chip">{state.rounds.length?"Lista iniciada":"Preparação"}</span></div>{!state.rounds.length&&<><p className="bc-muted">Importe inscrições confirmadas ou cadastre atletas avulsos cuja elegibilidade tenha sido verificada. Isso não cria inscrições nem confirma pagamentos.</p><label className="bc-check"><input type="checkbox" checked={authorized} onChange={e=>setAuthorized(e.target.checked)}/> Confirmei elegibilidade, termos de divulgação e requisitos aplicáveis a menores.</label><details><summary>Importar inscrições confirmadas ({available.length})</summary>{regs.isError&&<p role="alert">Não foi possível recuperar as inscrições.</p>}{regs.isLoading&&<p>Carregando...</p>}<div className="bc-participant-scroll">{available.map(r=><label key={r.id} className="bc-check"><input type="checkbox" checked={selected.includes(r.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,r.id]:old.filter(x=>x!==r.id))}/>{r.name} · {r.club||"Sem clube informado"}</label>)}</div><button disabled={busy||!authorized||!selected.length} onClick={()=>void act({action:"import",registration_ids:selected,publication_authorized:authorized}).then(()=>setSelected([])).catch(()=>{})}>Importar selecionados</button></details><form onSubmit={add} className="bc-fields"><label>Nome do participante<input required maxLength={200} value={name} onChange={e=>setName(e.target.value)}/></label><label>Escola ou clube<input required maxLength={200} value={club} onChange={e=>setClub(e.target.value)}/></label><button className="bc-primary" disabled={busy||!authorized||!name.trim()||!club.trim()}>+ Adicionar participante</button></form></>}<details className="bc-participant-list"><summary>Ver participantes ({state.participants.length})</summary><div className="bc-participant-filter"><input type="search" aria-label="Buscar participante ou escola" placeholder="Buscar participante ou escola…" value={participantFilter} onChange={e=>setParticipantFilter(e.target.value)}/></div><div className="bc-participant-scroll">{!people.length&&<p className="bc-muted">{state.participants.length?"Nenhum participante encontrado.":"Nenhum participante cadastrado."}</p>}{people.map(p=><div className="bc-person" key={p.id}><div><strong>{p.name}</strong><small>{p.club||"Sem escola informada"}</small></div><button disabled={busy||state.completed||!!state.finals.length||!!last&&!last.closed} onClick={()=>run({action:"active",participant_id:p.id,active:!p.active})}>{p.active?"Afastar":"Reativar"}</button></div>)}</div></details></section><section className="bc-panel"><h3>Rodadas e publicação</h3><p className="bc-muted">Classificatória: {state.rounds.length} de {state.round_count??"—"} rodadas. Mínimo de sete lutas classificatórias por atleta ativo. Final: quatro atletas, três rodadas e seis lutas.</p>{!state.finals.length&&<div className="bc-minimum-fights">{data.standings.filter(r=>r.active).map(r=><span key={r.id} className={r.fights>=7?"bc-fights-done":""}>{r.name}: {r.fights}/7</span>)}</div>}<div className="bc-actions"><button className="bc-primary" disabled={busy||state.completed||!!last&&!last.closed||!!state.round_count&&state.rounds.length>=state.round_count||state.participants.filter(p=>p.active).length<(state.rounds.length?2:4)} onClick={()=>run({action:"generate_round"})}>Gerar próxima rodada</button><button disabled={busy||!!state.finals.length||!state.round_count||state.rounds.length!==state.round_count||!state.rounds.every(r=>r.closed)} onClick={()=>run({action:"generate_finals"})}>Gerar fase final</button><button disabled={busy||!!state.qualification_ties.length||!!state.finals.length||!state.round_count||state.rounds.length!==state.round_count||!state.rounds.every(r=>r.closed)} onClick={()=>run({action:"generate_ties",phase:"rounds"})}>Gerar desempate classificatório</button><button disabled={busy||!!state.final_ties.length||!state.finals.length||!state.finals.every(r=>r.closed)} onClick={()=>run({action:"generate_ties",phase:"finals"})}>Gerar desempate final</button><button disabled={busy||state.completed||!state.finals.length||!state.finals.every(r=>r.closed)} onClick={()=>run({action:"publish_results"})}>Publicar classificação final</button></div>{(["rounds","qualification_ties","finals","final_ties"] as Phase[]).map(phase=>state[phase].map(r=><div className="bc-round-admin" key={`${phase}-${r.number}`}><div className="bc-row"><h4>{phaseLabel(phase)} · Rodada {r.number}</h4><span className="bc-chip">{r.closed?"Encerrada":r.published?"Publicada":"Rascunho"}</span></div>{r.bye&&<p>Folga: {names[r.bye]}</p>}<div className="bc-match-grid">{r.matches.map(m=><MatchCard key={m.id} match={m} names={names} onClick={()=>openMatch({phase,round:r.number,match:m.id})}/>)}</div><div className="bc-actions">{!r.published&&<button disabled={busy} onClick={()=>{if(window.confirm("Confirma a publicação dos nomes e confrontos autorizados?"))run({action:"publish_round",phase,round_number:r.number,publication_authorized:true});}}>Publicar rodada</button>}{!r.closed&&<button disabled={busy||!r.published||!r.matches.every(m=>m.confirmed)} onClick={()=>run({action:"close_round",phase,round_number:r.number})}>Encerrar rodada</button>}</div></div>))}</section></div>;
+
+ const generate=async(allowRematches=false)=>{
+   if(allowRematches && (blockedRevision!==data.revision || !rematchAuthorized))return;
+   setBlockedRevision(null);setRematchAuthorized(false);
+   try{await act({action:"generate_round",allow_rematches:allowRematches});}
+   catch(error){if(isPairingAuthorizationRequired(error))setBlockedRevision(data.revision);}
+ };
+ return <div className="bc-stack"><div className="bc-row"><h2>Operação da competição</h2><Link to={`/staff/tournaments/${id}`}>Editar informações e documentos →</Link></div><section className="bc-panel"><div className="bc-row"><h3>Participantes · {state.participants.length}</h3><span className="bc-chip">{state.rounds.length?"Lista iniciada":"Preparação"}</span></div>{!state.rounds.length && (
+    <CompetitorImport id={id} admin={admin} participants={state.participants} busy={busy} act={act} />
+  )}<details className="bc-participant-list"><summary>Ver participantes ({state.participants.length})</summary><div className="bc-participant-filter"><input type="search" aria-label="Buscar participante ou escola" placeholder="Buscar participante ou escola…" value={participantFilter} onChange={e=>setParticipantFilter(e.target.value)}/></div><div className="bc-participant-scroll">{!people.length&&<p className="bc-muted">{state.participants.length?"Nenhum participante encontrado.":"Nenhum participante cadastrado."}</p>}{people.map(p=><div className="bc-person" key={p.id}><div><strong>{p.name}</strong><small>{p.club||"Sem escola informada"}</small></div><button disabled={busy||state.completed||!!state.finals.length||!!last&&!last.closed} onClick={()=>run({action:"active",participant_id:p.id,active:!p.active})}>{p.active?"Afastar":"Reativar"}</button></div>)}</div></details></section><section className="bc-panel"><h3>Rodadas e publicação</h3><p className="bc-muted">Classificatória: {state.rounds.length} de {state.round_count??"—"} rodadas. Mínimo de sete lutas classificatórias por atleta ativo. Final: quatro atletas, três rodadas e seis lutas.</p>{!state.finals.length&&<div className="bc-minimum-fights">{data.standings.filter(r=>r.active).map(r=><span key={r.id} className={r.fights>=7?"bc-fights-done":""}>{r.name}: {r.fights}/7</span>)}</div>}<div className="bc-actions"><button className="bc-primary" disabled={busy||state.completed||!!last&&!last.closed||!!state.round_count&&state.rounds.length>=state.round_count||state.participants.filter(p=>p.active).length<(state.rounds.length?2:4)} onClick={()=>void generate()}>Gerar próxima rodada</button><button disabled={busy||!!state.finals.length||!state.round_count||state.rounds.length!==state.round_count||!state.rounds.every(r=>r.closed)} onClick={()=>run({action:"generate_finals"})}>Gerar fase final</button><button disabled={busy||!!state.qualification_ties.length||!!state.finals.length||!state.round_count||state.rounds.length!==state.round_count||!state.rounds.every(r=>r.closed)} onClick={()=>run({action:"generate_ties",phase:"rounds"})}>Gerar desempate classificatório</button><button disabled={busy||!!state.final_ties.length||!state.finals.length||!state.finals.every(r=>r.closed)} onClick={()=>run({action:"generate_ties",phase:"finals"})}>Gerar desempate final</button><button disabled={busy||state.completed||!state.finals.length||!state.finals.every(r=>r.closed)} onClick={()=>run({action:"publish_results"})}>Publicar classificação final</button></div>{blockedRevision===data.revision&&<div className="bc-swiss-warning"><strong>Pareamento sem revanches indisponível</strong><p>Não foi possível certificar as sete lutas sem revanches. Revise os atletas ou autorize a exceção exclusivamente para esta rodada. O algoritmo continuará minimizando revanches.</p><label className="bc-check"><input type="checkbox" checked={rematchAuthorized} disabled={busy} onChange={e=>setRematchAuthorized(e.target.checked)}/> Autorizo a exceção nesta rodada.</label><button type="button" className="bc-swiss-exception" disabled={busy||!rematchAuthorized} onClick={()=>void generate(true)}>Gerar com autorização excepcional</button></div>}{(["rounds","qualification_ties","finals","final_ties"] as Phase[]).map(phase=>state[phase].map(r=><div className="bc-round-admin" key={`${phase}-${r.number}`}><div className="bc-row"><h4>{phaseLabel(phase)} · Rodada {r.number}</h4><span className="bc-chip">{r.closed?"Encerrada":r.published?"Publicada":"Rascunho"}</span></div>{r.bye&&<p>Folga: {names[r.bye]}</p>}<div className="bc-match-grid">{r.matches.map(m=><MatchCard key={m.id} match={m} names={names} onClick={()=>openMatch({phase,round:r.number,match:m.id})}/>)}</div>{phase==="rounds"&&<><PairingAudit round={r}/>{!r.published&&!r.closed&&<SwissPairingEditor key={`${r.number}-${data.revision}`} round={r} participants={state.participants} prior={state.rounds.filter(previous=>previous.number<r.number)} busy={busy} act={act} onDirtyChange={dirty=>setDirtyRevision(dirty?data.revision:null)}/>}</>}<div className="bc-actions">{!r.published&&<button disabled={busy||(phase==="rounds"&&dirtyRevision===data.revision)} onClick={()=>{if(window.confirm("Confirma a publicação dos nomes e confrontos autorizados?"))run({action:"publish_round",phase,round_number:r.number,publication_authorized:true});}}>Publicar rodada</button>}{!r.closed&&<button disabled={busy||!r.published||!r.matches.every(m=>m.confirmed)} onClick={()=>run({action:"close_round",phase,round_number:r.number})}>Encerrar rodada</button>}</div></div>))}</section></div>;
 }
 function CompetitionPanel({id,modality,admin,viewerKey,tab}:{id:number;modality:string;admin?:string;viewerKey:string;tab:Tab}){
  const client=useQueryClient();const [round,setRound]=useState<number|null>(null);const [detail,setDetail]=useState<Selection|null>(null);
@@ -138,7 +173,7 @@ function CompetitionPanel({id,modality,admin,viewerKey,tab}:{id:number;modality:
  // Admin preview uses staff data; guests only receive published rounds.
  const rows=phase==="rounds"?data.standings:data.final_standings;
  const filtered=selected?(data.round_standings[`${phase}-${selected.number}`]??[]):rows;
- return <>{mutation.isError&&!detail&&<p role="alert" className="bc-error">{mutation.error.message}</p>}{query.isFetching&&<small className="bc-muted" role="status">Atualizando...</small>}{tab==="manage"&&admin?<Manage id={id} admin={admin} data={data} act={mutation.mutateAsync} busy={mutation.isPending} openMatch={setDetail}/>:tab==="results"?<section className="bc-panel bc-results"><div className="bc-heading-group"><span className="bc-kicker">Pódio · Resultados oficiais</span><h2>Classificação final</h2></div>{state.completed?<><div className="bc-podium">{[1,0,2].map(i=>{const r=data.final_standings[i];return r?<div key={r.id} className={`bc-place place-${i+1}`}><span className="bc-podium-medal" aria-hidden="true">{i+1===1?"♛":i+1===2?"Ⅱ":"Ⅲ"}</span><span className="bc-place-label">{i+1}º lugar</span><strong>{r.name}</strong><small className="bc-podium-club">{r.club}</small><small className="bc-podium-points">{format(r.units)} pontos</small></div>:null;})}</div><Ranking rows={data.final_standings} title="Resultados oficiais"/></>:<p className="bc-empty">O pódio será disponibilizado após a conclusão e publicação dos resultados.</p>}</section>:<div className="bc-columns"><Ranking rows={filtered} title={selected?`Atletas da rodada ${selected.number}`:phase==="rounds"?"Classificação geral":"Classificação da final"}/><section className="bc-panel bc-confrontations"><div className="bc-row"><h2>{selected?`Rodada ${selected.number}`:phase==="rounds"?"Rodadas classificatórias":"Confrontos da final"}</h2>{selected&&<button onClick={()=>setRound(null)}>Voltar às rodadas</button>}</div>{selected?<><p className="bc-muted">Estatísticas desta rodada.</p>{selected.bye&&<p>Folga: {names[selected.bye]}</p>}<div className="bc-match-grid">{selected.matches.map(m=><MatchCard key={m.id} match={m} names={names} onClick={()=>setDetail({phase,round:selected.number,match:m.id})}/>)}</div></>:phase==="finals"?<div className="bc-final-grid">{state.finals.map(r=><div key={r.number} className="bc-final-round"><RoundCard round={r} onClick={()=>setRound(r.number)}/>{r.matches.map(m=><MatchCard key={m.id} match={m} names={names} onClick={()=>setDetail({phase,round:r.number,match:m.id})}/>)}</div>)}</div>:<div className="bc-round-grid">{state.rounds.map(r=><RoundCard key={r.number} round={r} onClick={()=>setRound(r.number)}/>)}</div>}{!!state[tiePhase].length&&<><h3>Combates de desempate</h3>{state[tiePhase].map(r=><div key={r.number}><p>Rodada extra {r.number}</p><div className="bc-match-grid">{r.matches.map(m=><MatchCard key={m.id} match={m} names={names} onClick={()=>setDetail({phase:tiePhase,round:r.number,match:m.id})}/>)}</div></div>)}</>}{!state[phase].length&&<p className="bc-empty">Nenhum confronto disponibilizado ainda.</p>}</section></div>}{detail&&detailRound&&detailMatch&&<MatchDetail key={detail.match} m={detailMatch} round={detailRound} phase={detail.phase} names={names} admin={tab==="manage"&&!!admin} act={mutation.mutateAsync} busy={mutation.isPending} close={()=>setDetail(null)} points={state.points}/>}</>;
+ return <>{mutation.isError&&!detail&&<p role="alert" className="bc-error">{mutation.error.message}</p>}{query.isFetching&&<small className="bc-muted" role="status">Atualizando...</small>}{tab==="manage"&&admin?<Manage key={`${id}-${modality}-${admin}`} id={id} admin={admin} data={data} act={mutation.mutateAsync} busy={mutation.isPending} openMatch={setDetail}/>:tab==="results"?<section className="bc-panel bc-results"><div className="bc-heading-group"><span className="bc-kicker">Pódio · Resultados oficiais</span><h2>Classificação final</h2></div>{state.completed?<><div className="bc-podium">{[1,0,2].map(i=>{const r=data.final_standings[i];return r?<div key={r.id} className={`bc-place place-${i+1}`}><span className="bc-podium-medal" aria-hidden="true">{i+1===1?"♛":i+1===2?"Ⅱ":"Ⅲ"}</span><span className="bc-place-label">{i+1}º lugar</span><strong>{r.name}</strong><small className="bc-podium-club">{r.club}</small><small className="bc-podium-points">{format(r.units)} pontos</small></div>:null;})}</div><Ranking rows={data.final_standings} title="Resultados oficiais"/></>:<p className="bc-empty">O pódio será disponibilizado após a conclusão e publicação dos resultados.</p>}</section>:<div className="bc-columns"><Ranking rows={filtered} title={selected?`Atletas da rodada ${selected.number}`:phase==="rounds"?"Classificação geral":"Classificação da final"}/><section className="bc-panel bc-confrontations"><div className="bc-row"><h2>{selected?`Rodada ${selected.number}`:phase==="rounds"?"Rodadas classificatórias":"Confrontos da final"}</h2>{selected&&<button onClick={()=>setRound(null)}>Voltar às rodadas</button>}</div>{selected?<><p className="bc-muted">Estatísticas desta rodada.</p>{selected.bye&&<p>Folga: {names[selected.bye]}</p>}<div className="bc-match-grid">{selected.matches.map(m=><MatchCard key={m.id} match={m} names={names} onClick={()=>setDetail({phase,round:selected.number,match:m.id})}/>)}</div></>:phase==="finals"?<div className="bc-final-grid">{state.finals.map(r=><div key={r.number} className="bc-final-round"><RoundCard round={r} onClick={()=>setRound(r.number)}/>{r.matches.map(m=><MatchCard key={m.id} match={m} names={names} onClick={()=>setDetail({phase,round:r.number,match:m.id})}/>)}</div>)}</div>:<div className="bc-round-grid">{state.rounds.map(r=><RoundCard key={r.number} round={r} onClick={()=>setRound(r.number)}/>)}</div>}{!!state[tiePhase].length&&<><h3>Combates de desempate</h3>{state[tiePhase].map(r=><div key={r.number}><p>Rodada extra {r.number}</p><div className="bc-match-grid">{r.matches.map(m=><MatchCard key={m.id} match={m} names={names} onClick={()=>setDetail({phase:tiePhase,round:r.number,match:m.id})}/>)}</div></div>)}</>}{!state[phase].length&&<p className="bc-empty">Nenhum confronto disponibilizado ainda.</p>}</section></div>}{detail&&detailRound&&detailMatch&&<MatchDetail key={detail.match} m={detailMatch} round={detailRound} phase={detail.phase} names={names} admin={tab==="manage"&&!!admin} act={mutation.mutateAsync} busy={mutation.isPending} close={()=>setDetail(null)} points={state.points}/>}</>;
 }
 const areas: {id:Tab;title:string;description:string;symbol:string}[] = [
  {id:"rounds",title:"Fase classificatória",description:"Classificação geral, rodadas e combates",symbol:"☷"},
@@ -153,21 +188,123 @@ function DocumentLink({id,doc,account}:{id:number;doc:TournamentDocument;account
   try{const blob=await getDocumentBlob(id,doc,undefined,account);if(tab.closed)throw new Error("Aba fechada");url=URL.createObjectURL(blob);tab.location.replace(url);const timer=window.setInterval(()=>{if(tab.closed){window.clearInterval(timer);URL.revokeObjectURL(url);}},1000);setStatus("ready");}catch{if(url)URL.revokeObjectURL(url);tab.close();setStatus("error");}}
  return <div className="bc-doc-item"><button type="button" className="bc-doc-link" disabled={status==="loading"} onClick={()=>void open()}><span className="bc-doc-type">{doc.content_type==="application/pdf"?"PDF":"IMG"}</span><span><strong>{doc.purpose==="rules"?"Regulamento técnico":doc.title}</strong><small>{status==="loading"?"Abrindo…":doc.original_file_name}</small></span><span aria-hidden="true">↗</span></button>{status==="error"&&<small role="alert">Não foi possível abrir. Tente novamente.</small>}</div>;
 }
-function TournamentOverview({t,account,admin,viewerKey,onOpen}:{t:Overview;account?:string;admin?:string;viewerKey:string;onOpen:(tab:Tab)=>void}){
+function TournamentOverview({
+  t,
+  account,
+  viewerKey,
+  canManage,
+  onOpen,
+}: {
+  t: Overview;
+  account?: string;
+  viewerKey: string;
+  canManage: boolean;
+  onOpen: (tab: Tab) => void;
+}) {
  const policy=useQuery({queryKey:["bc-policy-documents",t.id,viewerKey],queryFn:({signal})=>getPolicyDocuments(t.id,signal)});
  const additional=useQuery({queryKey:["bc-additional-documents",t.id,viewerKey],queryFn:({signal})=>getAdditionalDocuments(t.id,account!,signal),enabled:!!account});
  const results=useQueries({queries:t.modalities.map(m=>({queryKey:["competition",t.id,m.modality,viewerKey,"public"],queryFn:({signal}:{signal:AbortSignal})=>getCompetition(t.id,m.modality,signal),refetchInterval:10000}))});
  const docs=[...Object.entries(policy.data??{}).filter(([purpose])=>purpose==="rules").map(([,doc])=>({...doc,purpose:"rules" as const})),...(additional.data??[])];
  const isCover=(d:TournamentDocument)=>d.title.trim().toLocaleLowerCase("pt-BR")==="capa do torneio";
  const published=t.modalities.flatMap((m,i)=>{const data=results[i]?.data;return data?.state.completed?[{label:labels[m.modality]??m.modality,rows:data.final_standings.slice(0,3)}]:[];});
- return <div className="bc-home-grid"><div className="bc-stack"><section className="bc-panel bc-overview-info"><div className="bc-heading-group"><span className="bc-kicker">Informações gerais</span><h2>Sobre o torneio</h2></div><TournamentCover id={t.id} name={t.name} startsAt={t.starts_at} viewerKey={viewerKey} overview/><p className="bc-description">{t.description||"Descrição ainda não disponível."}</p>{t.location&&<p className="bc-muted">Local: {t.location}</p>}<h3 className="bc-doc-heading">Documentos do torneio</h3>{docs.filter(d=>!isCover(d)).map(doc=><DocumentLink key={`${doc.purpose??"additional"}:${doc.id}`} id={t.id} doc={doc} account={account}/>)}{(policy.isLoading||!!account&&additional.isLoading)&&<p className="bc-muted" role="status">Carregando documentos…</p>}{(policy.isError||!!account&&additional.isError)&&<p role="alert" className="bc-error">Alguns documentos não puderam ser carregados.</p>}{!account&&<p className="bc-muted"><Link to="/account/sign-in">Entre na sua conta</Link> para consultar o cronograma e os documentos adicionais.</p>}{!!account&&!docs.filter(d=>!isCover(d)).length&&!policy.isLoading&&!additional.isLoading&&!policy.isError&&!additional.isError&&<p className="bc-muted">Nenhum documento publicado.</p>}</section><section className="bc-panel bc-home-results"><div className="bc-heading-group"><span className="bc-kicker">Hall dos campeões</span><h2>Pódios por modalidade</h2></div>{published.map(p=><div className="bc-home-podium" key={p.label}><h3>{p.label}</h3><ol>{p.rows.map((r,i)=><li key={r.id}><span className={`bc-medal bc-medal-${i+1}`}>{i+1}º</span><span><strong>{r.name}</strong><small>{r.club}</small></span><b>{format(r.units)}</b></li>)}</ol></div>)}{!published.length&&<p className="bc-muted">{results.some(q=>q.isLoading)?"Carregando resultados…":results.some(q=>q.isError)?"Não foi possível consultar todos os resultados.":"Os três primeiros colocados de cada modalidade serão exibidos após a publicação oficial."}</p>}</section></div><aside className="bc-stack bc-home-actions"><h2>Competições</h2>{areas.filter(a=>a.id!=="manage"||!!admin).map(a=><button key={a.id} type="button" className={`bc-area bc-area-${a.id} ${a.id==="manage"?"bc-area-admin":""}`} onClick={()=>onOpen(a.id)}><span className="bc-area-symbol" aria-hidden="true">{a.symbol}</span><span><strong>{a.title}</strong><small>{a.description}</small></span><span aria-hidden="true">→</span></button>)}</aside></div>;
+ return <div className="bc-home-grid"><div className="bc-stack"><section className="bc-panel bc-overview-info"><div className="bc-heading-group"><span className="bc-kicker">Informações gerais</span><h2>Sobre o torneio</h2></div><TournamentCover id={t.id} name={t.name} startsAt={t.starts_at} viewerKey={viewerKey} overview/><p className="bc-description">{t.description||"Descrição ainda não disponível."}</p>{t.location&&<p className="bc-muted">Local: {t.location}</p>}<h3 className="bc-doc-heading">Documentos do torneio</h3>{docs.filter(d=>!isCover(d)).map(doc=><DocumentLink key={`${doc.purpose??"additional"}:${doc.id}`} id={t.id} doc={doc} account={account}/>)}{(policy.isLoading||!!account&&additional.isLoading)&&<p className="bc-muted" role="status">Carregando documentos…</p>}{(policy.isError||!!account&&additional.isError)&&<p role="alert" className="bc-error">Alguns documentos não puderam ser carregados.</p>}{!account&&<p className="bc-muted"><Link to="/account/sign-in">Entre na sua conta</Link> para consultar o cronograma e os documentos adicionais.</p>}{!!account&&!docs.filter(d=>!isCover(d)).length&&!policy.isLoading&&!additional.isLoading&&!policy.isError&&!additional.isError&&<p className="bc-muted">Nenhum documento publicado.</p>}</section><section className="bc-panel bc-home-results"><div className="bc-heading-group"><span className="bc-kicker">Hall dos campeões</span><h2>Pódios por modalidade</h2></div>{published.map(p=><div className="bc-home-podium" key={p.label}><h3>{p.label}</h3><ol>{p.rows.map((r,i)=><li key={r.id}><span className={`bc-medal bc-medal-${i+1}`}>{i+1}º</span><span><strong>{r.name}</strong><small>{r.club}</small></span><b>{format(r.units)}</b></li>)}</ol></div>)}{!published.length&&<p className="bc-muted">{results.some(q=>q.isLoading)?"Carregando resultados…":results.some(q=>q.isError)?"Não foi possível consultar todos os resultados.":"Os três primeiros colocados de cada modalidade serão exibidos após a publicação oficial."}</p>}</section></div><aside className="bc-stack bc-home-actions"><h2>Competições</h2>{areas.filter(a=>a.id!=="manage"||canManage).map(a=><button key={a.id} type="button" className={`bc-area bc-area-${a.id} ${a.id==="manage"?"bc-area-admin":""}`} onClick={()=>onOpen(a.id)}><span className="bc-area-symbol" aria-hidden="true">{a.symbol}</span><span><strong>{a.title}</strong><small>{a.description}</small></span><span aria-hidden="true">→</span></button>)}</aside></div>;
 }
-export function BracketCompetition({id,admin,account,viewerKey}:{id:number;admin?:string;account?:string;viewerKey:string}){
- const [params,setParams]=useSearchParams();const overview=useQuery({queryKey:["competition-overview",id,viewerKey],queryFn:({signal})=>getOverview(id,signal)});
- const requested=params.get("view");const tab=areas.find(a=>a.id===requested&& (a.id!=="manage"||!!admin))?.id;
- const choose=(view?:Tab,modality?:string)=>{const next=new URLSearchParams(params);if(view)next.set("view",view);else next.delete("view");if(modality)next.set("modality",modality);setParams(next);};
- if(overview.isLoading)return <main className="bc-page"><p role="status">Carregando torneio...</p></main>;
- if(!overview.data||overview.isError)return <main className="bc-page"><p role="alert">Torneio indisponível.</p><Link to="/chaves">Voltar aos torneios</Link></main>;
- const t=overview.data;const selected=params.get("modality");const current=t.modalities.find(m=>m.modality===selected)?.modality??t.modalities[0]?.modality;
- return <main className="bc-page"><Link className="bc-back-link" to="/chaves">← Voltar aos torneios</Link><header className={`bc-hero ${tab?"bc-hero-compact":""}`}><div className="bc-hero-copy"><small>KARLBRÜDER / COMPETIÇÃO</small><h1>{tournamentDisplayName(t.name,t.starts_at)}</h1>{t.location&&<p>{t.location}</p>}{!tab&&<div className="bc-hero-tags">{t.modalities.map(m=><span key={m.modality}>{labels[m.modality]??m.modality}</span>)}</div>}</div><div className="bc-hero-emblem" aria-hidden="true">⚔</div></header>{!tab?<TournamentOverview t={t} admin={admin} account={account} viewerKey={viewerKey} onOpen={view=>choose(view,current)}/>:<><div className="bc-row bc-section-heading"><div className="bc-heading-group"><span className="bc-kicker">Competição</span><h2>{areas.find(a=>a.id===tab)?.title}</h2></div><button type="button" onClick={()=>choose(undefined,current)}>← Visão geral do torneio</button></div>{!current?<section className="bc-panel"><p>As modalidades ainda não foram configuradas.</p>{admin&&<Link to={`/staff/tournaments/${id}`}>Configurar torneio</Link>}</section>:<><div className="bc-modality"><label><span>Modalidade</span><select value={current} onChange={e=>choose(tab,e.target.value)}>{t.modalities.map(m=><option value={m.modality} key={m.modality}>{labels[m.modality]??m.modality}</option>)}</select></label>{tab==="manage"&&admin&&<span className="bc-chip">Modo administrador</span>}</div><CompetitionPanel key={`${id}-${current}-${tab}-${viewerKey}`} id={id} modality={current} admin={tab==="manage"?admin:undefined} viewerKey={viewerKey} tab={tab}/></>}</>}</main>;
+export function BracketCompetition({
+  id,
+  admin,
+  account,
+  viewerKey,
+  canManage = false,
+}: {
+  id: number;
+  admin?: string;
+  account?: string;
+  viewerKey: string;
+  canManage?: boolean;
+}) {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const overview = useQuery({
+    queryKey: ["competition-overview", id, viewerKey],
+    queryFn: ({signal}) => getOverview(id, signal),
+  });
+  const requested = params.get("view");
+  const tab = admin ? "manage" : areas.find(a => a.id === requested && a.id !== "manage")?.id;
+  const Container = admin ? "section" : "main";
+  const backPath = admin ? `/staff/tournaments/${id}` : "/chaves";
+  const choose = (view?:Tab, modality?:string) => {
+    const next = new URLSearchParams(params);
+    if (view && !admin) next.set("view", view);
+    else next.delete("view");
+    if (modality) next.set("modality", modality);
+    setParams(next);
+  };
+
+  if (overview.isLoading) return <Container className="bc-page"><p role="status">Carregando torneio...</p></Container>;
+  if (!overview.data || overview.isError) return <Container className="bc-page"><p role="alert">Torneio indisponível.</p><Link to={backPath}>Voltar</Link></Container>;
+
+  const t = overview.data;
+  const selected = params.get("modality");
+  const current = t.modalities.find(m => m.modality === selected)?.modality ?? t.modalities[0]?.modality;
+  return (
+    <Container className={`bc-page${admin ? " bc-staff-page" : ""}`}>
+      <Link className="bc-back-link" to={backPath}>
+        ← {admin ? "Gerenciar torneio" : "Voltar aos torneios"}
+      </Link>
+      <header className={`bc-hero ${tab ? "bc-hero-compact" : ""}`}>
+        <div className="bc-hero-copy">
+          <small>KARLBRÜDER / {admin ? "ADMINISTRAÇÃO" : "COMPETIÇÃO"}</small>
+          <h1>{tournamentDisplayName(t.name,t.starts_at)}</h1>
+          {t.location && <p>{t.location}</p>}
+          {!tab && <div className="bc-hero-tags">{t.modalities.map(m => <span key={m.modality}>{labels[m.modality] ?? m.modality}</span>)}</div>}
+        </div>
+        <div className="bc-hero-emblem" aria-hidden="true">⚔</div>
+      </header>
+      {!tab ? (
+        <TournamentOverview
+          t={t}
+          account={account}
+          viewerKey={viewerKey}
+          canManage={canManage}
+          onOpen={view => {
+            if (view === "manage") {
+              if (!canManage) return;
+              const search = new URLSearchParams();
+              if (current) search.set("modality", current);
+              navigate({
+                pathname: `/staff/tournaments/${id}/competition`,
+                search: search.toString(),
+              });
+              return;
+            }
+            choose(view, current);
+          }}
+        />
+      ) : (
+        <>
+          <div className="bc-row bc-section-heading">
+            <div className="bc-heading-group">
+              <span className="bc-kicker">Competição</span>
+              <h2>{admin ? "Gerenciar confrontos" : areas.find(a => a.id === tab)?.title}</h2>
+            </div>
+            {admin ? <Link to={`/chaves/${id}`}>Ver página pública →</Link> : <button type="button" onClick={() => choose(undefined,current)}>← Visão geral do torneio</button>}
+          </div>
+          {!current ? (
+            <section className="bc-panel">
+              <p>As modalidades ainda não foram configuradas.</p>
+              {admin && <Link to={backPath}>Configurar torneio</Link>}
+            </section>
+          ) : (
+            <>
+              <div className="bc-modality">
+                <label><span>Modalidade</span><select value={current} onChange={e => choose(tab,e.target.value)}>{t.modalities.map(m => <option value={m.modality} key={m.modality}>{labels[m.modality] ?? m.modality}</option>)}</select></label>
+                {admin && <span className="bc-chip">Modo administrador</span>}
+              </div>
+              <CompetitionPanel key={`${id}-${current}-${tab}-${viewerKey}`} id={id} modality={current} admin={admin} viewerKey={viewerKey} tab={tab} />
+            </>
+          )}
+        </>
+      )}
+    </Container>
+  );
 }

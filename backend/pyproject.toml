@@ -10,7 +10,7 @@ packages = [
 ]
 
 [tool.poetry.dependencies]
-python = "^3.12"
+python = ">=3.12,<4.0,!=3.14.1"
 
 fastapi = "^0.110"
 uvicorn = { extras = ["standard"], version = "^0.27" }
@@ -26,6 +26,10 @@ python-dotenv = "^1.0"
 pydantic-settings = { version = "^2.2", extras = ["aws-secrets-manager"] }
 boto3 = "^1.35"
 pandas = "^3.0.0"
+# Swiss pairing: Blossom and binary feasibility/optimization
+networkx = "3.6.1"
+scipy = "1.17.0"
+numpy = ">=1.26.4,<2.7"
 psycopg2-binary = "^2.9.11"
 pyjwt = { extras = ["crypto"], version = "^2.13.0" }
 sentry-sdk = {version = ">=2.0,<3.0", extras = ["fastapi"]}

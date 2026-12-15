@@ -7,6 +7,7 @@ import { useLanguage } from "@/hooks/use-language";
 
 import { getTournaments } from "@/features/brackets/api/brackets";
 import "@/features/brackets/styles/brackets.css";
+import { EsgriminhoGame } from "./esgriminho-game";
 import { TournamentCover, tournamentDisplayName } from "@/features/brackets/components/tournament-cover";
 
 type TournamentTab = "future" | "past";
@@ -25,8 +26,18 @@ type FallingMascot = {
 function EsgriminhoRain({ en }: { en: boolean }) {
   const [falling, setFalling] = useState<FallingMascot[]>([]);
   const nextId = useRef(0);
+  const clicks = useRef(0);
+  const [gameOpen, setGameOpen] = useState(false);
 
   function makeItRain() {
+    clicks.current += 1;
+    if (clicks.current === 50) {
+      clicks.current = 0;
+      setFalling([]);
+      setGameOpen(true);
+      return;
+    }
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const mascot: FallingMascot = {
@@ -77,8 +88,12 @@ function EsgriminhoRain({ en }: { en: boolean }) {
         aria-label={label}
         title={label}
       >
-        <img src={mascotSrc} alt="" draggable={false} />
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcSet="/images/esgriminho_still.png" />
+          <img src={mascotSrc} alt="" draggable={false} />
+        </picture>
       </button>
+      {gameOpen && <EsgriminhoGame en={en} onClose={() => setGameOpen(false)} />}
     </>
   );
 }
@@ -88,10 +103,6 @@ export function BracketsHome() {
   const { language } = useLanguage();
 
   const en = language === "en";
-
-  const admin =
-    authReady &&
-    session?.user.app_metadata?.karlbruder_role === "admin";
 
   const [tab, setTab] = useState<TournamentTab>("future");
   const [search, setSearch] = useState("");
@@ -166,27 +177,6 @@ export function BracketsHome() {
             </p>
           </div>
 
-          {admin && (
-            <div className="brackets-admin-actions">
-
-              <Link
-                to="/staff/tournaments"
-                className="brackets-button secondary"
-              >
-                {en ? "Manage" : "Gerenciar"}
-              </Link>
-
-              <Link
-                to="/chaves/novo"
-                className="brackets-button primary"
-              >
-                + {en
-                  ? "Create tournament"
-                  : "Criar torneio"}
-              </Link>
-
-            </div>
-          )}
         </header>
 
         {/* TABS */}

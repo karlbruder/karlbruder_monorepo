@@ -99,3 +99,59 @@
   .st-dashboard .st-card, .st-dashboard a.st-create { transition: none; }
   .st-dashboard .st-card:hover, .st-dashboard a.st-create:hover { transform: none; }
 }
+
+/* Gerenciar confrontos */
+.payment-reviews > section:has(> .staff-bracket-edit)
+  > h1 + p + p > a.st-manage-matches {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 18px;
+  box-sizing: border-box;
+
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-left: 4px solid #52616b;
+  border-radius: 10px;
+
+  font-size: 1rem;
+  font-weight: 650;
+  text-decoration: none;
+
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.st-manage-matches-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+
+  background: #e9edf0;
+  color: #52616b;
+  border-radius: 8px;
+}
+
+.st-manage-matches > svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.payment-reviews > section:has(> .staff-bracket-edit)
+  > h1 + p + p > a.st-manage-matches:hover {
+  background: var(--surface-inset);
+  border-color: #52616b;
+}
+
+/* Modo escuro */
+[data-theme="dark"] .st-manage-matches-icon,
+.dark .st-manage-matches-icon {
+  background: #303b43;
+  color: #aebfcb;
+}

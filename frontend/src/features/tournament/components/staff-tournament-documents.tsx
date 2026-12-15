@@ -628,7 +628,7 @@ export function StaffTournamentDocuments(props: Props) {
         );
       })}
 
-      <StaffDocumentUpload
+      {/* <StaffDocumentUpload
         {...props}
         label={en ? "Additional documents" : "Documentos adicionais"}
       >
@@ -653,7 +653,7 @@ export function StaffTournamentDocuments(props: Props) {
             ))}
           </ul>
         )}
-      </StaffDocumentUpload>
+      </StaffDocumentUpload> */}
     </section>
   );
 }

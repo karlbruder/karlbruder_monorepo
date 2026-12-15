@@ -13,6 +13,9 @@ from app.auth.models import AnonymousUser, User
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
 from app.tournaments.models import TournamentDocument
+from app.tournaments.models.tournament_product import TournamentProduct
+from app.karlmart.catalog.models.product import Product
+from app.tournaments.services.competition_participants import prepare_participants
 from app.tournaments.models.bracket_competition import BracketCompetition
 from app.tournaments.models.tournament_registration import TournamentRegistration
 from app.tournaments.services.tournament_catalog import load_visible_tournament
@@ -34,16 +37,27 @@ class Assault(StrictModel):
     seconds: int | None = Field(default=None, ge=0, le=120)
 
 
+class ManualParticipant(StrictModel):
+    name: str = Field(min_length=1, max_length=200)
+    club: str = Field(min_length=1, max_length=200)
+
+
 class Action(StrictModel):
     revision: int = Field(ge=0)
-    action: Literal["add", "import", "active", "generate_round", "generate_finals", "generate_ties", "publish_round", "close_round", "save_match", "video", "publish_results"]
+    action: Literal["add", "import", "import_csv", "active", "generate_round", "edit_pairing", "generate_finals", "generate_ties", "publish_round", "close_round", "save_match", "video", "publish_results"]
     name: str = Field(default="", max_length=200)
     club: str = Field(default="", max_length=200)
     experience: int = Field(default=0, ge=0, le=100)
     registration_ids: list[int] = Field(default_factory=list, max_length=60)
+    pass_ids: list[int] = Field(default_factory=list, max_length=60)
+    competitors: list[ManualParticipant] = Field(default_factory=list, max_length=60)
     participant_id: str = ""
     active: bool = True
     publication_authorized: bool = False
+    allow_rematches: bool = Field(default=False, strict=True)
+    pairing_seed: str | None = Field(default=None, min_length=1, max_length=128)
+    pairs: list[tuple[str, str]] = Field(default_factory=list, max_length=30)
+    bye: str | None = None
     phase: Literal["rounds", "finals", "qualification_ties", "final_ties"] = "rounds"
     round_number: int = Field(default=1, ge=1)
     match_id: str = ""
@@ -78,6 +92,8 @@ def video_url(value):
 
 def projection(tournament, row, state, staff=False):
     safe = deepcopy(state)
+    # The feasibility certificate is not an actual future fixture list.
+    safe.pop("swiss_plan", None)
     if staff:
         engine.update_round_target(safe)
     for phase in ("qualification_ties", "final_ties"): safe.setdefault(phase, [])
@@ -85,6 +101,8 @@ def projection(tournament, row, state, staff=False):
         safe["participants"] = [{"id": p["id"], "name": p["name"], "club": p["club"], "active": p["active"]} for p in safe["participants"]] if safe["published"] else []
         for phase in ("rounds", "finals", "qualification_ties", "final_ties"):
             safe[phase] = [r for r in safe[phase] if r["published"]]
+            for r in safe[phase]:
+                r.pop("pairing", None)
     else:
         for p in safe["participants"]: p.pop("publication_authorized", None)
     final_rows=engine.standings(safe,"finals")
@@ -144,8 +162,23 @@ def staff_competition(tournament_id: int, modality: str, session: DB, admin: Adm
 @router.get("/api/staff/tournaments/{tournament_id}/competition-registrations")
 def eligible_registrations(tournament_id: int, session: DB, admin: Admin):
     load_visible_tournament(session,tournament_id,admin)
-    regs = session.scalars(select(TournamentRegistration).where(TournamentRegistration.tournament_id==tournament_id,TournamentRegistration.registration_status=="confirmed").order_by(TournamentRegistration.full_name)).all()
-    return [{"id":r.id,"name":r.social_name or r.full_name,"club":r.school_or_team_name or ""} for r in regs]
+    rows = session.execute(
+        select(TournamentRegistration, TournamentProduct.id, Product.name)
+        .join(TournamentProduct, TournamentRegistration.tournament_product_id == TournamentProduct.id)
+        .join(Product, TournamentProduct.product_id == Product.id)
+        .where(
+            TournamentRegistration.tournament_id == tournament_id,
+            TournamentRegistration.registration_status != "cancelled",
+            TournamentProduct.tournament_id == tournament_id,
+        )
+        .order_by(Product.name, TournamentRegistration.full_name)
+    ).all()
+    return [
+        {"id": r.id, "name": r.social_name or r.full_name,
+         "club": r.school_or_team_name or "", "pass_id": pass_id,
+         "pass_name": pass_name, "registration_status": r.registration_status}
+        for r, pass_id, pass_name in rows
+    ]
 
 
 @router.post("/api/staff/tournaments/{tournament_id}/competition/{modality}/actions")
@@ -163,23 +196,41 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
     p=payload; action=p.action
     try:
         if state["completed"] and action!="video": engine.fail("Resultados finais publicados. Alterações esportivas estão bloqueadas.")
-        if action in ("add","import"):
-            if state["rounds"]: engine.fail("A lista de atletas está bloqueada após gerar a primeira rodada.")
-            if not p.publication_authorized: engine.fail("Confirme a elegibilidade e a autorização para publicação esportiva.")
-            entries=[]
-            if action=="add":
-                if not p.name.strip(): engine.fail("Informe o nome do participante.")
-                entries=[(None,p.name.strip(),p.club.strip(),p.experience)]
+        if action in ("add", "import", "import_csv"):
+            if state["rounds"]:
+                engine.fail("A lista de atletas está bloqueada após gerar a primeira rodada.")
+            if action == "add":
+                entries = [(None, p.name, p.club, p.experience)]
+            elif action == "import_csv":
+                entries = [(None, item.name, item.club, 0) for item in p.competitors]
             else:
-                regs=session.scalars(select(TournamentRegistration).where(TournamentRegistration.tournament_id==tournament_id,TournamentRegistration.registration_status=="confirmed",TournamentRegistration.id.in_(p.registration_ids))).all()
-                if len(regs)!=len(set(p.registration_ids)): engine.fail("Uma inscrição selecionada não está confirmada.")
+                if not p.pass_ids or not p.registration_ids:
+                    engine.fail("Selecione os passes e as inscrições que deseja importar.")
+                regs = session.scalars(
+                    select(TournamentRegistration)
+                    .join(TournamentProduct, TournamentRegistration.tournament_product_id == TournamentProduct.id)
+                    .where(
+                        TournamentRegistration.tournament_id == tournament_id,
+                        TournamentRegistration.registration_status != "cancelled",
+                        TournamentRegistration.id.in_(p.registration_ids),
+                        TournamentProduct.tournament_id == tournament_id,
+                        TournamentProduct.id.in_(p.pass_ids),
+                    )
+                ).all()
+                if len(regs) != len(set(p.registration_ids)):
+                    engine.fail("Uma inscrição foi cancelada ou não pertence a este torneio e aos passes selecionados.")
                 from datetime import date
-                entries=[(r.id,r.social_name or r.full_name,r.school_or_team_name or "",max(0,date.today().year-r.hema_started_year) if r.hema_started_year else 0) for r in regs]
-            linked={x.get("registration_id") for x in state["participants"] if x.get("registration_id") is not None}
-            for rid,name,club,experience in entries:
-                if rid is not None and rid in linked: continue
-                if len(state["participants"])>=min(t.competitor_capacity if t.competitor_capacity is not None else 60,60): engine.fail("Capacidade máxima atingida.")
-                state["participants"].append({"id":uuid4().hex,"registration_id":rid,"name":name,"club":club,"experience":experience,"active":True})
+                entries = [
+                    (r.id, r.social_name or r.full_name, r.school_or_team_name or "",
+                     max(0, date.today().year - r.hema_started_year) if r.hema_started_year else 0)
+                    for r in regs
+                ]
+            capacity = min(t.competitor_capacity if t.competitor_capacity is not None else 60, 60)
+            try:
+                additions = prepare_participants(state["participants"], entries, capacity)
+            except ValueError as error:
+                engine.fail(str(error))
+            state["participants"].extend(additions)
         elif action=="active":
             if state["finals"] or state["qualification_ties"]: engine.fail("Alterações de presença após os desempates exigem revisão da organização.")
             if state["rounds"] and not state["rounds"][-1]["closed"]: engine.fail("Encerre a rodada antes de alterar presença.")
@@ -187,7 +238,12 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
             if not person: engine.fail("Atleta não encontrado.")
             person["active"]=p.active
             engine.update_round_target(state)
-        elif action=="generate_round": engine.generate_round(state)
+        elif action=="generate_round":
+            engine.generate_round(state, allow_rematches=p.allow_rematches, actor=str(admin.id), seed=p.pairing_seed)
+        elif action=="edit_pairing":
+            if p.phase != "rounds": engine.fail("A revisão de pareamentos é exclusiva da classificatória.")
+            engine.edit_pairing(state, p.round_number, p.pairs, p.bye,
+                                allow_rematches=p.allow_rematches, actor=str(admin.id))
         elif action=="generate_finals": engine.generate_finals(state)
         elif action=="generate_ties":
             if p.phase not in ("rounds","finals"): engine.fail("Fase inválida para desempate.")
@@ -201,6 +257,7 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
                 engine.fail("Encerre a rodada final anterior primeiro.")
             if action=="publish_round":
                 if not p.publication_authorized: engine.fail("Confirme a autorização para publicar nomes e resultados.")
+                if p.phase == "rounds": engine.validate_pairing_publication(state, r)
                 r["published"]=True; state["published"]=True
             elif action=="close_round":
                 if not r["published"] or not all(m["confirmed"] for m in r["matches"]): engine.fail("Publique a rodada e confirme todas as lutas.")
@@ -221,6 +278,8 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
             row=BracketCompetition(tournament_id=tournament_id,modality=modality,revision=0,state=state); session.add(row)
         row.state=state; row.revision+=1
         session.commit(); session.refresh(row)
+    except engine.PairingAuthorizationRequired as error:
+        session.rollback(); raise HTTPException(409, {"code": "PAIRING_AUTHORIZATION_REQUIRED", "message": str(error)}) from error
     except engine.CompetitionError as error:
         session.rollback(); raise HTTPException(409,str(error)) from error
     return projection(t,row,row.state,True)

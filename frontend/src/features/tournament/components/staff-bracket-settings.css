@@ -110,7 +110,26 @@
   background: var(--surface-inset); border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px;
   min-height: 46px; font-size: 1rem; transition: border-color .15s,box-shadow .15s;
 }
-.payment-reviews .staff-tournament-form textarea { min-height: 132px; }
+/* Altura padrão dos campos de texto. */
+.payment-reviews .staff-tournament-form textarea {
+  min-height: 132px;
+}
+
+/* Campos de texto multilinha no gerenciamento de torneios. */
+.payment-reviews .staff-bracket-edit .staff-form-grid textarea {
+  width: 100%;
+  min-height: 300px;
+  height: 300px;
+  max-height: none;
+  padding: 14px 16px;
+
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.6;
+
+  resize: vertical;
+  box-sizing: border-box;
+}
 .payment-reviews .staff-tournament-form :is(input:not([type=checkbox]):not([type=radio]),select,textarea):focus,
 .payment-reviews .staff-bracket-documents .staff-policy-upload input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--wine-tint); }
 .payment-reviews .staff-bracket-dropdown { border-radius: 12px; overflow: hidden; }
@@ -233,3 +252,4 @@
 @media (prefers-reduced-motion: reduce) {
   .payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel) * { transition: none !important; }
 }
+

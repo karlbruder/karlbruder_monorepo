@@ -1,9 +1,13 @@
 """Competition calculations for the supplied Monomachia regulation, v30.11.26."""
-from math import ceil, log2
+from math import ceil
 from collections import Counter
-
-MIN_FIGHTS = 7
+from datetime import datetime, timezone
+from secrets import token_hex
 from uuid import uuid4
+
+from . import swiss_pairing as swiss
+
+MIN_FIGHTS = swiss.MIN_FIGHTS
 
 
 class CompetitionError(ValueError):
@@ -62,36 +66,6 @@ def match(a,b):
             "yellow_a": 0, "yellow_b": 0, "red_a": 0, "red_b": 0}
 
 
-def pair_players(players, previous, values, byes, fights):
-    """Prioritize athletes with fewer fights; avoid rematches when feasible."""
-    by_id = {p["id"]: p for p in players}
-    ids = list(by_id)
-    choices = sorted(ids, key=lambda i: (-fights.get(i, 0), byes.get(i, 0), values[i], i)) if len(ids) % 2 else [None]
-    if choices[0] is not None:
-        # Never give a bye to an athlete with fewer completed fights if a
-        # more experienced-in-this-event athlete can sit out instead.
-        choices = [i for i in choices if fights.get(i, 0) == fights.get(choices[0], 0)]
-    for allow_repeat in (False, True):
-        for bye in choices:
-            budget = 12000
-            def search(remaining):
-                nonlocal budget
-                budget -= 1
-                if budget < 0: return None
-                if not remaining: return []
-                def candidates(a):
-                    return [b for b in remaining if a != b and (allow_repeat or not previous.get(frozenset((a,b)), 0))]
-                a = min(remaining, key=lambda x: (len(candidates(x)), -values[x], x))
-                others = sorted(candidates(a), key=lambda b: (previous.get(frozenset((a,b)),0), bool(by_id[a]["club"] and by_id[a]["club"].casefold()==by_id[b]["club"].casefold()), abs(values[a]-values[b]), b))
-                for b in others:
-                    rest = search([i for i in remaining if i not in (a,b)])
-                    if rest is not None: return [(a,b)] + rest
-                return None
-            result = search([i for i in ids if i != bye])
-            if result is not None: return result, bye
-    fail("Não foi possível gerar os confrontos. Revise os atletas ativos.")
-
-
 def update_round_target(state):
     """Extend an unfinished qualifying phase without rewriting old results."""
     rounds = state["rounds"]
@@ -104,7 +78,7 @@ def update_round_target(state):
     if n < 2: return
     deficits = [max(0, MIN_FIGHTS-r["fights"]) for r in active]
     remaining = max(max(deficits), ceil(sum(deficits)/(2*(n//2))))
-    state["round_count"] = max(state["round_count"] or 0, ceil(log2(n)), len(rounds)+remaining)
+    state["round_count"] = len(rounds) + remaining
 
 
 def require_minimum_fights(state):
@@ -113,20 +87,107 @@ def require_minimum_fights(state):
         fail("Cada atleta ativo precisa completar pelo menos sete lutas classificatórias. Gere rodadas adicionais.")
 
 
-def generate_round(state):
-    if state["completed"] or state["finals"] or state.get("qualification_ties"): fail("A classificatória já terminou.")
-    rounds = state["rounds"]
-    if rounds and not rounds[-1]["closed"]: fail("Encerre a rodada anterior antes de gerar outra.")
+class PairingAuthorizationRequired(CompetitionError):
+    pass
+
+
+def pairing_context(state, seed):
     players = [p for p in state["participants"] if p["active"]]
-    if len(players)<2: fail("São necessários pelo menos dois atletas ativos.")
-    if not rounds and len(players)<4: fail("O torneio precisa de pelo menos quatro atletas ativos para a fase final.")
-    update_round_target(state)
-    if len(rounds)>=state["round_count"]: fail("Todas as rodadas classificatórias já foram geradas.")
-    rows = standings(state)
-    values = {p["id"]:p["experience"] for p in players} if not rounds else {r["id"]:r["units"]*10000+r["first_bloods"] for r in rows}
-    previous = Counter(frozenset((m["a"],m["b"])) for r in rounds for m in r["matches"])
-    pairs, bye = pair_players(players,previous,values,{r["id"]:r["byes"] for r in rows},{r["id"]:r["fights"] for r in rows})
-    rounds.append({"number": len(rounds)+1,"matches":[match(a,b) for a,b in pairs],"bye":bye,"closed":False,"published":False})
+    if len(players) < 2:
+        fail("São necessários pelo menos dois atletas ativos.")
+    if not state["rounds"] and len(players) < 4:
+        fail("O torneio precisa de pelo menos quatro atletas ativos para a fase final.")
+    previous = Counter(frozenset((m["a"], m["b"])) for r in state["rounds"] for m in r["matches"])
+    return swiss.build_context(players, standings(state), previous,
+                               state["round_count"] - len(state["rounds"]),
+                               not state["rounds"], seed)
+
+
+def choose_pairing(ctx, allow_rematches, actor, manual=None, reserve=None):
+    if allow_rematches and not actor:
+        fail("A autorização de revanches exige identificação do organizador.")
+    try:
+        current, certificate, method, strict = swiss.choose(
+            ctx, reserve, allow_rematches=allow_rematches, manual=manual)
+    except swiss.AuthorizationRequired as exc:
+        raise PairingAuthorizationRequired(str(exc)) from exc
+    except swiss.PairingError as exc:
+        raise CompetitionError(str(exc)) from exc
+    info = swiss.audit(ctx, current, method, strict, actor, allow_rematches)
+    info["created_at"] = datetime.now(timezone.utc).isoformat()
+    info["created_by"] = actor
+    info["certificate"] = [swiss.decode(r) for r in certificate]
+    # Store the certificate for future use, never as published future fixtures.
+    plan = [swiss.decode(r) for r in certificate[1:]] if strict else []
+    return swiss.decode(current), plan, info
+
+
+def generate_round(state, *, allow_rematches=False, actor=None, seed=None):
+    if state["completed"] or state["finals"] or state.get("qualification_ties"):
+        fail("A classificatória já terminou.")
+    rounds = state["rounds"]
+    if rounds and not rounds[-1]["closed"]:
+        fail("Encerre a rodada anterior antes de gerar outra.")
+    working = {**state}
+    update_round_target(working)
+    if not working["round_count"] or len(rounds) >= working["round_count"]:
+        fail("Todas as rodadas classificatórias já foram geradas.")
+    ctx = pairing_context(working, seed or token_hex(16))
+    chosen, plan, info = choose_pairing(ctx, allow_rematches, actor,
+                                        reserve=state.get("swiss_plan"))
+    rounds.append({"number": len(rounds)+1, "matches": [match(a,b) for a,b in chosen["pairs"]],
+                   "bye": chosen["bye"], "closed": False, "published": False, "pairing": info})
+    state["round_count"] = working["round_count"]
+    state["swiss_plan"] = plan
+
+
+def edit_pairing(state, round_number, pairs, bye, *, allow_rematches=False, actor=None):
+    rounds = state["rounds"]
+    if not rounds or rounds[-1]["number"] != round_number:
+        fail("Apenas o último rascunho classificatório pode ser alterado.")
+    draft = rounds[-1]
+    if draft["published"] or draft["closed"] or any(m["confirmed"] or m["assaults"] or m.get("video") for m in draft["matches"]):
+        fail("Somente um rascunho sem resultados ou vídeos pode ser alterado.")
+    if not actor:
+        fail("Identifique o organizador responsável pela revisão.")
+    prior = {**state, "rounds": rounds[:-1]}
+    update_round_target(prior)
+    old_info = draft.get("pairing", {})
+    ctx = pairing_context(prior, old_info.get("seed") or token_hex(16))
+    current = swiss.encode(pairs, bye)
+    old_pairs = {"pairs": [[m["a"],m["b"]] for m in draft["matches"]], "bye": draft["bye"]}
+    reserve = [old_pairs, *state.get("swiss_plan", [])]
+    chosen, plan, info = choose_pairing(ctx, allow_rematches, actor, current, reserve)
+    # Keep original generation and append an audit entry for every manual edit.
+    info["original"] = old_info.get("original", {k:v for k,v in old_info.items() if k != "edits"} or {"generated":old_pairs,"method":"legacy"})
+    info["edits"] = [*old_info.get("edits", []), {"actor": actor, "at": info["created_at"], "before": old_pairs,
+                    "after": chosen, "method": info["method"], "authorized_by": info["authorized_by"],
+                    "strict_future": info["strict_future"], "certificate":info["certificate"]}]
+    unchanged = {swiss.edge(m["a"],m["b"]):m for m in draft["matches"]}
+    draft["matches"] = [unchanged.get(swiss.edge(a,b)) or match(a,b) for a,b in chosen["pairs"]]
+    draft["bye"] = chosen["bye"]
+    draft["pairing"] = info
+    state["round_count"] = prior["round_count"]
+    state["swiss_plan"] = plan
+
+
+def validate_pairing_publication(state, draft):
+    if draft.get("published"):
+        return
+    info = draft.get("pairing")
+    if not info:
+        fail("Rascunho antigo: revise e salve os pareamentos antes de publicar.")
+    prior = {**state, "rounds": state["rounds"][:-1]}
+    ctx = pairing_context(prior, info["seed"])
+    current = swiss.encode([(m["a"],m["b"]) for m in draft["matches"]], draft["bye"])
+    if not swiss.validate_round(ctx, current, info["strict_future"]):
+        fail("O pareamento deixou de ser válido. Revise o rascunho.")
+    if info["strict_future"]:
+        plan = [current] + [swiss.encode(r["pairs"], r["bye"]) for r in state.get("swiss_plan", [])]
+        if not swiss.validate_plan(ctx, plan):
+            fail("A viabilidade das próximas rodadas deixou de ser válida. Revise o rascunho.")
+    elif not info.get("authorized_by"):
+        fail("A exceção de revanches não foi autorizada.")
 
 
 def tie_groups(state, phase):

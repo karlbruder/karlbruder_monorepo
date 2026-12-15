@@ -8,7 +8,7 @@ import {
   deleteStaffTournament,
   StaffTournamentError,
   useStaffTournament,
-  useStaffTournaments,
+  useStaffTournaments
 } from "@/features/tournament/api/staff-tournaments";
 import { TournamentCover } from "@/features/brackets/components/tournament-cover";
 import "@/app/routes/tournament/staff-tournament-list.css";
@@ -33,7 +33,7 @@ function useActiveVisit() {
 }
 
 function StaffListIcon({
-  name,
+  name
 }: {
   name: "plus" | "calendar" | "arrow" | "swords";
 }) {
@@ -74,6 +74,7 @@ export function StaffTournamentListRoute() {
   const { session } = useAuthSession();
   const { language } = useLanguage();
   const [offset, setOffset] = useState(0);
+
   const query = useStaffTournaments(session!.user.id, offset);
   const en = language === "en";
   const total = query.data?.total;
@@ -105,7 +106,10 @@ export function StaffTournamentListRoute() {
           </p>
         </div>
 
-        <Link className="st-create" to="/chaves/novo">
+        <Link
+          className="st-create"
+          to="/staff/tournaments/create-competition"
+        >
           <StaffListIcon name="plus" />
           {en ? "Create tournament" : "Criar torneio"}
         </Link>
@@ -123,8 +127,8 @@ export function StaffTournamentListRoute() {
           <span className="st-count">
             {total}{" "}
             {total === 1
-              ? en ? "tournament" : "torneio"
-              : en ? "tournaments" : "torneios"}
+              ? (en ? "tournament" : "torneio")
+              : (en ? "tournaments" : "torneios")}
           </span>
         )}
       </div>
@@ -152,7 +156,7 @@ export function StaffTournamentListRoute() {
         <>
           {query.data.items.length > 0 ? (
             <ul className="st-grid">
-              {query.data.items.map((event) => {
+              {query.data.items.map(event => {
                 const date = new Date(event.starts_at);
                 const title = event.name;
                 const location =
@@ -183,8 +187,8 @@ export function StaffTournamentListRoute() {
                           >
                             <span aria-hidden="true" />
                             {event.is_registration_closed
-                              ? en ? "Registration closed" : "Inscrições fechadas"
-                              : en ? "Registration enabled" : "Inscrições habilitadas"}
+                              ? (en ? "Registration closed" : "Inscrições fechadas")
+                              : (en ? "Registration enabled" : "Inscrições habilitadas")}
                           </span>
 
                           {event.is_internal && (
@@ -205,9 +209,7 @@ export function StaffTournamentListRoute() {
                           </p>
                         )}
 
-                        {location && (
-                          <p className="st-location">{location}</p>
-                        )}
+                        {location && <p className="st-location">{location}</p>}
 
                         <div className="st-card-action">
                           <span>
@@ -305,9 +307,11 @@ export function StaffTournamentDetailRoute() {
   const client = useQueryClient();
   const isActiveVisit = useActiveVisit();
   const visitId = useId();
+
   const query = useStaffTournament(session!.user.id, tournamentId, visitId);
   const missing =
     query.error instanceof StaffTournamentError && query.error.status === 404;
+
   const [deleting, setDeleting] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
@@ -326,23 +330,22 @@ export function StaffTournamentDetailRoute() {
 
       client.invalidateQueries({
         queryKey: ["staff-tournament", session!.user.id, tournamentId],
-        refetchType: "none",
+        refetchType: "none"
       });
 
       await client.invalidateQueries({ queryKey: ["staff-tournaments"] });
-
       if (scope.isCurrent() && isActiveVisit()) navigate("/staff/tournaments");
     } catch (caught) {
       if (!scope.isCurrent()) return;
 
       setError(
         caught instanceof StaffTournamentError && caught.status === 409
-          ? en
-            ? "This tournament has registrations and cannot be deleted."
-            : "Este torneio possui inscrições e não pode ser excluído."
-          : en
-            ? "Could not delete the tournament. Try again."
-            : "Não foi possível excluir o torneio. Tente novamente."
+          ? (en
+              ? "This tournament has registrations and cannot be deleted."
+              : "Este torneio possui inscrições e não pode ser excluído.")
+          : (en
+              ? "Could not delete the tournament. Try again."
+              : "Não foi possível excluir o torneio. Tente novamente.")
       );
     } finally {
       setDeleting(false);
@@ -375,6 +378,37 @@ export function StaffTournamentDetailRoute() {
           <h1>{en ? "Manage tournament" : "Gerenciar torneio"}</h1>
           <p>{query.data.name}</p>
 
+          <p>
+            <Link
+              className="st-manage-matches"
+              to={`/staff/tournaments/${tournamentId}/competition`}
+            >
+              <span className="st-manage-matches-icon">
+                <StaffListIcon name="swords" />
+              </span>
+
+              <span>{en ? "Manage matches" : "Gerenciar confrontos"}</span>
+
+              <StaffListIcon name="arrow" />
+            </Link>
+            {/* {" · "}
+            <Link to={`/staff/tournaments/${tournamentId}/athletes`}>
+              {en ? "Manage athletes" : "Gerenciar atletas"}
+            </Link>
+            {" · "}
+            <Link to={`/staff/tournaments/${tournamentId}/messaging`}>
+              {en ? "Messaging" : "Comunicação"}
+            </Link>
+            {" · "}
+            <Link to={`/staff/tournaments/${tournamentId}/waitlist`}>
+              {en ? "Waitlist" : "Lista de espera"}
+            </Link>
+            {" · "}
+            <Link to="/staff/payment-reviews">
+              {en ? "Payment review" : "Conferência de pagamentos"}
+            </Link> */}
+          </p>
+
           <StaffTournamentForm
             key={query.data.id}
             userId={session!.user.id}
@@ -386,9 +420,8 @@ export function StaffTournamentDetailRoute() {
               client.invalidateQueries({ queryKey: ["staff-tournaments"] });
               client.invalidateQueries({
                 queryKey: ["staff-tournament", session!.user.id, tournamentId],
-                refetchType: "none",
+                refetchType: "none"
               });
-
               if (isActiveVisit()) navigate("/staff/tournaments");
             }}
           />
@@ -428,7 +461,6 @@ export function StaffTournamentDetailRoute() {
                     ? "Delete this tournament? This cannot be undone."
                     : "Excluir este torneio? Esta ação não pode ser desfeita."}
                 </p>
-
                 <button
                   className="staff-danger-button"
                   disabled={deleting}
@@ -437,7 +469,10 @@ export function StaffTournamentDetailRoute() {
                   {en ? "Confirm deletion" : "Confirmar exclusão"}
                 </button>
                 {" "}
-                <button disabled={deleting} onClick={() => setConfirming(false)}>
+                <button
+                  disabled={deleting}
+                  onClick={() => setConfirming(false)}
+                >
                   {en ? "Cancel" : "Cancelar"}
                 </button>
               </div>

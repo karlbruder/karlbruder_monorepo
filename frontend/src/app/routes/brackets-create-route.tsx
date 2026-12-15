@@ -182,7 +182,7 @@ export default function BracketsCreateRoute() {
     }
 
     if (scope.isCurrent()) {
-      navigate("/chaves");
+      navigate("/staff/tournaments");
     }
   }
 
@@ -202,7 +202,7 @@ export default function BracketsCreateRoute() {
       {partialSave === null ? (
         <TournamentCreateForm
           onSubmit={handleCreate}
-          onCancel={() => navigate("/chaves")}
+          onCancel={() => navigate("/staff/tournaments")}
         />
       ) : (
         <main className="tournament-create">

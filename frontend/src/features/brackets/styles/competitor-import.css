@@ -1,0 +1,83 @@
+/* Cadastro de competidores — reutiliza a paleta da competição. */
+.bc-page .bc-roster-import,
+.bc-page .bc-import-body {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.bc-page .bc-import-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.bc-page .bc-import-tabs button {
+  min-height: 44px;
+  font-weight: 650;
+}
+.bc-page .bc-import-body {
+  padding: 16px;
+  border: 1px solid var(--bc-line);
+  border-radius: 12px;
+}
+.bc-page .bc-import-passes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 8px;
+}
+.bc-page .bc-import-pass {
+  padding: 12px;
+  border: 1px solid var(--bc-line);
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+.bc-page .bc-import-pass:has(input:checked) {
+  border-color: var(--bc-accent);
+  background: var(--bc-wine-soft);
+}
+.bc-page .bc-import-pass small { margin-left: auto; }
+.bc-page .bc-import-preview {
+  max-height: 280px;
+  overflow: auto;
+  border: 1px solid var(--bc-line);
+  border-radius: 9px;
+  padding: 8px 12px;
+}
+.bc-page .bc-import-person { padding: 10px 0; }
+.bc-page .bc-import-person + .bc-import-person { border-top: 1px solid var(--bc-line); }
+.bc-page .bc-import-person span { overflow-wrap: anywhere; }
+.bc-page .bc-import-person small { display: block; }
+.bc-page .bc-import-preview table th,
+.bc-page .bc-import-preview table td {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.bc-page .bc-import-actions { display: flex; justify-content: flex-end; }
+@media (max-width: 600px) {
+  .bc-page .bc-import-tabs { grid-template-columns: 1fr; }
+  .bc-page .bc-import-body { padding: 12px; }
+  .bc-page .bc-import-actions button { width: 100%; }
+}
+
+/* Situação da inscrição: informativa, sem alterar pagamentos. */
+.bc-page .bc-import-person {
+  flex-wrap: wrap;
+}
+.bc-page .bc-import-person-info {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.bc-page .bc-import-status {
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--bc-muted);
+  background: var(--bc-bg);
+  border: 1px solid var(--bc-line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-left: auto;
+}
+.bc-page .bc-import-status-confirmed {
+  color: var(--bc-positive);
+  background: var(--bc-positive-soft);
+}

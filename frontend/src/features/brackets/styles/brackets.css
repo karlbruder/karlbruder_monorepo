@@ -769,8 +769,9 @@
 @media (prefers-reduced-motion: reduce) {
   .brackets-page button.brackets-mascot,
   .brackets-page button.brackets-mascot:hover,
-  .brackets-page button.brackets-mascot:active,
-  .brackets-mascot-rain {
-    display: none;
+  .brackets-page button.brackets-mascot:active {
+    transform: none;
+    transition: none;
   }
+  .brackets-mascot-rain { display: none; }
 }

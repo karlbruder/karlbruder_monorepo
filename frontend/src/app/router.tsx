@@ -42,7 +42,7 @@ import ChangePasswordRoute from "@/app/routes/auth/change-password-route";
 // CHAVES DE TORNEIOS
 import BracketsRoute from "@/app/routes/tournament/brackets-route";
 import BracketsCreateRoute from "@/app/routes/brackets-create-route";
-import BracketCompetitionRoute from "@/app/routes/tournament/bracket-competition-route";
+import BracketCompetitionRoute, { StaffBracketCompetitionRoute } from "@/app/routes/tournament/bracket-competition-route";
 
 const AppRoutes = isInitialized()
   ? wrapReactRouterRouting(Routes)
@@ -138,8 +138,12 @@ export default function AppRouter() {
             {/* NOVO FORMULÁRIO DE TORNEIOS */}
 
             <Route
-              path="/chaves/novo"
+              path="/staff/tournaments/create-competition"
               element={<BracketsCreateRoute />}
+            />
+            <Route
+              path="/chaves/novo"
+              element={<Navigate to="/staff/tournaments/create-competition" replace />}
             />
 
 
@@ -158,6 +162,11 @@ export default function AppRouter() {
             <Route
               path="/staff/tournaments/:tournamentId"
               element={<StaffTournamentDetailRoute />}
+            />
+
+            <Route
+              path="/staff/tournaments/:tournamentId/competition"
+              element={<StaffBracketCompetitionRoute />}
             />
 
             <Route

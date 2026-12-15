@@ -7,13 +7,19 @@ export type Participant = {id:string;name:string;club:string;active:boolean;expe
 export type Standing = Participant & {for:number;against:number;wins:number;losses:number;draws:number;balance:number;units:number;first_bloods:number;byes:number;fights:number};
 export type Assault = {side:"a"|"b"|"none";kind:"limbs"|"torso"|"head"|"control"|"none"|"inconclusive";seconds:number|null;points?:number;number?:number};
 export type Match = {id:string;a:string;b:string;assaults:Assault[];score_a:number;score_b:number;confirmed:boolean;video:string;outcome:string;yellow_a:number;yellow_b:number;red_a:number;red_b:number;time_expired?:boolean};
-export type Round = {number:number;matches:Match[];bye:string|null;closed:boolean;published:boolean};
+export type PairingAudit = { algorithm:string; networkx_version:string; seed:string; method:string; strict_future:boolean; rematches:number; authorized_by:string|null; objective:number[]; generated:{pairs:[string,string][];bye:string|null}; edits?:unknown[] };
+export type Round = {number:number;matches:Match[];bye:string|null;closed:boolean;published:boolean;pairing?:PairingAudit};
 export type Phase = "rounds"|"finals"|"qualification_ties"|"final_ties";
 export type Competition = {revision:number;modalities:Modality[];state:{points:Modality["points"];participants:Participant[];rounds:Round[];finals:Round[];qualification_ties:Round[];final_ties:Round[];round_count:number|null;completed:boolean;published:boolean};standings:Standing[];final_standings:Standing[];round_standings:Record<string,Standing[]>};
-export type Registration = {id:number;name:string;club:string};
+export type Registration = {id:number;name:string;club:string;pass_id:number;pass_name:string;registration_status:string};
+export class CompetitionRequestError extends Error {
+ readonly code?:string;
+ constructor(message:string, code?:string){super(message);this.name="CompetitionRequestError";this.code=code;}
+}
+export const isPairingAuthorizationRequired=(error:unknown):boolean=>error instanceof CompetitionRequestError&&error.code==="PAIRING_AUTHORIZATION_REQUIRED";
 async function request<T>(path:string,signal?:AbortSignal,account?:string,body?:object):Promise<T>{
  const res=await apiFetch(path,{signal,...(body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})},{authentication:account?"required":"optional",expectedAccountId:account});
- if(!res.ok){const data=await res.json().catch(()=>null);const detail=data?.detail;const message=typeof detail==="string"?detail:Array.isArray(detail)?detail.map((item:{loc?:unknown[];msg?:string})=>`${item.loc?.slice(1).join(".")??"Campo"}: ${item.msg??"valor inválido"}`).join("; "):`Não foi possível concluir a operação (${res.status}).`;throw new Error(message);}
+ if(!res.ok){const data=await res.json().catch(()=>null);const detail=data?.detail;const message=typeof detail==="string"?detail:typeof detail?.message==="string"?detail.message:Array.isArray(detail)?detail.map((item:{loc?:unknown[];msg?:string})=>`${item.loc?.slice(1).join(".")??"Campo"}: ${item.msg??"valor inválido"}`).join("; "):`Não foi possível concluir a operação (${res.status}).`;throw new CompetitionRequestError(message,typeof detail?.code==="string"?detail.code:undefined);}
  return res.json() as Promise<T>;
 }
 export const getOverview=(id:number,signal?:AbortSignal)=>request<Overview>(`/tournaments/${id}/competition`,signal);

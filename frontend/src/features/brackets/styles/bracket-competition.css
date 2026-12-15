@@ -87,8 +87,6 @@
 .bc-page .bc-area-symbol {display:grid;place-items:center;width:44px;height:44px;border-radius:9px;background:var(--bc-bg);color:var(--bc-accent);font-size:1.15rem;font-weight:700}
 .bc-page .bc-area strong,.bc-page .bc-area small {display:block;overflow-wrap:break-word}
 .bc-page .bc-area small {margin-top:4px;color:var(--bc-muted);font-weight:400;font-size:.85rem}
-.bc-page button.bc-area-admin {background:var(--bc-accent);color:var(--bc-button-text);border-color:var(--bc-accent)}
-.bc-page .bc-area-admin small {color:inherit;opacity:.9}
 .bc-page .bc-cover {display:block;width:100%;height:auto;max-height:440px;object-fit:contain;background:var(--bc-bg);border-radius:8px}
 .bc-page .bc-description {white-space:pre-wrap;line-height:1.65;overflow-wrap:break-word}
 .bc-page button.bc-doc-link {display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;width:100%;padding:12px}
@@ -146,6 +144,8 @@
   --bc-info-soft: #e9f1fa;
   --bc-gold-ink: #77501c;
   --bc-gold-soft: #f8eed8;
+  --bc-admin-ink: #52616b;
+  --bc-admin-soft: #e9edf0;
   --bc-inset: #faf9f6;
   --bc-shadow: 0 3px 8px #34221a06, 0 12px 32px #34221a07;
   gap: 24px;
@@ -163,6 +163,8 @@
   --bc-info-soft: #293c4d;
   --bc-gold-ink: #f1cd8d;
   --bc-gold-soft: #403425;
+  --bc-admin-ink: #aebfcb;
+  --bc-admin-soft: #303b43;
   --bc-inset: #202426;
   --bc-shadow: 0 8px 28px #0003;
 }
@@ -246,8 +248,11 @@
 .bc-page .bc-area strong { font-size: 1.08rem; font-weight: 750; }
 .bc-page .bc-area small { font-size: .92rem; margin-top: 5px; }
 .bc-page .bc-area > span:last-child { color: var(--area-ink); font-size: 1.4rem; }
-.bc-page button.bc-area-admin { --area-bg: #ffffff1c; --area-ink: #f5d5a6; background: linear-gradient(120deg, #722d2a, #512528); border-color: #722d2a; color: #fff1d7; }
-.bc-page button.bc-area-admin small { color: #f4ded0; }
+.bc-page button.bc-area-admin {
+  --area-bg: var(--bc-admin-soft);
+  --area-ink: var(--bc-admin-ink);
+  color: var(--bc-ink);
+}
 .bc-page button.bc-area:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--area-ink); box-shadow: 0 9px 24px #34221a15; }
 .bc-page .bc-overview-info { border-top: 4px solid var(--bc-gold); }
 .bc-page .bc-cover { border-radius: 12px; border: 1px solid var(--bc-line); }
@@ -386,4 +391,68 @@
 @media (prefers-reduced-motion: reduce) {
   .bc-page button { transition: none; }
   .bc-page button.bc-area:hover:not(:disabled) { transform: none; }
+}
+
+/* Swiss pairing review and audit — existing Karlbrüder theme tokens. */
+.bc-page :is(.bc-swiss-edit,.bc-swiss-audit) {
+  background: var(--bc-bg);
+  border: 1px solid var(--bc-line);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.bc-page :is(.bc-swiss-edit,.bc-swiss-audit)[open] { display: grid; gap: 14px; }
+.bc-page :is(.bc-swiss-edit,.bc-swiss-audit) summary { color: var(--bc-accent); }
+.bc-swiss-pairs { display: grid; gap: 10px; }
+.bc-swiss-pair {
+  display: grid; grid-template-columns: minmax(70px,.4fr) minmax(0,1fr) auto minmax(0,1fr);
+  align-items: end; gap: 10px; padding: 12px;
+  border: 1px solid var(--bc-line); border-radius: 9px; background: var(--bc-surface);
+}
+.bc-swiss-pair > :is(small,span) { align-self: center; }
+.bc-swiss-rematch { grid-column: 2/-1; color: #782e32; background: #f6e8e6; border-radius: 6px; padding: 6px 10px; font-size: .85rem; }
+.bc-swiss-audit-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 12px; }
+.bc-swiss-audit-grid > div { display: grid; gap: 4px; }
+.bc-swiss-audit-grid code { overflow-wrap: anywhere; }
+.bc-swiss-warning { display: grid; gap: 12px; border: 1px solid #c6a57b; border-radius: 10px; padding: 16px; background: var(--bc-surface); border-left: 4px solid #c48a53; }
+.bc-page button.bc-swiss-exception { background: #f6e8e6; color: #782e32; border-color: #b89190; font-weight: 650; }
+.bc-page button.bc-swiss-exception:hover:not(:disabled) { background: #f0d8d5; border-color: #a76c6b; }
+@media (max-width: 600px) {
+  .bc-swiss-pair { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+  .bc-swiss-pair > small:first-child { grid-column: 1/-1; }
+  .bc-swiss-rematch { grid-column: 1/-1; }
+}
+
+/* Confirmed match result — independent of the red/green athlete sides. */
+.bc-page .bc-match-result {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid #a5cbb3;
+  border-radius: 12px;
+  background: #e6f3e9;
+  color: #20573d;
+}
+.bc-page .bc-match-result-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #d1e9d9;
+  font-size: 1.65rem;
+  line-height: 1;
+}
+.bc-page .bc-match-result > div { display: grid; gap: 4px; min-width: 0; }
+.bc-page .bc-match-result-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 750; }
+.bc-page .bc-match-result strong { font-size: clamp(1.15rem, 3vw, 1.65rem); overflow-wrap: anywhere; }
+.bc-page .bc-match-result small { color: inherit; font-size: .85rem; }
+.bc-page .bc-match-result-draw, .bc-page .bc-match-result-absent { background: var(--bc-bg); border-color: var(--bc-line); color: var(--bc-ink); }
+.bc-page .bc-match-result-draw .bc-match-result-icon, .bc-page .bc-match-result-absent .bc-match-result-icon { background: var(--bc-surface); border: 1px solid var(--bc-line); }
+[data-theme="dark"] .bc-page .bc-match-result-win, .dark .bc-page .bc-match-result-win { background: #1e392b; border-color: #426b52; color: #b6e7c7; }
+[data-theme="dark"] .bc-page .bc-match-result-win .bc-match-result-icon, .dark .bc-page .bc-match-result-win .bc-match-result-icon { background: #305640; }
+.bc-page.bc-staff-page { width: 100%; min-height: 0; padding: 0; background: transparent; }
+@media (max-width: 600px) {
+  .bc-page .bc-match-result { padding: 12px; gap: 10px; }
+  .bc-page .bc-match-result-icon { flex-basis: 40px; height: 40px; }
 }
