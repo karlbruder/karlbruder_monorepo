@@ -39,7 +39,7 @@ export function PairingAudit({ round }: { round: Round }) {
         <div><small>Seed</small><code>{audit.seed}</code></div>
       </div>
       <button type="button" onClick={download}>Baixar auditoria JSON</button>
-      <small className="bc-muted">O calendário de viabilidade é hipotético; apenas os confrontos publicados são oficiais.</small>
+      {/* <small className="bc-muted">O calendário de viabilidade é hipotético; apenas os confrontos publicados são oficiais.</small> */}
     </details>
   );
 }
@@ -87,7 +87,7 @@ export function SwissPairingEditor({ round, participants, prior, busy, act, onDi
   return (
     <details className="bc-swiss-edit">
       <summary>Revisar e alterar confrontos</summary>
-      <p className="bc-muted">Selecione os atletas de cada combate. Cada atleta ativo deve aparecer uma única vez. As alterações serão verificadas no backend, inclusive a viabilidade de sete lutas.</p>
+      {/* <p className="bc-muted">Selecione os atletas de cada combate. Cada atleta ativo deve aparecer uma única vez. As alterações serão verificadas no backend, inclusive a viabilidade de sete lutas.</p> */}
       <div className="bc-swiss-pairs">
         {pairs.map(([a, b], i) => (
           <div className="bc-swiss-pair" key={i}>

@@ -519,6 +519,11 @@ export function StaffTournamentDocuments(props: Props) {
       label: en ? "Tournament terms" : "Termos e condições do torneio",
       mime: "application/pdf",
     },
+    {
+      title: "Manual do visitante da cidade",
+      label: en ? "City visitor guide" : "Manual do visitante da cidade",
+      mime: "application/pdf",
+    },
   ] as const;
 
   const matches = (title: string) =>

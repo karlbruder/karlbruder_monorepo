@@ -151,6 +151,16 @@ export default function BracketsCreateRoute() {
             );
         }
 
+        // Manual do visitante da cidade (documento adicional opcional)
+        if (documents.visitor_manual) {
+            await publishTournamentFile(
+            userId,
+            id,
+            documents.visitor_manual,
+            "Manual do visitante da cidade"
+            );
+        }
+
         scope.throwIfChanged();
 
         } catch (error) {

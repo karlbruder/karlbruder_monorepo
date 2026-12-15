@@ -52,7 +52,8 @@ type DocumentKey =
   | "schedule"
   | "ruleset"
   | "gear_requirements"
-  | "tournament_terms";
+  | "tournament_terms"
+  | "visitor_manual";
 
 
 const regions: [Region, string][] = [
@@ -76,6 +77,7 @@ const documents: [DocumentKey, string, string][] = [
     "Termos e condições do torneio",
     "application/pdf",
   ],
+  ["visitor_manual", "Manual do visitante da cidade", "application/pdf"],
 ];
 
 

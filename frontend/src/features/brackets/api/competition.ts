@@ -11,7 +11,7 @@ export type PairingAudit = { algorithm:string; networkx_version:string; seed:str
 export type Round = {number:number;matches:Match[];bye:string|null;closed:boolean;published:boolean;pairing?:PairingAudit};
 export type Phase = "rounds"|"finals"|"qualification_ties"|"final_ties";
 export type Competition = {revision:number;modalities:Modality[];state:{points:Modality["points"];participants:Participant[];rounds:Round[];finals:Round[];qualification_ties:Round[];final_ties:Round[];round_count:number|null;completed:boolean;published:boolean};standings:Standing[];final_standings:Standing[];round_standings:Record<string,Standing[]>};
-export type Registration = {id:number;name:string;club:string;pass_id:number;pass_name:string;registration_status:string};
+export type Registration = {id:number;name:string;club:string;pass_id:number;pass_name:string;registration_status:string;source_tournament_id:number;source_tournament_name:string};
 export class CompetitionRequestError extends Error {
  readonly code?:string;
  constructor(message:string, code?:string){super(message);this.name="CompetitionRequestError";this.code=code;}
@@ -25,9 +25,7 @@ async function request<T>(path:string,signal?:AbortSignal,account?:string,body?:
 export const getOverview=(id:number,signal?:AbortSignal)=>request<Overview>(`/tournaments/${id}/competition`,signal);
 const path=(id:number,modality:string,staff=false)=>`${staff?"/staff":""}/tournaments/${id}/competition/${encodeURIComponent(modality)}`;
 export const getCompetition=(id:number,modality:string,signal?:AbortSignal,account?:string)=>request<Competition>(path(id,modality,!!account),signal,account);
-export type RegistrationSources = {enabled:boolean;tournaments:{id:number;name:string}[]};
-export const getRegistrationSources=(id:number,account:string,signal?:AbortSignal)=>request<RegistrationSources>(`/staff/tournaments/${id}/competition-registration-sources`,signal,account);
-export const getRegistrations=(id:number,account:string,signal?:AbortSignal,sourceTournamentId?:number)=>request<Registration[]>(`/staff/tournaments/${id}/competition-registrations${sourceTournamentId===undefined?"":`?source_tournament_id=${sourceTournamentId}`}`,signal,account);
+export const getRegistrations=(id:number,account:string,signal?:AbortSignal)=>request<Registration[]>(`/staff/tournaments/${id}/competition-registrations`,signal,account);
 export const mutateCompetition=(id:number,modality:string,account:string,body:object)=>request<Competition>(`${path(id,modality,true)}/actions`,undefined,account,body);
 
 // Reutiliza os endpoints e as permissões de documentos já existentes.

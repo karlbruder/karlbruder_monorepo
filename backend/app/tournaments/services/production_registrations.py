@@ -1,5 +1,6 @@
 """Opt-in read-only production roster source for local development only."""
 import os
+from unicodedata import normalize
 from datetime import date
 
 import httpx
@@ -64,11 +65,39 @@ def _paged(statement):
 
 
 def tournaments():
-    return _paged(lambda last: f"SELECT id, name FROM public.tournaments WHERE id > {last} ORDER BY id")
+    return _paged(lambda last: f"SELECT id, name, slug FROM public.tournaments WHERE id > {last} ORDER BY id")
 
 
-def registrations(tournament_id: int, registration_ids=None, pass_ids=None):
-    tournament_id = int(tournament_id)
+def is_production_database(url):
+    """Only trust a direct connection or pooler identifying the production project."""
+    host = (getattr(url, "host", None) or "").lower()
+    user = getattr(url, "username", None) or ""
+    return host == f"db.{PROJECT_REF}.supabase.co" or (
+        host.endswith(".pooler.supabase.com") and user.endswith(f".{PROJECT_REF}")
+    )
+
+
+def resolve_tournament_id(local_id, name, slug):
+    """Return a unique production event, or None for the full production catalog.
+
+    Numeric local IDs are not production IDs. Never guess an event when the
+    names or slugs do not identify it uniquely. The admin selects the actual
+    event/pass and individual registrations from the catalog in that case.
+    """
+    rows = tournaments()
+
+    def key(value):
+        return " ".join(normalize("NFKC", value or "").casefold().split())
+
+    candidates = [row for row in rows if slug and key(row.get("slug")) == key(slug)]
+    if not candidates:
+        candidates = [row for row in rows if name and key(row.get("name")) == key(name)]
+    return candidates[0]["id"] if len(candidates) == 1 else None
+
+
+def registrations(tournament_id: int | None, registration_ids=None, pass_ids=None):
+    # None means all events in krb-prod, not the local database.
+    scope = f" AND r.tournament_id = {int(tournament_id)}" if tournament_id is not None else ""
     filters = ""
     if registration_ids is not None:
         if not registration_ids or not pass_ids:
@@ -80,12 +109,13 @@ def registrations(tournament_id: int, registration_ids=None, pass_ids=None):
         SELECT r.id, COALESCE(NULLIF(TRIM(r.social_name), ''), r.full_name) AS name,
                COALESCE(r.school_or_team_name, '') AS club,
                r.hema_started_year, r.registration_status,
-               tp.id AS pass_id, p.name AS pass_name
+               tp.id AS pass_id, p.name AS pass_name,
+               t.id AS source_tournament_id, t.name AS source_tournament_name
         FROM public.tournament_registrations r
         JOIN public.tournament_products tp ON tp.id = r.tournament_product_id
         JOIN public.products p ON p.id = tp.product_id
-        WHERE r.tournament_id = {tournament_id}
-          AND tp.tournament_id = {tournament_id}
+        JOIN public.tournaments t ON t.id = r.tournament_id
+        WHERE tp.tournament_id = r.tournament_id{scope}
           AND r.registration_status != 'cancelled'
           AND r.id > {last}{filters}
         ORDER BY r.id
