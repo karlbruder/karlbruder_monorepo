@@ -1,43 +1,188 @@
+/* =====================================================
+   GENERAL LAYOUT
+   ===================================================== */
+
 .tournament-create {
-  --tc-bg: #f4f2ed; --tc-surface: #fff; --tc-text: #202427;
-  --tc-muted: #696762; --tc-border: #dedbd4; --tc-primary: #722d2a;
-  flex: 1; background: var(--tc-bg); color: var(--tc-text); padding: 48px 24px 80px;
+  --tc-bg: #f4f2ed;
+  --tc-surface: #fff;
+  --tc-text: #202427;
+  --tc-muted: #696762;
+  --tc-border: #dedbd4;
+  --tc-primary: #722d2a;
+
+  flex: 1;
+  background: var(--tc-bg);
+  color: var(--tc-text);
+
+  padding: 48px 24px 80px;
 }
-.tournament-create * { box-sizing: border-box; }
-.tc-container { max-width: 1000px; margin: auto; }
-.tc-container header { margin-bottom: 30px; }
-.tc-kicker { color: var(--tc-primary); text-transform: uppercase; font-weight: 700; letter-spacing: .1em; font-size: .75rem; }
-.tc-container h1 { font-size: clamp(2rem, 4vw, 3rem); margin: 8px 0; }
-.tc-container header p, .tc-hint { color: var(--tc-muted); margin: 8px 0; }
-.tc-body { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 22px; }
-.tc-panel { background: var(--tc-surface); border: 1px solid var(--tc-border); border-radius: 12px; padding: 26px; display: grid; gap: 18px; }
-.tc-panel h2 { margin: 0; font-size: 1.35rem; }
-.tc-panel label { display: grid; gap: 7px; font-weight: 600; }
-.tc-panel input:not([type=checkbox]):not([type=radio]), .tc-panel select, .tc-panel textarea {
-  width: 100%; min-width: 0; border: 1px solid var(--tc-border); border-radius: 7px; padding: 11px 13px;
-  background: var(--tc-surface); color: var(--tc-text); font: inherit; font-weight: 400;
+
+.tournament-create * {
+  box-sizing: border-box;
 }
-.tc-panel textarea { resize: vertical; }
-.tc-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
-.tc-dropdown { border: 1px solid var(--tc-border); border-radius: 8px; }
-.tc-dropdown summary { cursor: pointer; padding: 14px; font-weight: 600; }
-.tc-modality { padding: 14px; border-top: 1px solid var(--tc-border); }
-.tc-panel .tc-option { display: flex; align-items: center; gap: 10px; font-weight: 500; cursor: pointer; }
-.tc-option input { accent-color: var(--tc-primary); width: 18px; height: 18px; margin: 0; flex: none; }
-.tc-points { grid-template-columns: repeat(3,minmax(0,1fr)); padding: 14px 0 0 28px; }
-.tc-file { border: 1px dashed var(--tc-border); border-radius: 8px; padding: 16px; }
-.tc-file small { color: var(--tc-muted); font-weight: 400; }
-.tc-file input::file-selector-button { border: 1px solid var(--tc-border); border-radius: 5px; background: var(--tc-bg); color: var(--tc-text); padding: 8px 12px; margin-right: 12px; cursor: pointer; }
-.tc-formats { border: 1px solid var(--tc-border); border-radius: 8px; padding: 16px; min-width: 0; display: grid; gap: 12px; margin: 0; }
-.tc-formats legend { font-weight: 700; padding: 0 6px; }
-.tc-actions { display: flex; justify-content: flex-end; gap: 12px; }
-.tc-actions button { border: 1px solid var(--tc-border); padding: 12px 22px; border-radius: 7px; background: var(--tc-surface); color: var(--tc-text); font: inherit; font-weight: 600; cursor: pointer; }
-.tc-actions .tc-primary { background: var(--tc-primary); color: white; border-color: transparent; }
-.tc-actions button:disabled { opacity: .5; cursor: not-allowed; }
-.tournament-create :focus-visible { outline: 2px solid #c48a53; outline-offset: 3px; }
-.tc-error { border: 1px solid #b85d55; padding: 12px; border-radius: 7px; color: var(--tc-text); }
-[data-theme="dark"] .tournament-create, .dark .tournament-create { --tc-bg: #191c1e; --tc-surface: #24282b; --tc-text: #f4f2ed; --tc-muted: #b5b3ae; --tc-border: #3c4144; --tc-primary: #a95d55; }
-@media(max-width: 600px) { .tournament-create { padding: 24px 14px 48px; } .tc-panel { padding: 17px; } .tc-grid { grid-template-columns: 1fr; } .tc-points { grid-template-columns: repeat(3,minmax(0,1fr)); padding-left: 0; } }
+
+.tc-container {
+  width: 100%;
+  max-width: 1000px;
+  margin: auto;
+}
+
+.tc-container header {
+  margin-bottom: 30px;
+}
+
+.tc-kicker {
+  color: var(--tc-primary);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  font-size: 0.75rem;
+}
+
+.tc-container h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin: 8px 0;
+}
+
+.tc-container header p,
+.tc-hint {
+  color: var(--tc-muted);
+  margin: 8px 0;
+}
+
+
+/* =====================================================
+   FORM STRUCTURE
+   ===================================================== */
+
+.tc-body {
+  display: grid;
+  gap: 22px;
+
+  width: 100%;
+  min-width: 0;
+
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.tc-panel {
+  display: grid;
+  gap: 18px;
+
+  width: 100%;
+  min-width: 0;
+
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-border);
+  border-radius: 12px;
+
+  padding: 26px;
+}
+
+.tc-panel h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.tc-panel label {
+  display: grid;
+  gap: 7px;
+
+  font-weight: 600;
+}
+
+.tc-panel input:not([type="checkbox"]):not([type="radio"]),
+.tc-panel select,
+.tc-panel textarea {
+  width: 100%;
+  min-width: 0;
+
+  border: 1px solid var(--tc-border);
+  border-radius: 7px;
+
+  padding: 11px 13px;
+
+  background: var(--tc-surface);
+  color: var(--tc-text);
+
+  font: inherit;
+  font-weight: 400;
+}
+
+.tc-panel textarea {
+  resize: vertical;
+}
+
+
+/* =====================================================
+   GRID
+   ===================================================== */
+
+.tc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tc-points {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 14px 0 0 28px;
+}
+
+
+/* =====================================================
+   DROPDOWNS AND MODALITIES
+   ===================================================== */
+
+.tc-dropdown {
+  border: 1px solid var(--tc-border);
+  border-radius: 8px;
+}
+
+.tc-dropdown summary {
+  cursor: pointer;
+  padding: 14px;
+  font-weight: 600;
+}
+
+.tc-modality {
+  padding: 14px;
+  border-top: 1px solid var(--tc-border);
+}
+
+
+/* =====================================================
+   FILE UPLOAD
+   ===================================================== */
+
+.tc-file {
+  border: 1px dashed var(--tc-border);
+  border-radius: 8px;
+
+  padding: 16px;
+}
+
+.tc-file small {
+  color: var(--tc-muted);
+  font-weight: 400;
+}
+
+.tc-file input::file-selector-button {
+  border: 1px solid var(--tc-border);
+  border-radius: 5px;
+
+  background: var(--tc-bg);
+  color: var(--tc-text);
+
+  padding: 8px 12px;
+  margin-right: 12px;
+
+  cursor: pointer;
+}
+
+
 /* =====================================================
    COMPETITION FORMAT
    ===================================================== */
@@ -45,7 +190,12 @@
 .tournament-create .tc-competition-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+
   align-items: start;
+
+  width: 100%;
+  min-width: 0;
+
   gap: 20px;
 }
 
@@ -60,7 +210,7 @@
   margin: 0;
   padding: 18px;
 
-  border: 1px solid var(--tc-border, #dedbd4);
+  border: 1px solid var(--tc-border);
   border-radius: 10px;
 }
 
@@ -89,7 +239,7 @@
   padding: 12px 14px;
   margin: 0;
 
-  border: 1px solid var(--tc-border, #dedbd4);
+  border: 1px solid var(--tc-border);
   border-radius: 8px;
 
   font-size: 0.95rem;
@@ -112,7 +262,7 @@
 }
 
 
-/* CORRIGE O TAMANHO DOS RADIOS E CHECKBOXES */
+/* RADIO AND CHECKBOX SIZE */
 
 .tournament-create .tc-option input[type="radio"],
 .tournament-create .tc-option input[type="checkbox"] {
@@ -131,7 +281,7 @@
   margin: 0;
   padding: 0;
 
-  accent-color: #722d2a;
+  accent-color: var(--tc-primary);
 
   cursor: pointer;
 }
@@ -149,7 +299,7 @@
 /* SELECTED OPTION */
 
 .tournament-create .tc-option:has(input:checked) {
-  border-color: #722d2a;
+  border-color: var(--tc-primary);
   background: rgba(114, 45, 42, 0.07);
 }
 
@@ -158,12 +308,21 @@
    UNSUPPORTED FORMAT WARNING
    ===================================================== */
 
-.tc-format-warning {
+.tournament-create .tc-format-warning {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 6px;
 
-  margin-top: 20px;
+  grid-column: 1 / -1;
+
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+
+  box-sizing: border-box;
+
+  margin: 20px 0 0;
   padding: 16px 18px;
 
   background: #fff4e5;
@@ -174,48 +333,145 @@
   color: #85551c;
 
   font-size: 0.95rem;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
-.tc-format-warning strong {
+.tournament-create .tc-format-warning strong {
+  display: block;
+
+  width: 100%;
+  max-width: none;
+
+  margin: 0;
+
   font-weight: 700;
 }
 
-.tc-format-warning p {
+.tournament-create .tc-format-warning p {
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+  max-width: none !important;
+
   margin: 0;
+  padding: 0;
+
   color: inherit;
+
+  font-size: inherit;
+  line-height: inherit;
+
+  text-align: left;
+  text-wrap: wrap;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.tournament-create .tc-format-warning p + p {
+  margin-top: 4px;
 }
 
 
-/* DISABLED SUBMIT BUTTON */
+/* =====================================================
+   ACTION BUTTONS
+   ===================================================== */
+
+.tc-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.tc-actions button {
+  border: 1px solid var(--tc-border);
+  border-radius: 7px;
+
+  padding: 12px 22px;
+
+  background: var(--tc-surface);
+  color: var(--tc-text);
+
+  font: inherit;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.tc-actions .tc-primary {
+  background: var(--tc-primary);
+  color: white;
+
+  border-color: transparent;
+}
+
+.tc-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 .tournament-create .tc-primary:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+
   transform: none;
   box-shadow: none;
 }
 
 
-/* DARK MODE */
+/* =====================================================
+   FOCUS AND ERRORS
+   ===================================================== */
 
-[data-theme="dark"] .tc-format-warning,
-.dark .tc-format-warning {
+.tournament-create :focus-visible {
+  outline: 2px solid #c48a53;
+  outline-offset: 3px;
+}
+
+.tc-error {
+  border: 1px solid #b85d55;
+  border-radius: 7px;
+
+  padding: 12px;
+
+  color: var(--tc-text);
+}
+
+
+/* =====================================================
+   DARK MODE
+   ===================================================== */
+
+[data-theme="dark"] .tournament-create,
+.dark .tournament-create {
+  --tc-bg: #191c1e;
+  --tc-surface: #24282b;
+  --tc-text: #f4f2ed;
+  --tc-muted: #b5b3ae;
+  --tc-border: #3c4144;
+  --tc-primary: #a95d55;
+}
+
+[data-theme="dark"] .tournament-create .tc-format-warning,
+.dark .tournament-create .tc-format-warning {
   background: #382b1c;
   border-color: #805d33;
+  border-left-color: #c48a53;
+
   color: #eedfc0;
 }
 
-[data-theme="dark"] .tournament-create
-.tc-option:has(input:checked),
-.dark .tournament-create
-.tc-option:has(input:checked) {
+[data-theme="dark"] .tournament-create .tc-option:has(input:checked),
+.dark .tournament-create .tc-option:has(input:checked) {
   background: rgba(196, 138, 83, 0.15);
   border-color: #c48a53;
 }
 
 
-/* MOBILE */
+/* =====================================================
+   RESPONSIVE LAYOUT
+   ===================================================== */
 
 @media (max-width: 650px) {
   .tournament-create .tc-competition-grid {
@@ -228,5 +484,29 @@
 
   .tournament-create label.tc-option {
     padding: 12px;
+  }
+
+  .tournament-create .tc-format-warning {
+    padding: 14px;
+    margin-top: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .tournament-create {
+    padding: 24px 14px 48px;
+  }
+
+  .tc-panel {
+    padding: 17px;
+  }
+
+  .tc-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tc-points {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-left: 0;
   }
 }

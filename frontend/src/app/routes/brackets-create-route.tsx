@@ -18,6 +18,11 @@ import { useAuthSession } from
 import { captureSessionScope } from
   "@/lib/session-scope";
 
+import {
+  isScoringSupported,
+  UNSUPPORTED_SCORING_MESSAGE,
+} from "@/features/brackets/components/scoring-settings";
+
 // import { ApplicationFooter } from
 //   "@/components/application-footer";
 
@@ -38,6 +43,10 @@ export default function BracketsCreateRoute() {
   async function handleCreate(draft: TournamentDraft) {
     if (!session || !admin) {
       throw new Error("Acesso não autorizado.");
+    }
+
+    if (!isScoringSupported(draft.scoring)) {
+      throw new Error(UNSUPPORTED_SCORING_MESSAGE);
     }
 
     const userId = session.user.id;
@@ -80,6 +89,7 @@ export default function BracketsCreateRoute() {
           modalities: draft.modalities,
           pool_format: draft.pool_format,
           elimination_format: draft.elimination_format,
+          scoring: draft.scoring,
         },
       }
     );

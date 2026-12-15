@@ -1,5 +1,12 @@
 import { useState, type FormEvent } from "react";
 import "../styles/tournament-create.css";
+import {
+  ScoringSettings,
+  DEFAULT_SCORING,
+  isScoringSupported,
+  UNSUPPORTED_SCORING_MESSAGE,
+  type ScoringConfig,
+} from "./scoring-settings";
 
 /* =====================================================
    MODALIDADES
@@ -90,6 +97,7 @@ export type TournamentDraft = {
   elimination_format: Format;
 
   documents: Partial<Record<DocumentKey, File>>;
+  scoring: ScoringConfig;
 };
 
 
@@ -108,6 +116,14 @@ export function TournamentCreateForm({
   onCancel,
 }: Props) {
 
+  const [scoring, setScoring] =
+    useState<ScoringConfig>({
+        ...DEFAULT_SCORING,
+  });
+
+const unsupportedScoring =
+  !isScoringSupported(scoring);
+
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
@@ -125,9 +141,9 @@ export function TournamentCreateForm({
   >({});
 
   const [pool, setPool] = useState<Format | "none">("swiss");
-  const [elim, setElim] = useState<Format>("swiss");
+  const [elim, setElim] = useState<Format>("round_robin");
 
-  const unsupportedFormat = pool !== "swiss" || elim !== "swiss";
+  const unsupportedFormat = pool !== "swiss" || elim !== "round_robin";
 
   const [error, setError] = useState("");
 
@@ -213,6 +229,11 @@ export function TournamentCreateForm({
 
     setError("");
 
+    if (unsupportedScoring) {
+      setError(UNSUPPORTED_SCORING_MESSAGE);
+      return;
+    }
+
     if (unsupportedFormat) {
       setError(
         "Formato de competição ainda não implementado. " +
@@ -290,6 +311,8 @@ export function TournamentCreateForm({
         competitor_capacity: participantCapacity,
 
         modalities: chosen,
+        
+        scoring,
 
         pool_format: pool,
         elimination_format: elim,
@@ -522,8 +545,19 @@ export function TournamentCreateForm({
                 0 indica que a região não concede pontos.
               </p>
 
+              
+
             </section>
 
+            {/* CÁLCULO DE PONTUAÇÃO */}
+
+            <section className="tc-panel">
+            <ScoringSettings
+                value={scoring}
+                onChange={setScoring}
+                disabled={saving}
+            />
+            </section>
 
             {/* CRONOGRAMA E DOCUMENTOS */}
 
@@ -704,32 +738,24 @@ export function TournamentCreateForm({
 
               {/* AVISO DE FORMATO NÃO IMPLEMENTADO */}
 
-              {unsupportedFormat && (
-
-                <div
-                  className="tc-format-warning"
-                  role="alert"
-                >
-
-                  <strong>
+             {unsupportedFormat && (
+                <div className="tc-format-warning" role="alert">
+                    <strong>
                     Formato de competição ainda não implementado
-                  </strong>
+                    </strong>
 
-                  <p>
-                    Atualmente, apenas o sistema suíço está disponível
-                    para seleção válida em ambas as fases.
-                    Os demais formatos serão disponibilizados
-                    em futuras atualizações.
-                  </p>
+                    <p>
+                    Atualmente, apenas está disponível o sistema suíço para a
+                    fase de grupos e todos contra todos nas eliminatórias/finais.
+                    Os demais formatos serão disponibilizados em futuras atualizações.
+                    </p>
 
-                  <p>
-                    Selecione Sistema suíço na fase de grupos
-                    e na fase eliminatória para continuar.
-                  </p>
-
+                    <p>
+                    Selecione <b>Sistema suíço</b> na fase de grupos e
+                    <b> Todos contra todos</b> na fase eliminatória para continuar.
+                    </p>
                 </div>
-
-              )}
+                )}
 
             </section>
 
@@ -760,19 +786,23 @@ export function TournamentCreateForm({
               </button>
 
               <button
-                    type="submit"
-                    className="tc-primary"
-                    disabled={saving || unsupportedFormat}
-                    title={
-                        unsupportedFormat
-                        ? "Formato de competição ainda não implementado"
-                        : undefined
-                    }
-                    >
-                    {saving
-                        ? "Salvando..."
-                        : "Criar torneio"}
-                </button>
+                type="submit"
+                className="tc-primary"
+                disabled={
+                  saving ||
+                  unsupportedFormat ||
+                  unsupportedScoring
+                }
+                title={
+                  unsupportedScoring
+                    ? UNSUPPORTED_SCORING_MESSAGE
+                    : undefined
+                }
+              >
+                {saving
+                  ? "Salvando..."
+                  : "Criar torneio"}
+              </button>
 
             </div>
 

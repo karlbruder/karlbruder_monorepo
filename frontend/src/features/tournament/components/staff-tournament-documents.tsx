@@ -121,6 +121,7 @@ function StaffDocumentUpload({ userId, tournamentId, language, purpose, label, d
             </TournamentDocumentButton></>
           ) : (purpose || fixedTitle) && <p>{en ? "No file published." : "Nenhum arquivo publicado."}</p>}
         </div>
+        
         <div className="staff-policy-actions">
         {document && <>{!fixedTitle && <button ref={editToggle} type="button" disabled={pending || open || removing} onClick={() => { setTitle(document.title); setSaved(null); setManagementError(false); setEditing(true); }}>{en ? "Edit title" : "Editar título"}</button>}
           <button ref={removeToggle} type="button" disabled={pending || open || editing} onClick={() => { setSaved(null); setManagementError(false); setRemoving(true); }}>{en ? "Remove" : "Remover"}</button></>}
@@ -135,6 +136,7 @@ function StaffDocumentUpload({ userId, tournamentId, language, purpose, label, d
         </button>
         </div>
       </div>
+      
       {(publish.isSuccess || saved) && !open && !editing && !removing && (
         <p className="staff-policy-saved" role="status">{saved === "removed" ? (en ? "Document removed." : "Documento removido.") : saved === "updated" ? (en ? "Title updated." : "Título atualizado.") : (en ? "Document published." : "Documento publicado.")}</p>
       )}
@@ -201,7 +203,9 @@ export function StaffTournamentDocuments(props: Props) {
     <section className="review-card staff-tournament-documents staff-bracket-documents" aria-labelledby={titleId}>
       <h2 id={titleId} ref={heading} tabIndex={-1}>{en ? "Visual identity and documents" : "Identidade visual e documentação"}</h2>
       {removedAdditional && <p role="status">{en ? "Document removed." : "Documento removido."}</p>}
+      
       <h3 className="staff-registration-documents-title">{en ? "Registration documents" : "Documentos da inscrição"}</h3>
+      
       <p>{en ? "Athletes review these files before accepting the terms. Earlier acceptances keep their recorded versions."
         : "Atletas consultam estes arquivos antes do aceite. Aceites anteriores mantêm as versões registradas."}</p>
       {query.isPending && <p role="status">{en ? "Loading documents..." : "Carregando documentos..."}</p>}
@@ -219,12 +223,12 @@ export function StaffTournamentDocuments(props: Props) {
         return found.length > 1 ? <p key={slot.title} role="alert">{slot.label}: {en ? "Duplicate titles. Rename or remove duplicates below before adding another file." : "Há documentos com títulos duplicados. Renomeie ou remova as duplicatas abaixo antes de enviar outro arquivo."}</p> :
           <StaffDocumentUpload key={slot.title} {...props} label={slot.label} fixedTitle={slot.title} requiredMime={slot.mime} document={found[0]} />;
       })}
-      <StaffDocumentUpload {...props} label={en ? "Additional documents" : "Documentos adicionais"}>
+      {/* <StaffDocumentUpload {...props} label={en ? "Additional documents" : "Documentos adicionais"}>
         {additional.isSuccess && otherDocuments.length === 0 && <p>{en ? "No other documents added." : "Nenhum outro documento adicionado."}</p>}
         {otherDocuments.length > 0 && <ul className="staff-additional-documents">
           {otherDocuments.map(document => <li key={document.document_id}><StaffDocumentUpload {...props} label={document.title} document={document} onRemoved={() => { setRemovedAdditional(true); heading.current?.focus(); }} /></li>)}
         </ul>}
-      </StaffDocumentUpload>
+      </StaffDocumentUpload> */}
     </section>
   );
 }

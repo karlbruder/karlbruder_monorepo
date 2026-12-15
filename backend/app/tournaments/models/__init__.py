@@ -17,6 +17,7 @@ from .registration_upgrade_event import RegistrationUpgradeEvent
 from .tournament_conduction import TournamentConduction
 from .conduction_config_version import ConductionConfigVersion
 from .conduction_mutation_receipt import ConductionMutationReceipt
+from .bracket_competition import BracketCompetition
 
 __all__ = [
     "Tournament",
@@ -36,4 +37,5 @@ __all__ = [
     "TournamentConduction",
     "ConductionConfigVersion",
     "ConductionMutationReceipt",
+    "BracketCompetition",
 ]

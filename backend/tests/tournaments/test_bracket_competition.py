@@ -1,0 +1,95 @@
+"""Check regulation calculations and safe progression without a database."""
+import pytest
+from app.tournaments.services import bracket_competition as e
+
+
+def state(n):
+    s=e.new_state({"limbs":1,"torso":3,"head":3})
+    s["participants"]=[{"id":str(i),"name":f"Atleta {i}","club":str(i%3),"experience":i%10,"active":True} for i in range(n)]
+    return s
+
+
+def finish_round(s,r):
+    for m in r["matches"]:
+        e.score_match(s,m,{"assaults":[{"side":"a","kind":"head","seconds":10}],"confirmed":True,"time_expired":True,"outcome":"normal","yellow_a":0,"yellow_b":0,"red_a":0,"red_b":0,"video":""})
+    r.update(closed=True,published=True)
+
+
+@pytest.mark.parametrize("n,round_count",[(4,2),(5,3),(60,6)])
+def test_swiss_rounds_have_distinct_opponents(n,round_count):
+    s=state(n); seen=set()
+    for _ in range(round_count):
+        e.generate_round(s); r=s["rounds"][-1]
+        assert len(r["matches"])==n//2
+        ids=[i for m in r["matches"] for i in (m["a"],m["b"])]
+        assert len(set(ids))==len(ids)
+        assert (r["bye"] is not None)==bool(n%2)
+        assert r["bye"] not in ids
+        for m in r["matches"]:
+            pair=frozenset((m["a"],m["b"])); assert pair not in seen; seen.add(pair)
+        finish_round(s,r)
+    assert s["round_count"]==round_count
+    with pytest.raises(e.CompetitionError): e.generate_round(s)
+
+
+def test_exact_win_credit_and_bye():
+    s=state(5);e.generate_round(s);r=s["rounds"][0];finish_round(s,r)
+    rows={row["id"]:row for row in e.standings(s)}
+    assert rows[r["matches"][0]["a"]]["units"]==54
+    assert rows[r["bye"]]["units"]==42
+    assert rows[r["bye"]]["wins"]==0
+
+
+def test_final_is_round_robin_with_fresh_ranking():
+    s=state(4)
+    for _ in range(2):
+        e.generate_round(s);finish_round(s,s["rounds"][-1])
+    e.generate_finals(s)
+    assert len(s["finals"])==3
+    pairs=[frozenset((m["a"],m["b"])) for r in s["finals"] for m in r["matches"]]
+    assert len(pairs)==len(set(pairs))==6
+    assert all(row["units"]==0 for row in e.standings(s,"finals"))
+    with pytest.raises(e.CompetitionError): e.publish_results(s)
+
+
+def test_unclosed_round_blocks_next_round():
+    s=state(4);e.generate_round(s)
+    with pytest.raises(e.CompetitionError): e.generate_round(s)
+
+
+def test_cut_tie_requires_extra_match():
+    s=state(5)
+    for _ in range(3):
+        e.generate_round(s)
+        r=s["rounds"][-1]
+        for m in r["matches"]: m.update(confirmed=True,score_a=0,score_b=0)
+        r.update(closed=True,published=True)
+    groups=e.tie_groups(s,"rounds")
+    if groups:
+        with pytest.raises(e.CompetitionError): e.generate_finals(s)
+        e.generate_ties(s,"rounds")
+        assert s["qualification_ties"]
+
+
+def test_provisional_score_updates_and_confirmed_result_is_locked():
+    from copy import deepcopy
+    s = state(4)
+    e.generate_round(s)
+    m = s["rounds"][0]["matches"][0]
+    draft = {"assaults": [{"side": "a", "kind": "torso", "seconds": None},
+                          {"side": "a", "kind": "torso", "seconds": None},
+                          {"side": "b", "kind": "limbs", "seconds": None}],
+             "confirmed": False, "time_expired": False, "outcome": "normal",
+             "yellow_a": 0, "yellow_b": 0, "red_a": 0, "red_b": 0, "video": ""}
+    e.score_match(s, m, deepcopy(draft))
+    assert (m["score_a"], m["score_b"], m["confirmed"]) == (6, 1, False)
+    assert all(r["units"] == 0 for r in e.standings(s))
+    with pytest.raises(e.CompetitionError, match="sete assaltos"):
+        e.score_match(s, m, {**deepcopy(draft), "confirmed": True})
+    assert not m["confirmed"]
+    e.score_match(s, m, {**deepcopy(draft), "confirmed": True, "time_expired": True})
+    snapshot = deepcopy(m)
+    with pytest.raises(e.CompetitionError, match="Resultado confirmado"):
+        e.score_match(s, m, {**deepcopy(draft), "yellow_a": 2})
+    assert m == snapshot
+    assert m["confirmed"]

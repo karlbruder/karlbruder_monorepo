@@ -42,7 +42,7 @@ import ChangePasswordRoute from "@/app/routes/auth/change-password-route";
 // CHAVES DE TORNEIOS
 import BracketsRoute from "@/app/routes/tournament/brackets-route";
 import BracketsCreateRoute from "@/app/routes/brackets-create-route";
-
+import BracketCompetitionRoute from "@/app/routes/tournament/bracket-competition-route";
 
 const AppRoutes = isInitialized()
   ? wrapReactRouterRouting(Routes)
@@ -60,6 +60,11 @@ export default function AppRouter() {
         <Route
           path="/chaves"
           element={<BracketsRoute />}
+        />
+
+        <Route
+          path="/chaves/:tournamentId"
+          element={<BracketCompetitionRoute />}
         />
 
         <Route

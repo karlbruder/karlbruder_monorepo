@@ -7,6 +7,12 @@ import { saveStaffTournament, StaffTournamentError, type StaffTournament } from 
 
 import { StaffBracketSettings, bracketSettingsError, type BracketSettings } from "./staff-bracket-settings";
 
+import {
+  DEFAULT_SCORING,
+  isScoringSupported,
+  UNSUPPORTED_SCORING_MESSAGE,
+} from "@/features/brackets/components/scoring-settings";
+
 const generalKeys = new Set(["name", "description", "starts_at", "ends_at", "competitor_capacity"]);
 
 type Field = { key: string; pt: string; en: string; type?: string; required?: boolean; multiline?: boolean };
@@ -66,6 +72,10 @@ function saveErrorMessage(error: unknown, en: boolean): string {
 }
 export function StaffTournamentForm({ userId, event, language, onSaved }: { userId: string; event?: StaffTournament; language: AppLanguage; onSaved: (saved: StaffTournament) => void }) {
   const [bracketSettings, setBracketSettings] = useState<BracketSettings | null>(() => (event?.bracket_settings as BracketSettings | null | undefined) ?? null);
+  const unsupportedScoring =
+  !isScoringSupported(
+    bracketSettings?.scoring ?? DEFAULT_SCORING
+  );
   const [originalValues] = useState(() => initialValues(event));
   const [values, setValues] = useState(originalValues);
   const [internal, setInternal] = useState(event?.is_internal ?? false);
@@ -82,6 +92,11 @@ export function StaffTournamentForm({ userId, event, language, onSaved }: { user
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (inFlight.current || bracketError) return;
+    // Validação do sistema de pontuação
+    if (unsupportedScoring) {
+      setError(UNSUPPORTED_SCORING_MESSAGE);
+      return;
+    }
     if (!event && selection.new_products.some(draft => !validProductDraft(draft))) { setProductError(true); return; }
     setProductError(false);
     const scope = captureSessionScope();
@@ -109,11 +124,16 @@ export function StaffTournamentForm({ userId, event, language, onSaved }: { user
       if (scope.isCurrent()) setError(caught);
     } finally { inFlight.current = false; setPending(false); }
   }
+
+
   function renderFields(group: Field[]) {
     return <div className="staff-form-grid">{group.map(field => <label key={field.key} className={field.multiline || field.key === "name" ? "staff-field-wide" : undefined}>{en ? field.en : field.pt}
       {field.multiline ? <textarea value={values[field.key]} onChange={e => setValues({ ...values, [field.key]: e.target.value })} /> : <input type={field.type ?? "text"} required={field.required} min={field.type === "number" ? "0" : undefined} value={values[field.key]} onChange={e => setValues({ ...values, [field.key]: e.target.value })} />}
     </label>)}</div>;
   }
+
+
+
   return <form className={`staff-tournament-form review-card${event ? " staff-bracket-edit" : ""}`} onSubmit={submit}>
     <p>{en ? "Leave optional fields empty when not configured." : "Deixe os campos opcionais vazios quando não estiverem configurados."}</p>
     <p>{en ? "Event and payment dates use your browser time zone:" : "As datas do evento e do pagamento usam o fuso horário do navegador:"} {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>

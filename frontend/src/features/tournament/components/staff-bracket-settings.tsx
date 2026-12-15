@@ -1,5 +1,10 @@
 import type { AppLanguage } from "@/utils/app-copy";
 import "./staff-bracket-settings.css";
+import {
+  ScoringSettings,
+  DEFAULT_SCORING,
+  type ScoringConfig,
+} from "@/features/brackets/components/scoring-settings";
 
 const modalities = [
   ["longsword", "Espada longa", "Longsword"],
@@ -25,6 +30,7 @@ export type BracketSettings = {
   modalities: { modality: Modality; points: Points }[];
   pool_format: Format | "none";
   elimination_format: Format;
+  scoring?: ScoringConfig;
 };
 export function emptyBracketSettings(): BracketSettings {
   return { modalities: [], pool_format: "swiss", elimination_format: "swiss" };
@@ -86,6 +92,20 @@ export function StaffBracketSettings({ value, onChange, language, disabled }: {
         })}
       </details>
       <p>{en ? "0 means no points for that region." : "0 indica que a região não concede pontos."}</p>
+    </section>
+    {/* CÁLCULO DE PONTUAÇÃO */}
+
+    <section className="staff-bracket-panel">
+      <ScoringSettings
+        value={value.scoring ?? DEFAULT_SCORING}
+        onChange={(scoring) =>
+          onChange({
+            ...value,
+            scoring,
+          })
+        }
+        disabled={disabled}
+      />
     </section>
     <section className="staff-bracket-panel">
       <h2>{en ? "Competition format" : "Formato da competição"}</h2>

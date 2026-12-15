@@ -73,8 +73,30 @@ class TournamentModality(BaseModel):
     points: ModalityPoints
 
 
+ScoringMethod = Literal[
+    "clean",
+    "subtraction",
+    "afterblow",
+]
+
+
+class ScoringConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    method: ScoringMethod = "clean"
+
+    double_enabled: bool = Field(
+        default=False,
+        strict=True,
+    )
+
+
 class BracketSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    scoring: ScoringConfig = Field(
+        default_factory=ScoringConfig
+    )
 
     modalities: list[TournamentModality] = Field(
         min_length=1,
@@ -119,6 +141,45 @@ class TournamentCreate(BaseModel):
     equipment_requirements: str | None = None
     refunds_allowed: StrictBool = False
     pix_key: str | None = Field(default=None, max_length=512)
+
+    @model_validator(mode="after")
+    def validate_competition_format(self):
+        settings = self.bracket_settings
+
+        if settings is not None:
+            if (
+                settings.pool_format != "swiss"
+                or settings.elimination_format != "round_robin"
+            ):
+                raise ValueError(
+                    "Formato de competição ainda não implementado. "
+                    "Selecione Sistema suíço na fase classificatória "
+                    "e Todos contra todos na fase final."
+                )
+
+        return self
+
+
+    @model_validator(mode="after")
+    def validate_scoring_method(self):
+        settings = self.bracket_settings
+
+        if settings is None:
+            return self
+
+        scoring = settings.scoring
+
+        if (
+            scoring.method != "clean"
+            or scoring.double_enabled
+        ):
+            raise ValueError(
+                "Sistema de pontuação ainda não implementado. "
+                "Atualmente, apenas Ponto limpo, "
+                "sem Double, está disponível."
+            )
+
+        return self
 
     @field_validator("name")
     @classmethod

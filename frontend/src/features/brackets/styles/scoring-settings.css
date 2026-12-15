@@ -1,0 +1,244 @@
+/* CALCULO DE PONTUACAO */
+
+.scoring-settings {
+  display: flex;
+  flex-direction: column;
+
+  gap: 14px;
+
+  width: 100%;
+  min-width: 0;
+
+  margin: 0;
+  padding: 20px;
+
+  border: 1px solid var(--tc-border, #dedbd4);
+  border-radius: 10px;
+
+  box-sizing: border-box;
+}
+
+.scoring-settings legend {
+  padding: 0 8px;
+
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.scoring-settings .scoring-hint {
+  margin: 0;
+
+  font-size: 0.9rem;
+  line-height: 1.5;
+
+  color: inherit;
+  opacity: 0.75;
+}
+
+
+/* OPTIONS */
+
+.scoring-settings .scoring-options {
+  display: grid;
+
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  gap: 10px;
+}
+
+.scoring-settings label.scoring-option {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+
+  gap: 12px;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+
+  padding: 14px;
+  margin: 0;
+
+  border: 1px solid var(--tc-border, #dedbd4);
+  border-radius: 8px;
+
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.4;
+
+  box-sizing: border-box;
+
+  cursor: pointer;
+
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.scoring-settings label.scoring-option:hover {
+  border-color: #c48a53;
+}
+
+.scoring-settings label.scoring-option.selected {
+  border-color: #722d2a;
+  background: rgba(114, 45, 42, 0.06);
+}
+
+
+/* RADIO AND CHECKBOX */
+
+.scoring-settings .scoring-option input[type="radio"],
+.scoring-settings .scoring-option input[type="checkbox"] {
+  appearance: auto;
+
+  flex: 0 0 18px;
+
+  width: 18px;
+  min-width: 18px;
+  max-width: 18px;
+
+  height: 18px;
+  min-height: 18px;
+  max-height: 18px;
+
+  padding: 0;
+  margin: 0;
+
+  accent-color: #722d2a;
+
+  cursor: pointer;
+}
+
+.scoring-settings .scoring-option span,
+.scoring-settings .scoring-option div {
+  min-width: 0;
+
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.scoring-settings .scoring-option:focus-within {
+  outline: 2px solid #c48a53;
+  outline-offset: 2px;
+}
+
+
+/* DOUBLE */
+
+.scoring-settings .scoring-divider {
+  height: 1px;
+
+  background: var(--tc-border, #dedbd4);
+}
+
+.scoring-settings .scoring-double div {
+  display: flex;
+  flex-direction: column;
+
+  gap: 4px;
+}
+
+.scoring-settings .scoring-double small {
+  font-size: 0.85rem;
+  font-weight: 400;
+
+  opacity: 0.75;
+}
+
+
+/* DISABLED */
+
+.scoring-settings:disabled {
+  opacity: 0.65;
+}
+
+.scoring-settings:disabled label.scoring-option {
+  cursor: not-allowed;
+}
+
+
+/* DARK MODE */
+
+[data-theme="dark"] .scoring-settings,
+.dark .scoring-settings {
+  --tc-border: #414649;
+}
+
+[data-theme="dark"] .scoring-settings
+.scoring-option.selected,
+.dark .scoring-settings
+.scoring-option.selected {
+  border-color: #c48a53;
+  background: rgba(196, 138, 83, 0.12);
+}
+
+
+/* MOBILE */
+
+@media (max-width: 650px) {
+  .scoring-settings .scoring-options {
+    grid-template-columns: 1fr;
+  }
+
+  .scoring-settings {
+    padding: 14px;
+  }
+}
+
+/* UNSUPPORTED SCORING */
+
+.scoring-settings .scoring-warning {
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+  padding: 16px 18px;
+
+  background: #fff4e5;
+  border: 1px solid #dfc299;
+  border-left: 4px solid #c48a53;
+  border-radius: 8px;
+
+  color: #85551c;
+
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.scoring-settings .scoring-warning strong {
+  font-weight: 700;
+}
+
+.scoring-settings .scoring-warning p {
+  margin: 0;
+  color: inherit;
+}
+
+
+/* SUPPORTED SCORING */
+
+.scoring-settings .scoring-available {
+  padding: 8px 0;
+
+  color: #387449;
+
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+
+/* DARK MODE */
+
+[data-theme="dark"] .scoring-settings .scoring-warning,
+.dark .scoring-settings .scoring-warning {
+  background: #382b1c;
+  border-color: #805d33;
+  color: #eedfc0;
+}
+
+[data-theme="dark"] .scoring-settings .scoring-available,
+.dark .scoring-settings .scoring-available {
+  color: #82c99b;
+}
