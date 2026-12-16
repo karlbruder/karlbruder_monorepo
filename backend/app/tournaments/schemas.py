@@ -80,6 +80,16 @@ ScoringMethod = Literal[
 ]
 
 
+ControlPointsMode = Literal["unchanged", "add_one", "specific"]
+
+
+class ControlPointsConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: ControlPointsMode = "specific"
+    value: int | None = Field(default=3, strict=True)
+
+
 class ScoringConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -89,6 +99,8 @@ class ScoringConfig(BaseModel):
         default=False,
         strict=True,
     )
+
+    control_points: ControlPointsConfig = Field(default_factory=ControlPointsConfig)
 
 
 class BracketSettings(BaseModel):
@@ -177,6 +189,15 @@ class TournamentCreate(BaseModel):
                 "Sistema de pontuação ainda não implementado. "
                 "Atualmente, apenas Ponto limpo, "
                 "sem Double, está disponível."
+            )
+
+        if (
+            scoring.control_points.mode != "specific"
+            or scoring.control_points.value != 3
+        ):
+            raise ValueError(
+                "Pontos de Controle ainda não implementados. "
+                "Selecione Valor específico e informe 3."
             )
 
         return self

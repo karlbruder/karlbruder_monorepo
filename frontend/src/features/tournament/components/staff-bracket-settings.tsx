@@ -33,12 +33,12 @@ export type BracketSettings = {
   scoring?: ScoringConfig;
 };
 export function emptyBracketSettings(): BracketSettings {
-  return { modalities: [], pool_format: "swiss", elimination_format: "swiss" };
+  return { modalities: [], pool_format: "swiss", elimination_format: "round_robin", scoring: { ...DEFAULT_SCORING } };
 }
 export function bracketSettingsError(settings: BracketSettings | null, en: boolean): string {
   if (!settings) return "";
-  if (settings.pool_format !== "swiss" || settings.elimination_format !== "swiss") {
-    return en ? "Competition format not implemented. Select Swiss in both phases." : "Formato de competição ainda não implementado. Selecione o sistema suíço em ambas as fases.";
+  if (settings.pool_format !== "swiss" || settings.elimination_format !== "round_robin") {
+    return en ? "Competition format not implemented. Select Swiss for pools and Round robin for finals." : "Formato de competição ainda não implementado. Selecione Sistema suíço na fase classificatória e Todos contra todos na fase final.";
   }
   if (!settings.modalities.length) return en ? "Select at least one discipline." : "Selecione pelo menos uma modalidade.";
   if (settings.modalities.some(({points}) => Object.values(points).every(value => value === 0))) {

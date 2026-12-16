@@ -475,7 +475,8 @@ export function StaffTournamentForm({
       <p>
         <button
           className="staff-primary-button"
-          disabled={pending || Boolean(bracketError)}
+          disabled={pending || Boolean(bracketError) || unsupportedScoring}
+          title={unsupportedScoring ? UNSUPPORTED_SCORING_MESSAGE : undefined}
         >
           {pending
             ? (en ? "Saving..." : "Salvando...")

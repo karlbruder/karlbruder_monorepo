@@ -6,28 +6,54 @@ export type ScoringMethod =
   | "subtraction"
   | "afterblow";
 
+export type ControlPointsMode =
+  | "unchanged"
+  | "add_one"
+  | "specific";
+
+export type ControlPointsConfig = {
+  mode: ControlPointsMode;
+  value: number | null;
+};
+
+export const DEFAULT_CONTROL_POINTS: ControlPointsConfig = {
+  mode: "specific",
+  value: 3,
+};
+
 export type ScoringConfig = {
   method: ScoringMethod;
   double_enabled: boolean;
+  control_points?: ControlPointsConfig;
 };
 
 export const DEFAULT_SCORING: ScoringConfig = {
   method: "clean",
   double_enabled: false,
+  control_points: DEFAULT_CONTROL_POINTS,
 };
+
+export function isControlPointsSupported(
+  control: ControlPointsConfig
+): boolean {
+  return control.mode === "specific" && control.value === 3;
+}
 
 export function isScoringSupported(
   scoring: ScoringConfig
 ): boolean {
   return (
     scoring.method === "clean" &&
-    !scoring.double_enabled
+    !scoring.double_enabled &&
+    isControlPointsSupported(
+      scoring.control_points ?? DEFAULT_CONTROL_POINTS
+    )
   );
 }
 
 export const UNSUPPORTED_SCORING_MESSAGE =
   "Sistema de pontuação ainda não implementado. " +
-  "Atualmente, apenas Ponto limpo, sem Double, está disponível.";
+  "Atualmente, apenas Ponto limpo, sem Double, e Pontos de Controle com valor específico 3 estão disponíveis.";
 
 const scoringMethods: {
   id: ScoringMethod;
@@ -47,6 +73,24 @@ const scoringMethods: {
   },
 ];
 
+const controlModes: {
+  id: ControlPointsMode;
+  label: string;
+}[] = [
+  {
+    id: "unchanged",
+    label: "Não muda pontuação",
+  },
+  {
+    id: "add_one",
+    label: "Adiciona um ponto",
+  },
+  {
+    id: "specific",
+    label: "Valor específico",
+  },
+];
+
 type Props = {
   value: ScoringConfig;
   onChange: (value: ScoringConfig) => void;
@@ -59,7 +103,15 @@ export function ScoringSettings({
   disabled = false,
 }: Props) {
   const groupId = useId();
-  const unsupported = !isScoringSupported(value);
+
+  const unsupportedMethod =
+    value.method !== "clean" || value.double_enabled;
+
+  const control =
+    value.control_points ?? DEFAULT_CONTROL_POINTS;
+
+  const unsupportedControl =
+    !isControlPointsSupported(control);
 
   return (
     <fieldset
@@ -78,9 +130,7 @@ export function ScoringSettings({
           <label
             key={method.id}
             className={`scoring-option ${
-              value.method === method.id
-                ? "selected"
-                : ""
+              value.method === method.id ? "selected" : ""
             }`}
           >
             <input
@@ -134,46 +184,113 @@ export function ScoringSettings({
         do método selecionado.
       </p>
 
-          {unsupported && (
-  <div className="scoring-warning" role="alert">
-    <strong>
-      Sistema de pontuação ainda não implementado
-    </strong>
+      {unsupportedMethod && (
+        <div className="scoring-warning" role="alert">
+          <strong>
+            Sistema de pontuação ainda não implementado
+          </strong>
 
-    <p>
-      Atualmente, apenas o método Ponto limpo,
-      sem Double, está disponível.
-    </p>
+          <p>
+            Atualmente, apenas o método Ponto limpo,
+            sem Double, está disponível.
+          </p>
+        </div>
+      )}
 
-    <p>
-      As demais configurações serão implementadas
-      em futuras atualizações.
-    </p>
-  </div>
-)}
+      <div className="scoring-divider" />
 
-      {/* {unsupported ? (
-  <div className="scoring-warning" role="alert">
-    <strong>
-      Sistema de pontuação ainda não implementado
-    </strong>
+      {/* Pontos de Controle */}
 
-    <p>
-      Atualmente, apenas o método Ponto limpo,
-      sem Double, está disponível.
-    </p>
+      <div
+        className="scoring-control"
+        role="group"
+        aria-labelledby={`${groupId}-control-title`}
+      >
+        <strong id={`${groupId}-control-title`}>
+          Pontos de Controle
+        </strong>
 
-    <p>
-      As demais configurações serão implementadas
-      em futuras atualizações.
-    </p>
-  </div>
-) : (
-  <div className="scoring-available">
-    ✓ Sistema de pontuação disponível.
-  </div>
-)
-} */}
+        <div className="scoring-options scoring-control-options">
+          {controlModes.map((mode) => {
+            const selected = control.mode === mode.id;
+
+            const showValue =
+              mode.id === "specific" && selected;
+
+            return (
+              <div
+                key={mode.id}
+                className="scoring-control-card"
+              >
+                <label
+                  className={`scoring-option ${
+                    selected ? "selected" : ""
+                  } ${
+                    showValue ? "scoring-has-value" : ""
+                  }`}
+                >
+                  <input
+                    required
+                    type="radio"
+                    name={`${groupId}-control-mode`}
+                    value={mode.id}
+                    checked={selected}
+                    onChange={() =>
+                      onChange({
+                        ...value,
+                        control_points: {
+                          ...control,
+                          mode: mode.id,
+                        },
+                      })
+                    }
+                  />
+
+                  <span>{mode.label}</span>
+                </label>
+
+                {showValue && (
+                  <input
+                    className="scoring-control-number"
+                    aria-label="Valor específico dos pontos de controle"
+                    type="number"
+                    min={0}
+                    step={1}
+                    required
+                    value={control.value ?? ""}
+                    onChange={(event) => {
+                      const next = event.target.valueAsNumber;
+
+                      onChange({
+                        ...value,
+                        control_points: {
+                          ...control,
+                          value: Number.isFinite(next)
+                            ? next
+                            : null,
+                        },
+                      });
+                    }}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {unsupportedControl && (
+          <div className="scoring-warning" role="alert">
+            <strong>
+              Pontos de Controle ainda não implementados
+            </strong>
+
+            <p>
+              Selecione Valor específico e informe 3
+              para continuar.
+            </p>
+          </div>
+        )}
+      </div>
     </fieldset>
   );
 }

@@ -1,10 +1,15 @@
-/* CALCULO DE PONTUACAO */
+/* ========================================
+   CÁLCULO DE PONTUAÇÃO
+   ======================================== */
 
 .scoring-settings {
-  display: flex;
-  flex-direction: column;
+  --scoring-border: var(--line, #dedbd4);
+  --scoring-accent: var(--accent, #722d2a);
+  --scoring-background: var(--surface-inset, #f8f6f2);
+  --scoring-selected: var(--wine-tint, #f2e2df);
 
-  gap: 14px;
+  display: grid;
+  gap: 15px;
 
   width: 100%;
   min-width: 0;
@@ -12,7 +17,7 @@
   margin: 0;
   padding: 20px;
 
-  border: 1px solid var(--tc-border, #dedbd4);
+  border: 1px solid var(--scoring-border);
   border-radius: 10px;
 
   box-sizing: border-box;
@@ -21,29 +26,57 @@
 .scoring-settings legend {
   padding: 0 8px;
 
-  font-size: 1.1rem;
+  font-size: 1.3rem;
   font-weight: 700;
+  color: var(--ink, #202427);
 }
 
 .scoring-settings .scoring-hint {
+  max-width: none;
   margin: 0;
 
   font-size: 0.9rem;
   line-height: 1.5;
 
-  color: inherit;
-  opacity: 0.75;
+  color: var(--muted, #696762);
 }
 
 
-/* OPTIONS */
+/* ========================================
+   INTEGRAÇÃO COM OS FORMULÁRIOS
+   ======================================== */
+
+.tournament-create .scoring-settings,
+.payment-reviews .staff-bracket-edit .scoring-settings {
+  padding: 5px 0 0;
+
+  border: 0;
+  border-radius: 0;
+}
+
+.tournament-create .scoring-settings legend,
+.payment-reviews .staff-bracket-edit .scoring-settings legend {
+  width: 100%;
+
+  padding: 0 0 13px 13px;
+  margin: 0 0 10px;
+
+  border-bottom: 1px solid var(--scoring-border);
+  border-left: 5px solid #c48a53;
+
+  box-sizing: border-box;
+}
+
+
+/* ========================================
+   OPÇÕES DE PONTUAÇÃO
+   ======================================== */
 
 .scoring-settings .scoring-options {
   display: grid;
-
   grid-template-columns: repeat(3, minmax(0, 1fr));
 
-  gap: 10px;
+  gap: 12px;
 }
 
 .scoring-settings label.scoring-option {
@@ -56,16 +89,18 @@
 
   width: 100%;
   min-width: 0;
-  min-height: 50px;
+  min-height: 56px;
 
-  padding: 14px;
+  padding: 15px;
   margin: 0;
 
-  border: 1px solid var(--tc-border, #dedbd4);
-  border-radius: 8px;
+  border: 1px solid var(--scoring-border);
+  border-radius: 10px;
+
+  background: var(--scoring-background);
 
   font-size: 0.95rem;
-  font-weight: 500;
+  font-weight: 650;
   line-height: 1.4;
 
   box-sizing: border-box;
@@ -74,7 +109,8 @@
 
   transition:
     background-color 150ms ease,
-    border-color 150ms ease;
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .scoring-settings label.scoring-option:hover {
@@ -82,12 +118,29 @@
 }
 
 .scoring-settings label.scoring-option.selected {
-  border-color: #722d2a;
-  background: rgba(114, 45, 42, 0.06);
+  background: var(--scoring-selected);
+  border-color: var(--scoring-accent);
+
+  box-shadow: inset 3px 0 var(--scoring-accent);
+}
+
+.scoring-settings .scoring-option span,
+.scoring-settings .scoring-option div {
+  min-width: 0;
+
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.scoring-settings .scoring-option:focus-within {
+  outline: 2px solid #c48a53;
+  outline-offset: 2px;
 }
 
 
-/* RADIO AND CHECKBOX */
+/* ========================================
+   RADIO E CHECKBOX
+   ======================================== */
 
 .scoring-settings .scoring-option input[type="radio"],
 .scoring-settings .scoring-option input[type="checkbox"] {
@@ -106,32 +159,27 @@
   padding: 0;
   margin: 0;
 
-  accent-color: #722d2a;
+  accent-color: var(--scoring-accent);
 
   cursor: pointer;
 }
 
-.scoring-settings .scoring-option span,
-.scoring-settings .scoring-option div {
-  min-width: 0;
 
-  word-break: normal;
-  overflow-wrap: normal;
-}
-
-.scoring-settings .scoring-option:focus-within {
-  outline: 2px solid #c48a53;
-  outline-offset: 2px;
-}
-
-
-/* DOUBLE */
+/* ========================================
+   DIVISORES
+   ======================================== */
 
 .scoring-settings .scoring-divider {
+  width: 100%;
   height: 1px;
 
-  background: var(--tc-border, #dedbd4);
+  background: var(--scoring-border);
 }
+
+
+/* ========================================
+   DOUBLE
+   ======================================== */
 
 .scoring-settings .scoring-double div {
   display: flex;
@@ -148,63 +196,129 @@
 }
 
 
-/* DISABLED */
+/* ========================================
+   PONTOS DE CONTROLE
+   ======================================== */
 
-.scoring-settings:disabled {
-  opacity: 0.65;
+.scoring-settings .scoring-control {
+  display: grid;
+
+  gap: 12px;
+
+  width: 100%;
+  min-width: 0;
 }
 
-.scoring-settings:disabled label.scoring-option {
-  cursor: not-allowed;
+.scoring-settings .scoring-control > strong {
+  font-size: 1rem;
+  font-weight: 700;
 }
 
+.scoring-settings .scoring-control-card {
+  position: relative;
 
-/* DARK MODE */
+  display: flex;
 
-[data-theme="dark"] .scoring-settings,
-.dark .scoring-settings {
-  --tc-border: #414649;
+  width: 100%;
+  min-width: 0;
+
+  margin: 0;
+  padding: 0;
+
+  border: 0;
+  background: transparent;
+
+  box-sizing: border-box;
 }
 
-[data-theme="dark"] .scoring-settings
-.scoring-option.selected,
-.dark .scoring-settings
-.scoring-option.selected {
+/* Reutiliza o mesmo retângulo das opções de pontuação. */
+
+.scoring-settings .scoring-control-card > label.scoring-option {
+  flex: 1;
+}
+
+/* Reserva espaço para o campo de valor específico. */
+
+.scoring-settings .scoring-control-card > label.scoring-has-value {
+  padding-right: 84px;
+}
+
+/* Campo numérico integrado ao card. */
+
+.scoring-settings .scoring-control-card > input.scoring-control-number {
+  position: absolute;
+
+  top: 50%;
+  right: 12px;
+
+  transform: translateY(-50%);
+
+  width: 58px;
+  min-width: 58px;
+  max-width: 58px;
+
+  height: 34px;
+  min-height: 34px;
+
+  margin: 0;
+  padding: 4px 6px;
+
+  border: 1px solid var(--scoring-border);
+  border-radius: 6px;
+
+  background: var(--surface, #ffffff);
+  color: inherit;
+
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+
+  text-align: center;
+
+  box-sizing: border-box;
+
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.scoring-settings .scoring-control-number:hover {
   border-color: #c48a53;
-  background: rgba(196, 138, 83, 0.12);
+}
+
+.scoring-settings .scoring-control-number:focus {
+  outline: none;
+
+  border-color: var(--scoring-accent);
+
+  box-shadow: 0 0 0 2px rgba(114, 45, 42, 0.12);
 }
 
 
-/* MOBILE */
-
-@media (max-width: 650px) {
-  .scoring-settings .scoring-options {
-    grid-template-columns: 1fr;
-  }
-
-  .scoring-settings {
-    padding: 14px;
-  }
-}
-
-/* UNSUPPORTED SCORING */
+/* ========================================
+   CONFIGURAÇÃO NÃO IMPLEMENTADA
+   ======================================== */
 
 .scoring-settings .scoring-warning {
   display: flex;
   flex-direction: column;
 
   gap: 8px;
+
+  margin: 0;
   padding: 16px 18px;
 
-  background: #fff4e5;
   border: 1px solid #dfc299;
   border-left: 4px solid #c48a53;
-  border-radius: 8px;
+  border-radius: 10px;
 
+  background: #fff4e5;
   color: #85551c;
 
   font-size: 0.95rem;
   line-height: 1.5;
+
+  box-sizing: border-box;
 }
 
 .scoring-settings .scoring-warning strong {
@@ -213,64 +327,71 @@
 
 .scoring-settings .scoring-warning p {
   margin: 0;
+
   color: inherit;
 }
 
 
-/* SUPPORTED SCORING */
+/* ========================================
+   ESTADO DESABILITADO
+   ======================================== */
 
-.scoring-settings .scoring-available {
-  padding: 8px 0;
+.scoring-settings:disabled {
+  opacity: 0.65;
+}
 
-  color: #387449;
-
-  font-size: 0.85rem;
-  font-weight: 500;
+.scoring-settings:disabled label.scoring-option,
+.scoring-settings:disabled input {
+  cursor: not-allowed;
 }
 
 
-/* DARK MODE */
+/* ========================================
+   DARK MODE
+   ======================================== */
+
+[data-theme="dark"] .scoring-settings,
+.dark .scoring-settings {
+  --scoring-border: var(--line, #414649);
+  --scoring-accent: #c48a53;
+  --scoring-background: var(--surface-inset, #292c2e);
+  --scoring-selected: rgba(196, 138, 83, 0.12);
+}
+
+[data-theme="dark"] .scoring-settings legend,
+.dark .scoring-settings legend {
+  color: var(--ink, #e8e8e8);
+}
+
+[data-theme="dark"] .scoring-settings .scoring-hint,
+.dark .scoring-settings .scoring-hint {
+  color: var(--muted, #b5b5b5);
+}
+
+[data-theme="dark"] .scoring-settings .scoring-control-number,
+.dark .scoring-settings .scoring-control-number {
+  background: var(--surface, #25282a);
+}
 
 [data-theme="dark"] .scoring-settings .scoring-warning,
 .dark .scoring-settings .scoring-warning {
   background: #382b1c;
   border-color: #805d33;
+
   color: #eedfc0;
 }
 
-[data-theme="dark"] .scoring-settings .scoring-available,
-.dark .scoring-settings .scoring-available {
-  color: #82c99b;
-}
 
-/* === Karlbrüder | configuração de pontuação compartilhada === */
-.tournament-create .scoring-settings,
-.payment-reviews .staff-bracket-edit .scoring-settings {
-  --tc-border: var(--line,#dedbd4);
-  display: grid; gap: 15px; width: 100%; min-width: 0; padding: 5px 0 0; margin: 0;
-  border: 0; border-radius: 0;
+/* ========================================
+   RESPONSIVIDADE
+   ======================================== */
+
+@media (max-width: 700px) {
+  .scoring-settings {
+    padding: 14px;
+  }
+
+  .scoring-settings .scoring-options {
+    grid-template-columns: 1fr;
+  }
 }
-.tournament-create .scoring-settings legend,
-.payment-reviews .staff-bracket-edit .scoring-settings legend {
-  font-size: 1.3rem; font-weight: 700; color: var(--ink,#202427); width: 100%;
-  padding: 0 0 13px 13px; margin: 0 0 10px; border-bottom: 1px solid var(--line,#dedbd4);
-  border-left: 5px solid #c48a53;
-}
-.scoring-settings .scoring-options { gap: 12px; }
-:is(.tournament-create,.payment-reviews) .scoring-settings label.scoring-option {
-  min-height: 56px; padding: 15px; border-radius: 10px; background: var(--surface-inset,#f8f6f2); font-weight: 650;
-}
-:is(.tournament-create,.payment-reviews) .scoring-settings label.scoring-option.selected {
-  background: var(--wine-tint,#f2e2df); border-color: var(--accent,#722d2a); box-shadow: inset 3px 0 var(--accent,#722d2a);
-}
-:is(.tournament-create,.payment-reviews) .scoring-settings .scoring-option input:is([type=radio],[type=checkbox]) {
-  width: 18px; min-width: 18px; max-width: 18px; height: 18px; min-height: 18px; max-height: 18px;
-  accent-color: var(--accent,#722d2a); margin: 0; padding: 0; flex: 0 0 18px;
-}
-:is(.tournament-create,.payment-reviews) .scoring-settings .scoring-hint { margin: 0; opacity: 1; color: var(--muted,#696762); max-width: none; }
-:is(.tournament-create,.payment-reviews) .scoring-settings .scoring-available {
-  background: var(--green-tint,#e4efe6); border: 1px solid var(--green-line,#d2dfcd); color: var(--green,#286047);
-  padding: 10px 13px; border-radius: 8px; font-weight: 650;
-}
-:is(.tournament-create,.payment-reviews) .scoring-settings .scoring-warning { border-radius: 10px; }
-@media(max-width: 700px) { .scoring-settings .scoring-options { grid-template-columns: 1fr; } }
