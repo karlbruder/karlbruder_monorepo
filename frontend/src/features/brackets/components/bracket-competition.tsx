@@ -18,10 +18,11 @@ const phaseLabel=(p:Phase)=>({rounds:"Classificatória",finals:"Final",qualifica
 const format=(units:number)=>(units/42).toLocaleString("pt-BR",{maximumFractionDigits:2});
 
 function Ranking({rows,title}:{rows:Standing[];title:string}){
- const [sort,setSort]=useState(title==="Resultados oficiais"?"ranking":"balance");
+//  const [sort,setSort]=useState(title==="Resultados oficiais"?"ranking":"balance");
+ const [sort, setSort] = useState("ranking");
  const ordered=sort==="balance"?[...rows].sort((a,b)=>b.balance-a.balance||b.units-a.units):rows;
  return <section className="bc-panel bc-ranking">
-   <div className="bc-row"><div className="bc-heading-group"><span className="bc-kicker">Desempenho · {rows.length} atletas</span><h2>{title}</h2></div><label className="bc-inline">Ordenar por <select value={sort} onChange={e=>setSort(e.target.value)}><option value="balance">Saldo de pontos</option><option value="ranking">Ranking oficial</option></select></label></div>
+   <div className="bc-row"><div className="bc-heading-group"><span className="bc-kicker">Desempenho · {rows.length} atletas</span><h2>{title}</h2></div><label className="bc-inline">Ordenar por <select value={sort} onChange={e=>setSort(e.target.value)}><option value="ranking">Ranking oficial</option><option value="balance">Saldo de pontos</option></select></label></div>
    <p className="bc-muted">A classificação oficial utiliza pontos de ranking, não o saldo.</p>
    <div className="bc-table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Atleta</th><th scope="col" title="Pontos feitos">PF</th><th scope="col" title="Pontos tomados">PT</th><th scope="col" title="Vitórias">V</th><th scope="col" title="Derrotas">D</th><th scope="col" title="Empates">E</th><th scope="col">Saldo</th><th scope="col">Ranking</th></tr></thead><tbody>{ordered.map((r,i)=><tr key={r.id}><td><span className="bc-rank-position">{i+1}</span></td><td><strong>{r.name}</strong><small>{r.club}{!r.active?" · Inativo":""}</small></td><td>{r.for}</td><td>{r.against}</td><td className="bc-stat-win">{r.wins}</td><td className="bc-stat-loss">{r.losses}</td><td>{r.draws}</td><td><span className={`bc-balance ${r.balance>0?"positive":r.balance<0?"negative":"neutral"}`}>{r.balance>0?`+${r.balance}`:r.balance}</span></td><td><b className="bc-rank-units">{format(r.units)}</b></td></tr>)}</tbody></table>{!rows.length&&<p className="bc-empty">Nenhum participante publicado.</p>}</div>
    <small className="bc-muted">PF: pontos feitos · PT: pontos tomados · V: vitórias · D: derrotas · E: empates</small>
@@ -110,7 +111,9 @@ function MatchDetail({m,round,phase,names,admin,act,busy,close,points}:{m:Match;
         </div>
       )}
       <p className="bc-muted">{phaseLabel(phase)} · Rodada {round.number}</p>
-      <div className="bc-row"><span className="bc-chip">{m.confirmed?"Resultado confirmado":editable?"Placar em edição":m.assaults.length?"Placar provisório":"Aguardando combate"}</span><small className="bc-muted">{editable?"O placar abaixo acompanha os assaltos em tempo real.":"Placar registrado"}</small></div>
+      <div className="bc-row"><span className="bc-chip">{m.confirmed?"Resultado confirmado":editable?"Placar em edição":m.assaults.length?"Placar provisório":"Aguardando combate"}</span>
+      {/* <small className="bc-muted">{editable?"O placar abaixo acompanha os assaltos em tempo real.":"Placar registrado"}</small> */}
+      </div>
       <div className="bc-score bc-scoreboard" aria-live="polite">
         <div className="bc-score-side bc-side-a"><small>Atleta A · Vermelho</small><b>{names[m.a]}</b><strong>{editable?score("a"):m.score_a}</strong></div>
         <span className="bc-versus">×</span>
@@ -119,7 +122,7 @@ function MatchDetail({m,round,phase,names,admin,act,busy,close,points}:{m:Match;
       {m.confirmed&&<p className="bc-locked" role="status">Resultado confirmado. Placar, assaltos e penalidades bloqueados. O vídeo ainda pode ser atualizado por um administrador.</p>}
       {editable?<fieldset className="bc-edit bc-editor" disabled={busy}>
         <div className="bc-row"><h3>Assaltos</h3><span className="bc-chip">{counted} de 7 assaltos</span></div>
-        <p className="bc-muted">Toque na região atingida para registrar a pontuação. O placar é atualizado na hora; salve para publicar o placar provisório.</p>
+        {/* <p className="bc-muted">Toque na região atingida para registrar a pontuação. O placar é atualizado na hora; salve para publicar o placar provisório.</p> */}
         <div className="bc-quick-grid">
           {(["a","b"] as const).map(side=><div className={`bc-quick-side bc-quick-${side}`} key={side}><strong>{names[m[side]]}</strong><div className="bc-quick-buttons">{(["limbs","torso","head","control"] as const).map(kind=><button key={kind} type="button" className={`bc-add-${side}`} disabled={counted>=7||assaults.length>=100} onClick={()=>add(side,kind)}>{kinds[kind]} <b>+{kind==="control"?3:points[kind]}</b></button>)}</div></div>)}
         </div>
