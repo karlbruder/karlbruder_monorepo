@@ -51,15 +51,71 @@ def test_lexicographic_global_optimum_matches_exhaustive_small_graph():
                for k in range(len(weights)-1))
 
 
-def test_same_seed_reproducible_and_club_has_no_effect():
+def test_same_seed_reproducible_with_same_clubs():
     first = make_state(13)
     second = deepcopy(first)
-    for player in second["participants"]:
-        player["club"] = "Completely different club"
     second["participants"].reverse()
     for state in (first, second):
         engine.generate_round(state, seed="same-seed")
     assert first["rounds"][0]["pairing"]["generated"] == second["rounds"][0]["pairing"]["generated"]
+    assert first["swiss_plan"] == second["swiss_plan"]
+
+
+def test_first_round_prefers_different_clubs_over_similar_experience():
+    state = make_state(8)
+    for i, player in enumerate(state["participants"]):
+        player["club"] = "A" if i < 4 else "B"
+        player["experience"] = 0 if i < 4 else 10
+    engine.generate_round(state, seed="different-clubs")
+    clubs = {p["id"]: p["club"] for p in state["participants"]}
+    round_ = state["rounds"][0]
+    assert all(clubs[m["a"]] != clubs[m["b"]] for m in round_["matches"])
+    audit = round_["pairing"]
+    assert audit["objective"][audit["objective_criteria"].index("same_school")] == 0
+    assert audit["strict_future"]
+
+
+def test_first_round_minimizes_unavoidable_same_club_matches():
+    state = make_state(8)
+    for i, player in enumerate(state["participants"]):
+        player["club"] = "A" if i < 6 else "B"
+    engine.generate_round(state, seed="unbalanced-clubs")
+    clubs = {p["id"]: p["club"] for p in state["participants"]}
+    matches = state["rounds"][0]["matches"]
+    assert sum(clubs[m["a"]] == clubs[m["b"]] for m in matches) == 2
+    assert state["rounds"][0]["pairing"]["strict_future"]
+
+
+def test_first_round_normalizes_clubs_and_ignores_missing_clubs_and_bye():
+    state = make_state(9)
+    state["participants"][0]["club"] = "Karlbrüder"
+    state["participants"][1]["club"] = "  KARLBRUDER  "
+    state["participants"][2]["club"] = ""
+    state["participants"][3]["club"] = ""
+    engine.update_round_target(state)
+    ctx = engine.pairing_context(state, "club-name")
+    assert ctx["costs"][swiss.edge("0", "1")][4] == 1
+    assert ctx["costs"][swiss.edge("2", "3")][4] == 0
+    assert ctx["costs"][swiss.edge("0", swiss.BYE)][4] == 0
+
+
+def test_club_has_no_effect_after_first_round():
+    first = make_state(8)
+    engine.generate_round(first, seed="first-round")
+    close(first)
+    second = deepcopy(first)
+    for player in second["participants"]:
+        player["club"] = "Same club"
+    assert (engine.pairing_context(first, "round-two")["costs"]
+            == engine.pairing_context(second, "round-two")["costs"])
+    for state in (first, second):
+        engine.generate_round(state, seed="round-two")
+    a = first["rounds"][1]["pairing"]
+    b = second["rounds"][1]["pairing"]
+    assert a["generated"] == b["generated"]
+    assert a["objective"] == b["objective"]
+    assert "same_school" not in a["objective_criteria"]
+    assert a["rematches"] == 0
     assert first["swiss_plan"] == second["swiss_plan"]
 
 

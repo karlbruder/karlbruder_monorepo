@@ -8,12 +8,22 @@ from hashlib import sha256
 from itertools import combinations
 from random import Random
 from time import monotonic
+from unicodedata import normalize, combining
 
 import networkx as nx
 
-VERSION = "swiss-blossom-lookahead-v1"
+VERSION = "swiss-blossom-lookahead-v2"
 BYE = "__bye__"
 MIN_FIGHTS = 7
+
+
+def normalize_club(club):
+    """Compare school names despite case, accents or extra whitespace."""
+    if not club:
+        return ""
+    name = normalize("NFKD", club.casefold())
+    name = "".join(char for char in name if not combining(char))
+    return " ".join(name.split())
 
 
 class PairingError(ValueError):
@@ -53,19 +63,24 @@ def build_context(players, rows, history, remaining, first, seed):
     deficits = {i: max(0, MIN_FIGHTS - stats[i]["fights"]) for i in ids}
     byes = {i: stats[i]["byes"] for i in ids}
     previous = {edge(*tuple(e)): count for e, count in history.items() if len(e) == 2 and all(i in ids for i in e)}
+    clubs = {p["id"]: normalize_club(p.get("club")) for p in players} if first else {}
     costs = {}
     for a, b in combinations(sorted(vertices), 2):
+        # The first round minimizes same-school bouts before experience
+        # differences. They remain eligible when unavoidable.
+        school_cost = (int(bool(clubs.get(a)) and clubs.get(a) == clubs.get(b)),) if first else ()
         if BYE in (a, b):
             i = b if a == BYE else a
             # Fairness applies only to the single BYE: first avoid a repeat BYE,
             # then prefer fewer BYEs and a smaller remaining fight deficit.
-            costs[a, b] = (0, int(byes[i] > 0), byes[i], deficits[i], 0, 0, 0, random_cost(seed, a, b))
+            costs[a, b] = (0, int(byes[i] > 0), byes[i], deficits[i], *school_cost, 0, 0, 0, random_cost(seed, a, b))
         else:
             costs[a, b] = (int(previous.get((a, b), 0) > 0), 0, 0, 0,
+                           *school_cost,
                            abs(values[a] - values[b]), 0 if first else abs(ranks[a] - ranks[b]),
                            abs(stats[a]["first_bloods"] - stats[b]["first_bloods"]), random_cost(seed, a, b))
     return {"ids": ids, "vertices": sorted(vertices), "deficits": deficits, "byes": byes,
-            "previous": previous, "costs": costs, "remaining": remaining, "seed": seed}
+            "previous": previous, "costs": costs, "remaining": remaining, "seed": seed, "first": first}
 
 
 def total_cost(pairs, costs):
@@ -347,6 +362,7 @@ def audit(ctx, current, method, strict, actor, authorized):
             "method": method,"strict_future": strict,"rematches": sum(e in ctx["previous"] for e in current),
             "authorized_by": actor if authorized and not strict else None,
             "objective_criteria": ["rematches", "repeated_bye", "previous_byes", "bye_fight_deficit",
+                                   *(["same_school"] if ctx["first"] else []),
                                    "experience_or_ranking_points_difference", "ranking_distance", "first_bloods_difference", "seed_tiebreak"],
             "objective": list(total_cost(current,ctx["costs"])),
             "weights": [str(w) for w in integer_weights(eligible_edges(ctx,strict),len(ctx["vertices"])//2)],
