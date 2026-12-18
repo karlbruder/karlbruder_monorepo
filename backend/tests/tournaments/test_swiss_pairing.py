@@ -43,7 +43,7 @@ def test_lexicographic_global_optimum_matches_exhaustive_small_graph():
     ctx = engine.pairing_context(state, "lex-seed")
     costs = swiss.eligible_edges(ctx, True)
     actual = swiss.matching(ctx["vertices"], costs)
-    expected = min(swiss.total_cost(p, costs) for p in all_matchings(ctx["vertices"]))
+    expected = min(swiss.total_cost(p, costs) for p in all_matchings(ctx["vertices"]) if all(e in costs for e in p))
     assert swiss.total_cost(actual, costs) == expected
     weights = swiss.integer_weights(costs, 4)
     maxima = [max(v[k] for v in costs.values()) for k in range(len(weights))]
@@ -65,7 +65,7 @@ def test_first_round_prefers_different_clubs_over_similar_experience():
     state = make_state(8)
     for i, player in enumerate(state["participants"]):
         player["club"] = "A" if i < 4 else "B"
-        player["experience"] = 0 if i < 4 else 10
+        player["experience"] = 1 if i < 4 else 10
     engine.generate_round(state, seed="different-clubs")
     clubs = {p["id"]: p["club"] for p in state["participants"]}
     round_ = state["rounds"][0]
@@ -75,15 +75,69 @@ def test_first_round_prefers_different_clubs_over_similar_experience():
     assert audit["strict_future"]
 
 
-def test_first_round_minimizes_unavoidable_same_club_matches():
+def test_first_round_blocks_unavoidable_same_club_matches_even_with_rematch_authorization():
     state = make_state(8)
     for i, player in enumerate(state["participants"]):
-        player["club"] = "A" if i < 6 else "B"
-    engine.generate_round(state, seed="unbalanced-clubs")
-    clubs = {p["id"]: p["club"] for p in state["participants"]}
-    matches = state["rounds"][0]["matches"]
-    assert sum(clubs[m["a"]] == clubs[m["b"]] for m in matches) == 2
-    assert state["rounds"][0]["pairing"]["strict_future"]
+        player["club"] = "Karlbruder" if i < 6 else "Outra"
+    snapshot = deepcopy(state)
+    with pytest.raises(engine.CompetitionError, match="mesma escola"):
+        engine.generate_round(state, seed="unbalanced-clubs", allow_rematches=True, actor="admin")
+    assert state == snapshot
+
+
+@pytest.mark.parametrize("first,second", [
+    ("Karlbrüder", "Karlbruder Itapira"),
+    ("Karlbrüder", "ST Karlbrüder Itapira"),
+    ("Karlbrüder", "Kalbruder"),
+    ("Stahlfechter", "Stalhfechet"),
+    ("Stahlfechter", "Stahlfechter/Rosa del Pueblo"),
+    ("Compagnia di Marte", "A COMPAGNIA"),
+    ("Compagnia di Marte", "A Compaginia"),
+    ("Compagnia di Marte", "Compaginia de Marte"),
+    ("Compagnia di Marte", "Compagnia"),
+    ("Alcateia de Prata", "Alcatéia de Prata"),
+    ("Grifo de Fogo", "Grifo de Fogo Bauru"),
+    ("Wolfsherz", "Wolfsherzz"),
+])
+def test_school_aliases_or_high_similarity_are_forbidden_only_in_first_round(first, second):
+    state = make_state(8)
+    state["participants"][0]["club"] = first
+    state["participants"][1]["club"] = second
+    engine.update_round_target(state)
+    ctx = engine.pairing_context(state, "aliases")
+    pair = swiss.edge("0", "1")
+    assert pair in ctx["school_conflicts"]
+    assert pair not in swiss.eligible_edges(ctx, True)
+    assert pair not in swiss.eligible_edges(ctx, False)
+    assert pair in swiss.eligible_edges(ctx, True, first_round=False)
+    engine.generate_round(state, seed="aliases")
+    assert all(swiss.edge(m["a"], m["b"]) != pair for m in state["rounds"][0]["matches"])
+    assert swiss.validate_plan(ctx, [swiss.encode(r["pairs"], r["bye"]) for r in state["rounds"][0]["pairing"]["certificate"]])
+
+
+def test_experience_is_minimized_after_school_restriction_and_unknown_is_not_zero():
+    state = make_state(8)
+    for i, player in enumerate(state["participants"]):
+        player.update(club="A" if i < 4 else "B", experience=(i % 4) * 5,
+                      experience_known=True)
+    engine.generate_round(state, seed="experience")
+    players = {p["id"]: p for p in state["participants"]}
+    for match in state["rounds"][0]["matches"]:
+        a, b = players[match["a"]], players[match["b"]]
+        assert a["club"] != b["club"]
+        assert a["experience"] == b["experience"]
+    assert swiss.experience_difference(None, 15) == 0
+    assert swiss.experience_difference(0, 15) == 15
+
+
+def test_known_experience_is_compared_when_other_athletes_have_no_information():
+    state = make_state(8)
+    for i, player in enumerate(state["participants"]):
+        player.update(club=str(i), experience_known=i < 4,
+                      experience=[1, 2, 10, 11, None, None, None, None][i])
+    engine.generate_round(state, seed="partially-known")
+    pairs = {swiss.edge(m["a"], m["b"]) for m in state["rounds"][0]["matches"]}
+    assert {("0", "1"), ("2", "3")} <= pairs
 
 
 def test_first_round_normalizes_clubs_and_ignores_missing_clubs_and_bye():
@@ -158,7 +212,10 @@ def test_manual_edit_validates_and_preserves_audit():
     with pytest.raises(engine.CompetitionError, match="exatamente uma vez"):
         engine.edit_pairing(state, 1, [["0", "1"]]*4, None, actor="admin-2")
     assert state["rounds"][0]["pairing"]["generated"] == original
-    proposal = next(p for p in all_matchings([str(i) for i in range(8)]) if [list(e) for e in p] != original["pairs"])
+    ctx = engine.pairing_context({**state, "rounds": []}, "edit")
+    proposal = next(p for p in all_matchings([str(i) for i in range(8)])
+                    if [list(e) for e in p] != original["pairs"]
+                    and swiss.validate_round(ctx, p, True))
     engine.edit_pairing(state, 1, proposal, None, actor="admin-2")
     audit = state["rounds"][0]["pairing"]
     assert audit["method"] == "manual"

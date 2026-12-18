@@ -66,8 +66,8 @@ def test_source_ids_do_not_collide_and_repeat_import_is_skipped():
     assert prepare_participants(original + additions, entries, 60) == []
 
 
-def test_invalid_experience_is_zero():
-    assert prod.entries([{"id": 1, "name": "Atleta", "club": "", "hema_started_year": 6000}])[0][-1] == 0
+def test_invalid_experience_is_unknown():
+    assert prod.entries([{"id": 1, "name": "Atleta", "club": "", "hema_started_year": 6000}])[0][-1] is None
 
 
 def test_resolve_by_slug_not_local_id(monkeypatch):
@@ -121,3 +121,14 @@ def test_production_database_identity():
     assert prod.is_production_database(SimpleNamespace(host="aws-0-us-east-2.pooler.supabase.com", username=f"postgres.{prod.PROJECT_REF}"))
     assert not prod.is_production_database(SimpleNamespace(host="db", username="postgres"))
     assert not prod.is_production_database(SimpleNamespace(host="aws-0-us-east-2.pooler.supabase.com", username="postgres.dev"))
+
+
+def test_current_year_is_known_zero_and_missing_year_is_unknown():
+    current = date.today().year
+    rows = [
+        {"id": 1, "name": "Ana", "club": "A", "hema_started_year": current},
+        {"id": 2, "name": "Bia", "club": "B", "hema_started_year": None},
+    ]
+    people = prepare_participants([], prod.entries(rows), 60)
+    assert people[0]["experience"] == 0 and people[0]["experience_known"]
+    assert people[1]["experience"] is None and not people[1]["experience_known"]

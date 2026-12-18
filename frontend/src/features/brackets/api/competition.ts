@@ -3,7 +3,7 @@ import { captureSessionScope } from "@/lib/session-scope";
 export type Modality = {modality:string;points:{limbs:number;torso:number;head:number}};
 export type Overview = {id:number;name:string;description:string|null;location:string|null;starts_at:string;modalities:Modality[]};
 export type TournamentDocument = {id:number;document_id:number;title:string;original_file_name:string;content_type:string;purpose?:"rules"|"cancellation_policy"};
-export type Participant = {id:string;name:string;club:string;active:boolean;experience?:number;registration_id?:number|string|null};
+export type Participant = {id:string;name:string;club:string;active:boolean;experience?:number|null;experience_known?:boolean;registration_id?:number|string|null};
 export type Standing = Participant & {for:number;against:number;wins:number;losses:number;draws:number;balance:number;units:number;first_bloods:number;byes:number;fights:number};
 export type Assault = {side:"a"|"b"|"none";kind:"limbs"|"torso"|"head"|"control"|"none"|"inconclusive";seconds:number|null;points?:number;number?:number};
 export type Match = {id:string;a:string;b:string;assaults:Assault[];score_a:number;score_b:number;confirmed:boolean;video:string;outcome:string;yellow_a:number;yellow_b:number;red_a:number;red_b:number;time_expired?:boolean};

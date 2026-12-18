@@ -1,4 +1,4 @@
-export type CsvCompetitor = { name: string; club: string };
+export type CsvCompetitor = { name: string; club: string; experience?: number };
 
 export function parseCompetitorCsv(source: string): CsvCompetitor[] {
   const text = source.replace(/^\uFEFF/, "");
@@ -57,7 +57,7 @@ export function parseCompetitorCsv(source: string): CsvCompetitor[] {
   pushRow();
   const normalize = (value: string) => value.normalize("NFKC").trim().toLowerCase();
   const first = records[0];
-  const hasHeader = first?.length === 2 &&
+  const hasHeader = (first?.length === 2 || first?.length === 3) &&
     ["nome", "name"].includes(normalize(first[0])) &&
     ["escola", "clube", "school", "club"].includes(normalize(first[1]));
   const data = hasHeader ? records.slice(1) : records;
@@ -66,13 +66,17 @@ export function parseCompetitorCsv(source: string): CsvCompetitor[] {
   const identities = new Set<string>();
   return data.map((columns, index) => {
     const number = index + (hasHeader ? 2 : 1);
-    if (columns.length !== 2 || columns.some(value => !value || [...value].length > 200 || /[\r\n]/.test(value))) {
-      throw new Error(`Registro ${number}: informe exatamente duas colunas, nome e escola (até 200 caracteres cada).`);
+    if (![2, 3].includes(columns.length) || columns.slice(0, 2).some(value => !value || [...value].length > 200 || /[\r\n]/.test(value))) {
+      throw new Error(`Registro ${number}: informe nome, escola e, opcionalmente, anos de prática.`);
     }
-    const [name, club] = columns;
+    const [name, club, years] = columns;
+    const experience = years ? Number(years) : undefined;
+    if (years && (!/^\d{1,3}$/.test(years) || Number(years) > 100)) {
+      throw new Error(`Registro ${number}: informe de 0 a 100 anos de prática (número inteiro) ou deixe em branco.`);
+    }
     const key = JSON.stringify([name, club].map(value => normalize(value).replace(/\s+/g, " ")));
     if (identities.has(key)) throw new Error(`Registro ${number}: competidor duplicado (${name}).`);
     identities.add(key);
-    return { name, club };
+    return experience === undefined ? { name, club } : { name, club, experience };
   });
 }

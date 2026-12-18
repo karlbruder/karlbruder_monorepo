@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getRegistrations, type Participant } from "@/features/brackets/api/competition";
-import { parseCompetitorCsv, type CsvCompetitor } from "./competitor-csv";
+import { parseCompetitorCsv, type CsvCompetitor } from "@/features/brackets/components/competitor-csv";
 import "../styles/competitor-import.css";
 
 type Props = {
@@ -27,6 +27,7 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
   const [selected, setSelected] = useState<number[]>([]);
   const [name, setName] = useState("");
   const [club, setClub] = useState("");
+  const [experience, setExperience] = useState("");
   const [csvRows, setCsvRows] = useState<CsvCompetitor[]>([]);
   const [csvError, setCsvError] = useState("");
   const [fileName, setFileName] = useState("");
@@ -116,9 +117,10 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
   function addManual(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!name.trim() || !club.trim()) return;
-    void submit({ action: "add", name: name.trim(), club: club.trim(), experience: 0 }, () => {
+    void submit({ action: "add", name: name.trim(), club: club.trim(), experience: experience === "" ? null : Number(experience) }, () => {
       setName("");
       setClub("");
+      setExperience("");
     });
   }
 
@@ -230,6 +232,11 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
             <label>Escola ou clube
               <input required maxLength={200} value={club} disabled={disabled} onChange={event => setClub(event.target.value)} />
             </label>
+            <label>Anos de experiência (opcional)
+              <input type="number" min={0} max={100} step={1} value={experience}
+                placeholder="Ex.: 3" disabled={disabled}
+                onChange={event => setExperience(event.target.value)} />
+            </label>
           </div>
           <div className="bc-import-actions">
             <button type="submit" className="bc-primary" disabled={!ready || !name.trim() || !club.trim()}>
@@ -245,7 +252,7 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
             <input ref={csvInput} type="file" accept=".csv,text/csv" disabled={disabled || reading}
               onChange={event => void readFile(event.target.files?.[0])} />
           </label>
-          <p className="bc-muted">Primeira coluna: nome. Segunda coluna: escola. Cabeçalho opcional. Separador vírgula ou ponto e vírgula, em UTF-8.</p>
+          <p className="bc-muted">Colunas: nome, escola e quantidade de anos de prática (0 a 100, opcional). Cabeçalho opcional. Separador vírgula ou ponto e vírgula, em UTF-8.</p>
           {reading && <p role="status">Lendo arquivo...</p>}
           {csvError && <p className="bc-error" role="alert">{csvError}</p>}
           {csvRows.length > 0 && (
@@ -253,9 +260,9 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
               <h4>Prévia: {fileName} ({csvRows.length} competidores)</h4>
               <div className="bc-import-preview bc-table-wrap">
                 <table>
-                  <thead><tr><th scope="col">Nome</th><th scope="col">Escola</th></tr></thead>
+                  <thead><tr><th scope="col">Nome</th><th scope="col">Escola</th><th scope="col">Anos de prática</th></tr></thead>
                   <tbody>{csvRows.map((row, index) => (
-                    <tr key={index}><td>{row.name}</td><td>{row.club}</td></tr>
+                    <tr key={index}><td>{row.name}</td><td>{row.club}</td><td>{row.experience ?? "—"}</td></tr>
                   ))}</tbody>
                 </table>
               </div>

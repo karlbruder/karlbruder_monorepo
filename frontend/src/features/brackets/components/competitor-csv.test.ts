@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCompetitorCsv } from "./competitor-csv";
+import { parseCompetitorCsv } from "@/features/brackets/components/competitor-csv";
 
 describe("competitor CSV", () => {
   it("reads Brazilian CSV with header and CRLF", () => {
@@ -16,7 +16,12 @@ describe("competitor CSV", () => {
     expect(parseCompetitorCsv("Ana,Clube\n\n")).toEqual([{ name: "Ana", club: "Clube" }]);
   });
 
-  it.each(["Nome,Escola", "Ana,", "Ana,Clube,Extra", "Ana,Clube\n ana , clube", '"Ana,Clube'])(
+  it("reads optional years of practice, including zero and blank cells", () => {
+    expect(parseCompetitorCsv("nome;escola;anos_de_pratica\nAna;Clube;6\nBia;Outro;\nCaio;Terceiro;0"))
+      .toEqual([{ name: "Ana", club: "Clube", experience: 6 }, { name: "Bia", club: "Outro" }, { name: "Caio", club: "Terceiro", experience: 0 }]);
+  });
+
+  it.each(["Ana,Clube,2020", "Ana,Clube,101", "Ana,Clube,-1", "Ana,Clube,2.5", "Nome,Escola", "Ana,", "Ana,Clube,Extra", "Ana,Clube\n ana , clube", '"Ana,Clube'])(
     "rejects malformed or duplicate data: %s",
     source => expect(() => parseCompetitorCsv(source)).toThrow(),
   );

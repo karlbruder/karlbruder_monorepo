@@ -128,9 +128,10 @@ def test_old_unfinished_tournament_gets_more_rounds():
     assert min(r["fights"] for r in e.standings(s))>=7
 
 
-def test_same_club_is_allowed():
+def test_same_club_is_allowed_after_first_round():
     s=state(4)
+    generate(s);finish_round(s,s["rounds"][-1])
     for p in s["participants"]: p["club"]="Mesmo clube"
-    for _ in range(7):
+    for _ in range(6):
         generate(s);finish_round(s,s["rounds"][-1])
     assert all(r["fights"]==7 for r in e.standings(s))

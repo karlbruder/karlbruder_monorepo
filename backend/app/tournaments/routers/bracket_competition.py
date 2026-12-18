@@ -41,6 +41,7 @@ class Assault(StrictModel):
 class ManualParticipant(StrictModel):
     name: str = Field(min_length=1, max_length=200)
     club: str = Field(min_length=1, max_length=200)
+    experience: int | None = Field(default=None, ge=0, le=100, strict=True)
 
 
 class Action(StrictModel):
@@ -48,7 +49,7 @@ class Action(StrictModel):
     action: Literal["add", "import", "import_csv", "active", "generate_round", "edit_pairing", "generate_finals", "generate_ties", "publish_round", "close_round", "save_match", "video", "publish_results"]
     name: str = Field(default="", max_length=200)
     club: str = Field(default="", max_length=200)
-    experience: int = Field(default=0, ge=0, le=100)
+    experience: int | None = Field(default=None, ge=0, le=100, strict=True)
     registration_ids: list[int] = Field(default_factory=list, max_length=60)
     pass_ids: list[int] = Field(default_factory=list, max_length=60)
     competitors: list[ManualParticipant] = Field(default_factory=list, max_length=60)
@@ -225,7 +226,7 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
             if action == "add":
                 entries = [(None, p.name, p.club, p.experience)]
             elif action == "import_csv":
-                entries = [(None, item.name, item.club, 0) for item in p.competitors]
+                entries = [(None, item.name, item.club, item.experience) for item in p.competitors]
             else:
                 if not p.pass_ids or not p.registration_ids:
                     engine.fail("Selecione os passes e as inscrições que deseja importar.")

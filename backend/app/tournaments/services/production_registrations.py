@@ -1,7 +1,7 @@
 """Opt-in read-only production roster source for local development only."""
 import os
 from unicodedata import normalize
-from datetime import date
+from app.tournaments.services.competition_participants import practice_years_from_start
 
 import httpx
 
@@ -130,7 +130,6 @@ def entries(rows):
     result = []
     for row in rows:
         year = row.get("hema_started_year")
-        now = date.today().year
-        experience = now - year if isinstance(year, int) and now - 100 <= year <= now else 0
+        experience = practice_years_from_start(year)
         result.append((participant_key(row["id"]), row["name"], row.get("club") or "", experience))
     return result

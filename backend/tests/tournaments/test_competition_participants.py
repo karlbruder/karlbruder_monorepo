@@ -43,3 +43,31 @@ def test_invalid_batch_does_not_modify_original(entries, capacity):
     with pytest.raises(ValueError):
         prepare_participants(original, entries, capacity)
     assert original == []
+
+
+def test_manual_and_csv_experience_saved_with_missing_information():
+    rows = prepare_participants([], [
+        (None, "Ana", "Escola A", 5),
+        (None, "Bia", "Escola B", 3),
+        (None, "Caio", "Escola C", None),
+        (None, "Davi", "Escola D", 0),
+    ], 60)
+    assert [p["experience"] for p in rows] == [5, 3, None, 0]
+    assert [p["experience_known"] for p in rows] == [True, True, False, True]
+
+
+@pytest.mark.parametrize("years", [None, 0, 3, 100])
+def test_csv_payload_accepts_quantity_of_practice_years(years):
+    from app.tournaments.routers.bracket_competition import ManualParticipant
+
+    person = ManualParticipant(name="Ana", club="Clube", experience=years)
+    assert person.experience == years
+
+
+@pytest.mark.parametrize("years", [-1, 101, 2020, 2.5, "3"])
+def test_csv_payload_rejects_invalid_quantity_of_practice_years(years):
+    from pydantic import ValidationError
+    from app.tournaments.routers.bracket_competition import ManualParticipant
+
+    with pytest.raises(ValidationError):
+        ManualParticipant(name="Ana", club="Clube", experience=years)
