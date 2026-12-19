@@ -1,3 +1,4 @@
+import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -6,7 +7,7 @@ import { getPasswordRecoveryRedirectUrl } from "@/features/auth/utils/account-na
 import { resetPasswordForEmail } from "@/features/auth/api/auth";
 import { appCopy } from "@/utils/app-copy";
 import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
-import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage } from "@/features/auth/utils/supabase-auth-errors";
+import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
 
 type Props = {
@@ -19,7 +20,7 @@ export default function PasswordRecoveryForm({ returnTo, language }: Props) {
   const [email, setEmail] = useState("");
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const { formError, errorField, setFormError, formRef, errorRef } = useAuthFormError();
   const [serviceUnavailable, setServiceUnavailable] = useState(false);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -35,7 +36,7 @@ export default function PasswordRecoveryForm({ returnTo, language }: Props) {
         if (isSupabaseAuthServiceUnavailable(error)) {
           setServiceUnavailable(true);
         } else {
-          setFormError(supabaseAuthErrorMessage(error, language, "recover"));
+          setFormError(supabaseAuthErrorMessage(error, language, "recover"), supabaseAuthErrorField(error, "recover"));
         }
         return;
       }
@@ -56,11 +57,14 @@ export default function PasswordRecoveryForm({ returnTo, language }: Props) {
           <p className="account-auth-muted">{t("Consulte sua caixa de entrada e siga o link para ativar o acesso.")}</p>
         </div>
       ) : (
-        <form onSubmit={submit}>
+        <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "password-recovery-form-error" : undefined}>
           <div className="account-auth-field">
             <label htmlFor="recover-email">{t("E-mail")}</label>
             <input
               id="recover-email"
+              name="email"
+              aria-invalid={errorField === "email" || undefined}
+              aria-describedby={errorField === "email" ? "password-recovery-form-error" : undefined}
               type="email"
               autoComplete="email"
               value={email}
@@ -78,7 +82,7 @@ export default function PasswordRecoveryForm({ returnTo, language }: Props) {
         {t("Já tem acesso?")}{" "}
         <Link to={`${accountRoutes.signIn}?returnTo=${encodeURIComponent(returnTo)}`}>{t("Entrar")}</Link>
       </p>
-      {formError && <p className="account-auth-error" role="alert">{formError}</p>}
+      {formError && <p id="password-recovery-form-error" ref={errorRef} tabIndex={-1} className="account-auth-error" role="alert">{formError}</p>}
     </>
   );
 }

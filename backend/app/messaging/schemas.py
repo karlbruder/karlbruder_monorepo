@@ -1,10 +1,37 @@
 """Contracts for composing staff messages."""
 
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+FileKind = Literal["inline", "attachment"]
+
+
+class MessageFilePrepare(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=255)
+    content_type: str
+    size_bytes: int = Field(gt=0, le=5 * 1024 * 1024)
+    kind: FileKind
+
+
+class MessageFileUpload(BaseModel):
+    id: int
+    upload_url: str
+    expires_in_seconds: int
+    required_headers: dict[str, str]
+
+
+class MessageFileRead(BaseModel):
+    id: int
+    kind: FileKind
+    file_name: str
+    content_type: str
+    size_bytes: int
+    cid: str | None
 
 
 class TextRun(BaseModel):
@@ -30,12 +57,18 @@ class PreviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     sender: str | None = Field(default=None, max_length=320)
     subject: str = Field(min_length=1, max_length=200)
-    paragraphs: list[Paragraph] = Field(min_length=1, max_length=100)
+    paragraphs: list[Paragraph] | None = Field(default=None, min_length=1, max_length=100)
+    html: str | None = Field(default=None, min_length=1, max_length=200000)
+    attachment_ids: list[Annotated[int, Field(gt=0)]] = Field(default_factory=list, max_length=10)
     recipients: list[RecipientSelection] = Field(min_length=1, max_length=10000)
 
     @model_validator(mode="after")
     def validate_document_and_recipients(self):
-        if sum(len(run.text) for paragraph in self.paragraphs for run in paragraph.runs) > 100000:
+        if (self.paragraphs is None) == (self.html is None):
+            raise ValueError("Submit either HTML or paragraphs")
+        if len(set(self.attachment_ids)) != len(self.attachment_ids):
+            raise ValueError("Attachments must be unique")
+        if sum(len(run.text) for paragraph in (self.paragraphs or []) for run in paragraph.runs) > 100000:
             raise ValueError("Message body is too long")
         ids = [recipient.user_id for recipient in self.recipients]
         if len(ids) != len(set(ids)):
@@ -70,6 +103,7 @@ class PreviewResponse(BaseModel):
     recipients: list[PreviewRecipient]
     token: str
     count: int
+    files: list[MessageFileRead]
 
 
 class MessageRecipientRead(BaseModel):
@@ -90,3 +124,4 @@ class MessageRead(BaseModel):
     html: str
     created_at: datetime
     recipients: list[MessageRecipientRead]
+    files: list[MessageFileRead]

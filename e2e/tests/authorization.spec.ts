@@ -37,6 +37,22 @@ test('Real roles enforce staff, private-record, and catalog access through the p
   const otherPath = `${api}/tournaments/${data.other_tournament_id}/registrations/${data.other_registration_number}`
   const staffPath = `${api}/staff/tournaments/payment-reviews/${data.owner_registration_number}`
   const get = (path: string, name: string) => request.get(path, { headers: headers(name) })
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGMQy6yAIwbiOACLgw9x6Q/dBQAAAABJRU5ErkJggg==', 'base64')
+  const mediaPath = `${api}/staff/messaging/files`
+  const media = { name: 'announcement.png', content_type: 'image/png', size_bytes: image.length, kind: 'inline' }
+  const prepared = await request.post(mediaPath, { headers: headers('admin'), data: media })
+  expect(prepared.status()).toBe(201)
+  const draft = await prepared.json()
+  expect((await request.put(draft.upload_url, { headers: draft.required_headers, data: image })).status()).toBe(200)
+  expect((await request.post(`${mediaPath}/${draft.id}/complete`, { headers: headers('admin') })).status()).toBe(200)
+  expect(await (await get(`${mediaPath}/${draft.id}`, 'admin')).body()).toEqual(image)
+  for (const name of ['guest', 'owner', 'other', 'member']) {
+    const auth = name === 'guest' ? {} : headers(name)
+    const status = name === 'guest' ? 401 : 403
+    expect((await request.post(mediaPath, { headers: auth, data: media })).status()).toBe(status)
+    expect((await request.get(`${mediaPath}/${draft.id}`, { headers: auth })).status()).toBe(status)
+  }
+  expect((await request.delete(`${mediaPath}/${draft.id}`, { headers: headers('admin') })).status()).toBe(204)
   const ownerResponse = await get(ownerPath, 'owner')
   expect(ownerResponse.status()).toBe(200)
   const owner = await ownerResponse.json()
@@ -62,6 +78,9 @@ test('Real roles enforce staff, private-record, and catalog access through the p
     const status = name === 'guest' ? 401 : 403
     expect((await request.get(staffPath, { headers: auth })).status()).toBe(status)
     expect((await request.post(`${staffPath}/decisions`, { headers: auth, data: decision })).status()).toBe(status)
+    expect((await request.post(`${api}/staff/products`, { headers: auth, data: { name: 'Blocked product', description: 'Synthetic', amount: '10' } })).status()).toBe(status)
+    expect((await request.post(`${api}/staff/products/1/reactivate`, { headers: auth })).status()).toBe(status)
+    expect((await request.get(`${api}/staff/products/1/prices`, { headers: auth })).status()).toBe(status)
   }
   const editable = Object.fromEntries(['full_name', 'social_name', 'birth_date', 'identity_document_type', 'identity_document_number', 'email', 'phone', 'city', 'state_or_province', 'country', 'school_or_team_name', 'instructor_name', 'hema_experience_description', 'hema_started_year', 'previous_tournament_count', 'hema_ratings_reference', 'handedness', 'category_or_eligibility_note', 'emergency_contact_name', 'emergency_contact_phone'].map(key => [key, owner[key]]))
   const upload = await request.post(`${otherPath}/payment-proof/upload-url`, { headers: headers('other'), data: { original_file_name: 'other-proof.pdf' } })

@@ -1,53 +1,41 @@
 import { isInitialized, wrapReactRouterRouting } from "@sentry/react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
-import { accountRoutes } from "@/config/account-routes";
-import { legalRoutes } from "@/config/legal-routes";
-
-import { StaffAccountsRoute } from "@/app/routes/staff-accounts-route";
-
-import { RegistrationUpgradeQueueRoute } from "@/app/routes/tournament/registration-upgrade-queue-route";
-
-import { StaffLayout } from "@/app/routes/tournament/staff-layout";
-
-import {
-  StaffTournamentListRoute,
-  StaffTournamentCreateRoute,
-  StaffTournamentDetailRoute,
-} from "@/app/routes/tournament/staff-tournament-route";
-
-import { StaffMessagingRoute } from "@/app/routes/tournament/staff-messaging-route";
-import { StaffWaitlistRoute } from "@/app/routes/tournament/staff-waitlist-route";
-import { StaffAthletesRoute } from "@/app/routes/tournament/staff-athletes-route";
-import { PaymentReviewRoute } from "@/app/routes/tournament/payment-review-route";
-import { RegistrationRefundRoute } from "@/app/routes/tournament/registration-refund-route";
-
 import { ApplicationLayout } from "@/app/routes/application-layout";
 import { AuthenticatedLayout } from "@/app/routes/authenticated-layout";
-
-import HomeRoute from "@/app/routes/home-route";
-
-import { LegalDocumentRoute } from "@/app/routes/legal-document-route";
-import { PersonalRegistrationsRoute } from "@/app/routes/tournament/personal-registrations-route";
-
-import RegistrationRoute from "@/app/routes/tournament/registration-route";
-
+import ChangePasswordRoute from "@/app/routes/auth/change-password-route";
+import CheckEmailRoute from "@/app/routes/auth/check-email-route";
+import PasswordRecoveryRoute from "@/app/routes/auth/password-recovery-route";
+import ResetPasswordRoute from "@/app/routes/auth/reset-password-route";
 import SignInRoute from "@/app/routes/auth/sign-in-route";
 import SignUpRoute from "@/app/routes/auth/sign-up-route";
-import PasswordRecoveryRoute from "@/app/routes/auth/password-recovery-route";
-import CheckEmailRoute from "@/app/routes/auth/check-email-route";
-import ResetPasswordRoute from "@/app/routes/auth/reset-password-route";
-import ChangePasswordRoute from "@/app/routes/auth/change-password-route";
-
-// CHAVES DE TORNEIOS
-import BracketsRoute from "@/app/routes/tournament/brackets-route";
 import BracketsCreateRoute from "@/app/routes/brackets-create-route";
+import HomeRoute from "@/app/routes/home-route";
+import { LegalDocumentRoute } from "@/app/routes/legal-document-route";
+import { StaffAccountsRoute } from "@/app/routes/staff-accounts-route";
+import { StaffCatalogRoute } from "@/app/routes/staff-catalog-route";
 import BracketCompetitionRoute, { StaffBracketCompetitionRoute } from "@/app/routes/tournament/bracket-competition-route";
+import BracketsRoute from "@/app/routes/tournament/brackets-route";
+import { PaymentReviewRoute } from "@/app/routes/tournament/payment-review-route";
+import { PersonalRegistrationsRoute } from "@/app/routes/tournament/personal-registrations-route";
+import { RegistrationRefundRoute } from "@/app/routes/tournament/registration-refund-route";
+import RegistrationRoute from "@/app/routes/tournament/registration-route";
+import { RegistrationUpgradeQueueRoute } from "@/app/routes/tournament/registration-upgrade-queue-route";
+import { StaffAthletesRoute } from "@/app/routes/tournament/staff-athletes-route";
+import { StaffLayout } from "@/app/routes/tournament/staff-layout";
+import { StaffMessagingRoute } from "@/app/routes/tournament/staff-messaging-route";
+import {
+  StaffTournamentCreateRoute,
+  StaffTournamentDetailRoute,
+  StaffTournamentListRoute,
+} from "@/app/routes/tournament/staff-tournament-route";
+import { StaffWaitlistRoute } from "@/app/routes/tournament/staff-waitlist-route";
+import { accountRoutes } from "@/config/account-routes";
+import { legalRoutes } from "@/config/legal-routes";
 
 const AppRoutes = isInitialized()
   ? wrapReactRouterRouting(Routes)
   : Routes;
-
 
 export default function AppRouter() {
   return (
@@ -55,7 +43,7 @@ export default function AppRouter() {
 
       <Route element={<ApplicationLayout />}>
 
-        {/* ROTAS PÚBLICAS */}
+        {/* Public routes */}
 
         <Route
           path="/chaves"
@@ -82,8 +70,7 @@ export default function AppRouter() {
           element={<RegistrationRoute />}
         />
 
-
-        {/* AUTENTICAÇÃO */}
+        {/* Authentication */}
 
         <Route
           path={accountRoutes.signIn}
@@ -110,8 +97,7 @@ export default function AppRouter() {
           element={<ResetPasswordRoute />}
         />
 
-
-        {/* ROTAS AUTENTICADAS */}
+        {/* Authenticated routes */}
 
         <Route element={<AuthenticatedLayout />}>
 
@@ -130,12 +116,11 @@ export default function AppRouter() {
             element={<PersonalRegistrationsRoute />}
           />
 
-
-          {/* ROTAS ADMINISTRATIVAS */}
+          {/* Staff routes */}
 
           <Route element={<StaffLayout />}>
 
-            {/* NOVO FORMULÁRIO DE TORNEIOS */}
+            {/* Create competition */}
 
             <Route
               path="/staff/tournaments/create-competition"
@@ -146,8 +131,7 @@ export default function AppRouter() {
               element={<Navigate to="/staff/tournaments/create-competition" replace />}
             />
 
-
-            {/* ADMINISTRAÇÃO DE TORNEIOS */}
+            {/* Tournament administration */}
 
             <Route
               path="/staff/tournaments"
@@ -189,8 +173,7 @@ export default function AppRouter() {
               element={<StaffAthletesRoute />}
             />
 
-
-            {/* PAGAMENTOS */}
+            {/* Payments */}
 
             <Route
               path="/staff/payment-reviews"
@@ -212,8 +195,12 @@ export default function AppRouter() {
               element={<RegistrationRefundRoute />}
             />
 
+            <Route
+              path="/staff/products"
+              element={<StaffCatalogRoute />}
+            />
 
-            {/* USUÁRIOS */}
+            {/* Users */}
 
             <Route
               path="/staff/users"
@@ -224,8 +211,7 @@ export default function AppRouter() {
 
         </Route>
 
-
-        {/* ROTA NÃO ENCONTRADA */}
+        {/* Route not found */}
 
         <Route
           path="*"

@@ -1,7 +1,7 @@
 """Persist tournament conduction configuration and retry receipts.
 
 Revision ID: 20261211_0001
-Revises: 20261204_0002
+Revises: 20261206_0001
 """
 
 import sqlalchemy as sa
@@ -9,7 +9,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
 revision = "20261211_0001"
-down_revision = "20261204_0002"
+down_revision = "20261206_0001"
 branch_labels = None
 depends_on = None
 

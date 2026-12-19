@@ -8,9 +8,9 @@ from sqlalchemy.orm import Session
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
-from app.karlmart.catalog.exceptions import ProductInactiveError, ProductNotFoundError
+from app.karlmart.catalog.exceptions import ProductAlreadyActiveError, ProductInactiveError, ProductNotFoundError
 from app.karlmart.catalog.models import Price, Product
-from app.karlmart.catalog.schemas import ProductDetails, ProductDraft, ProductRead
+from app.karlmart.catalog.schemas import PriceHistoryRead, ProductDetails, ProductDraft, ProductRead
 
 
 def _require_admin(actor: User) -> None:
@@ -64,6 +64,46 @@ def create_product(session: Session, draft: ProductDraft) -> Product:
     session.add(Price(product_id=product.id, amount=draft.amount, currency="BRL", is_active=True))
     session.flush()
     return product
+
+
+def create_catalog_product(session: Session, actor: User, draft: ProductDraft) -> ProductRead:
+    """Create a product that no consumer offers yet, with its initial price."""
+    _require_admin(actor)
+    try:
+        product = create_product(session, draft)
+        result = product_read(product, current_price(session, product.id))
+        session.commit()
+        return result
+    except Exception:
+        session.rollback()
+        raise
+
+
+def reactivate_product(session: Session, actor: User, product_id: int) -> ProductRead:
+    """Offer an inactive product again at its current price wherever it is linked."""
+    _require_admin(actor)
+    try:
+        product = get_product(session, product_id, lock=True)
+        if product.is_active:
+            raise ProductAlreadyActiveError("Product is already active")
+        product.is_active = True
+        session.flush()
+        result = product_read(product, current_price(session, product.id))
+        session.commit()
+        return result
+    except Exception:
+        session.rollback()
+        raise
+
+
+def list_price_history(session: Session, actor: User, product_id: int) -> list[PriceHistoryRead]:
+    """Return every price record, newest first, including those of inactive products."""
+    _require_admin(actor)
+    get_product(session, product_id)
+    prices = session.scalars(select(Price).where(Price.product_id == product_id).order_by(Price.id.desc())).all()
+    current_id = next((price.id for price in prices if price.is_active), None)
+    return [PriceHistoryRead(id=price.id, amount=price.amount, currency=price.currency, is_active=price.is_active,
+                             is_current=price.id == current_id, created_at=price.created_at) for price in prices]
 
 
 def change_product(session: Session, actor: User, product_id: int, *,

@@ -2477,3 +2477,56 @@ dialog p {
   color: var(--ink);
   font-weight: 700;
 }
+
+.catalog-products {
+  display: grid;
+  gap: 18px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.catalog-product {
+  background: var(--surface);
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: var(--space-6);
+  overflow-wrap: anywhere;
+}
+
+.catalog-product-heading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.catalog-product-heading h3 {
+  margin: 0;
+}
+
+.catalog-product-price {
+  font-weight: 700;
+  margin: 8px 0 0;
+}
+
+.catalog-review {
+  border-top: 1px solid var(--line);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+}
+
+.catalog-uses {
+  margin: 8px 0 12px;
+  padding-left: 1.25rem;
+}
+
+.catalog-product .actions .small {
+  align-self: center;
+}
+
+@container (max-width: 700px) {
+  .catalog-product .actions .button {
+    flex: 1 1 160px;
+  }
+}

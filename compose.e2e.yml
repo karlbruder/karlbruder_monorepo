@@ -31,7 +31,15 @@ services:
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
       GOTRUE_JWT_ADMIN_ROLES: service_role
       GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true'
-      GOTRUE_MAILER_AUTOCONFIRM: 'true'
+      GOTRUE_MAILER_AUTOCONFIRM: 'false'
+      GOTRUE_SMTP_HOST: mailpit
+      GOTRUE_SMTP_PORT: '1025'
+      GOTRUE_SMTP_ADMIN_EMAIL: auth@e2e.invalid
+      GOTRUE_SMTP_SENDER_NAME: Karlbrüder E2E
+      GOTRUE_MAILER_OTP_LENGTH: '6'
+      GOTRUE_MAILER_OTP_EXP: '3600'
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Seu código de verificação Karlbrüder
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://auth-gateway/templates/confirm-signup.html
       GOTRUE_DISABLE_SIGNUP: 'false'
   auth-gateway:
     image: nginx:1.27-alpine
@@ -41,6 +49,7 @@ services:
     volumes:
       - ./scripts/e2e/nginx.conf:/etc/nginx/nginx.conf:ro
       - ${E2E_DIR:?}:/run/e2e:ro
+      - ./docs/runbooks/supabase-auth-email-templates:/run/templates:ro
   ministack:
     image: ministackorg/ministack:1.5.28
     environment:
