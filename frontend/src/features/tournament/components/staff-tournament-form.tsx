@@ -1,4 +1,4 @@
-import "@/features/tournament/components/staff-tournament-form.css";
+import { Toast } from "@/components/toast";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useRef, useState, type FormEvent } from "react";
 import {
@@ -489,26 +489,26 @@ export function StaffTournamentForm({
       )}
 
       {error != null && (
-        <div role="alert" className="tournament-save-notice tournament-save-notice-error">
-          <span aria-hidden="true" className="tournament-save-notice-icon">!</span>
-          <span>{saveErrorMessage(error, en)}{" "}
-          {!event &&
-            error instanceof StaffTournamentError &&
-            (error.status === 404 || error.status === 409) && (
-              <button type="button" onClick={() => void products.refetch()}>
-                {en ? "Refresh products" : "Atualizar produtos"}
-              </button>
-            )}</span>
-          <button type="button" className="tournament-save-notice-dismiss" onClick={() => setError(null)} aria-label={en ? "Dismiss notification" : "Dispensar notificação"}>×</button>
-        </div>
+        <Toast
+          variant="error"
+          message={saveErrorMessage(error, en)}
+          dismissLabel={en ? "Dismiss notification" : "Dispensar notificação"}
+          onDismiss={() => setError(null)}
+          action={!event && error instanceof StaffTournamentError && (error.status === 404 || error.status === 409) ? (
+            <button type="button" onClick={() => void products.refetch()}>
+              {en ? "Refresh products" : "Atualizar produtos"}
+            </button>
+          ) : undefined}
+        />
       )}
 
       {saved && (
-        <div role="status" className="tournament-save-notice tournament-save-notice-success">
-          <span aria-hidden="true" className="tournament-save-notice-icon">✓</span>
-          <span>{en ? "Tournament changes saved." : "Alterações do torneio salvas."}</span>
-          <button type="button" className="tournament-save-notice-dismiss" onClick={() => setSaved(false)} aria-label={en ? "Dismiss notification" : "Dispensar notificação"}>×</button>
-        </div>
+        <Toast
+          variant="success"
+          message={en ? "Tournament changes saved." : "Alterações do torneio salvas."}
+          dismissLabel={en ? "Dismiss notification" : "Dispensar notificação"}
+          onDismiss={() => setSaved(false)}
+        />
       )}
 
       <p>
