@@ -1,0 +1,350 @@
+/* Arena selection and fight queues. Reuse the competition theme. */
+.bc-page .edit-dialog:has(.bc-arena-generation) {
+  width: min(45rem, calc(100vw - 2rem));
+  border-radius: 16px;
+}
+
+.bc-arena-generation {
+  display: grid;
+  gap: 18px;
+}
+
+.bc-arena-generation > p {
+  line-height: 1.55;
+}
+
+.bc-arena-selection {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 14px;
+}
+
+.bc-arena-selection > label,
+.bc-arena-estimate {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--bc-line);
+  border-radius: 12px;
+  background: var(--bc-bg);
+}
+
+.bc-page .bc-arena-selection select {
+  width: 100%;
+  padding: 11px 12px;
+  min-height: 44px;
+}
+
+.bc-arena-selection small,
+.bc-arena-estimate span {
+  color: var(--bc-muted);
+  font-size: .82rem;
+}
+
+.bc-arena-estimate strong {
+  color: var(--bc-accent);
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.bc-arena-preview-heading,
+.bc-arena-board-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bc-arena-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.bc-arena-preview-card,
+.bc-arena-lane-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bc-arena-preview-card {
+  padding: 12px;
+  border: 1px solid var(--bc-line);
+  border-radius: 10px;
+  background: var(--bc-surface);
+}
+
+.bc-arena-preview-card > div,
+.bc-arena-lane-title > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bc-arena-preview-card span:not(.bc-arena-index),
+.bc-arena-lane-title strong {
+  font-size: .88rem;
+  font-weight: 650;
+}
+
+.bc-arena-preview-card small,
+.bc-arena-lane-title small {
+  font-size: .8rem;
+  color: var(--bc-muted);
+}
+
+.bc-arena-index {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--bc-accent);
+  color: var(--bc-button-text);
+  font-size: 1.1rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-arena-dialog-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 10px;
+}
+
+.bc-arena-dialog-actions button {
+  min-height: 46px;
+}
+
+.bc-arena-board {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bc-arena-board-heading {
+  padding: 12px 14px;
+  border: 1px solid var(--bc-line);
+  border-radius: 10px;
+  background: var(--bc-surface);
+}
+
+.bc-arena-board-heading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.bc-arena-board-heading > div > small {
+  font-size: .82rem;
+  color: var(--bc-muted);
+}
+
+.bc-arena-board-heading label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bc-arena-filter-label {
+  font-size: .82rem;
+  color: var(--bc-muted);
+}
+
+.bc-page .bc-arena-board-heading select {
+  width: auto;
+  max-width: 100%;
+  min-height: 40px;
+}
+
+.bc-arena-lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.bc-arena-lane {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bc-bg);
+  border: 1px solid var(--bc-line);
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.bc-arena-lane-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bc-arena-lane-title {
+  flex: 1;
+}
+
+.bc-arena-lane-title h4 {
+  line-height: 1.3;
+  font-size: 1rem;
+}
+
+.bc-arena-lane-count {
+  flex: none;
+  border: 1px solid var(--bc-line);
+  background: var(--bc-surface);
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: .8rem;
+  font-weight: 700;
+  color: var(--bc-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-arena-progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  accent-color: var(--bc-accent);
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.bc-arena-queue,
+.bc-arena-queue-item {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bc-arena-queue-item {
+  gap: 5px;
+}
+
+.bc-arena-match-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-height: 21px;
+}
+
+.bc-arena-match-meta small {
+  font-weight: 650;
+}
+
+.bc-arena-conflict,
+.bc-arena-notice {
+  --arena-warning-bg: #fff4df;
+  --arena-warning-ink: #86581d;
+  --arena-warning-border: #e5c692;
+  color: var(--arena-warning-ink);
+  background: var(--arena-warning-bg);
+  border: 1px solid var(--arena-warning-border);
+  border-radius: 8px;
+}
+
+.bc-arena-conflict {
+  font-size: .72rem;
+  font-weight: 700;
+  padding: 3px 7px;
+}
+
+.bc-arena-notice {
+  display: grid;
+  gap: 4px;
+  padding: 11px 13px;
+  font-size: .88rem;
+  line-height: 1.45;
+}
+
+.bc-arena-clear {
+  border: 1px solid #afd0b9;
+  background: #e9f4ec;
+  color: #286047;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: .84rem;
+  font-weight: 650;
+}
+
+[data-theme="dark"] .bc-arena-clear,
+.dark .bc-arena-clear {
+  border-color: #426b52;
+  background: #1e392b;
+  color: #b6e7c7;
+}
+
+.bc-arena-unverified {
+  color: var(--bc-muted);
+  font-size: .8rem;
+}
+
+.bc-arena-empty {
+  padding: 12px 5px;
+  color: var(--bc-muted);
+  text-align: center;
+  font-size: .85rem;
+}
+
+.bc-page .bc-final-grid.bc-final-arenas {
+  grid-template-columns: minmax(0, 1fr);
+  overflow: visible;
+}
+
+.bc-page .bc-final-arenas .bc-final-round {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.bc-arena-operation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid var(--bc-line);
+  border-radius: 10px;
+  background: var(--bc-bg);
+}
+
+.bc-arena-operation > div {
+  display: grid;
+  gap: 4px;
+}
+
+[data-theme="dark"] .bc-arena-conflict,
+[data-theme="dark"] .bc-arena-notice,
+.dark .bc-arena-conflict,
+.dark .bc-arena-notice {
+  --arena-warning-bg: #3b2c19;
+  --arena-warning-ink: #f1d49f;
+  --arena-warning-border: #735934;
+}
+
+@media (max-width: 600px) {
+  .bc-arena-selection {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bc-arena-board-heading label {
+    width: 100%;
+  }
+  .bc-page .bc-arena-board-heading select {
+    flex: 1;
+  }
+}

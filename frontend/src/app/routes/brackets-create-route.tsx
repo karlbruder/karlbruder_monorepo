@@ -90,6 +90,7 @@ export default function BracketsCreateRoute() {
           pool_format: draft.pool_format,
           elimination_format: draft.elimination_format,
           scoring: draft.scoring,
+          arenas: draft.arenas,
         },
       }
     );

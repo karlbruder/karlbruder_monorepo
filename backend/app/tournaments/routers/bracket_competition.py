@@ -16,6 +16,7 @@ from app.tournaments.models import TournamentDocument
 from app.tournaments.models.tournament_product import TournamentProduct
 from app.karlmart.catalog.models.product import Product
 from app.tournaments.services.competition_participants import prepare_participants
+from app.tournaments.services.arena_allocation import select_arenas
 from app.tournaments.services import production_registrations as prod
 from app.tournaments.models.bracket_competition import BracketCompetition
 from app.tournaments.models.tournament_registration import TournamentRegistration
@@ -57,6 +58,7 @@ class Action(StrictModel):
     active: bool = True
     publication_authorized: bool = False
     allow_rematches: bool = Field(default=False, strict=True)
+    arena_count: int | None = Field(default=None, ge=1, le=60, strict=True)
     pairing_seed: str | None = Field(default=None, min_length=1, max_length=128)
     pairs: list[tuple[str, str]] = Field(default_factory=list, max_length=30)
     bye: str | None = None
@@ -105,6 +107,11 @@ def projection(tournament, row, state, staff=False):
             safe[phase] = [r for r in safe[phase] if r["published"]]
             for r in safe[phase]:
                 r.pop("pairing", None)
+                if "arenas" in r:
+                    r["arenas"] = [{"number": arena["number"]} for arena in r["arenas"]]
+                for m in r["matches"]:
+                    m.pop("arena_conflicts", None)
+                    m.pop("arena_school_unknown", None)
     else:
         for p in safe["participants"]: p.pop("publication_authorized", None)
     final_rows=engine.standings(safe,"finals")
@@ -112,6 +119,7 @@ def projection(tournament, row, state, staff=False):
         final_rows.sort(key=lambda r:safe["final_order"].index(r["id"]))
     return {"tournament": {"id": tournament.id, "name": tournament.name, "description": tournament.description, "location": tournament.location},
             "modalities": competition_options(tournament), "revision": row.revision if row else 0,
+            **({"available_arenas": (getattr(tournament, "bracket_settings", None) or {}).get("arenas") or []} if staff else {}),
             "state": safe, "standings": engine.standings(safe), "final_standings": final_rows,
             "round_standings": {f"{phase}-{r['number']}": [entry for entry in engine.standings({**safe,phase:[r]},phase) if entry["id"] in ({r["bye"]} | {i for m in r["matches"] for i in (m["a"],m["b"])})] for phase in ("rounds","finals","qualification_ties","final_ties") for r in safe[phase]}}
 
@@ -220,6 +228,12 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
     p=payload; action=p.action
     try:
         if state["completed"] and action!="video": engine.fail("Resultados finais publicados. Alterações esportivas estão bloqueadas.")
+        arenas = []
+        if action in ("generate_round", "generate_finals", "generate_ties"):
+            try:
+                arenas = select_arenas(settings, p.arena_count)
+            except ValueError as error:
+                engine.fail(str(error))
         if action in ("add", "import", "import_csv"):
             if state["rounds"]:
                 engine.fail("A lista de atletas está bloqueada após gerar a primeira rodada.")
@@ -248,16 +262,16 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
             person["active"]=p.active
             engine.update_round_target(state)
         elif action=="generate_round":
-            engine.generate_round(state, allow_rematches=p.allow_rematches, actor=str(admin.id), seed=p.pairing_seed)
+            engine.generate_round(state, allow_rematches=p.allow_rematches, actor=str(admin.id), seed=p.pairing_seed, arenas=arenas)
         elif action=="edit_pairing":
             if p.phase != "rounds": engine.fail("A revisão de pareamentos é exclusiva da classificatória.")
             engine.edit_pairing(state, p.round_number, p.pairs, p.bye,
                                 allow_rematches=p.allow_rematches, actor=str(admin.id))
-        elif action=="generate_finals": engine.generate_finals(state)
+        elif action=="generate_finals": engine.generate_finals(state, arenas=arenas)
         elif action=="generate_ties":
             if p.phase not in ("rounds","finals"): engine.fail("Fase inválida para desempate.")
             if p.phase=="rounds" and state["finals"]: engine.fail("A fase final já foi gerada.")
-            engine.generate_ties(state,p.phase)
+            engine.generate_ties(state,p.phase, arenas=arenas)
         elif action=="publish_results": engine.publish_results(state)
         else:
             r=next((x for x in state[p.phase] if x["number"]==p.round_number),None)

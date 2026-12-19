@@ -264,7 +264,7 @@ export function StaffTournamentForm({
               ? Number(value)
               : value;
       }
-      if (event && bracketSettings) payload.bracket_settings = bracketSettings;
+      if (bracketSettings) payload.bracket_settings = bracketSettings;
       if (!event) {
         payload.existing_product_ids = selection.existing_product_ids;
         payload.new_products = selection.new_products.map(normalizedDraft);
@@ -389,6 +389,16 @@ export function StaffTournamentForm({
       ) : (
         <>
           {renderFields(fields)}
+
+          <div className="staff-bracket-edit">
+            <StaffBracketSettings
+              value={bracketSettings}
+              onChange={setBracketSettings}
+              language={language}
+              disabled={pending}
+            />
+          </div>
+
           <div className="staff-tournament-options">
             <label className="review-check">
               <input

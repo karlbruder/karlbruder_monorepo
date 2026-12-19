@@ -43,8 +43,10 @@ def _require_admin(actor: User) -> None:
 def _staff_projection(
     tournament: Tournament, pix_key: str | None, versions: PolicyVersions
 ) -> StaffTournamentRead:
+    values = build_tournament_read(tournament, versions).model_dump()
+    values["bracket_settings"] = tournament.bracket_settings
     return StaffTournamentRead(
-        **build_tournament_read(tournament, versions).model_dump(),
+        **values,
         pix_key=pix_key,
     )
 

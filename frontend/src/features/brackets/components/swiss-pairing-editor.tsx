@@ -81,6 +81,10 @@ export function SwissPairingEditor({ round, participants, prior, busy, act, onDi
       setAuthorized(false);
     }
   }
+  function selectedSchool(id: string) {
+    return active.find(p => p.id === id)?.club?.trim() || "Sem escola informada";
+  }
+
   function options() {
     return <>{active.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</>;
   }
@@ -92,14 +96,14 @@ export function SwissPairingEditor({ round, participants, prior, busy, act, onDi
         {pairs.map(([a, b], i) => (
           <div className="bc-swiss-pair" key={i}>
             <small>Combate {i + 1}</small>
-            <label>Atleta A<select disabled={busy} value={a} onChange={e => setFighter(i, 0, e.target.value)}>{options()}</select></label>
+            <label>Atleta A<select aria-label="Atleta A" disabled={busy} value={a} onChange={e => setFighter(i, 0, e.target.value)}>{options()}</select><small className="bc-athlete-school">{selectedSchool(a)}</small></label>
             <span aria-hidden="true">×</span>
-            <label>Atleta B<select disabled={busy} value={b} onChange={e => setFighter(i, 1, e.target.value)}>{options()}</select></label>
+            <label>Atleta B<select aria-label="Atleta B" disabled={busy} value={b} onChange={e => setFighter(i, 1, e.target.value)}>{options()}</select><small className="bc-athlete-school">{selectedSchool(b)}</small></label>
             {previous.has(pairKey(a, b)) && <span className="bc-swiss-rematch">Revanche</span>}
           </div>
         ))}
       </div>
-      {Boolean(active.length % 2) && <label>Atleta com BYE<select disabled={busy} value={bye} onChange={e => { setBye(e.target.value); resetFeedback(); onDirtyChange(true); }}>{options()}</select></label>}
+      {Boolean(active.length % 2) && <label>Atleta com BYE<select aria-label="Atleta com BYE" disabled={busy} value={bye} onChange={e => { setBye(e.target.value); resetFeedback(); onDirtyChange(true); }}>{options()}</select><small className="bc-athlete-school">{selectedSchool(bye)}</small></label>}
       {!complete && <p role="alert" className="bc-error">Há atletas repetidos ou ausentes no rascunho. Corrija antes de salvar.</p>}
       {repeated > 0 && <p className="bc-muted">{repeated} confronto(s) repetido(s). Será necessária autorização explícita.</p>}
       {error && <p role="alert" className="bc-error">{error}</p>}

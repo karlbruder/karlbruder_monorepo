@@ -1,0 +1,60 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { ArenaGenerationDialog, RoundArenaMatches } from "@/features/brackets/components/round-arenas";
+import type { Match, Round } from "@/features/brackets/api/competition";
+
+const arenas = [
+  { number: 1, judge_name: "Ana", school: "Karlbrüder" },
+  { number: 2, judge_name: "Paulo", school: "Grifo de Fogo" },
+  { number: 3, judge_name: "Maria", school: "Stahlfechter" },
+];
+
+function match(id: string, arena: number, conflicts = 0): Match {
+  return {
+    id, a: "a", b: "b", assaults: [], score_a: 0, score_b: 0,
+    confirmed: false, video: "", outcome: "normal", yellow_a: 0,
+    yellow_b: 0, red_a: 0, red_b: 0, arena_number: arena, arena_conflicts: conflicts,
+  };
+}
+
+const round: Round = {
+  number: 1, arenas, matches: [match("m1", 1), match("m2", 2, 1), match("m3", 1)],
+  bye: null, published: true, closed: false,
+};
+
+afterEach(cleanup);
+
+it("lets staff select up to the configured number of arenas and confirms the selection", async () => {
+  const confirm = vi.fn(async () => {});
+  render(<ArenaGenerationDialog title="Gerar rodada 1" arenas={arenas}
+    initialCount={3} matchCount={8} busy={false} onClose={() => {}} onConfirm={confirm} />);
+  const select = screen.getByRole("combobox", { name: "Quantidade de arenas" });
+  expect(within(select).getAllByRole("option")).toHaveLength(3);
+  expect(screen.getByText("2–3")).toBeInTheDocument();
+  fireEvent.change(select, { target: { value: "2" } });
+  expect(screen.getByText("4", { exact: true })).toBeInTheDocument();
+  expect(screen.getByText("Ana")).toBeInTheDocument();
+  expect(screen.queryByText("Maria")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Gerar confrontos" }));
+  await waitFor(() => expect(confirm).toHaveBeenCalledWith(2));
+});
+
+it("groups matches by arena, displays unavoidable conflicts and filters the queues", () => {
+  render(<RoundArenaMatches round={round} staff renderMatch={m => <button key={m.id}>{m.id}</button>} />);
+  const first = screen.getByRole("region", { name: "Arena 1" });
+  const second = screen.getByRole("region", { name: "Arena 2" });
+  expect(within(first).getByText("m1")).toBeInTheDocument();
+  expect(within(first).getByText("m3")).toBeInTheDocument();
+  expect(within(second).getByText("m2")).toBeInTheDocument();
+  expect(within(second).getByText("Conflito de escola")).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("combobox", { name: "Visualizar" }), { target: { value: "2" } });
+  expect(screen.queryByRole("region", { name: "Arena 1" })).not.toBeInTheDocument();
+  expect(screen.getByText("m2")).toBeInTheDocument();
+});
+
+it("does not show staff diagnostics in a public queue", () => {
+  render(<RoundArenaMatches round={round} renderMatch={m => <button key={m.id}>{m.id}</button>} />);
+  expect(screen.queryByText("Paulo")).not.toBeInTheDocument();
+  expect(screen.queryByText("Conflito de escola")).not.toBeInTheDocument();
+  expect(screen.getByText("m2")).toBeInTheDocument();
+});

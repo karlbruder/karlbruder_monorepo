@@ -135,3 +135,42 @@ def test_same_club_is_allowed_after_first_round():
     for _ in range(6):
         generate(s);finish_round(s,s["rounds"][-1])
     assert all(r["fights"]==7 for r in e.standings(s))
+
+
+def test_arena_allocation_changes_per_round_without_rewriting_history():
+    s = state(8)
+    arenas = [
+        {"number": 1, "school": "0", "judge_name": "Juiz 1"},
+        {"number": 2, "school": "1", "judge_name": "Juiz 2"},
+        {"number": 3, "school": "2", "judge_name": "Juiz 3"},
+    ]
+    e.generate_round(s, seed="arena-round-1", arenas=arenas)
+    first = s["rounds"][0]
+    assert sorted({m["arena_number"] for m in first["matches"]}) == [1, 2, 3]
+    finish_round(s, first)
+    from copy import deepcopy
+    saved = deepcopy(first)
+    e.generate_round(s, seed="arena-round-2", arenas=arenas[:2])
+    assert s["rounds"][0] == saved
+    second = s["rounds"][1]
+    assert len(second["arenas"]) == 2
+    assert [sum(m["arena_number"] == a for m in second["matches"]) for a in (1, 2)] == [2, 2]
+    pairs = [(m["a"], m["b"]) for m in second["matches"]]
+    e.edit_pairing(s, 2, pairs, second["bye"], actor="arena-test")
+    assert len(second["arenas"]) == 2
+    assert all("arena_number" in m for m in second["matches"])
+
+
+def test_finals_and_tiebreaks_receive_arena_assignments(monkeypatch):
+    s = state(4)
+    s["round_count"] = 1
+    s["rounds"] = [{"number": 1, "closed": True, "matches": [], "bye": None}]
+    monkeypatch.setattr(e, "update_round_target", lambda _: None)
+    monkeypatch.setattr(e, "require_minimum_fights", lambda _: None)
+    monkeypatch.setattr(e, "resolved_order", lambda *_: s["participants"])
+    arenas = [{"number": i, "school": str(i), "judge_name": ""} for i in (1, 2)]
+    e.generate_finals(s, arenas=arenas)
+    assert all({m["arena_number"] for m in r["matches"]} == {1, 2} for r in s["finals"])
+    monkeypatch.setattr(e, "tie_groups", lambda *_: [[(i, str(i)) for i in range(4)]])
+    e.generate_ties(s, "rounds", arenas=arenas)
+    assert all({m["arena_number"] for m in r["matches"]} == {1, 2} for r in s["qualification_ties"])

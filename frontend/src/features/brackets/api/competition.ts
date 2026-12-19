@@ -6,11 +6,12 @@ export type TournamentDocument = {id:number;document_id:number;title:string;orig
 export type Participant = {id:string;name:string;club:string;active:boolean;experience?:number|null;experience_known?:boolean;registration_id?:number|string|null};
 export type Standing = Participant & {for:number;against:number;wins:number;losses:number;draws:number;balance:number;units:number;first_bloods:number;byes:number;fights:number};
 export type Assault = {side:"a"|"b"|"none";kind:"limbs"|"torso"|"head"|"control"|"none"|"inconclusive";seconds:number|null;points?:number;number?:number};
-export type Match = {id:string;a:string;b:string;assaults:Assault[];score_a:number;score_b:number;confirmed:boolean;video:string;outcome:string;yellow_a:number;yellow_b:number;red_a:number;red_b:number;time_expired?:boolean};
+export type CompetitionArena = {number:number;school?:string;judge_name?:string};
+export type Match = {id:string;a:string;b:string;assaults:Assault[];score_a:number;score_b:number;confirmed:boolean;video:string;outcome:string;yellow_a:number;yellow_b:number;red_a:number;red_b:number;time_expired?:boolean;arena_number?:number;arena_conflicts?:number;arena_school_unknown?:boolean};
 export type PairingAudit = { algorithm:string; networkx_version:string; seed:string; method:string; strict_future:boolean; rematches:number; authorized_by:string|null; objective:number[]; generated:{pairs:[string,string][];bye:string|null}; edits?:unknown[] };
-export type Round = {number:number;matches:Match[];bye:string|null;closed:boolean;published:boolean;pairing?:PairingAudit};
+export type Round = {number:number;matches:Match[];bye:string|null;closed:boolean;published:boolean;pairing?:PairingAudit;arenas?:CompetitionArena[]};
 export type Phase = "rounds"|"finals"|"qualification_ties"|"final_ties";
-export type Competition = {revision:number;modalities:Modality[];state:{points:Modality["points"];participants:Participant[];rounds:Round[];finals:Round[];qualification_ties:Round[];final_ties:Round[];round_count:number|null;completed:boolean;published:boolean};standings:Standing[];final_standings:Standing[];round_standings:Record<string,Standing[]>};
+export type Competition = {revision:number;available_arenas?:CompetitionArena[];modalities:Modality[];state:{points:Modality["points"];participants:Participant[];rounds:Round[];finals:Round[];qualification_ties:Round[];final_ties:Round[];round_count:number|null;completed:boolean;published:boolean};standings:Standing[];final_standings:Standing[];round_standings:Record<string,Standing[]>};
 export type Registration = {id:number;name:string;club:string;pass_id:number;pass_name:string;registration_status:string;source_tournament_id:number;source_tournament_name:string};
 export class CompetitionRequestError extends Error {
  readonly code?:string;

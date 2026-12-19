@@ -1,6 +1,10 @@
 import type { AppLanguage } from "@/utils/app-copy";
 import "./staff-bracket-settings.css";
 import {
+  ArenaSettings,
+  type ArenaDefinition,
+} from "@/features/brackets/components/arena-settings";
+import {
   ScoringSettings,
   DEFAULT_SCORING,
   type ScoringConfig,
@@ -31,9 +35,10 @@ export type BracketSettings = {
   pool_format: Format | "none";
   elimination_format: Format;
   scoring?: ScoringConfig;
+  arenas?: ArenaDefinition[];
 };
 export function emptyBracketSettings(): BracketSettings {
-  return { modalities: [], pool_format: "swiss", elimination_format: "round_robin", scoring: { ...DEFAULT_SCORING } };
+  return { modalities: [], pool_format: "swiss", elimination_format: "round_robin", scoring: { ...DEFAULT_SCORING }, arenas: [] };
 }
 export function bracketSettingsError(settings: BracketSettings | null, en: boolean): string {
   if (!settings) return "";
@@ -105,6 +110,14 @@ export function StaffBracketSettings({ value, onChange, language, disabled }: {
           })
         }
         disabled={disabled}
+      />
+    </section>
+    <section className="staff-bracket-panel">
+      <ArenaSettings
+        value={value.arenas ?? []}
+        onChange={(arenas) => onChange({ ...value, arenas })}
+        disabled={disabled}
+        en={en}
       />
     </section>
     <section className="staff-bracket-panel">

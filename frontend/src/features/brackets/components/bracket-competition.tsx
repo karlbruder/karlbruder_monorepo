@@ -7,7 +7,9 @@ import { PairingAudit, SwissPairingEditor } from "./swiss-pairing-editor";
 import { matchResult } from "./match-result";
 import { CompetitorImport } from "./competitor-import";
 import { EditDialog } from "@/components/edit-dialog";
+import { ArenaGenerationDialog, RoundArenaMatches } from "@/features/brackets/components/round-arenas";
 import "@/features/brackets/styles/bracket-competition.css";
+import "@/features/brackets/styles/match-athlete.css";
 
 const labels:Record<string,string>={longsword:"Espada longa",sabre:"Sabre",rapier:"Rapieira",rapier_dagger:"Rapieira e adaga",singlestick:"Singlestick",sword_buckler:"Espada e broquel",sidesword:"Espada de lado"};
 const kinds:Record<Assault["kind"],string>={limbs:"Membros",torso:"Tronco",head:"Cabeça",control:"Golpe com controle",none:"Sem pontuação",inconclusive:"Inconclusivo / reinício"};
@@ -28,14 +30,32 @@ function Ranking({rows,title}:{rows:Standing[];title:string}){
    <small className="bc-muted">PF: pontos feitos · PT: pontos tomados · V: vitórias · D: derrotas · E: empates</small>
  </section>;
 }
-function MatchCard({match,names,onClick}:{match:Match;names:Record<string,string>;onClick:()=>void}){
+function schoolLabel(club?: string): string {
+  return club?.trim() || "Sem escola informada";
+}
+
+function AthleteIdentity({ name, club, winner = false }: {
+  name?: string;
+  club?: string;
+  winner?: boolean;
+}) {
+  return (
+    <b className="bc-athlete-identity">
+      {name || "Atleta"}
+      <small className="bc-athlete-school">{schoolLabel(club)}</small>
+      {winner && <em>Vencedor</em>}
+    </b>
+  );
+}
+
+function MatchCard({match,names,clubs,onClick}:{match:Match;names:Record<string,string>;clubs:Record<string,string>;onClick:()=>void}){
  const status=match.confirmed?"done":match.assaults.length?"live":"waiting";
  const result = matchResult(match);
  const winner = result?.kind === "win" ? result.side : null;
  return <button type="button" className={`bc-match bc-match-${status}`} onClick={onClick}>
    <small className={`bc-match-status bc-status-${status}`}>{match.confirmed?"Resultado confirmado":match.assaults.length?"Placar provisório":"Aguardando combate"}</small>
-   <span className={`bc-match-fighter bc-fighter-a ${winner==="a"?"bc-winner":""}`}><b>{names[match.a]}{winner==="a"&&<em>Vencedor</em>}</b><strong>{status==="waiting"?"—":match.score_a}</strong></span>
-   <span className={`bc-match-fighter bc-fighter-b ${winner==="b"?"bc-winner":""}`}><b>{names[match.b]}{winner==="b"&&<em>Vencedor</em>}</b><strong>{status==="waiting"?"—":match.score_b}</strong></span>
+   <span className={`bc-match-fighter bc-fighter-a ${winner==="a"?"bc-winner":""}`}><AthleteIdentity name={names[match.a]} club={clubs[match.a]} winner={winner==="a"}/><strong>{status==="waiting"?"—":match.score_a}</strong></span>
+   <span className={`bc-match-fighter bc-fighter-b ${winner==="b"?"bc-winner":""}`}><AthleteIdentity name={names[match.b]} club={clubs[match.b]} winner={winner==="b"}/><strong>{status==="waiting"?"—":match.score_b}</strong></span>
    <small className="bc-match-footer">Ver detalhes <span aria-hidden="true">→</span></small>
  </button>;
 }
@@ -45,12 +65,12 @@ function RoundCard({round,onClick}:{round:Round;onClick:()=>void}){
  const status=round.closed?"done":round.published?"live":"waiting";
  return <button type="button" className={`bc-round bc-round-${status}`} onClick={onClick}>
    <div className="bc-round-top"><span className="bc-round-number">{String(round.number).padStart(2,"0")}</span><small className={`bc-match-status bc-status-${status}`}>{round.closed?"Encerrada":round.published?"Em andamento":"Rascunho"}</small></div>
-   <strong>Rodada {round.number}</strong><span className="bc-round-count">{done} de {total} confrontos concluídos</span>
+   <strong>Rodada {round.number}</strong><span className="bc-round-count">{done} de {total} confrontos concluídos{round.arenas?.length ? ` · ${round.arenas.length} ${round.arenas.length === 1 ? "arena" : "arenas"}` : ""}</span>
    <progress className="bc-round-progress" value={done} max={Math.max(1,total)} aria-label={`Rodada ${round.number}: ${done} de ${total} confrontos concluídos`}/>
    <small className="bc-round-link">Ver confrontos →</small>
  </button>;
 }
-function MatchDetail({m,round,phase,names,admin,act,busy,close,points}:{m:Match;round:Round;phase:Phase;names:Record<string,string>;admin:boolean;act:Act;busy:boolean;close:()=>void;points:Competition["state"]["points"]}) {
+function MatchDetail({m,round,phase,names,clubs,admin,act,busy,close,points}:{m:Match;round:Round;phase:Phase;names:Record<string,string>;clubs:Record<string,string>;admin:boolean;act:Act;busy:boolean;close:()=>void;points:Competition["state"]["points"]}) {
   const [assaults,setAssaults]=useState<Assault[]>(m.assaults.map(({side,kind,seconds})=>({side,kind,seconds})));
   const [video,setVideo]=useState(m.video);
   const [consent,setConsent]=useState(false);
@@ -62,6 +82,7 @@ function MatchDetail({m,round,phase,names,admin,act,busy,close,points}:{m:Match;
   const [redB,setRedB]=useState(m.red_b);
   const [feedback,setFeedback]=useState<{error:boolean;text:string}|null>(null);
   const base={phase,round_number:round.number,match_id:m.id};
+  const arena = round.arenas?.find(item => item.number === m.arena_number);
   const result = matchResult(m);
   const editable=admin&&!m.confirmed&&round.published&&!round.closed;
   const pts=(a:Assault)=>(a.kind==="none"||a.kind==="inconclusive")?0:a.kind==="control"?3:points[a.kind];
@@ -101,6 +122,9 @@ function MatchDetail({m,round,phase,names,admin,act,busy,close,points}:{m:Match;
                 ? names[m[result.side]] ?? "Atleta vencedor"
                 : result.kind === "draw" ? "Empate" : "Sem vencedor"}
             </strong>
+            {result.kind === "win" && (
+              <small className="bc-athlete-school">{schoolLabel(clubs[m[result.side]])}</small>
+            )}
             <small>
               {result.kind === "win" && result.walkover
                 ? "Vitória por W.O. — ausência do adversário"
@@ -110,21 +134,25 @@ function MatchDetail({m,round,phase,names,admin,act,busy,close,points}:{m:Match;
           </div>
         </div>
       )}
-      <p className="bc-muted">{phaseLabel(phase)} · Rodada {round.number}</p>
+      <p className="bc-muted">
+        {phaseLabel(phase)} · Rodada {round.number}
+        {arena && ` · Arena ${arena.number}`}
+        {admin && arena?.judge_name && ` · Juiz: ${arena.judge_name}`}
+      </p>
       <div className="bc-row"><span className="bc-chip">{m.confirmed?"Resultado confirmado":editable?"Placar em edição":m.assaults.length?"Placar provisório":"Aguardando combate"}</span>
       {/* <small className="bc-muted">{editable?"O placar abaixo acompanha os assaltos em tempo real.":"Placar registrado"}</small> */}
       </div>
       <div className="bc-score bc-scoreboard" aria-live="polite">
-        <div className="bc-score-side bc-side-a"><small>Atleta A · Vermelho</small><b>{names[m.a]}</b><strong>{editable?score("a"):m.score_a}</strong></div>
+        <div className="bc-score-side bc-side-a"><small>Atleta A · Vermelho</small><AthleteIdentity name={names[m.a]} club={clubs[m.a]}/><strong>{editable?score("a"):m.score_a}</strong></div>
         <span className="bc-versus">×</span>
-        <div className="bc-score-side bc-side-b"><small>Atleta B · Verde</small><b>{names[m.b]}</b><strong>{editable?score("b"):m.score_b}</strong></div>
+        <div className="bc-score-side bc-side-b"><small>Atleta B · Verde</small><AthleteIdentity name={names[m.b]} club={clubs[m.b]}/><strong>{editable?score("b"):m.score_b}</strong></div>
       </div>
       {m.confirmed&&<p className="bc-locked" role="status">Resultado confirmado. Placar, assaltos e penalidades bloqueados. O vídeo ainda pode ser atualizado por um administrador.</p>}
       {editable?<fieldset className="bc-edit bc-editor" disabled={busy}>
         <div className="bc-row"><h3>Assaltos</h3><span className="bc-chip">{counted} de 7 assaltos</span></div>
         {/* <p className="bc-muted">Toque na região atingida para registrar a pontuação. O placar é atualizado na hora; salve para publicar o placar provisório.</p> */}
         <div className="bc-quick-grid">
-          {(["a","b"] as const).map(side=><div className={`bc-quick-side bc-quick-${side}`} key={side}><strong>{names[m[side]]}</strong><div className="bc-quick-buttons">{(["limbs","torso","head","control"] as const).map(kind=><button key={kind} type="button" className={`bc-add-${side}`} disabled={counted>=7||assaults.length>=100} onClick={()=>add(side,kind)}>{kinds[kind]} <b>+{kind==="control"?3:points[kind]}</b></button>)}</div></div>)}
+          {(["a","b"] as const).map(side=><div className={`bc-quick-side bc-quick-${side}`} key={side}><AthleteIdentity name={names[m[side]]} club={clubs[m[side]]}/><div className="bc-quick-buttons">{(["limbs","torso","head","control"] as const).map(kind=><button key={kind} type="button" className={`bc-add-${side}`} disabled={counted>=7||assaults.length>=100} onClick={()=>add(side,kind)}>{kinds[kind]} <b>+{kind==="control"?3:points[kind]}</b></button>)}</div></div>)}
         </div>
         <div className="bc-neutral-actions"><button type="button" disabled={counted>=7||assaults.length>=100} onClick={()=>add("none","none")}>Sem pontuação</button><button type="button" disabled={counted>=7||assaults.length>=100} onClick={()=>add("none","inconclusive")}>Reiniciar assalto</button></div>
         <h3>Registro de assaltos</h3>
@@ -140,30 +168,240 @@ function MatchDetail({m,round,phase,names,admin,act,busy,close,points}:{m:Match;
         {!canConfirm&&<p className="bc-muted">Para confirmar, registre os sete assaltos ou marque o encerramento por tempo (ou uma ausência).</p>}
         <p className="bc-muted">Último placar salvo: {m.score_a} × {m.score_b}</p>
         <div className="bc-actions"><button type="button" disabled={busy} onClick={()=>void save(false)}>{busy?"Salvando…":"Salvar placar provisório"}</button><button type="button" className="bc-primary" disabled={busy||!canConfirm} onClick={()=>void save(true)}>Confirmar resultado</button></div>
-      </fieldset>:<><h3>Histórico de assaltos</h3><div className="bc-table-wrap"><table className="bc-history"><thead><tr><th>Assalto</th><th className="bc-text-a">{names[m.a]}</th><th className="bc-text-b">{names[m.b]}</th><th>Ação</th><th>Tempo</th></tr></thead><tbody>{m.assaults.map((a,i)=><tr key={i}><td>{i+1}</td><td className={a.side==="a"?"bc-text-a":""}>{a.side==="a"?a.points??pts(a):0}</td><td className={a.side==="b"?"bc-text-b":""}>{a.side==="b"?a.points??pts(a):0}</td><td>{kinds[a.kind]}</td><td>{a.seconds==null?"—":`${a.seconds} s`}</td></tr>)}</tbody></table>{!m.assaults.length&&<p className="bc-muted">Nenhum assalto registrado.</p>}</div></>}
+      </fieldset>:<><h3>Histórico de assaltos</h3><div className="bc-table-wrap"><table className="bc-history"><thead><tr><th>Assalto</th><th className="bc-text-a"><AthleteIdentity name={names[m.a]} club={clubs[m.a]}/></th><th className="bc-text-b"><AthleteIdentity name={names[m.b]} club={clubs[m.b]}/></th><th>Ação</th><th>Tempo</th></tr></thead><tbody>{m.assaults.map((a,i)=><tr key={i}><td>{i+1}</td><td className={a.side==="a"?"bc-text-a":""}>{a.side==="a"?a.points??pts(a):0}</td><td className={a.side==="b"?"bc-text-b":""}>{a.side==="b"?a.points??pts(a):0}</td><td>{kinds[a.kind]}</td><td>{a.seconds==null?"—":`${a.seconds} s`}</td></tr>)}</tbody></table>{!m.assaults.length&&<p className="bc-muted">Nenhum assalto registrado.</p>}</div></>}
       {feedback&&<p role={feedback.error?"alert":"status"} className={feedback.error?"bc-error":"bc-success"}>{feedback.text}</p>}
       <div className="bc-video"><h3>Vídeo do combate</h3>{m.video?<a href={m.video} target="_blank" rel="noreferrer">Assistir no YouTube ↗</a>:<p className="bc-muted">Vídeo não disponível ainda.</p>}{admin&&<div className="bc-edit"><label>Link do YouTube<input type="url" disabled={busy} value={video} placeholder="https://www.youtube.com/watch?v=..." onChange={e=>setVideo(e.target.value)}/></label><label className="bc-check"><input type="checkbox" checked={consent} disabled={busy} onChange={e=>setConsent(e.target.checked)}/> A divulgação do vídeo está autorizada.</label><button type="button" disabled={busy||!!video&&!consent} onClick={()=>void saveVideo()}>Salvar link</button></div>}</div>
     </section>
     </EditDialog>
   );
 }
-function Manage({id,admin,data,act,busy,openMatch}:{id:number;admin:string;data:Competition;act:Act;busy:boolean;openMatch:(s:Selection)=>void}){
- const {state}=data; const [dirtyRevision,setDirtyRevision]=useState<number|null>(null);const [blockedRevision,setBlockedRevision]=useState<number|null>(null);const [rematchAuthorized,setRematchAuthorized]=useState(false);const [participantFilter,setParticipantFilter]=useState("");
+type GenerationRequest = {
+  title: string;
+  body: Record<string, unknown>;
+  matchCount?: number;
+  batch?: boolean;
+};
 
- const names=Object.fromEntries(state.participants.map(p=>[p.id,p.name]));const last=state.rounds.at(-1);
+function Manage({
+  id, admin, data, act, busy, openMatch,
+}: {
+  id: number;
+  admin: string;
+  data: Competition;
+  act: Act;
+  busy: boolean;
+  openMatch: (s: Selection) => void;
+}) {
+  const { state } = data;
+  const [dirtyRevision, setDirtyRevision] = useState<number | null>(null);
+  const [blockedRevision, setBlockedRevision] = useState<number | null>(null);
+  const [rematchAuthorized, setRematchAuthorized] = useState(false);
+  const [participantFilter, setParticipantFilter] = useState("");
+  const [generation, setGeneration] = useState<GenerationRequest | null>(null);
+  const [preferredCount, setPreferredCount] = useState<number | null>(null);
+  const arenas = data.available_arenas ?? [];
+  const names = Object.fromEntries(state.participants.map(p => [p.id, p.name]));
+  const clubs = Object.fromEntries(state.participants.map(p => [p.id, p.club]));
+  const last = state.rounds.at(-1);
+  const activeCount = state.participants.filter(p => p.active).length;
 
- const people=[...state.participants].filter(p=>`${p.name} ${p.club}`.toLocaleLowerCase("pt-BR").includes(participantFilter.trim().toLocaleLowerCase("pt-BR"))).sort((a,b)=>a.name.localeCompare(b.name,"pt-BR"));
- const run=(body:Record<string,unknown>)=>void act(body).catch(()=>{});
+  const people = [...state.participants]
+    .filter(p => `${p.name} ${p.club}`.toLocaleLowerCase("pt-BR")
+      .includes(participantFilter.trim().toLocaleLowerCase("pt-BR")))
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
- const generate=async(allowRematches=false)=>{
-   if(allowRematches && (blockedRevision!==data.revision || !rematchAuthorized))return;
-   setBlockedRevision(null);setRematchAuthorized(false);
-   try{await act({action:"generate_round",allow_rematches:allowRematches});}
-   catch(error){if(isPairingAuthorizationRequired(error))setBlockedRevision(data.revision);}
- };
- return <div className="bc-stack"><div className="bc-row"><h2>Operação da competição</h2><Link to={`/staff/tournaments/${id}`}>Editar informações e documentos →</Link></div><section className="bc-panel"><div className="bc-row"><h3>Participantes · {state.participants.length}</h3><span className="bc-chip">{state.rounds.length?"Lista iniciada":"Preparação"}</span></div>{!state.rounds.length && (
-    <CompetitorImport id={id} admin={admin} participants={state.participants} busy={busy} act={act} />
-  )}<details className="bc-participant-list"><summary>Ver participantes ({state.participants.length})</summary><div className="bc-participant-filter"><input type="search" aria-label="Buscar participante ou escola" placeholder="Buscar participante ou escola…" value={participantFilter} onChange={e=>setParticipantFilter(e.target.value)}/></div><div className="bc-participant-scroll">{!people.length&&<p className="bc-muted">{state.participants.length?"Nenhum participante encontrado.":"Nenhum participante cadastrado."}</p>}{people.map(p=><div className="bc-person" key={p.id}><div><strong>{p.name}</strong><small>{p.club||"Sem escola informada"}</small></div><button disabled={busy||state.completed||!!state.finals.length||!!last&&!last.closed} onClick={()=>run({action:"active",participant_id:p.id,active:!p.active})}>{p.active?"Afastar":"Reativar"}</button></div>)}</div></details></section><section className="bc-panel"><h3>Rodadas e publicação</h3><p className="bc-muted">Classificatória: {state.rounds.length} de {state.round_count??"—"} rodadas. Mínimo de sete lutas classificatórias por atleta ativo. Final: quatro atletas, três rodadas e seis lutas.</p>{!state.finals.length&&<div className="bc-minimum-fights">{data.standings.filter(r=>r.active).map(r=><span key={r.id} className={r.fights>=7?"bc-fights-done":""}>{r.name}: {r.fights}/7</span>)}</div>}<div className="bc-actions"><button className="bc-primary" disabled={busy||state.completed||!!last&&!last.closed||!!state.round_count&&state.rounds.length>=state.round_count||state.participants.filter(p=>p.active).length<(state.rounds.length?2:4)} onClick={()=>void generate()}>Gerar próxima rodada</button><button disabled={busy||!!state.finals.length||!state.round_count||state.rounds.length!==state.round_count||!state.rounds.every(r=>r.closed)} onClick={()=>run({action:"generate_finals"})}>Gerar fase final</button><button disabled={busy||!!state.qualification_ties.length||!!state.finals.length||!state.round_count||state.rounds.length!==state.round_count||!state.rounds.every(r=>r.closed)} onClick={()=>run({action:"generate_ties",phase:"rounds"})}>Gerar desempate classificatório</button><button disabled={busy||!!state.final_ties.length||!state.finals.length||!state.finals.every(r=>r.closed)} onClick={()=>run({action:"generate_ties",phase:"finals"})}>Gerar desempate final</button><button disabled={busy||state.completed||!state.finals.length||!state.finals.every(r=>r.closed)} onClick={()=>run({action:"publish_results"})}>Publicar classificação final</button></div>{blockedRevision===data.revision&&<div className="bc-swiss-warning"><strong>Pareamento sem revanches indisponível</strong><p>Não foi possível certificar as sete lutas sem revanches. Revise os atletas ou autorize a exceção exclusivamente para esta rodada. O algoritmo continuará minimizando revanches.</p><label className="bc-check"><input type="checkbox" checked={rematchAuthorized} disabled={busy} onChange={e=>setRematchAuthorized(e.target.checked)}/> Autorizo a exceção nesta rodada.</label><button type="button" className="bc-swiss-exception" disabled={busy||!rematchAuthorized} onClick={()=>void generate(true)}>Gerar com autorização excepcional</button></div>}{(["rounds","qualification_ties","finals","final_ties"] as Phase[]).map(phase=>state[phase].map(r=><div className="bc-round-admin" key={`${phase}-${r.number}`}><div className="bc-row"><h4>{phaseLabel(phase)} · Rodada {r.number}</h4><span className="bc-chip">{r.closed?"Encerrada":r.published?"Publicada":"Rascunho"}</span></div>{r.bye&&<p>Folga: {names[r.bye]}</p>}<div className="bc-match-grid">{r.matches.map(m=><MatchCard key={m.id} match={m} names={names} onClick={()=>openMatch({phase,round:r.number,match:m.id})}/>)}</div>{phase==="rounds"&&<><PairingAudit round={r}/>{!r.published&&!r.closed&&<SwissPairingEditor key={`${r.number}-${data.revision}`} round={r} participants={state.participants} prior={state.rounds.filter(previous=>previous.number<r.number)} busy={busy} act={act} onDirtyChange={dirty=>setDirtyRevision(dirty?data.revision:null)}/>}</>}<div className="bc-actions">{!r.published&&<button disabled={busy||(phase==="rounds"&&dirtyRevision===data.revision)} onClick={()=>{if(window.confirm("Confirma a publicação dos nomes e confrontos autorizados?"))run({action:"publish_round",phase,round_number:r.number,publication_authorized:true});}}>Publicar rodada</button>}{!r.closed&&<button disabled={busy||!r.published||!r.matches.every(m=>m.confirmed)} onClick={()=>run({action:"close_round",phase,round_number:r.number})}>Encerrar rodada</button>}</div></div>))}</section></div>;
+  const run = (body: Record<string, unknown>) => void act(body).catch(() => {});
+
+  async function submitGeneration(request: GenerationRequest, count?: number) {
+    if (request.body.allow_rematches &&
+        (blockedRevision !== data.revision || !rematchAuthorized)) {
+      throw new Error("Autorize novamente a exceção desta rodada.");
+    }
+    if (count !== undefined) setPreferredCount(count);
+    try {
+      await act({
+        ...request.body,
+        ...(count === undefined ? {} : { arena_count: count }),
+      });
+      setGeneration(null);
+      setBlockedRevision(null);
+      setRematchAuthorized(false);
+    } catch (error) {
+      if (isPairingAuthorizationRequired(error)) {
+        setGeneration(null);
+        setBlockedRevision(data.revision);
+        setRematchAuthorized(false);
+      } else {
+        throw error;
+      }
+    }
+  }
+
+  function requestGeneration(request: GenerationRequest) {
+    if (arenas.length) {
+      setGeneration(request);
+    } else {
+      void submitGeneration(request).catch(() => {});
+    }
+  }
+
+  function generate(allowRematches = false) {
+    requestGeneration({
+      title: `Gerar rodada ${state.rounds.length + 1}`,
+      body: { action: "generate_round", allow_rematches: allowRematches },
+      matchCount: Math.floor(activeCount / 2),
+    });
+  }
+
+  const qualifyingClosed = !!state.round_count &&
+    state.rounds.length === state.round_count &&
+    state.rounds.every(r => r.closed);
+  const finalsClosed = !!state.finals.length && state.finals.every(r => r.closed);
+
+  return (
+    <div className="bc-stack">
+      <div className="bc-row">
+        <h2>Operação da competição</h2>
+        <Link to={`/staff/tournaments/${id}`}>Editar informações e documentos →</Link>
+      </div>
+
+      <section className="bc-panel">
+        <div className="bc-row">
+          <h3>Participantes · {state.participants.length}</h3>
+          <span className="bc-chip">{state.rounds.length ? "Lista iniciada" : "Preparação"}</span>
+        </div>
+        {!state.rounds.length && (
+          <CompetitorImport id={id} admin={admin} participants={state.participants} busy={busy} act={act} />
+        )}
+        <details className="bc-participant-list">
+          <summary>Ver participantes ({state.participants.length})</summary>
+          <div className="bc-participant-filter">
+            <input type="search" aria-label="Buscar participante ou escola"
+              placeholder="Buscar participante ou escola…" value={participantFilter}
+              onChange={e => setParticipantFilter(e.target.value)} />
+          </div>
+          <div className="bc-participant-scroll">
+            {!people.length && <p className="bc-muted">
+              {state.participants.length ? "Nenhum participante encontrado." : "Nenhum participante cadastrado."}
+            </p>}
+            {people.map(p => (
+              <div className="bc-person" key={p.id}>
+                <div><strong>{p.name}</strong><small>{p.club || "Sem escola informada"}</small></div>
+                <button disabled={busy || state.completed || !!state.finals.length || !!last && !last.closed}
+                  onClick={() => run({ action: "active", participant_id: p.id, active: !p.active })}>
+                  {p.active ? "Afastar" : "Reativar"}
+                </button>
+              </div>
+            ))}
+          </div>
+        </details>
+      </section>
+
+      <section className="bc-panel">
+        <h3>Rodadas e publicação</h3>
+        <p className="bc-muted">
+          Classificatória: {state.rounds.length} de {state.round_count ?? "—"} rodadas.
+          Mínimo de sete lutas classificatórias por atleta ativo.
+          Final: quatro atletas, três rodadas e seis lutas.
+        </p>
+        <div className="bc-arena-operation">
+          <div>
+            <strong>{arenas.length ? `${arenas.length} ${arenas.length === 1 ? "arena configurada" : "arenas configuradas"}` : "Sem arenas configuradas"}</strong>
+            <small>{arenas.length
+              ? "Escolha a quantidade de arenas ao gerar os confrontos."
+              : "As rodadas serão geradas sem distribuição por arena."}</small>
+          </div>
+          <Link to={`/staff/tournaments/${id}`}>{arenas.length ? "Editar arenas" : "Configurar arenas"} →</Link>
+        </div>
+        {!state.finals.length && (
+          <div className="bc-minimum-fights">
+            {data.standings.filter(r => r.active).map(r => (
+              <span key={r.id} className={r.fights >= 7 ? "bc-fights-done" : ""}>{r.name}: {r.fights}/7</span>
+            ))}
+          </div>
+        )}
+        <div className="bc-actions">
+          <button className="bc-primary"
+            disabled={busy || state.completed || !!last && !last.closed ||
+              !!state.round_count && state.rounds.length >= state.round_count ||
+              activeCount < (state.rounds.length ? 2 : 4)}
+            onClick={() => generate()}>Gerar próxima rodada</button>
+          <button disabled={busy || !!state.finals.length || !qualifyingClosed}
+            onClick={() => requestGeneration({
+              title: "Gerar fase final", body: { action: "generate_finals" }, matchCount: 2, batch: true,
+            })}>Gerar fase final</button>
+          <button disabled={busy || !!state.qualification_ties.length || !!state.finals.length || !qualifyingClosed}
+            onClick={() => requestGeneration({
+              title: "Gerar desempate classificatório", body: { action: "generate_ties", phase: "rounds" }, batch: true,
+            })}>Gerar desempate classificatório</button>
+          <button disabled={busy || !!state.final_ties.length || !finalsClosed}
+            onClick={() => requestGeneration({
+              title: "Gerar desempate final", body: { action: "generate_ties", phase: "finals" }, batch: true,
+            })}>Gerar desempate final</button>
+          <button disabled={busy || state.completed || !finalsClosed}
+            onClick={() => run({ action: "publish_results" })}>Publicar classificação final</button>
+        </div>
+
+        {blockedRevision === data.revision && (
+          <div className="bc-swiss-warning">
+            <strong>Pareamento sem revanches indisponível</strong>
+            <p>Não foi possível certificar as sete lutas sem revanches. Revise os atletas ou autorize a exceção exclusivamente para esta rodada. O algoritmo continuará minimizando revanches.</p>
+            <label className="bc-check">
+              <input type="checkbox" checked={rematchAuthorized} disabled={busy}
+                onChange={e => setRematchAuthorized(e.target.checked)} /> Autorizo a exceção nesta rodada.
+            </label>
+            <button type="button" className="bc-swiss-exception" disabled={busy || !rematchAuthorized}
+              onClick={() => generate(true)}>Gerar com autorização excepcional</button>
+          </div>
+        )}
+
+        {(["rounds", "qualification_ties", "finals", "final_ties"] as Phase[]).map(phase =>
+          state[phase].map(r => (
+            <div className="bc-round-admin" key={`${phase}-${r.number}`}>
+              <div className="bc-row">
+                <h4>{phaseLabel(phase)} · Rodada {r.number}</h4>
+                <span className="bc-chip">{r.closed ? "Encerrada" : r.published ? "Publicada" : "Rascunho"}</span>
+              </div>
+              {r.bye && <p>Folga: {names[r.bye]}</p>}
+              <RoundArenaMatches round={r} staff renderMatch={m => (
+                <MatchCard key={m.id} match={m} names={names} clubs={clubs}
+                  onClick={() => openMatch({ phase, round: r.number, match: m.id })} />
+              )} />
+              {phase === "rounds" && <>
+                <PairingAudit round={r} />
+                {!r.published && !r.closed && (
+                  <SwissPairingEditor key={`${r.number}-${data.revision}`} round={r}
+                    participants={state.participants} prior={state.rounds.filter(previous => previous.number < r.number)}
+                    busy={busy} act={act} onDirtyChange={dirty => setDirtyRevision(dirty ? data.revision : null)} />
+                )}
+              </>}
+              <div className="bc-actions">
+                {!r.published && (
+                  <button disabled={busy || phase === "rounds" && dirtyRevision === data.revision}
+                    onClick={() => {
+                      if (window.confirm("Confirma a publicação dos nomes e confrontos autorizados?")) {
+                        run({ action: "publish_round", phase, round_number: r.number, publication_authorized: true });
+                      }
+                    }}>Publicar rodada</button>
+                )}
+                {!r.closed && (
+                  <button disabled={busy || !r.published || !r.matches.every(m => m.confirmed)}
+                    onClick={() => run({ action: "close_round", phase, round_number: r.number })}>Encerrar rodada</button>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </section>
+      {generation && (
+        <ArenaGenerationDialog title={generation.title} arenas={arenas}
+          initialCount={preferredCount ?? last?.arenas?.length ?? Math.min(arenas.length, Math.max(1, generation.matchCount ?? arenas.length))}
+          matchCount={generation.matchCount} batch={generation.batch} busy={busy}
+          onClose={() => setGeneration(null)}
+          onConfirm={count => submitGeneration(generation, count)} />
+      )}
+    </div>
+  );
 }
 function CompetitionPanel({id,modality,admin,viewerKey,tab}:{id:number;modality:string;admin?:string;viewerKey:string;tab:Tab}){
  const client=useQueryClient();const [round,setRound]=useState<number|null>(null);const [detail,setDetail]=useState<Selection|null>(null);
@@ -172,11 +410,11 @@ function CompetitionPanel({id,modality,admin,viewerKey,tab}:{id:number;modality:
  const mutation=useMutation({onMutate:async()=>{await client.cancelQueries({queryKey:key,exact:true});},mutationFn:(body:Record<string,unknown>)=>{const current=client.getQueryData<Competition>(key);if(!admin||!current)throw new Error("Acesso não autorizado ou dados indisponíveis.");return mutateCompetition(id,modality,admin,{...body,revision:current.revision});},onSuccess:data=>{client.setQueryData(key,data);void client.invalidateQueries({queryKey:["competition",id,modality],predicate:q=>q.queryKey[3]!==viewerKey||q.queryKey[4]!=="staff"});}});
  if(query.isLoading)return <p role="status">Carregando competição...</p>;
  if(query.isError||!query.data)return <div role="alert" className="bc-panel"><p>{query.error instanceof Error?query.error.message:"Não foi possível carregar a competição."}</p><button onClick={()=>void query.refetch()}>Tentar novamente</button></div>;
- const data=query.data;const {state}=data;const names=Object.fromEntries(state.participants.map(p=>[p.id,p.name]));const phase:Phase=tab==="finals"?"finals":"rounds";const tiePhase:Phase=phase==="rounds"?"qualification_ties":"final_ties";const selected=state[phase].find(r=>r.number===round);const detailRound=detail?state[detail.phase].find(r=>r.number===detail.round):undefined;const detailMatch=detailRound?.matches.find(m=>m.id===detail?.match);
+ const data=query.data;const {state}=data;const names=Object.fromEntries(state.participants.map(p=>[p.id,p.name]));const clubs=Object.fromEntries(state.participants.map(p=>[p.id,p.club]));const phase:Phase=tab==="finals"?"finals":"rounds";const tiePhase:Phase=phase==="rounds"?"qualification_ties":"final_ties";const selected=state[phase].find(r=>r.number===round);const detailRound=detail?state[detail.phase].find(r=>r.number===detail.round):undefined;const detailMatch=detailRound?.matches.find(m=>m.id===detail?.match);
  // Admin preview uses staff data; guests only receive published rounds.
  const rows=phase==="rounds"?data.standings:data.final_standings;
  const filtered=selected?(data.round_standings[`${phase}-${selected.number}`]??[]):rows;
- return <>{mutation.isError&&!detail&&<p role="alert" className="bc-error">{mutation.error.message}</p>}{query.isFetching&&<small className="bc-muted" role="status">Atualizando...</small>}{tab==="manage"&&admin?<Manage key={`${id}-${modality}-${admin}`} id={id} admin={admin} data={data} act={mutation.mutateAsync} busy={mutation.isPending} openMatch={setDetail}/>:tab==="results"?<section className="bc-panel bc-results"><div className="bc-heading-group"><span className="bc-kicker">Pódio · Resultados oficiais</span><h2>Classificação final</h2></div>{state.completed?<><div className="bc-podium">{[1,0,2].map(i=>{const r=data.final_standings[i];return r?<div key={r.id} className={`bc-place place-${i+1}`}><span className="bc-podium-medal" aria-hidden="true">{i+1===1?"♛":i+1===2?"Ⅱ":"Ⅲ"}</span><span className="bc-place-label">{i+1}º lugar</span><strong>{r.name}</strong><small className="bc-podium-club">{r.club}</small><small className="bc-podium-points">{format(r.units)} pontos</small></div>:null;})}</div><Ranking rows={data.final_standings} title="Resultados oficiais"/></>:<p className="bc-empty">O pódio será disponibilizado após a conclusão e publicação dos resultados.</p>}</section>:<div className="bc-columns"><Ranking rows={filtered} title={selected?`Atletas da rodada ${selected.number}`:phase==="rounds"?"Classificação geral":"Classificação da final"}/><section className="bc-panel bc-confrontations"><div className="bc-row"><h2>{selected?`Rodada ${selected.number}`:phase==="rounds"?"Rodadas classificatórias":"Confrontos da final"}</h2>{selected&&<button onClick={()=>setRound(null)}>Voltar às rodadas</button>}</div>{selected?<><p className="bc-muted">Estatísticas desta rodada.</p>{selected.bye&&<p>Folga: {names[selected.bye]}</p>}<div className="bc-match-grid">{selected.matches.map(m=><MatchCard key={m.id} match={m} names={names} onClick={()=>setDetail({phase,round:selected.number,match:m.id})}/>)}</div></>:phase==="finals"?<div className="bc-final-grid">{state.finals.map(r=><div key={r.number} className="bc-final-round"><RoundCard round={r} onClick={()=>setRound(r.number)}/>{r.matches.map(m=><MatchCard key={m.id} match={m} names={names} onClick={()=>setDetail({phase,round:r.number,match:m.id})}/>)}</div>)}</div>:<div className="bc-round-grid">{state.rounds.map(r=><RoundCard key={r.number} round={r} onClick={()=>setRound(r.number)}/>)}</div>}{!!state[tiePhase].length&&<><h3>Combates de desempate</h3>{state[tiePhase].map(r=><div key={r.number}><p>Rodada extra {r.number}</p><div className="bc-match-grid">{r.matches.map(m=><MatchCard key={m.id} match={m} names={names} onClick={()=>setDetail({phase:tiePhase,round:r.number,match:m.id})}/>)}</div></div>)}</>}{!state[phase].length&&<p className="bc-empty">Nenhum confronto disponibilizado ainda.</p>}</section></div>}{detail&&detailRound&&detailMatch&&<MatchDetail key={detail.match} m={detailMatch} round={detailRound} phase={detail.phase} names={names} admin={tab==="manage"&&!!admin} act={mutation.mutateAsync} busy={mutation.isPending} close={()=>setDetail(null)} points={state.points}/>}</>;
+ return <>{mutation.isError&&!detail&&<p role="alert" className="bc-error">{mutation.error.message}</p>}{query.isFetching&&<small className="bc-muted" role="status">Atualizando...</small>}{tab==="manage"&&admin?<Manage key={`${id}-${modality}-${admin}`} id={id} admin={admin} data={data} act={mutation.mutateAsync} busy={mutation.isPending} openMatch={setDetail}/>:tab==="results"?<section className="bc-panel bc-results"><div className="bc-heading-group"><span className="bc-kicker">Pódio · Resultados oficiais</span><h2>Classificação final</h2></div>{state.completed?<><div className="bc-podium">{[1,0,2].map(i=>{const r=data.final_standings[i];return r?<div key={r.id} className={`bc-place place-${i+1}`}><span className="bc-podium-medal" aria-hidden="true">{i+1===1?"♛":i+1===2?"Ⅱ":"Ⅲ"}</span><span className="bc-place-label">{i+1}º lugar</span><strong>{r.name}</strong><small className="bc-podium-club">{r.club}</small><small className="bc-podium-points">{format(r.units)} pontos</small></div>:null;})}</div><Ranking rows={data.final_standings} title="Resultados oficiais"/></>:<p className="bc-empty">O pódio será disponibilizado após a conclusão e publicação dos resultados.</p>}</section>:<div className="bc-columns"><Ranking rows={filtered} title={selected?`Atletas da rodada ${selected.number}`:phase==="rounds"?"Classificação geral":"Classificação da final"}/><section className="bc-panel bc-confrontations"><div className="bc-row"><h2>{selected?`Rodada ${selected.number}`:phase==="rounds"?"Rodadas classificatórias":"Confrontos da final"}</h2>{selected&&<button onClick={()=>setRound(null)}>Voltar às rodadas</button>}</div>{selected?<><p className="bc-muted">Estatísticas desta rodada.</p>{selected.bye&&<p>Folga: {names[selected.bye]}</p>}<RoundArenaMatches key={`${phase}-${selected.number}`} round={selected} staff={!!admin} renderMatch={m=><MatchCard key={m.id} match={m} names={names} clubs={clubs} onClick={()=>setDetail({phase,round:selected.number,match:m.id})}/>}/></>:phase==="finals"?<div className={`bc-final-grid${state.finals.some(r=>r.arenas?.length)?" bc-final-arenas":""}`}>{state.finals.map(r=><div key={r.number} className="bc-final-round"><RoundCard round={r} onClick={()=>setRound(r.number)}/><RoundArenaMatches round={r} staff={!!admin} renderMatch={m=><MatchCard key={m.id} match={m} names={names} clubs={clubs} onClick={()=>setDetail({phase,round:r.number,match:m.id})}/>}/></div>)}</div>:<div className="bc-round-grid">{state.rounds.map(r=><RoundCard key={r.number} round={r} onClick={()=>setRound(r.number)}/>)}</div>}{!!state[tiePhase].length&&<><h3>Combates de desempate</h3>{state[tiePhase].map(r=><div key={r.number}><p>Rodada extra {r.number}</p><RoundArenaMatches round={r} staff={!!admin} renderMatch={m=><MatchCard key={m.id} match={m} names={names} clubs={clubs} onClick={()=>setDetail({phase:tiePhase,round:r.number,match:m.id})}/>}/></div>)}</>}{!state[phase].length&&<p className="bc-empty">Nenhum confronto disponibilizado ainda.</p>}</section></div>}{detail&&detailRound&&detailMatch&&<MatchDetail key={detail.match} m={detailMatch} round={detailRound} phase={detail.phase} names={names} clubs={clubs} admin={tab==="manage"&&!!admin} act={mutation.mutateAsync} busy={mutation.isPending} close={()=>setDetail(null)} points={state.points}/>}</>;
 }
 const areas: {id:Tab;title:string;description:string;symbol:string}[] = [
  {id:"rounds",title:"Fase classificatória",description:"Classificação geral, rodadas e combates",symbol:"☷"},

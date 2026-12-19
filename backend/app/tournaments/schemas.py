@@ -103,6 +103,14 @@ class ScoringConfig(BaseModel):
     control_points: ControlPointsConfig = Field(default_factory=ControlPointsConfig)
 
 
+class ArenaDefinition(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    number: int = Field(ge=1, le=60, strict=True)
+    school: str = Field(default="", max_length=200)
+    judge_name: str = Field(default="", max_length=200)
+
+
 class BracketSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -117,6 +125,7 @@ class BracketSettings(BaseModel):
 
     pool_format: PoolFormat
     elimination_format: CompetitionFormat
+    arenas: list[ArenaDefinition] = Field(default_factory=list, max_length=60)
 
     @model_validator(mode="after")
     def validate_modalities(self):
@@ -127,6 +136,10 @@ class BracketSettings(BaseModel):
 
         if len(names) != len(set(names)):
             raise ValueError("Duplicate modalities")
+
+        numbers = [arena.number for arena in self.arenas]
+        if numbers != list(range(1, len(numbers) + 1)):
+            raise ValueError("Arenas must be numbered consecutively from 1")
 
         return self
     
@@ -314,6 +327,7 @@ class TournamentList(BaseModel):
 
 class StaffTournamentRead(TournamentRead):
     pix_key: str | None
+    bracket_settings: BracketSettings | None = None
 
 
 class StaffTournamentList(BaseModel):

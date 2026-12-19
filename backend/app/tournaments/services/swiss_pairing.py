@@ -4,64 +4,18 @@ NetworkX Blossom optimizes the current round with integer lexicographic costs.
 Future rounds are only hypothetical: no prediction of sporting results.
 """
 from collections import Counter
-from difflib import SequenceMatcher
 from hashlib import sha256
 from itertools import combinations
 from random import Random
 from time import monotonic
-from unicodedata import normalize, combining
 
 import networkx as nx
+
+from .school_names import normalize_club, similar_clubs
 
 VERSION = "swiss-blossom-lookahead-v4"
 BYE = "__bye__"
 MIN_FIGHTS = 7
-
-CLUB_ALIASES = {
-    "karlbruder": ("karlbruder", "kalbruder", "karlbruder itapira", "st karlbruder itapira"),
-    "stahlfechter": ("stahlfechter", "stalhfechet", "stahlfechter rosa del pueblo"),
-    "compagnia di marte": (
-        "compagnia di marte", "a compagnia", "compagnia",
-        "compaginia", "a compaginia", "compaginia di marte",
-        "compaginia de marte", "compagnia de marte",
-    ),
-    "alcateia de prata": ("alcateia de prata",),
-    "grifo de fogo": ("grifo de fogo", "grifo de fogo bauru"),
-}
-CLUB_SIMILARITY = 0.90
-UNKNOWN_CLUBS = {"", "sem escola", "sem escola informada"}
-
-
-def similar_clubs(a, b):
-    """Compare substantial names conservatively and deterministically."""
-    if not a or not b:
-        return False
-    if a == b:
-        return True
-    if min(len(a), len(b)) < 8 or (a in CLUB_ALIASES and b in CLUB_ALIASES):
-        return False
-    a, b = sorted((a, b))
-    return SequenceMatcher(None, a, b, autojunk=False).ratio() >= CLUB_SIMILARITY
-
-
-def normalize_club(club):
-    """Resolve known aliases without modifying the athlete's stored school."""
-    if not club:
-        return ""
-    name = normalize("NFKD", club.casefold())
-    name = "".join(char for char in name if not combining(char))
-    name = " ".join("".join(c if c.isalnum() else " " for c in name).split())
-    if name in UNKNOWN_CLUBS:
-        return ""
-    for canonical, aliases in CLUB_ALIASES.items():
-        if name in aliases:
-            return canonical
-    candidates = {
-        canonical for canonical, aliases in CLUB_ALIASES.items()
-        if f" {canonical} " in f" {name} "
-        or any(similar_clubs(name, alias) for alias in aliases)
-    }
-    return next(iter(candidates)) if len(candidates) == 1 else name
 
 
 def experience_difference(a, b):

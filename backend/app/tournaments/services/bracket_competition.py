@@ -6,6 +6,7 @@ from secrets import token_hex
 from uuid import uuid4
 
 from . import swiss_pairing as swiss
+from .arena_allocation import allocate_round
 
 MIN_FIGHTS = swiss.MIN_FIGHTS
 
@@ -122,7 +123,7 @@ def choose_pairing(ctx, allow_rematches, actor, manual=None, reserve=None):
     return swiss.decode(current), plan, info
 
 
-def generate_round(state, *, allow_rematches=False, actor=None, seed=None):
+def generate_round(state, *, allow_rematches=False, actor=None, seed=None, arenas=None):
     if state["completed"] or state["finals"] or state.get("qualification_ties"):
         fail("A classificatória já terminou.")
     rounds = state["rounds"]
@@ -135,8 +136,10 @@ def generate_round(state, *, allow_rematches=False, actor=None, seed=None):
     ctx = pairing_context(working, seed or token_hex(16))
     chosen, plan, info = choose_pairing(ctx, allow_rematches, actor,
                                         reserve=state.get("swiss_plan"))
-    rounds.append({"number": len(rounds)+1, "matches": [match(a,b) for a,b in chosen["pairs"]],
-                   "bye": chosen["bye"], "closed": False, "published": False, "pairing": info})
+    draft = {"number": len(rounds)+1, "matches": [match(a,b) for a,b in chosen["pairs"]],
+             "bye": chosen["bye"], "closed": False, "published": False, "pairing": info}
+    allocate_round(draft, state["participants"], arenas)
+    rounds.append(draft)
     state["round_count"] = working["round_count"]
     state["swiss_plan"] = plan
 
@@ -165,6 +168,7 @@ def edit_pairing(state, round_number, pairs, bye, *, allow_rematches=False, acto
                     "strict_future": info["strict_future"], "certificate":info["certificate"]}]
     unchanged = {swiss.edge(m["a"],m["b"]):m for m in draft["matches"]}
     draft["matches"] = [unchanged.get(swiss.edge(a,b)) or match(a,b) for a,b in chosen["pairs"]]
+    allocate_round(draft, state["participants"], draft.get("arenas"))
     draft["bye"] = chosen["bye"]
     draft["pairing"] = info
     state["round_count"] = prior["round_count"]
@@ -197,7 +201,7 @@ def tie_groups(state, phase):
     return [group for group in grouped.values() if len(group)>1 and (phase=="finals" or group[0][0]<4<=group[-1][0])]
 
 
-def generate_ties(state, phase):
+def generate_ties(state, phase, *, arenas=None):
     key = "qualification_ties" if phase=="rounds" else "final_ties"
     if state[key]: fail("Os combates de desempate já foram gerados.")
     if not state[phase] or not all(r["closed"] for r in state[phase]): fail("Encerre os combates regulares primeiro.")
@@ -216,6 +220,8 @@ def generate_ties(state, phase):
             for a,b in zip(ids[:len(ids)//2],reversed(ids[len(ids)//2:])):
                 if a is not None and b is not None: rounds[n]["matches"].append(match(a,b))
             ids=[ids[0],ids[-1],*ids[1:-1]]
+    for draft in rounds:
+        allocate_round(draft, state["participants"], arenas)
     state[key]=rounds
 
 
@@ -236,7 +242,7 @@ def resolved_order(state,phase):
     return rows
 
 
-def generate_finals(state):
+def generate_finals(state, *, arenas=None):
     if state["finals"]: fail("A fase final já foi gerada.")
     update_round_target(state)
     require_minimum_fights(state)
@@ -245,6 +251,8 @@ def generate_finals(state):
     if len(rows)<4: fail("O regulamento exige quatro finalistas ativos.")
     a,b,c,d = [r["id"] for r in rows[:4]]
     state["finals"] = [{"number":i+1,"matches":[match(x,y) for x,y in pairs],"bye":None,"closed":False,"published":False} for i,pairs in enumerate([[(a,d),(b,c)],[(a,c),(b,d)],[(a,b),(c,d)]])]
+    for draft in state["finals"]:
+        allocate_round(draft, state["participants"], arenas)
 
 
 def score_match(state, m, data):

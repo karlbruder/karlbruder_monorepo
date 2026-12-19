@@ -1,6 +1,10 @@
 import { useState, type FormEvent } from "react";
 import "../styles/tournament-create.css";
 import {
+  ArenaSettings,
+  type ArenaDefinition,
+} from "@/features/brackets/components/arena-settings";
+import {
   ScoringSettings,
   DEFAULT_SCORING,
   isScoringSupported,
@@ -100,6 +104,7 @@ export type TournamentDraft = {
 
   documents: Partial<Record<DocumentKey, File>>;
   scoring: ScoringConfig;
+  arenas: ArenaDefinition[];
 };
 
 
@@ -125,6 +130,8 @@ export function TournamentCreateForm({
 
 const unsupportedScoring =
   !isScoringSupported(scoring);
+
+  const [arenas, setArenas] = useState<ArenaDefinition[]>([]);
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -315,6 +322,7 @@ const unsupportedScoring =
         modalities: chosen,
         
         scoring,
+        arenas,
 
         pool_format: pool,
         elimination_format: elim,
@@ -559,6 +567,16 @@ const unsupportedScoring =
                 onChange={setScoring}
                 disabled={saving}
             />
+            </section>
+
+            {/* ARENAS */}
+
+            <section className="tc-panel">
+              <ArenaSettings
+                value={arenas}
+                onChange={setArenas}
+                disabled={saving}
+              />
             </section>
 
             {/* CRONOGRAMA E DOCUMENTOS */}
