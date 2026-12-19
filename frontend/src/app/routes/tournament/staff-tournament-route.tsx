@@ -422,7 +422,6 @@ export function StaffTournamentDetailRoute() {
                 queryKey: ["staff-tournament", session!.user.id, tournamentId],
                 refetchType: "none"
               });
-              if (isActiveVisit()) navigate("/staff/tournaments");
             }}
           />
 

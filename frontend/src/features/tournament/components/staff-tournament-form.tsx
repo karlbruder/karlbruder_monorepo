@@ -1,3 +1,4 @@
+import "@/features/tournament/components/staff-tournament-form.css";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useRef, useState, type FormEvent } from "react";
 import {
@@ -18,7 +19,7 @@ import {
   StaffBracketSettings,
   bracketSettingsError,
   type BracketSettings,
-} from "./staff-bracket-settings";
+} from "@/features/tournament/components/staff-bracket-settings";
 
 import {
   DEFAULT_SCORING,
@@ -175,6 +176,18 @@ function saveErrorMessage(error: unknown, en: boolean): string {
     ? "Publish a cancellation policy before enabling refunds."
     : "Publique uma política de cancelamento antes de permitir reembolsos.";
   if (Array.isArray(error.detail)) {
+    const validationMessages: [string, string, string][] = [
+      ["Formato de competição ainda não implementado", "Choose Swiss for qualification and round robin for the final.", "Selecione Sistema suíço na fase classificatória e Todos contra todos na fase final."],
+      ["Sistema de pontuação ainda não implementado", "Only clean scoring without doubles is available.", "Apenas Ponto limpo, sem Double, está disponível."],
+      ["Pontos de Controle ainda não implementados", "Select a specific control point value of 3.", "Selecione o valor específico de 3 pontos de controle."],
+      ["ends_at must not precede starts_at", "The end date cannot be before the start date.", "A data de término não pode ser anterior à data de início."],
+      ["registration_closes_on must not precede registration_opens_on", "Registration cannot close before it opens.", "O encerramento das inscrições não pode ser anterior à abertura."],
+    ];
+    for (const item of error.detail) {
+      if (!item || typeof item !== "object" || !("msg" in item) || typeof item.msg !== "string") continue;
+      const message = validationMessages.find(([detail]) => (item.msg as string).includes(detail));
+      if (message) return en ? message[1] : message[2];
+    }
     const names = error.detail.flatMap((item: unknown) => {
       if (!item || typeof item !== "object" || !("loc" in item) || !Array.isArray(item.loc)) return [];
       const location: unknown[] = item.loc;
@@ -222,12 +235,14 @@ export function StaffTournamentForm({
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState<unknown>(null);
+  const [saved, setSaved] = useState(false);
   const en = language === "en";
   const bracketError = bracketSettingsError(bracketSettings, en);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (inFlight.current || bracketError) return;
+    setSaved(false);
     // Validação do sistema de pontuação
     if (unsupportedScoring) {
       setError(UNSUPPORTED_SCORING_MESSAGE);
@@ -274,7 +289,10 @@ export function StaffTournamentForm({
         payload,
         event ? String(event.id) : undefined,
       );
-      if (scope.isCurrent()) onSaved(saved);
+      if (scope.isCurrent()) {
+        setSaved(true);
+        onSaved(saved);
+      }
     } catch (caught) {
       if (scope.isCurrent()) setError(caught);
     } finally {
@@ -320,6 +338,7 @@ export function StaffTournamentForm({
     <form
       className={`staff-tournament-form review-card${event ? " staff-bracket-edit" : ""}`}
       onSubmit={submit}
+      onChangeCapture={() => setSaved(false)}
     >
       {/* <p>{en ? "Leave optional fields empty when not configured." : "Deixe os campos opcionais vazios quando não estiverem configurados."}</p> */}
 
@@ -470,16 +489,26 @@ export function StaffTournamentForm({
       )}
 
       {error != null && (
-        <p role="alert">
-          {saveErrorMessage(error, en)}{" "}
+        <div role="alert" className="tournament-save-notice tournament-save-notice-error">
+          <span aria-hidden="true" className="tournament-save-notice-icon">!</span>
+          <span>{saveErrorMessage(error, en)}{" "}
           {!event &&
             error instanceof StaffTournamentError &&
             (error.status === 404 || error.status === 409) && (
               <button type="button" onClick={() => void products.refetch()}>
                 {en ? "Refresh products" : "Atualizar produtos"}
               </button>
-            )}
-        </p>
+            )}</span>
+          <button type="button" className="tournament-save-notice-dismiss" onClick={() => setError(null)} aria-label={en ? "Dismiss notification" : "Dispensar notificação"}>×</button>
+        </div>
+      )}
+
+      {saved && (
+        <div role="status" className="tournament-save-notice tournament-save-notice-success">
+          <span aria-hidden="true" className="tournament-save-notice-icon">✓</span>
+          <span>{en ? "Tournament changes saved." : "Alterações do torneio salvas."}</span>
+          <button type="button" className="tournament-save-notice-dismiss" onClick={() => setSaved(false)} aria-label={en ? "Dismiss notification" : "Dispensar notificação"}>×</button>
+        </div>
       )}
 
       <p>

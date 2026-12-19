@@ -1,7 +1,7 @@
 # Tournament administration
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-04
+**Last updated**: 2026-12-19
 
 | Field | Value |
 | --- | --- |
@@ -91,6 +91,7 @@ the configuration. Deletion is rejected when any registration exists, including 
 cancelled registration or after registrations close. Future match results must also prevent
 deletion. Capacity cannot be reduced below confirmed participation.
 
+After creating a tournament, staff open its management page. Saving edits keeps staff on that page. A dismissible notice at the top of the screen confirms a successful save. On failure it shows a localized explanation and keeps the entered values.
 The editor loads current configuration when staff open it. A later refresh does not
 erase a draft. Saving preserves unchanged timestamps. The editor accepts calendar dates for the event start, event end, and payment deadline. Changed start dates use 00:00:00 and changed end dates and payment deadlines use 23:59:59 in the browser time zone. The editor identifies that time zone and explains known validation failures.
 A date change may make an existing participant a minor. Their registration remains

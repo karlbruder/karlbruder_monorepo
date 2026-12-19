@@ -32,6 +32,41 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
+it("keeps the tournament management page open after saving settings", async () => {
+  render(tree("/staff/tournaments"));
+  fireEvent.click(await screen.findByRole("link", { name: "First event" }));
+  fireEvent.change(await screen.findByLabelText("Nome do torneio"), { target: { value: "Updated event" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
+  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
+  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PUT")!;
+  expect(JSON.parse(init.body)).toMatchObject({ name: "Updated event" });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Salvar torneio" })).toBeEnabled());
+  expect(screen.getByRole("heading", { name: "Gerenciar torneio" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Nome do torneio")).toHaveValue("Updated event");
+  expect(screen.getByRole("status")).toHaveTextContent("Alterações do torneio salvas.");
+  fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Another edit" } });
+  expect(screen.queryByText("Alterações do torneio salvas.")).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Second event" })).not.toBeInTheDocument();
+});
+it("shows translated server validation errors and preserves the tournament draft", async () => {
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (init?.method === "PUT") return json({ detail: "Capacity cannot be below confirmed participation" }, 409);
+    if (url.endsWith("/policy-documents")) return json({});
+    if (url.endsWith("/documents")) return json([]);
+    return json(event);
+  });
+  render(tree("/staff/tournaments/1"));
+  fireEvent.change(await screen.findByLabelText("Nome do torneio"), { target: { value: "Draft" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("A capacidade não pode ser menor que o número de participantes confirmados.");
+  expect(screen.getByLabelText("Nome do torneio")).toHaveValue("Draft");
+  fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
+  fireEvent.click(screen.getByRole("button", { name: "English" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Capacity cannot be below confirmed participation.");
+  expect(screen.queryByText("Tournament changes saved.")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss notification" }));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
 it("lists multiple tournaments and saves tournament settings independently of document uploads", async () => {
   render(tree("/staff/tournaments"));
   fireEvent.click(await screen.findByRole("link", { name: "First event" }));
