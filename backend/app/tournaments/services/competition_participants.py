@@ -27,26 +27,26 @@ def prepare_participants(existing, entries, capacity: int):
     for person in existing:
         identities.setdefault(identity(person["name"], person["club"]), []).append(person.get("registration_id"))
     additions = []
-    for rid, name, club, experience in entries:
+    for registration_id, name, club, experience in entries:
         name, club = name.strip(), club.strip()
         if experience is not None and (type(experience) is not int or not 0 <= experience <= 100):
             raise ValueError("Informe entre 0 e 100 anos de experiência ou deixe em branco.")
-        if not name or (rid is None and not club):
+        if not name or (registration_id is None and not club):
             raise ValueError("Informe o nome e a escola de todos os competidores avulsos.")
         if len(name) > 200 or len(club) > 200:
             raise ValueError("Nome e escola devem ter até 200 caracteres.")
-        if rid is not None and rid in linked:
+        if registration_id is not None and registration_id in linked:
             continue
         key = identity(name, club)
         previous = identities.get(key, [])
-        if previous and (rid is None or None in previous):
+        if previous and (registration_id is None or None in previous):
             raise ValueError(f"Possível competidor duplicado: {name} — {club}. Revise a lista antes de importar.")
         if len(existing) + len(additions) >= capacity:
             raise ValueError("Capacidade máxima atingida. Nenhum competidor deste lote foi adicionado.")
-        additions.append({"id": uuid4().hex, "registration_id": rid, "name": name,
+        additions.append({"id": uuid4().hex, "registration_id": registration_id, "name": name,
                           "club": club, "experience": experience,
                           "experience_known": experience is not None, "active": True})
-        identities.setdefault(key, []).append(rid)
-        if rid is not None:
-            linked.add(rid)
+        identities.setdefault(key, []).append(registration_id)
+        if registration_id is not None:
+            linked.add(registration_id)
     return additions

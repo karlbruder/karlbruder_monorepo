@@ -13,13 +13,10 @@ from app.auth.models import AnonymousUser, User
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
 from app.tournaments.models import TournamentDocument
-from app.tournaments.models.tournament_product import TournamentProduct
-from app.karlmart.catalog.models.product import Product
 from app.tournaments.services.competition_participants import prepare_participants
+from app.tournaments.services.competition_registrations import competition_registration_rows, registration_entries
 from app.tournaments.services.arena_allocation import select_arenas
-from app.tournaments.services import production_registrations as prod
 from app.tournaments.models.bracket_competition import BracketCompetition
-from app.tournaments.models.tournament_registration import TournamentRegistration
 from app.tournaments.services.tournament_catalog import load_visible_tournament
 from app.tournaments.services import bracket_competition as engine
 
@@ -169,47 +166,13 @@ def staff_competition(tournament_id: int, modality: str, session: DB, admin: Adm
     return projection(t,row,row.state if row else engine.new_state(points_for(t,modality)),True)
 
 
-def production_registration_rows(session, tournament, registration_ids=None, pass_ids=None):
-    """Use only krb-prod, including when the competition lives in a local DB."""
-    try:
-        if prod.is_production_database(getattr(session.get_bind(), "url", None)):
-            # Deployed backend already connected to krb-prod: no PAT needed.
-            query = (
-                select(TournamentRegistration, TournamentProduct.id, Product.name)
-                .join(TournamentProduct, TournamentRegistration.tournament_product_id == TournamentProduct.id)
-                .join(Product, TournamentProduct.product_id == Product.id)
-                .where(
-                    TournamentRegistration.tournament_id == tournament.id,
-                    TournamentRegistration.registration_status != "cancelled",
-                    TournamentProduct.tournament_id == tournament.id,
-                )
-            )
-            if registration_ids is not None:
-                query = query.where(
-                    TournamentRegistration.id.in_(registration_ids),
-                    TournamentProduct.id.in_(pass_ids or []),
-                )
-            return [
-                {"id": r.id, "name": r.social_name or r.full_name,
-                 "club": r.school_or_team_name or "", "pass_id": pass_id,
-                 "pass_name": pass_name, "registration_status": r.registration_status,
-                 "hema_started_year": r.hema_started_year,
-                 "source_tournament_id": tournament.id, "source_tournament_name": tournament.name}
-                for r, pass_id, pass_name in session.execute(query.order_by(TournamentRegistration.id)).all()
-            ]
-        source_id = prod.resolve_tournament_id(tournament.id, tournament.name, tournament.slug)
-        return prod.registrations(source_id, registration_ids, pass_ids)
-    except prod.ProductionRosterError as error:
-        raise HTTPException(502, str(error)) from error
-
-
 @router.get("/api/staff/tournaments/{tournament_id}/competition-registrations")
 def eligible_registrations(tournament_id: int, session: DB, admin: Admin):
     tournament = load_visible_tournament(session, tournament_id, admin)
     return [
         {key: row[key] for key in ("id", "name", "club", "pass_id", "pass_name", "registration_status",
                                  "source_tournament_id", "source_tournament_name")}
-        for row in production_registration_rows(session, tournament)
+        for row in competition_registration_rows(session, tournament)
     ]
 
 
@@ -244,10 +207,10 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
             else:
                 if not p.pass_ids or not p.registration_ids:
                     engine.fail("Selecione os passes e as inscrições que deseja importar.")
-                regs = production_registration_rows(session, t, p.registration_ids, p.pass_ids)
+                regs = competition_registration_rows(session, t, p.registration_ids, p.pass_ids)
                 if {r["id"] for r in regs} != set(p.registration_ids):
-                    engine.fail("Uma inscrição do krb-prod foi cancelada ou não pertence aos passes selecionados.")
-                entries = prod.entries(regs)
+                    engine.fail("Uma inscrição não está confirmada ou não pertence ao torneio e aos passes selecionados.")
+                entries = registration_entries(regs)
             capacity = min(t.competitor_capacity if t.competitor_capacity is not None else 60, 60)
             try:
                 additions = prepare_participants(state["participants"], entries, capacity)

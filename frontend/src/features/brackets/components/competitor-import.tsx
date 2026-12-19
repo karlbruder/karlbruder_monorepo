@@ -38,14 +38,14 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
   const csvInput = useRef<HTMLInputElement>(null);
   const disabled = busy || submitting;
   const registrations = useQuery({
-    queryKey: ["competition-registrations", id, admin, "krb-prod"],
+    queryKey: ["competition-registrations", id, admin],
     queryFn: ({ signal }) => getRegistrations(id, admin, signal),
     enabled: mode === "db",
   });
 
   const all = registrations.data ?? [];
   const linked = new Set(participants.map(person => person.registration_id));
-  const isLinked = (regId: number) => linked.has(`krb-prod:${regId}`);
+  const isLinked = (regId: number) => linked.has(regId);
   const events = new Map<number, {
     name: string;
     passes: Map<number, { name: string; count: number }>;
@@ -148,7 +148,6 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
       {mode === "db" && (
         <div className="bc-import-body">
           <h4>Selecione os passes de competidor</h4>
-          {/* <p className="bc-muted">Selecione os passes desejados. Inscrições canceladas não são exibidas.</p> */}
           {registrations.isPending && <p role="status">Carregando inscrições...</p>}
           {registrations.isError && (
             <div className="bc-stack" role="alert">
@@ -158,7 +157,7 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
               </button>
             </div>
           )}
-          {registrations.isSuccess && !groups.length && <p className="bc-empty">Nenhuma inscrição disponível no krb-prod.</p>}
+          {registrations.isSuccess && !groups.length && <p className="bc-empty">Nenhuma inscrição confirmada disponível neste torneio.</p>}
           {groups.map(([eventId, event]) => (
             <section className="bc-import-event" key={eventId} aria-label={event.name}>
               {groups.length > 1 && (

@@ -1,7 +1,7 @@
 # Tournament conduction
 
 **Created**: 2026-11-19
-**Last updated**: 2026-12-18
+**Last updated**: 2026-12-19
 
 | Field | Value |
 | --- | --- |
@@ -45,7 +45,7 @@ Issue #91 does not deliver production features, API contracts, detailed entity m
 - **TC-002:** Guild staff (admins) can configure and operate all tournaments under AUTH-008 and ADM-001. The organizer prepares the event and match staff conduct matches. Assigning a match or Arena organizes work and must not require a grant or prevent another admin from operating it.
 - **TC-003:** Apply RES-003/004 and PRIV-004/006/010 to all conduction views. Shared sporting information does not authorize private registration data. Existing disclosure and youth requirements remain applicable before real publication. A simulated role switch is not production authorization.
 - **TC-004:** Maintain a participant's identity and sporting history within the tournament. Display names are not unique identifiers. Withdrawal or disqualification preserves history. A later explicit link to an existing registration preserves the participant's results and must expose conflicting links rather than merge by name.
-- **TC-005:** Preparing or refreshing participants from eligible registrations must not duplicate the same source registration, delete absent entries or erase results. Show created, updated, unchanged and conflicting entries. Cancellations require an explicit participation change. Local display-name overrides must be explicit and must not be silently overwritten. After a phase starts, new entries remain pending sporting inclusion and must not enter published rounds automatically.
+- **TC-005:** The real participant source is confirmed registrations for the selected tournament in the application's configured database. Staff select registrations to import, and the application checks confirmation again on import. Preparing or refreshing participants from eligible registrations must not duplicate the same source registration, delete absent entries or erase results. Show created, updated, unchanged and conflicting entries. Cancellations require an explicit participation change. Local display-name overrides must be explicit and must not be silently overwritten. After a phase starts, new entries remain pending sporting inclusion and must not enter published rounds automatically.
 - **TC-006:** The prototype allows fictional participants without accounts or real registrations, including quick name entry, a reviewed list of names and generated test participants. Test origin is visible to staff. Repeated names may warn without forcing a merge. Removing a participant with sporting history must preserve that history. These demonstration actions do not authorize real participation that bypasses registration eligibility.
 - **TC-007:** Check-in is a basic presence mark made by the organizer on the participant list. It does not change registration status, assign capacity, grant eligibility, declare WO or change published opponents automatically. Existing participation requirements still apply. For minors, preserve private signed-term checks and in-person verification of the minor and accompanying parent under PRIV-010, without additional identity-document uploads.
 
