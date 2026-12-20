@@ -59,3 +59,18 @@ it("does not show staff diagnostics in a public queue", () => {
   expect(screen.queryByText("Conflito de escola")).not.toBeInTheDocument();
   expect(screen.getByText("m2")).toBeInTheDocument();
 });
+
+it("translates arena errors and controls into English without exposing unknown errors", async () => {
+  window.localStorage.setItem("registrationLanguage", "en");
+  const { LanguageProvider } = await import("@/components/language-provider");
+  const confirm = vi.fn().mockRejectedValueOnce(new Error("invalid_arena_selection"));
+  render(<LanguageProvider><ArenaGenerationDialog title="Generate round" arenas={arenas}
+    initialArenaNumbers={[1]} busy={false} onClose={() => {}} onConfirm={confirm} /></LanguageProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "Generate matches" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Select distinct arenas configured for this tournament.");
+  confirm.mockRejectedValueOnce(new Error("secret server detail"));
+  fireEvent.click(screen.getByRole("button", { name: "Generate matches" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not generate matches. Try again.");
+  expect(screen.queryByText("secret server detail")).not.toBeInTheDocument();
+  window.localStorage.removeItem("registrationLanguage");
+});

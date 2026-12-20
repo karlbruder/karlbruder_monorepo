@@ -9,18 +9,18 @@ def select_arenas(settings, count, numbers=None):
     configured = settings.get("arenas") or []
     if numbers is not None:
         if count is not None:
-            raise ValueError("Selecione as arenas ou informe a quantidade, não ambos.")
+            raise ValueError("arena_selection_conflict")
         available = {arena["number"]: arena for arena in configured}
         if (not numbers or len(numbers) != len(set(numbers))
                 or any(type(number) is not int or number not in available for number in numbers)):
-            raise ValueError("Selecione arenas distintas configuradas neste torneio.")
+            raise ValueError("invalid_arena_selection")
         return [dict(arena) for arena in configured if arena["number"] in numbers]
     if not configured:
         if count is not None:
-            raise ValueError("Configure as arenas nas informações do torneio primeiro.")
+            raise ValueError("arenas_not_configured")
         return []
     if type(count) is not int or not 1 <= count <= len(configured):
-        raise ValueError(f"Selecione de 1 a {len(configured)} arenas para gerar a rodada.")
+        raise ValueError("invalid_arena_count")
     return [dict(arena) for arena in configured[:count]]
 
 

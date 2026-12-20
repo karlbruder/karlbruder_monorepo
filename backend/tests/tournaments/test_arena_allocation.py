@@ -125,3 +125,16 @@ def test_legacy_without_arenas_remains_unchanged():
     original = deepcopy(round_data)
     allocate_round(round_data, participants, [])
     assert round_data == original
+
+
+def test_arena_selection_returns_stable_error_identifiers():
+    from app.tournaments.services.arena_allocation import select_arenas
+
+    with pytest.raises(ValueError, match="^arena_selection_conflict$"):
+        select_arenas({"arenas": [{"number": 1}]}, 1, [1])
+    with pytest.raises(ValueError, match="^invalid_arena_selection$"):
+        select_arenas({"arenas": [{"number": 1}]}, None, [2])
+    with pytest.raises(ValueError, match="^arenas_not_configured$"):
+        select_arenas({}, 1)
+    with pytest.raises(ValueError, match="^invalid_arena_count$"):
+        select_arenas({"arenas": [{"number": 1}]}, 2)

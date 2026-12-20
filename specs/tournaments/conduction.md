@@ -167,6 +167,8 @@ The prototype provides quick fictional entry and a reviewed batch of names throu
 
 The functional direction was adopted on 19 November 2026. The owner approved the presented prototype on 27 November 2026. The [prototype guide](../design/tournament-conduction/README.md) and [validation and modeling handoff](../../docs/tournament-conduction-validation.md) identify the reviewed revision, reproducible scenarios, issue acceptance evidence and simulation limits. WF-14 links to the detailed sporting view. No production conduction implementation is claimed.
 
+Arena selection errors use stable identifiers. The application presents localized explanations and does not display unrecognized server messages.
+
 ## Open questions
 
 The unresolved Monomachia questions block their dependent sporting journeys. Cases without an agreed automatic sporting outcome remain visibly pending under MONO-022. Real youth disclosure and publication readiness remain owned by PRIV-Q1, not resolved by fictional prototype data.

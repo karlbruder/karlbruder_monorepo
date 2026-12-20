@@ -1,4 +1,5 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useContext, useId, useRef, useState, type ReactNode } from "react";
+import { LanguageContext } from "@/hooks/use-language";
 import { EditDialog } from "@/components/edit-dialog";
 import type { CompetitionArena, Match, Round } from "@/features/brackets/api/competition";
 import "@/features/brackets/styles/round-arenas.css";
@@ -25,8 +26,9 @@ export function ArenaGenerationDialog({
   onClose: () => void;
   onConfirm: (arenaNumbers: number[]) => Promise<void>;
 }) {
+  const en = useContext(LanguageContext)?.language === "en";
   const [numbers, setNumbers] = useState(() => initialArenaNumbers.filter(number => arenas.some(arena => arena.number === number)));
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null);
   const inFlight = useRef(false);
   const selected = arenas.filter(arena => numbers.includes(arena.number));
   const count = selected.length;
@@ -37,67 +39,81 @@ export function ArenaGenerationDialog({
   async function confirm() {
     if (busy || inFlight.current || count < 1 || count > arenas.length) return;
     inFlight.current = true;
-    setError("");
+    setError(null);
     try {
       await onConfirm(selected.map(arena => arena.number));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível gerar os confrontos.");
+      setError(e);
     } finally {
       inFlight.current = false;
     }
   }
 
+  const arenaErrors: Record<string, [string, string]> = {
+    arena_selection_conflict: ["Choose arenas or enter a count, not both.", "Selecione as arenas ou informe a quantidade, não ambos."],
+    invalid_arena_selection: ["Select distinct arenas configured for this tournament.", "Selecione arenas distintas configuradas neste torneio."],
+    arenas_not_configured: ["Configure the tournament arenas first.", "Configure as arenas nas informações do torneio primeiro."],
+    invalid_arena_count: ["Select a valid number of configured arenas.", "Selecione uma quantidade válida de arenas configuradas."],
+  };
+  const errorCode = error instanceof Error ? error.message : "";
+  const errorMessage = arenaErrors[errorCode]?.[en ? 0 : 1] ?? (en ? "Could not generate matches. Try again." : "Não foi possível gerar os confrontos. Tente novamente.");
+
+  const englishTitles: Record<string, string> = {
+    "Gerar fase final": "Generate finals",
+    "Gerar desempate classificatório": "Generate qualification tie-break",
+    "Gerar desempate final": "Generate final tie-break",
+  };
+  const dialogTitle = en ? (englishTitles[title] ?? title.replace(/^Gerar rodada (\d+)$/, "Generate round $1")) : title;
+
   return (
-    <EditDialog title={title} closeLabel="Fechar" busy={busy} onClose={onClose}>
+    <EditDialog title={dialogTitle} closeLabel={en ? "Close" : "Fechar"} busy={busy} onClose={onClose}>
       <div className="bc-arena-generation">
         <p className="bc-muted">
-          Escolha quais arenas estarão em operação. As lutas serão distribuídas
-          igualmente, com preferência por juízes de escolas diferentes dos atletas.
+          {en ? "Choose the arenas in operation. Matches are distributed evenly, preferring judges from different schools than the athletes." : "Escolha quais arenas estarão em operação. As lutas serão distribuídas igualmente, com preferência por juízes de escolas diferentes dos atletas."}
         </p>
 
         <div className="bc-arena-selection">
-          <div className="bc-arena-count"><strong>Arenas selecionadas</strong><span>{plural(count, "arena", "arenas")}</span><small>De {plural(arenas.length, "arena configurada", "arenas configuradas")}</small></div>
+          <div className="bc-arena-count"><strong>{en ? "Selected arenas" : "Arenas selecionadas"}</strong><span>{plural(count, "arena", "arenas")}</span><small>{en ? "Of " : "De "}{plural(arenas.length, en ? "configured arena" : "arena configurada", en ? "configured arenas" : "arenas configuradas")}</small></div>
           <div className="bc-arena-estimate">
-            <small>{matchCount === undefined ? "Distribuição" : "Lutas por arena"}</small>
-            <strong>{!count ? "—" : low === null ? "Equilibrada" : low === high ? low : `${low}–${high}`}</strong>
-            <span>{matchCount === undefined ? "Calculada após o pareamento" : `${plural(matchCount, "luta", "lutas")} por rodada`}</span>
+            <small>{matchCount === undefined ? (en ? "Distribution" : "Distribuição") : (en ? "Matches per arena" : "Lutas por arena")}</small>
+            <strong>{!count ? "—" : low === null ? (en ? "Balanced" : "Equilibrada") : low === high ? low : `${low}–${high}`}</strong>
+            <span>{matchCount === undefined ? (en ? "Calculated after pairing" : "Calculada após o pareamento") : `${plural(matchCount, en ? "match" : "luta", en ? "matches" : "lutas")} ${en ? "per round" : "por rodada"}`}</span>
           </div>
         </div>
 
         <div className="bc-arena-preview-heading">
-          <h3>Escolha as arenas</h3>
-          <span className="bc-muted">{selected.length} de {arenas.length}</span>
+          <h3>{en ? "Choose arenas" : "Escolha as arenas"}</h3>
+          <span className="bc-muted">{selected.length} {en ? "of" : "de"} {arenas.length}</span>
         </div>
         <div className="bc-arena-preview">
           {arenas.map(arena => (
             <label className="bc-arena-preview-card" key={arena.number}>
-              <input type="checkbox" checked={numbers.includes(arena.number)} disabled={busy} aria-label={`Selecionar arena ${arena.number}`} onChange={event => { const checked = event.target.checked; setNumbers(current => checked ? [...current, arena.number] : current.filter(number => number !== arena.number)); setError(""); }} />
+              <input type="checkbox" checked={numbers.includes(arena.number)} disabled={busy} aria-label={`${en ? "Select arena" : "Selecionar arena"} ${arena.number}`} onChange={event => { const checked = event.target.checked; setNumbers(current => checked ? [...current, arena.number] : current.filter(number => number !== arena.number)); setError(null); }} />
               <span className="bc-arena-index">{arena.number}</span>
               <div>
                 <strong>Arena {arena.number}</strong>
-                <span>{arena.judge_name?.trim() || "Juiz não informado"}</span>
-                <small>{arena.school?.trim() || "Escola não informada"}</small>
+                <span>{arena.judge_name?.trim() || (en ? "Judge not specified" : "Juiz não informado")}</span>
+                <small>{arena.school?.trim() || (en ? "School not specified" : "Escola não informada")}</small>
               </div>
             </label>
           ))}
         </div>
-        {!count && <p className="bc-muted">Selecione ao menos uma arena.</p>}
+        {!count && <p className="bc-muted">{en ? "Select at least one arena." : "Selecione ao menos uma arena."}</p>}
         {missingSchools > 0 && (
           <p className="bc-arena-notice">
-            {plural(missingSchools, "arena sem escola do juiz", "arenas sem escola do juiz")}.
-            Não será possível verificar conflitos nessas arenas.
+            {plural(missingSchools, en ? "arena without the judge’s school" : "arena sem escola do juiz", en ? "arenas without the judge’s school" : "arenas sem escola do juiz")}. {en ? "Conflicts cannot be checked for these arenas." : "Não será possível verificar conflitos nessas arenas."}
           </p>
         )}
         {matchCount !== undefined && count > matchCount && (
-          <p className="bc-muted">Algumas arenas ficarão sem lutas nesta rodada.</p>
+          <p className="bc-muted">{en ? "Some arenas will have no matches this round." : "Algumas arenas ficarão sem lutas nesta rodada."}</p>
         )}
-        {batch && <p className="bc-muted">Esta seleção será usada em cada rodada gerada nesta etapa.</p>}
-        {error && <p role="alert" className="bc-error">{error}</p>}
+        {batch && <p className="bc-muted">{en ? "This selection applies to each round generated in this stage." : "Esta seleção será usada em cada rodada gerada nesta etapa."}</p>}
+        {Boolean(error) && <p role="alert" className="bc-error">{errorMessage}</p>}
 
         <div className="bc-arena-dialog-actions">
-          <button type="button" onClick={onClose} disabled={busy}>Cancelar</button>
+          <button type="button" onClick={onClose} disabled={busy}>{en ? "Cancel" : "Cancelar"}</button>
           <button type="button" className="bc-primary" disabled={busy || !count} onClick={() => void confirm()}>
-            {busy ? "Gerando…" : "Gerar confrontos"}
+            {busy ? (en ? "Generating…" : "Gerando…") : (en ? "Generate matches" : "Gerar confrontos")}
           </button>
         </div>
       </div>
@@ -114,6 +130,7 @@ export function RoundArenaMatches({
   staff?: boolean;
   renderMatch: (match: Match) => ReactNode;
 }) {
+  const en = useContext(LanguageContext)?.language === "en";
   const [filter, setFilter] = useState("all");
   const filterId = useId();
   const arenas = round.arenas ?? [];
@@ -138,32 +155,31 @@ export function RoundArenaMatches({
       <div className="bc-arena-board-heading">
         <div>
           <strong>{plural(arenas.length, "arena", "arenas")}</strong>
-          <small>{completed} de {round.matches.length} lutas concluídas</small>
+          <small>{en ? `${completed} of ${round.matches.length} matches completed` : `${completed} de ${round.matches.length} lutas concluídas`}</small>
         </div>
         {arenas.length > 1 && (
           <label htmlFor={filterId}>
-            <span className="bc-arena-filter-label">Visualizar</span>
+            <span className="bc-arena-filter-label">{en ? "View" : "Visualizar"}</span>
             <select id={filterId} value={selectedFilter} onChange={event => setFilter(event.target.value)}>
-              <option value="all">Todas as arenas</option>
+              <option value="all">{en ? "All arenas" : "Todas as arenas"}</option>
               {arenas.map(arena => <option key={arena.number} value={arena.number}>Arena {arena.number}</option>)}
-              {!!unassigned.length && <option value="unassigned">Sem arena</option>}
+              {!!unassigned.length && <option value="unassigned">{en ? "Unassigned" : "Sem arena"}</option>}
             </select>
           </label>
         )}
       </div>
       {staff && conflicts === 0 && unknown === 0 && round.matches.length > 0 && (
-        <p className="bc-arena-clear">✓ Nenhum conflito de escola identificado.</p>
+        <p className="bc-arena-clear">{en ? "✓ No school conflicts identified." : "✓ Nenhum conflito de escola identificado."}</p>
       )}
       {staff && conflicts > 0 && (
         <div role="status" className="bc-arena-notice">
-          <strong>{plural(conflicts, "luta com conflito de escola", "lutas com conflito de escola")}</strong>
-          <span>A distribuição foi equilibrada e minimizou os conflitos possíveis.</span>
+          <strong>{plural(conflicts, en ? "match with a school conflict" : "luta com conflito de escola", en ? "matches with school conflicts" : "lutas com conflito de escola")}</strong>
+          <span>{en ? "The allocation was balanced and minimized conflicts." : "A distribuição foi equilibrada e minimizou os conflitos possíveis."}</span>
         </div>
       )}
       {staff && unknown > 0 && (
         <p className="bc-arena-unverified">
-          {plural(unknown, "luta com escola não informada", "lutas com escola não informada")}.
-          Confira a afiliação antes do combate.
+          {plural(unknown, en ? "match with an unspecified school" : "luta com escola não informada", en ? "matches with unspecified schools" : "lutas com escola não informada")}. {en ? "Check affiliation before the match." : "Confira a afiliação antes do combate."}
         </p>
       )}
       <div className="bc-arena-lanes">
@@ -178,25 +194,25 @@ export function RoundArenaMatches({
                   <div>
                     <h4>Arena {arena.number}</h4>
                     {staff && <>
-                      <strong>{arena.judge_name?.trim() || "Juiz não informado"}</strong>
-                      <small>{arena.school?.trim() || "Escola não informada"}</small>
+                      <strong>{arena.judge_name?.trim() || (en ? "Judge not specified" : "Juiz não informado")}</strong>
+                      <small>{arena.school?.trim() || (en ? "School not specified" : "Escola não informada")}</small>
                     </>}
                   </div>
                 </div>
                 <span className="bc-arena-lane-count">{done}/{matches.length}</span>
               </header>
               <progress className="bc-arena-progress" value={done} max={Math.max(1, matches.length)}
-                aria-label={`Arena ${arena.number}: ${done} de ${matches.length} lutas concluídas`} />
+                aria-label={en ? `Arena ${arena.number}: ${done} of ${matches.length} matches completed` : `Arena ${arena.number}: ${done} de ${matches.length} lutas concluídas`} />
               <div className="bc-arena-queue">
-                {matches.length === 0 && <p className="bc-arena-empty">Nenhuma luta nesta arena.</p>}
+                {matches.length === 0 && <p className="bc-arena-empty">{en ? "No matches in this arena." : "Nenhuma luta nesta arena."}</p>}
                 {matches.map((match, index) => (
                   <div key={match.id} className="bc-arena-queue-item">
                     <div className="bc-arena-match-meta">
-                      <small>Luta {index + 1}</small>
+                      <small>{en ? "Match" : "Luta"} {index + 1}</small>
                       {staff && (match.arena_conflicts ?? 0) > 0
-                        ? <span className="bc-arena-conflict">Conflito de escola</span>
+                        ? <span className="bc-arena-conflict">{en ? "School conflict" : "Conflito de escola"}</span>
                         : staff && match.arena_school_unknown
-                          ? <span className="bc-arena-unverified">Escola não informada</span>
+                          ? <span className="bc-arena-unverified">{en ? "School not specified" : "Escola não informada"}</span>
                           : null}
                     </div>
                     {renderMatch(match)}
@@ -207,8 +223,8 @@ export function RoundArenaMatches({
           );
         })}
         {(selectedFilter === "all" || selectedFilter === "unassigned") && unassigned.length > 0 && (
-          <section className="bc-arena-lane" aria-label="Sem arena">
-            <header className="bc-arena-lane-header"><h4>Sem arena</h4></header>
+          <section className="bc-arena-lane" aria-label={en ? "Unassigned" : "Sem arena"}>
+            <header className="bc-arena-lane-header"><h4>{en ? "Unassigned" : "Sem arena"}</h4></header>
             <div className="bc-arena-queue">{unassigned.map(renderMatch)}</div>
           </section>
         )}
