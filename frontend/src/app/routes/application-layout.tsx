@@ -4,12 +4,13 @@ import { accountRoutes } from "@/config/account-routes";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { accountProfile } from "@/features/auth/utils/account-profile";
 import { useLanguage } from "@/hooks/use-language";
-import { appCopy } from "@/utils/app-copy";
+import { useTranslation } from "react-i18next";
 import "./application-navigation.css";
 
 export function ApplicationLayout() {
   const { authReady, session, signOut, authError } = useAuthSession();
   const { language, changeLanguage } = useLanguage();
+  const { t } = useTranslation("navigation", { lng: language });
   const location = useLocation();
   const user = authReady ? session?.user : undefined;
   const en = language === "en";
@@ -23,9 +24,7 @@ export function ApplicationLayout() {
         routeKey={location.key}
         account={user ? { ...accountProfile(user), onSignOut: signOut } : undefined}
         navigation={<>
-          {user && <NavLink to="/" end>{en ? "Home" : "Início"}</NavLink>}
-          {/* <NavLink to="/tournaments/registration">Monomachia</NavLink>
-          {user && <NavLink to="/registrations">{en ? "My registrations" : "Minhas inscrições"}</NavLink>} */}
+          {user && <NavLink to="/" end>{t("home")}</NavLink>}
           <div className="nav-dropdown">
             <button
               type="button"
@@ -37,29 +36,29 @@ export function ApplicationLayout() {
 
             <div className="nav-dropdown-menu">
               <NavLink to="/tournaments/registration">
-                {en ? "Registration" : "Inscrição"}
+                {t("registration")}
               </NavLink>
 
               {user && (
                 <NavLink to="/registrations">
-                  {en ? "My registrations" : "Minhas inscrições"}
+                  {t("myRegistrations")}
                 </NavLink>
               )}
             </div>
           </div>
 
           <NavLink to="/tournaments">
-            {en ? "Tournament brackets" : "Chaves de torneio"}
+            {t("tournamentBrackets")}
           </NavLink>
           {user?.app_metadata?.karlbruder_role === "admin" && (
             <NavLink to="/staff/tournaments" className={location.pathname.startsWith("/staff/") ? "current-section" : undefined}>
-              {en ? "Administration" : "Administração"}
+              {t("administration")}
             </NavLink>
           )}
-          {authReady && !user && <NavLink to={accountRoutes.signIn}>{appCopy(language, "Entrar")}</NavLink>}
+          {authReady && !user && <NavLink to={accountRoutes.signIn}>{t("signIn")}</NavLink>}
         </>}
       />
-      {signOutError && <p className="error-message shell-notice" role="alert">{appCopy(language, authError)}</p>}
+      {signOutError && <p className="error-message shell-notice" role="alert">{t("signOutError")}</p>}
       <Outlet />
     </div>
   );
