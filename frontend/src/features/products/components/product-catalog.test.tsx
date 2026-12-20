@@ -159,6 +159,7 @@ it("reviews a new price with its known uses and sends one price record only afte
   fireEvent.change(item.getByLabelText("Novo preço em BRL *"), { target: { value: "120,5" } });
   fireEvent.click(item.getByRole("button", { name: "Revisar alteração" }));
   const confirm = await item.findByRole("button", { name: "Confirmar novo preço" });
+  await waitFor(() => expect(confirm).toBeEnabled());
   fireEvent.click(confirm);
   fireEvent.click(confirm);
   expect(await item.findByText("Alteração salva.")).toBeInTheDocument();

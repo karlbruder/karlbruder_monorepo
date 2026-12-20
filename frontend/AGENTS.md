@@ -14,6 +14,22 @@ Use the [README](README.md) for setup and check commands as needed. Account crea
 - Compare the affected application screens against the references in a browser at desktop and phone widths. Check relevant normal, loading, empty, error, and success states, localized copy, keyboard focus, overflow, and loaded images. Keep verification proportional to the change. Behavioral tests do not establish visual fidelity.
 - Report the design screen/state references used, intentional deviations, and any visual checks that could not be completed. Do not claim a visual match from source inspection alone.
 
+## Internationalization
+
+Keep interface text in the Portuguese and English resources in `src/locales/`.
+Use descriptive camelCase keys and the feature's namespace with `useTranslation`.
+Do not use sentences as keys or choose translated text inline.
+Reserve `common` for text shared across features. For a new namespace, add a
+kebab-case resource file with matching `pt` and `en` keys. Register both in
+`src/lib/i18n.ts`. Outside React, use the configured i18next instance with an
+explicit language.
+
+Use placeholders for values, such as `t("greeting", { name })` for
+`Olá, {{name}}.`. Pass `count` and provide plural forms such as `_one` and
+`_other` for counts. Map backend error identifiers to keys, not server messages.
+Keep server-provided content as data and format dates, numbers, and currency for
+the selected locale. Run the catalog parity and relevant component tests.
+
 ## Design and ownership
 
 Organize by capability. Before editing, identify responsibility, callers, and state ownership. Check boundaries as well as file placement.
@@ -93,21 +109,17 @@ Keep controlled fields and submission feedback near the form. Separate meaningfu
 
 ## Libraries and state
 
-Use `useTranslation` and the resources in `src/locales/` for interface copy.
-Use descriptive camelCase keys and provide Portuguese and English values.
-Use interpolation and plural forms for dynamic copy. Keep server-provided content
-as data. Use locale-aware formatting for dates, numbers, and currency.
-
 Add a library only for an existing need. Do not add related packages automatically.
 
 | Library | When to use it |
 | --- | --- |
 | TanStack Query | Server data needing loading, error, refresh, or reuse across screens. Feature `api/` hooks call existing fetch functions |
+| react-i18next | Interface internationalization. Uses the i18next peer dependency. See [Internationalization](#internationalization) |
 | Zustand | Client-only state read in distant places. Feature stores live in that feature's `stores/`. Stores used by multiple features live in shared code |
 | React Hook Form | A form whose own state is difficult to follow |
 | Zod | Helpful client checks, added with React Hook Form. Examples include required fields, email shape, and matching passwords |
 
-TanStack Query is installed. Zustand, React Hook Form, and Zod are options for a demonstrated need, not existing application dependencies.
+TanStack Query and react-i18next are installed. Zustand, React Hook Form, and Zod are options for a demonstrated need, not existing application dependencies.
 
 Keep local fields in the form and Supabase session state in auth hooks. Do not duplicate Query data in Zustand. Store an ID and let Query load its record. The backend owns tournament rules, capacity, dates, registration eligibility, and final validation.
 

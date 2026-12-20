@@ -16,7 +16,7 @@ void i18n.use(initReactI18next).init({
   lng: "pt",
   fallbackLng: "pt",
   supportedLngs: ["pt", "en"],
-  defaultNS: "home",
+  defaultNS: "common",
   resources: {
     pt: { common: commonTranslations.pt, competition: competitionTranslations.pt, competitionErrors: competitionErrors.pt, products: productTranslations.pt, messaging: messagingTranslations.pt, ...applicationTranslations.pt },
     en: { common: commonTranslations.en, competition: competitionTranslations.en, competitionErrors: competitionErrors.en, products: productTranslations.en, messaging: messagingTranslations.en, ...applicationTranslations.en },

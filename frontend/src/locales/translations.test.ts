@@ -7,6 +7,11 @@ import { commonTranslations } from "@/locales/common";
 import { i18n } from "@/lib/i18n";
 
 describe("translation catalogs", () => {
+  it("uses shared copy when a translation has no namespace", () => {
+    expect(i18n.t("retry", { lng: "en" })).toBe("Try again");
+    expect(i18n.t("retry", { lng: "pt" })).toBe("Tentar novamente");
+  });
+
   it("provides the same application and competition error keys in both languages", () => {
     expect(Object.keys(applicationTranslations.en).sort()).toEqual(Object.keys(applicationTranslations.pt).sort());
     for (const namespace of Object.keys(applicationTranslations.en) as Array<keyof typeof applicationTranslations.en>) {
