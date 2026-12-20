@@ -52,7 +52,8 @@ def standings(state, phase="rounds"):
             else:
                 winner, loser = (a,b) if sa > sb else (b,a)
                 winner["wins"] += 1; loser["losses"] += 1
-                winner["units"] += 42 + min(84, 4*abs(sa-sb))
+                bonus_margin = abs(max(sa, 0) - max(sb, 0))
+                winner["units"] += 42 + min(84, 4*bonus_margin)
             a["units"] -= 42*m.get("red_a",0); b["units"] -= 42*m.get("red_b",0)
     return sorted(rows.values(), key=lambda r: (-r["units"], -r["first_bloods"], r["id"]))
 

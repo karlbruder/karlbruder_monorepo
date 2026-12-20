@@ -1,0 +1,35 @@
+import pytest
+
+from app.tournaments.services import bracket_competition
+
+
+@pytest.mark.parametrize(
+    ("score_a", "score_b", "winner", "winner_units"),
+    [
+        (10, -1, "a", 82),
+        (-1, 10, "b", 82),
+        (0, -1, "a", 42),
+        (-1, -2, "a", 42),
+        (7, 4, "a", 54),
+        (21, -1, "a", 126),
+        (24, 0, "a", 126),
+    ],
+)
+def test_victory_bonus_floors_negative_scores_and_is_capped(score_a, score_b, winner, winner_units):
+    state = bracket_competition.new_state({"limbs": 1, "torso": 3, "head": 3})
+    state["participants"] = [
+        {"id": player, "name": player, "club": "", "active": True}
+        for player in ("a", "b")
+    ]
+    match = bracket_competition.match("a", "b")
+    match.update(confirmed=True, score_a=score_a, score_b=score_b)
+    state["rounds"] = [{"matches": [match], "bye": None}]
+
+    rows = {row["id"]: row for row in bracket_competition.standings(state)}
+
+    assert rows[winner]["units"] == winner_units
+    assert rows[winner]["wins"] == 1
+    assert rows["b" if winner == "a" else "a"]["losses"] == 1
+    assert (rows["a"]["for"], rows["b"]["for"]) == (score_a, score_b)
+    assert rows["a"]["balance"] == score_a - score_b
+    assert (match["score_a"], match["score_b"]) == (score_a, score_b)
