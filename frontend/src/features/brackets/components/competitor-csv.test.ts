@@ -21,8 +21,13 @@ describe("competitor CSV", () => {
       .toEqual([{ name: "Ana", club: "Clube", experience: 6 }, { name: "Bia", club: "Outro" }, { name: "Caio", club: "Terceiro", experience: 0 }]);
   });
 
-  it.each(["Ana,Clube,2020", "Ana,Clube,101", "Ana,Clube,-1", "Ana,Clube,2.5", "Nome,Escola", "Ana,", "Ana,Clube,Extra", "Ana,Clube\n ana , clube", '"Ana,Clube'])(
-    "rejects malformed or duplicate data: %s",
+  it("preserves separate rows for athletes with the same name and school", () => {
+    expect(parseCompetitorCsv("Ana,Clube,0\nAna,Clube,3"))
+      .toEqual([{ name: "Ana", club: "Clube", experience: 0 }, { name: "Ana", club: "Clube", experience: 3 }]);
+  });
+
+  it.each(["Ana,Clube,2020", "Ana,Clube,101", "Ana,Clube,-1", "Ana,Clube,2.5", "Nome,Escola", "Ana,", "Ana,Clube,Extra", '"Ana,Clube'])(
+    "rejects malformed data: %s",
     source => expect(() => parseCompetitorCsv(source)).toThrow(),
   );
 });

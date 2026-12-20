@@ -1,7 +1,7 @@
 # Tournament results
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-19
+**Last updated**: 2026-12-20
 
 | Field | Value |
 | --- | --- |
@@ -26,10 +26,10 @@ Allow users to consult results for the Karlbrüder tournaments represented in th
 - **RES-008:** Publishing a round releases its schedule and the subsequent provisional sporting record within the event's permitted audience. Each accepted confirmed bound updates the shared match view, even before final match confirmation, without a separate live-release action. Draft, failed and unaccepted submissions are not spectator records. Staff see editing controls and spectators see the same sporting composition in read-only mode.
 - **RES-009:** Distinguish live/provisional, awaiting match confirmation, official and finally published information. Only confirmed results feed official standings. Final publication is an explicit staff action on settled outcomes and remains separate from live consultation. It must wait for required matches, ties and dependent corrections to be settled. Availability of an official live score does not itself claim that the event's final results have been published.
 - **RES-010:** Corrections retain the earlier result, who made the change, when and why. Reopening an official result labels it under review. Recalculate the affected sporting information and identify dependent rounds, qualifiers, tie resolutions and podiums for explicit reconciliation under TC-020. The permitted consultation updates to show the revised state. Corrected final results require explicit republication, without concealing the previous version or presenting a stale publication as current.
-- **RES-011:** The sporting projection may include display name, phase/round, Arena, match clock, score, confirmed bound outcomes, sporting sanctions, match status, standings and placement. Keep private incident reasons, staff notes, registration identifiers, birth dates, proofs, documents, contacts and internal administrative history out of that projection. An age decision may say “desempate por idade” without exposing the date. Preserve PRIV-001/006/010 disclosures and youth safeguards. Live sporting updates do not authorize image/voice capture, replay or advertising.
+- **RES-011:** The sporting projection may include display name, phase/round, Arena, match clock, score, confirmed bound outcomes, sporting sanctions, match status, standings and placement. Keep private incident reasons, staff notes, registration identifiers, birth dates, proofs, documents, contacts and internal administrative history out of that projection. Do not expose full birth dates or invent an age tie-break absent an adopted event policy. Preserve PRIV-001/006/010 disclosures and youth safeguards. Live sporting updates do not authorize image/voice capture, replay or advertising.
 - **RES-012:** Restricted, unavailable, pending, failed-update and under-review states must be distinguishable. A failed staff submission must not announce a saved record. An unavailable update must not masquerade as current sporting information. Selecting another event must not retain the previous event's outcomes as if they belonged to it.
 
-A future extension may rank athletes within each tag using their overall tournament ranking. Tag-based results and their publication are not part of the tag-management release.
+Tag selection filters main-phase standings under MONO-017/018. Show the highest-ranked eligible athlete for the selected tag, with unresolved ties visible. Multiple tags and final qualification may coexist. No separate tag-award record or event-specific prize-management feature is required. Registration tags already exist, but competition tag filtering remains implementation work.
 
 ## Consultation and publication flow
 
@@ -63,14 +63,14 @@ The later technical stage chooses how accepted changes reach viewers. Sending a 
 - **RES-AC-008:** Given settled phase results and podium, when staff publish final results, then the audience sees an explicit final publication distinct from earlier live and official states. An unresolved relevant correction blocks that publication.
 - **RES-AC-009:** Given a published outcome, when staff reopen and correct it with a reason, then the consultation identifies review, dependent sporting decisions are reconciled and corrected final publication requires a separate staff action.
 - **RES-AC-010:** Given guest, member and admin scenarios for internal and non-internal events, when opening schedules, individual bounds or final results, then RES-004 is preserved for every state and no private registration fields or administrative controls leak into spectator consultation.
-- **RES-AC-011:** Given a result ordered by age or a private incident decision, when opening the spectator view, then it shows the permitted sporting explanation without full birth dates, private reasons or staff history.
+- **RES-AC-011:** Given a private incident decision, when opening the spectator view, then it shows the permitted sporting explanation without full birth dates, private reasons or staff history.
 - **RES-AC-012:** Given a failed or pending record submission, when consulting the match, then the application does not claim a newly accepted bound or a successful save. When information cannot be updated, the unavailable state is identifiable.
 
 These are intended functional outcomes, not evidence of a production feature. [Conduction](conduction.md) specifies the operation that produces them. [Monomachia](events/monomachia-2027.md#conduction-rules) owns its scoring, ranking and sporting tie-break policies.
 
 ## Open questions
 
-None blocking the fictional Monomachia prototype. Results remain outside the first registration/proof-review release under PROD-011. Real privacy wording, coverage channels and youth publication readiness remain owned by PRIV-Q1.
+Unresolved Monomachia sporting questions block their dependent results journeys. The historical prototype does not settle them. Real privacy wording, coverage channels and youth publication readiness remain owned by PRIV-Q1.
 
 ## Deferred questions
 

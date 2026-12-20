@@ -33,3 +33,20 @@ def test_victory_bonus_floors_negative_scores_and_is_capped(score_a, score_b, wi
     assert (rows["a"]["for"], rows["b"]["for"]) == (score_a, score_b)
     assert rows["a"]["balance"] == score_a - score_b
     assert (match["score_a"], match["score_b"]) == (score_a, score_b)
+
+
+@pytest.mark.parametrize("score,units", [(0, 0), (1, 21), (5, 21), (-1, 21)])
+def test_draw_credit_distinguishes_zero_from_other_equal_scores(score, units):
+    """MONO-013 awards no ranking credit only for the scoreless draw."""
+    state = bracket_competition.new_state({"limbs": 1, "torso": 3, "head": 3})
+    state["participants"] = [
+        {"id": player, "name": player, "club": "", "active": True}
+        for player in ("a", "b")
+    ]
+    match = bracket_competition.match("a", "b")
+    match.update(confirmed=True, score_a=score, score_b=score)
+    state["rounds"] = [{"matches": [match], "bye": None}]
+    for row in bracket_competition.standings(state):
+        assert row["units"] == units
+        assert row["draws"] == 1
+        assert row["wins"] == row["losses"] == 0

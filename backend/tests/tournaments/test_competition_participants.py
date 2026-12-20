@@ -14,17 +14,18 @@ def test_repeated_registration_is_skipped():
     assert prepare_participants(original, [(1, "Ana", "Clube", 4)], 60) == []
 
 
-def test_duplicate_csv_is_rejected_atomically():
-    existing = []
-    with pytest.raises(ValueError, match="duplicado"):
-        prepare_participants(existing, [(None, "Ana Silva", "Clube", 0), (None, " ANA  SILVA ", "clube", 0)], 60)
-    assert existing == []
+def test_external_homonyms_have_distinct_identities():
+    rows = prepare_participants([], [(None, "Ana", "Clube", 0), (None, "Ana", "Clube", 3)], 60)
+    assert len({row["id"] for row in rows}) == 2
+    assert [row["experience"] for row in rows] == [0, 3]
 
 
-def test_collision_between_manual_and_registered():
-    rows = prepare_participants([], [(None, "Ana", "Clube", 0)], 60)
-    with pytest.raises(ValueError, match="duplicado"):
-        prepare_participants(rows, [(1, "ana", "CLUBE", 3)], 60)
+def test_manual_and_registered_homonyms_remain_separate():
+    original = prepare_participants([], [(None, "Ana", "Clube", 0)], 60)
+    additions = prepare_participants(original, [(1, "Ana", "Clube", 3)], 60)
+    assert len(additions) == 1
+    assert additions[0]["id"] != original[0]["id"]
+    assert original[0]["registration_id"] is None
 
 
 def test_distinct_registration_ids_can_have_same_name():

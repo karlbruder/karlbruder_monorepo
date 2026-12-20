@@ -1,7 +1,7 @@
 # Proposta de interface de competição baseada no regulamento de 30/11/2026
 
 **Created**: 2026-12-14
-**Last updated**: 2026-12-14
+**Last updated**: 2026-12-20
 
 Status: implementação experimental para revisão. Não substitui a especificação oficial de condução até a organização reconciliar o PDF de 30/11/2026 e as regras versionadas presentes em `events/monomachia-2027.md`.
 
@@ -13,3 +13,5 @@ Status: implementação experimental para revisão. Não substitui a especifica�
 - A seleção dos finalistas é feita pelo ranking de pontos. Desempates no corte são uma decisão de implementação sujeita à aprovação da organização.
 
 O arquivo `LEIA-ME.md` do pacote descreve os passos, decisões, conflitos e limites de integração.
+
+A referência atual escolhida pelo proprietário é o regulamento v2 de 16/12/2026, ainda em construção. As regras reconciliadas estão em [Monomachia](events/monomachia-2027.md#conduction-rules). O protótipo de novembro não resolve as perguntas esportivas ainda abertas. MONO-Q7 foi resolvida pelo proprietário. O código não foi implantado e não precisa de migração histórica.
