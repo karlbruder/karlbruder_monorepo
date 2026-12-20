@@ -109,7 +109,7 @@
 .bc-page .bc-doc-link small {display:block;margin-top:2px;overflow-wrap:anywhere}
 .bc-page .bc-doc-type {display:grid;place-items:center;width:40px;height:42px;background:var(--bc-bg);border-radius:6px;color:var(--bc-accent);font-weight:700;font-size:.8rem}
 .bc-page .bc-home-podium ol {list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
-.bc-page .bc-home-podium li {display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--bc-line)}
+.bc-page .bc-home-podium li {display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--bc-line)}
 .bc-page .bc-home-podium li small {display:block}
 .bc-page .bc-medal {display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font-weight:700;color:#352a24}
 .bc-page .bc-medal-1 {background:#e7cf86}.bc-page .bc-medal-2 {background:#d5dce0}.bc-page .bc-medal-3 {background:#d8b093}
@@ -279,9 +279,8 @@
 .bc-page .bc-home-results { border-top: 4px solid var(--bc-gold); }
 .bc-page .bc-home-podium { padding: 14px; background: var(--bc-inset); border: 1px solid var(--bc-line); border-radius: 12px; }
 .bc-page .bc-home-podium ol { gap: 7px; }
-.bc-page .bc-home-podium li { grid-template-columns: 42px minmax(0,1fr) auto; gap: 12px; padding: 10px; background: var(--bc-surface); border: 1px solid var(--bc-line); border-radius: 9px; }
+.bc-page .bc-home-podium li { grid-template-columns: 42px minmax(0,1fr); gap: 12px; padding: 10px; background: var(--bc-surface); border: 1px solid var(--bc-line); border-radius: 9px; }
 .bc-page .bc-home-podium li:first-child { border-color: #cda864; }
-.bc-page .bc-home-podium li > b { font-variant-numeric: tabular-nums; font-size: 1.1rem; color: var(--bc-accent); }
 .bc-page .bc-medal { width: 38px; height: 38px; border: 1px solid #00000018; }
 .bc-page .bc-medal-1 { background: linear-gradient(135deg,#f5df9f,#d5a94c); color:#553b13; }
 .bc-page .bc-medal-2 { background: linear-gradient(135deg,#edf0f5,#b6c2ce); color:#364957; }
@@ -354,7 +353,6 @@
 .bc-page .bc-place > strong { font-size: clamp(1rem, 2vw, 1.55rem); font-weight: 800; line-height: 1.25; }
 .bc-page .bc-place > small { color: var(--medal-text); }
 .bc-page .bc-podium-club { font-weight: 600; }
-.bc-page .bc-place .bc-podium-points { background: #ffffff60; border-radius: 20px; padding: 4px 12px; font-weight: 700; font-size: .9rem; }
 /* Operational UI and modal retain existing behavior */
 .bc-page .bc-chip { border-radius: 20px; font-weight: 650; }
 .bc-page .bc-round-admin { padding-top: 20px; }
@@ -401,7 +399,6 @@
   .bc-page .bc-podium-medal { width: 34px; height: 34px; font-size: 1.15rem; }
   .bc-page .place-1 .bc-podium-medal { width: 44px; height: 44px; font-size: 1.5rem; }
   .bc-page .bc-place-label { letter-spacing: .04em; font-size: .7rem; }
-  .bc-page .bc-place .bc-podium-points { padding: 3px 6px; font-size: .75rem; }
   .bc-page .bc-section-heading > button { width: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
