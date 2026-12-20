@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -7,6 +7,35 @@ import type { Competition, Match, Round } from "@/features/brackets/api/competit
 import { BracketCompetition, Manage, MatchDetail } from "@/features/brackets/components/bracket-competition";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+it("explains when earlier final rounds must close and shows publication errors beside the action", async () => {
+  const publish = vi.fn().mockRejectedValue(new Error("Não foi possível publicar esta rodada."));
+  const data = {
+    revision: 1, available_arenas: [], modalities: [],
+    state: {
+      points: { limbs: 1, torso: 3, head: 3 }, participants: [], rounds: [{ number: 1, matches: [], bye: null, closed: true, published: true }],
+      finals: [1, 2, 3].map(number => ({ number, matches: [], bye: null, closed: false, published: false })),
+      qualification_ties: [], final_ties: [], round_count: 1, completed: false, published: false,
+    }, standings: [], final_standings: [], round_standings: {},
+  } as Competition;
+  const view = (current: Competition) => <MemoryRouter><Manage id={1} admin="staff" data={current} act={publish} busy={false} openMatch={() => {}} /></MemoryRouter>;
+  const { rerender } = render(view(data));
+  const round = (number: number) => screen.getByText(`Final · Rodada ${number}`).closest(".bc-round-admin") as HTMLElement;
+  expect(within(round(1)).getByRole("button", { name: "Publicar rodada" })).toBeEnabled();
+  const disabled = within(round(2)).getByRole("button", { name: "Publicar rodada" });
+  expect(disabled).toBeDisabled();
+  expect(disabled.parentElement).toHaveAttribute("title", "Encerre a rodada 1 desta fase antes de publicar esta rodada.");
+  expect(within(round(3)).getByText("Encerre a rodada 1 desta fase antes de publicar esta rodada.")).toBeInTheDocument();
+  fireEvent.click(disabled);
+  expect(publish).not.toHaveBeenCalled();
+  const updated = { ...data, state: { ...data.state, finals: data.state.finals.map(r => r.number === 1 ? { ...r, closed: true, published: true } : r) } };
+  rerender(view(updated));
+  expect(within(round(2)).getByRole("button", { name: "Publicar rodada" })).toBeEnabled();
+  expect(within(round(3)).getByText("Encerre a rodada 2 desta fase antes de publicar esta rodada.")).toBeInTheDocument();
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  fireEvent.click(within(round(2)).getByRole("button", { name: "Publicar rodada" }));
+  expect(await within(round(2)).findByRole("alert")).toHaveTextContent("Não foi possível publicar esta rodada.");
+});
 
 it("applies, adjusts and removes a fighter's card deductions before saving", async () => {
   const match = { id: "match", a: "a", b: "b", assaults: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 2 } as Match;

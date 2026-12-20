@@ -231,6 +231,7 @@ export function Manage({
   const [rematchAuthorized, setRematchAuthorized] = useState(false);
   const [participantFilter, setParticipantFilter] = useState("");
   const [generation, setGeneration] = useState<GenerationRequest | null>(null);
+  const [publishError, setPublishError] = useState<{ key: string; message: string } | null>(null);
   const [roundCountDirty, setRoundCountDirty] = useState(false);
   const arenas = data.available_arenas ?? [];
   const names = Object.fromEntries(state.participants.map(p => [p.id, p.name]));
@@ -394,7 +395,11 @@ export function Manage({
         )}
 
         {(["rounds", "qualification_ties", "finals", "final_ties"] as Phase[]).map(phase =>
-          state[phase].map(r => (
+          state[phase].map(r => {
+            const prior = phase === "rounds" ? undefined : state[phase].filter(previous => previous.number < r.number && !previous.closed).sort((a, b) => a.number - b.number)[0];
+            const reason = prior ? `Encerre a rodada ${prior.number} desta fase antes de publicar esta rodada.` : undefined;
+            const roundKey = `${phase}-${r.number}`;
+            return (
             <div className="bc-round-admin" key={`${phase}-${r.number}`}>
               <div className="bc-row">
                 <h4>{phaseLabel(phase)} · Rodada {r.number}</h4>
@@ -415,12 +420,23 @@ export function Manage({
               </>}
               <div className="bc-actions">
                 {!r.published && (
-                  <button disabled={busy || phase === "rounds" && dirtyRevision === data.revision}
-                    onClick={() => {
-                      if (window.confirm("Confirma a publicação dos nomes e confrontos autorizados?")) {
-                        run({ action: "publish_round", phase, round_number: r.number, publication_authorized: true });
-                      }
-                    }}>Publicar rodada</button>
+                  <div className="bc-publish-control">
+                    <span title={reason} tabIndex={reason ? 0 : undefined}>
+                      <button disabled={busy || !!reason || phase === "rounds" && dirtyRevision === data.revision}
+                        aria-describedby={reason ? `publish-reason-${roundKey}` : undefined}
+                        onClick={async () => {
+                          if (!window.confirm("Confirma a publicação dos nomes e confrontos autorizados?")) return;
+                          setPublishError(null);
+                          try {
+                            await act({ action: "publish_round", phase, round_number: r.number, publication_authorized: true });
+                          } catch (error) {
+                            setPublishError({ key: roundKey, message: error instanceof Error ? error.message : "Não foi possível publicar a rodada." });
+                          }
+                        }}>Publicar rodada</button>
+                    </span>
+                    {reason && <small id={`publish-reason-${roundKey}`} className="bc-muted">{reason}</small>}
+                    {publishError?.key === roundKey && <p role="alert" className="bc-error">{publishError.message}</p>}
+                  </div>
                 )}
                 {!r.closed && (
                   <button disabled={busy || !r.published || !r.matches.every(m => m.confirmed)}
@@ -428,7 +444,7 @@ export function Manage({
                 )}
               </div>
             </div>
-          ))
+          ); })
         )}
       </section>
       {generation && (

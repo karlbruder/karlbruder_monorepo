@@ -63,6 +63,9 @@
 .bc-page .bc-points-a,.bc-page .bc-text-a { color: var(--bc-red); font-weight: 700; }
 .bc-page .bc-points-b,.bc-page .bc-text-b { color: var(--bc-green); font-weight: 700; }
 .bc-page .bc-remove { font-size: .8rem; padding: 6px 10px; }
+.bc-page .bc-publish-control { display: grid; gap: 6px; }
+.bc-page .bc-publish-control > span { width: fit-content; }
+.bc-page .bc-publish-control > span:focus-visible { outline: 2px solid #c48a53; outline-offset: 3px; }
 .bc-page .bc-penalty-help { margin: 12px 0; line-height: 1.5; }
 .bc-page .bc-penalty-athletes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
 .bc-page .bc-penalty-athlete { display: grid; align-content: start; gap: 10px; padding: 14px; border: 1px solid var(--bc-line); border-radius: 9px; background: var(--bc-bg); }
