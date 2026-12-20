@@ -265,7 +265,7 @@ test('staff configure and reload match durations for each discipline', async ({ 
   await page.getByLabel('Data de início').fill(dateOffset(30))
   await page.getByLabel('Data de término').fill(dateOffset(31))
   await page.getByLabel('Capacidade máxima de participantes').fill('8')
-  await page.getByText('Selecionar modalidades (0)').click()
+  await page.getByText(/^Selecionar modalidades\s*\(0\)$/).click()
   await page.getByLabel('Espada longa', { exact: true }).check()
   await page.getByLabel('Duração da luta (segundos)').fill('240')
   const create = page.waitForResponse(response => response.url().endsWith('/staff/tournaments') && response.request().method() === 'POST')

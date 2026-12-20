@@ -228,7 +228,9 @@ it("explains a concurrent change and refreshes the product", async () => {
   await screen.findByRole("heading", { name: "Inscrição Plena" });
   const item = within(card("Inscrição Plena"));
   fireEvent.click(item.getByRole("button", { name: "Desativar" }));
-  fireEvent.click(await item.findByRole("button", { name: "Confirmar desativação" }));
+  const confirm = await item.findByRole("button", { name: "Confirmar desativação" });
+  await waitFor(() => expect(confirm).toBeEnabled());
+  fireEvent.click(confirm);
   expect(await item.findByText(/O produto mudou desde que a lista foi carregada/)).toBeInTheDocument();
   expect(item.getByRole("button", { name: "Confirmar desativação" })).toBeDisabled();
   fireEvent.click(item.getByRole("button", { name: "Atualizar produto" }));

@@ -10,6 +10,9 @@ setup only when using that workflow.
   `scripts/e2e/seeds/`. Keep its shape and consumers in sync with the seeds.
 - Use synthetic data and isolate stateful journeys so tests can run concurrently.
   Exercise real service boundaries and assert user-visible outcomes.
+- Journeys use Portuguese by default. Set another language explicitly when testing
+  localization. Prefer roles and accessible names or labels. Use test IDs when a
+  suitable accessible locator is unavailable. Share helpers for repeated actions.
 - Attach named screenshots at meaningful verified states in successful journeys.
   Use `visual-evidence.ts` after assertions settle the visible outcome. Choose
   checkpoints that let a person inspect the selected tournament, changed status,
