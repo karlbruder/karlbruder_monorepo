@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ArenaGenerationDialog, RoundArenaMatches } from "@/features/brackets/components/round-arenas";
-import type { Match, Round } from "@/features/brackets/api/competition";
+import { CompetitionRequestError, type Match, type Round } from "@/features/brackets/api/competition";
 
 const arenas = [
   { number: 1, judge_name: "Ana", school: "Karlbrüder" },
@@ -63,14 +63,14 @@ it("does not show staff diagnostics in a public queue", () => {
 it("translates arena errors and controls into English without exposing unknown errors", async () => {
   window.localStorage.setItem("registrationLanguage", "en");
   const { LanguageProvider } = await import("@/components/language-provider");
-  const confirm = vi.fn().mockRejectedValueOnce(new Error("invalid_arena_selection"));
+  const confirm = vi.fn().mockRejectedValueOnce(new CompetitionRequestError("invalid_arena_selection", 409));
   render(<LanguageProvider><ArenaGenerationDialog title="Generate round" arenas={arenas}
     initialArenaNumbers={[1]} busy={false} onClose={() => {}} onConfirm={confirm} /></LanguageProvider>);
   fireEvent.click(screen.getByRole("button", { name: "Generate matches" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Select distinct arenas configured for this tournament.");
   confirm.mockRejectedValueOnce(new Error("secret server detail"));
   fireEvent.click(screen.getByRole("button", { name: "Generate matches" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Could not generate matches. Try again.");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not complete the operation. Please try again.");
   expect(screen.queryByText("secret server detail")).not.toBeInTheDocument();
   window.localStorage.removeItem("registrationLanguage");
 });

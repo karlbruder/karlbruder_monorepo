@@ -1,5 +1,5 @@
 import { useId } from "react";
-import "../styles/scoring-settings.css";
+import "@/features/brackets/styles/scoring-settings.css";
 
 export type ScoringMethod =
   | "clean"
@@ -95,12 +95,14 @@ type Props = {
   value: ScoringConfig;
   onChange: (value: ScoringConfig) => void;
   disabled?: boolean;
+  en?: boolean;
 };
 
 export function ScoringSettings({
   value,
   onChange,
   disabled = false,
+  en = false,
 }: Props) {
   const groupId = useId();
 
@@ -118,11 +120,10 @@ export function ScoringSettings({
       className="scoring-settings"
       disabled={disabled}
     >
-      <legend>Cálculo de pontuação</legend>
+      <legend>{en ? "Scoring calculation" : "Cálculo de pontuação"}</legend>
 
       <p className="scoring-hint">
-        Selecione o método utilizado para calcular
-        os pontos de cada assalto.
+        {en ? "Select the method used to calculate points for each bound." : "Selecione o método utilizado para calcular os pontos de cada assalto."}
       </p>
 
       <div className="scoring-options">
@@ -147,7 +148,7 @@ export function ScoringSettings({
               }
             />
 
-            <span>{method.label}</span>
+            <span>{en ? ({ clean: "Clean hit", subtraction: "Subtraction", afterblow: "Afterblow" } as const)[method.id] : method.label}</span>
           </label>
         ))}
       </div>
@@ -174,25 +175,23 @@ export function ScoringSettings({
           <strong>Double</strong>
 
           <small>
-            Habilitar pontuação em golpes simultâneos.
+            {en ? "Enable scoring for simultaneous hits." : "Habilitar pontuação em golpes simultâneos."}
           </small>
         </div>
       </label>
 
       <p className="scoring-hint">
-        O Double pode ser habilitado independentemente
-        do método selecionado.
+        {en ? "Double can be enabled independently of the selected method." : "O Double pode ser habilitado independentemente do método selecionado."}
       </p>
 
       {unsupportedMethod && (
         <div className="scoring-warning" role="alert">
           <strong>
-            Sistema de pontuação ainda não implementado
+            {en ? "Scoring system not yet implemented" : "Sistema de pontuação ainda não implementado"}
           </strong>
 
           <p>
-            Atualmente, apenas o método Ponto limpo,
-            sem Double, está disponível.
+            {en ? "Only clean-hit scoring without doubles is currently available." : "Atualmente, apenas o método Ponto limpo, sem Double, está disponível."}
           </p>
         </div>
       )}
@@ -207,7 +206,7 @@ export function ScoringSettings({
         aria-labelledby={`${groupId}-control-title`}
       >
         <strong id={`${groupId}-control-title`}>
-          Pontos de Controle
+          {en ? "Control points" : "Pontos de Controle"}
         </strong>
 
         <div className="scoring-options scoring-control-options">
@@ -246,13 +245,13 @@ export function ScoringSettings({
                     }
                   />
 
-                  <span>{mode.label}</span>
+                  <span>{en ? ({ unchanged: "No change to score", add_one: "Add one point", specific: "Specific value" } as const)[mode.id] : mode.label}</span>
                 </label>
 
                 {showValue && (
                   <input
                     className="scoring-control-number"
-                    aria-label="Valor específico dos pontos de controle"
+                    aria-label={en ? "Specific control point value" : "Valor específico dos pontos de controle"}
                     type="number"
                     min={0}
                     step={1}
@@ -281,12 +280,11 @@ export function ScoringSettings({
         {unsupportedControl && (
           <div className="scoring-warning" role="alert">
             <strong>
-              Pontos de Controle ainda não implementados
+              {en ? "Control points not yet implemented" : "Pontos de Controle ainda não implementados"}
             </strong>
 
             <p>
-              Selecione Valor específico e informe 3
-              para continuar.
+              {en ? "Select Specific value and enter 3 to continue." : "Selecione Valor específico e informe 3 para continuar."}
             </p>
           </div>
         )}

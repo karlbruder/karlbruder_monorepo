@@ -80,7 +80,7 @@ def test_first_round_blocks_unavoidable_same_club_matches_even_with_rematch_auth
     for i, player in enumerate(state["participants"]):
         player["club"] = "Karlbruder" if i < 6 else "Outra"
     snapshot = deepcopy(state)
-    with pytest.raises(engine.CompetitionError, match="mesma escola"):
+    with pytest.raises(engine.CompetitionError, match="same-school matches"):
         engine.generate_round(state, seed="unbalanced-clubs", allow_rematches=True, actor="admin")
     assert state == snapshot
 
@@ -208,7 +208,7 @@ def test_manual_edit_validates_and_preserves_audit():
     state = make_state(8)
     engine.generate_round(state, actor="admin-1", seed="edit")
     original = state["rounds"][0]["pairing"]["generated"]
-    with pytest.raises(engine.CompetitionError, match="exatamente uma vez"):
+    with pytest.raises(engine.CompetitionError, match="exactly once"):
         engine.edit_pairing(state, 1, [["0", "1"]]*4, None, actor="admin-2")
     assert state["rounds"][0]["pairing"]["generated"] == original
     ctx = engine.pairing_context({**state, "rounds": []}, "edit")
@@ -222,7 +222,7 @@ def test_manual_edit_validates_and_preserves_audit():
     assert audit["edits"][-1]["actor"] == "admin-2"
     assert audit["generated"]["pairs"] == [list(e) for e in proposal]
     close(state)
-    with pytest.raises(engine.CompetitionError, match="rascunho"):
+    with pytest.raises(engine.CompetitionError, match="draft"):
         engine.edit_pairing(state, 1, proposal, None, actor="admin-2")
     engine.generate_round(state, seed="round2")
     with pytest.raises(engine.PairingAuthorizationRequired):
@@ -270,12 +270,12 @@ def test_legacy_draft_requires_revalidation_and_tampered_certificate_blocks_publ
     engine.generate_round(state, seed="legacy")
     round_ = state["rounds"][0]
     round_.pop("pairing")
-    with pytest.raises(engine.CompetitionError, match="Rascunho antigo"):
+    with pytest.raises(engine.CompetitionError, match="draft is outdated"):
         engine.validate_pairing_publication(state,round_)
     engine.edit_pairing(state,1,[(m["a"],m["b"]) for m in round_["matches"]],None,actor="admin")
     engine.validate_pairing_publication(state,round_)
     state["swiss_plan"] = []
-    with pytest.raises(engine.CompetitionError, match="viabilidade"):
+    with pytest.raises(engine.CompetitionError, match="future rounds"):
         engine.validate_pairing_publication(state,round_)
 
 

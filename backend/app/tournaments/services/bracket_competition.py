@@ -90,9 +90,9 @@ class PairingAuthorizationRequired(CompetitionError):
 def pairing_context(state, seed):
     players = [p for p in state["participants"] if p["active"]]
     if len(players) < 2:
-        fail("São necessários pelo menos dois atletas ativos.")
+        fail("At least two active athletes are required.")
     if not state["rounds"] and len(players) < 4:
-        fail("O torneio precisa de pelo menos quatro atletas ativos para a fase final.")
+        fail("At least four active athletes are required for the final.")
     previous = Counter(frozenset((m["a"], m["b"])) for r in state["rounds"] for m in r["matches"])
     return swiss.build_context(players, standings(state), previous,
                                state["round_count"] - len(state["rounds"]),
@@ -101,7 +101,7 @@ def pairing_context(state, seed):
 
 def choose_pairing(ctx, allow_rematches, actor, manual=None, reserve=None):
     if allow_rematches and not actor:
-        fail("A autorização de revanches exige identificação do organizador.")
+        fail("An organizer must authorize rematches.")
     try:
         current, certificate, method, strict = swiss.choose(
             ctx, reserve, allow_rematches=allow_rematches, manual=manual)
@@ -120,14 +120,14 @@ def choose_pairing(ctx, allow_rematches, actor, manual=None, reserve=None):
 
 def generate_round(state, *, allow_rematches=False, actor=None, seed=None, arenas=None):
     if state["completed"] or state["finals"] or state.get("qualification_ties") or state.get("qualification_early_finish"):
-        fail("A classificatória já terminou.")
+        fail("Qualification has already ended.")
     rounds = state["rounds"]
     if rounds and not rounds[-1]["closed"]:
-        fail("Encerre a rodada anterior antes de gerar outra.")
+        fail("Close the previous round before generating another.")
     working = {**state}
     update_round_target(working)
     if not working["round_count"] or len(rounds) >= working["round_count"]:
-        fail("Todas as rodadas classificatórias já foram geradas.")
+        fail("All qualification rounds have already been generated.")
     ctx = pairing_context(working, seed or token_hex(16))
     chosen, plan, info = choose_pairing(ctx, allow_rematches, actor,
                                         reserve=state.get("swiss_plan"))
@@ -143,15 +143,15 @@ def generate_round(state, *, allow_rematches=False, actor=None, seed=None, arena
 
 def finish_qualification_early(state, *, confirmed, actor):
     if not confirmed:
-        fail("Confirme o encerramento antecipado da classificatória.")
+        fail("Confirm the early end of qualification.")
     if state["completed"] or state["finals"] or state.get("qualification_ties") or state.get("qualification_early_finish"):
-        fail("A classificatória já terminou.")
+        fail("Qualification has already ended.")
     rounds = state["rounds"]
     if not rounds or not all(round_["closed"] for round_ in rounds):
-        fail("Encerre a rodada atual antes de encerrar a classificatória.")
+        fail("Close the current round before ending qualification.")
     update_round_target(state)
     if not state["round_count"] or len(rounds) >= state["round_count"]:
-        fail("A classificatória já completou as rodadas previstas.")
+        fail("Qualification has completed the planned rounds.")
     state["qualification_early_finish"] = {
         "actor": actor, "at": datetime.now(timezone.utc).isoformat(),
         "completed_rounds": len(rounds), "planned_rounds": state["round_count"],
@@ -168,12 +168,12 @@ def qualification_complete(state):
 def edit_pairing(state, round_number, pairs, bye, *, allow_rematches=False, actor=None):
     rounds = state["rounds"]
     if not rounds or rounds[-1]["number"] != round_number:
-        fail("Apenas o último rascunho classificatório pode ser alterado.")
+        fail("Only the latest qualification draft can be changed.")
     draft = rounds[-1]
     if draft["published"] or draft["closed"] or any(m["confirmed"] or m["assaults"] or m.get("video") for m in draft["matches"]):
-        fail("Somente um rascunho sem resultados ou vídeos pode ser alterado.")
+        fail("Only a draft without results or videos can be changed.")
     if not actor:
-        fail("Identifique o organizador responsável pela revisão.")
+        fail("Identify the organizer responsible for the review.")
     prior = {**state, "rounds": rounds[:-1]}
     update_round_target(prior)
     old_info = draft.get("pairing", {})
@@ -201,18 +201,18 @@ def validate_pairing_publication(state, draft):
         return
     info = draft.get("pairing")
     if not info:
-        fail("Rascunho antigo: revise e salve os pareamentos antes de publicar.")
+        fail("This draft is outdated. Review and save the pairings before publication.")
     prior = {**state, "rounds": state["rounds"][:-1]}
     ctx = pairing_context(prior, info["seed"])
     current = swiss.encode([(m["a"],m["b"]) for m in draft["matches"]], draft["bye"])
     if not swiss.validate_round(ctx, current, info["strict_future"]):
-        fail("O pareamento deixou de ser válido. Revise o rascunho.")
+        fail("The pairing is no longer valid. Review the draft.")
     if info["strict_future"]:
         plan = [current] + [swiss.encode(r["pairs"], r["bye"]) for r in state.get("swiss_plan", [])]
         if not swiss.validate_plan(ctx, plan):
-            fail("A viabilidade das próximas rodadas deixou de ser válida. Revise o rascunho.")
+            fail("The plan for future rounds is no longer valid. Review the draft.")
     elif not info.get("authorized_by"):
-        fail("A exceção de revanches não foi autorizada.")
+        fail("The rematch exception was not authorized.")
 
 
 def tie_groups(state, phase):
@@ -224,13 +224,13 @@ def tie_groups(state, phase):
 
 def generate_ties(state, phase, *, arenas=None):
     key = "qualification_ties" if phase=="rounds" else "final_ties"
-    if state[key]: fail("Os combates de desempate já foram gerados.")
-    if not state[phase] or not all(r["closed"] for r in state[phase]): fail("Encerre os combates regulares primeiro.")
+    if state[key]: fail("Tie-break matches have already been generated.")
+    if not state[phase] or not all(r["closed"] for r in state[phase]): fail("Close the regular matches first.")
     if phase=="rounds":
         update_round_target(state)
-        if not qualification_complete(state): fail("Conclua todas as rodadas classificatórias.")
+        if not qualification_complete(state): fail("Complete all qualification rounds.")
     groups=tie_groups(state,phase)
-    if not groups: fail("Não há empate decisivo nesta fase.")
+    if not groups: fail("There is no deciding tie in this phase.")
     rounds=[]
     for group in groups:
         ids=[i for _,i in group]
@@ -250,24 +250,24 @@ def resolved_order(state,phase):
     groups=tie_groups(state,phase)
     if not groups: return rows
     key="qualification_ties" if phase=="rounds" else "final_ties"
-    if not state[key] or not all(r["closed"] for r in state[key]): fail("Há empate decisivo. Gere e conclua os combates de desempate primeiro.")
+    if not state[key] or not all(r["closed"] for r in state[key]): fail("There is a deciding tie. Generate and complete the tie-break matches first.")
     tie_rows={r["id"]:r for r in standings(state,key)}
     for group in groups:
         ids=[i for _,i in group]
         # Separate sporting ranking, never credits in the regular phase.
-        if any(i not in tie_rows for i in ids): fail("Desempate incompleto.")
-        if len({tie_rows[i]["units"] for i in ids})!=len(ids): fail("O desempate terminou empatado. A organização precisa decidir um novo combate; a publicação permanece bloqueada.")
+        if any(i not in tie_rows for i in ids): fail("The tie-break is incomplete.")
+        if len({tie_rows[i]["units"] for i in ids})!=len(ids): fail("The tie-break ended in a tie. Staff must decide on another match before publication.")
         ordered=sorted((rows[idx] for idx,_ in group),key=lambda r:-tie_rows[r["id"]]["units"])
         for (idx,_),row in zip(group,ordered): rows[idx]=row
     return rows
 
 
 def generate_finals(state, *, arenas=None):
-    if state["finals"]: fail("A fase final já foi gerada.")
+    if state["finals"]: fail("The final phase has already been generated.")
     update_round_target(state)
-    if not qualification_complete(state): fail("Conclua todas as rodadas classificatórias.")
+    if not qualification_complete(state): fail("Complete all qualification rounds.")
     rows = resolved_order(state,"rounds")
-    if len(rows)<4: fail("O regulamento exige quatro finalistas ativos.")
+    if len(rows)<4: fail("The rules require four active finalists.")
     a,b,c,d = [r["id"] for r in rows[:4]]
     state["finals"] = [{"number":i+1,"matches":[match(x,y) for x,y in pairs],"bye":None,"closed":False,"published":False} for i,pairs in enumerate([[(a,d),(b,c)],[(a,c),(b,d)],[(a,b),(c,d)]])]
     for draft in state["finals"]:
@@ -275,32 +275,32 @@ def generate_finals(state, *, arenas=None):
 
 
 def score_match(state, m, data):
-    if m["confirmed"]: fail("Resultado confirmado. A edição posterior exige fluxo de revisão.")
+    if m["confirmed"]: fail("This result is confirmed. Later changes require review.")
     assaults = data["assaults"]
     seconds = [a["seconds"] for a in assaults if a.get("seconds") is not None]
-    if seconds != sorted(seconds): fail("Os tempos dos assaltos devem estar em ordem crescente.")
-    if sum(a["kind"] != "inconclusive" for a in assaults)>7: fail("Máximo de sete assaltos válidos.")
+    if seconds != sorted(seconds): fail("Bound times must be in ascending order.")
+    if sum(a["kind"] != "inconclusive" for a in assaults)>7: fail("A match can have at most seven valid bounds.")
     scores = [0,0]; first = None
     for index, item in enumerate(assaults):
         if item["kind"] in ("none","inconclusive"):
-            if item["side"] != "none": fail("Assalto sem pontuação não possui lado vencedor.")
+            if item["side"] != "none": fail("A non-scoring bound cannot have a winning side.")
             item["points"] = 0
         else:
-            if item["side"] not in ("a","b"): fail("Selecione o lado que pontuou.")
+            if item["side"] not in ("a","b"): fail("Select the side that scored.")
             points = 3 if item["kind"] == "control" else state["points"][item["kind"]]
             item["points"] = points
             pos = 0 if item["side"] == "a" else 1
             scores[pos] += points
             if points and first is None: first = m[item["side"]]
         item["number"] = index+1
-    if data["confirmed"] and data["outcome"] == "normal" and sum(a["kind"] != "inconclusive" for a in assaults)<7 and not data["time_expired"]: fail("Registre sete assaltos ou confirme o encerramento por tempo.")
+    if data["confirmed"] and data["outcome"] == "normal" and sum(a["kind"] != "inconclusive" for a in assaults)<7 and not data["time_expired"]: fail("Record seven bounds or confirm that time expired.")
     m.update(data)
     m.update(score_a=scores[0]-data["yellow_a"],score_b=scores[1]-data["yellow_b"],first_blood=first)
 
 
 def publish_results(state):
-    if not state["finals"] or not all(r["closed"] for r in state["finals"]): fail("Encerre as três rodadas finais.")
+    if not state["finals"] or not all(r["closed"] for r in state["finals"]): fail("Close all three final rounds.")
     rows=standings(state,"finals")
-    if any(not r["active"] for r in rows): fail("Há finalista inativo; revise a situação antes de publicar.")
+    if any(not r["active"] for r in rows): fail("A finalist is inactive. Review their status before publication.")
     state["final_order"] = [r["id"] for r in resolved_order(state,"finals")]
     state["completed"] = True

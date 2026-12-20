@@ -110,6 +110,7 @@ export function StaffBracketSettings({ value, onChange, language, disabled }: {
 
     <section className="staff-bracket-panel">
       <ScoringSettings
+        en={en}
         value={value.scoring ?? DEFAULT_SCORING}
         onChange={(scoring) =>
           onChange({

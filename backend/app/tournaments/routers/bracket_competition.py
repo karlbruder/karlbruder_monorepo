@@ -91,7 +91,7 @@ def video_url(value):
     if not value: return ""
     parsed = urlparse(value)
     if parsed.scheme != "https" or parsed.netloc.lower() not in {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}:
-        engine.fail("Informe um link HTTPS do YouTube.")
+        engine.fail("Enter an HTTPS YouTube link.")
     return value
 
 
@@ -130,7 +130,7 @@ def projection(tournament, row, state, staff=False):
 def modality_for(tournament, modality):
     for option in competition_options(tournament):
         if option["modality"] == modality: return option
-    raise HTTPException(404, "Modalidade não configurada neste torneio.")
+    raise HTTPException(404, "This discipline is not configured for the tournament.")
 
 
 def points_for(tournament, modality):
@@ -194,14 +194,14 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
     points=option["points"]
     settings=getattr(t,"bracket_settings",None) or {}
     if (settings.get("pool_format"),settings.get("elimination_format")) != ("swiss","round_robin"):
-        raise HTTPException(409,"Configure a fase classificatória suíça e a fase final todos contra todos.")
+        raise HTTPException(409,"Configure Swiss qualification and round-robin finals.")
     row=current(session,tournament_id,modality)
-    if payload.revision != (row.revision if row else 0): raise HTTPException(409,"Os dados mudaram. Atualize a página antes de tentar novamente.")
+    if payload.revision != (row.revision if row else 0): raise HTTPException(409,"The data changed. Refresh the page before trying again.")
     state=deepcopy(row.state) if row else engine.new_state(points)
     for phase in ("qualification_ties", "final_ties"): state.setdefault(phase, [])
     p=payload; action=p.action
     try:
-        if state["completed"] and action!="video": engine.fail("Resultados finais publicados. Alterações esportivas estão bloqueadas.")
+        if state["completed"] and action!="video": engine.fail("Final results are published. Sporting changes are locked.")
         arenas = []
         if action in ("generate_round", "generate_finals", "generate_ties"):
             try:
@@ -210,11 +210,11 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
                 engine.fail(str(error))
         if action == "set_round_count":
             if state["finals"] or state.get("qualification_ties") or state.get("qualification_early_finish"):
-                engine.fail("A classificatória já terminou.")
+                engine.fail("Qualification has already ended.")
             if state["rounds"] and not state["rounds"][-1]["closed"]:
-                engine.fail("Encerre a rodada atual antes de alterar a quantidade de rodadas.")
+                engine.fail("Close the current round before changing the number of rounds.")
             if state["rounds"] and (p.round_count is None or p.round_count <= len(state["rounds"])):
-                engine.fail("Informe uma quantidade maior que as rodadas já geradas. Para encerrar agora, use o encerramento antecipado.")
+                engine.fail("Enter a number greater than the rounds already generated. To finish now, use early completion.")
             state["configured_round_count"] = p.round_count
             if state["rounds"]:
                 state["round_count"] = p.round_count
@@ -224,17 +224,17 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
             engine.finish_qualification_early(state, confirmed=p.confirm_early_finish, actor=str(admin.id))
         elif action in ("add", "import", "import_csv"):
             if state["rounds"]:
-                engine.fail("A lista de atletas está bloqueada após gerar a primeira rodada.")
+                engine.fail("The athlete list is locked after the first round is generated.")
             if action == "add":
                 entries = [(None, p.name, p.club, p.experience)]
             elif action == "import_csv":
                 entries = [(None, item.name, item.club, item.experience) for item in p.competitors]
             else:
                 if not p.pass_ids or not p.registration_ids:
-                    engine.fail("Selecione os passes e as inscrições que deseja importar.")
+                    engine.fail("Select the passes and registrations to import.")
                 regs = competition_registration_rows(session, t, p.registration_ids, p.pass_ids)
                 if {r["id"] for r in regs} != set(p.registration_ids):
-                    engine.fail("Uma inscrição não está confirmada ou não pertence ao torneio e aos passes selecionados.")
+                    engine.fail("A registration is not confirmed or does not belong to this tournament and the selected passes.")
                 entries = registration_entries(regs)
             capacity = min(t.competitor_capacity if t.competitor_capacity is not None else 60, 60)
             try:
@@ -243,59 +243,59 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
                 engine.fail(str(error))
             state["participants"].extend(additions)
         elif action=="active":
-            if state["finals"] or state["qualification_ties"]: engine.fail("Alterações de presença após os desempates exigem revisão da organização.")
-            if state["rounds"] and not state["rounds"][-1]["closed"]: engine.fail("Encerre a rodada antes de alterar presença.")
+            if state["finals"] or state["qualification_ties"]: engine.fail("Attendance changes after tie-breaks require staff review.")
+            if state["rounds"] and not state["rounds"][-1]["closed"]: engine.fail("Close the round before changing attendance.")
             person=next((x for x in state["participants"] if x["id"]==p.participant_id),None)
-            if not person: engine.fail("Atleta não encontrado.")
+            if not person: engine.fail("Athlete not found.")
             person["active"]=p.active
             engine.update_round_target(state)
         elif action=="generate_round":
             engine.generate_round(state, allow_rematches=p.allow_rematches, actor=str(admin.id), seed=p.pairing_seed, arenas=arenas)
         elif action=="edit_pairing":
-            if p.phase != "rounds": engine.fail("A revisão de pareamentos é exclusiva da classificatória.")
+            if p.phase != "rounds": engine.fail("Pairing review is only available during qualification.")
             engine.edit_pairing(state, p.round_number, p.pairs, p.bye,
                                 allow_rematches=p.allow_rematches, actor=str(admin.id))
         elif action=="generate_finals": engine.generate_finals(state, arenas=arenas)
         elif action=="generate_ties":
-            if p.phase not in ("rounds","finals"): engine.fail("Fase inválida para desempate.")
-            if p.phase=="rounds" and state["finals"]: engine.fail("A fase final já foi gerada.")
+            if p.phase not in ("rounds","finals"): engine.fail("Invalid phase for a tie-break.")
+            if p.phase=="rounds" and state["finals"]: engine.fail("The final phase has already been generated.")
             engine.generate_ties(state,p.phase, arenas=arenas)
         elif action=="publish_results": engine.publish_results(state)
         else:
             r=next((x for x in state[p.phase] if x["number"]==p.round_number),None)
-            if not r: engine.fail("Rodada não encontrada.")
+            if not r: engine.fail("Round not found.")
             if p.phase != "rounds" and action in ("publish_round","close_round","save_match") and any(not prior["closed"] for prior in state[p.phase] if prior["number"]<r["number"]):
-                engine.fail("Encerre a rodada final anterior primeiro.")
+                engine.fail("Close the previous final round first.")
             if action=="publish_round":
-                if not p.publication_authorized: engine.fail("Confirme a autorização para publicar nomes e resultados.")
+                if not p.publication_authorized: engine.fail("Confirm authorization to publish names and results.")
                 if p.phase == "rounds": engine.validate_pairing_publication(state, r)
                 r["published"]=True; state["published"]=True
             elif action=="close_round":
-                if not r["published"] or not all(m["confirmed"] for m in r["matches"]): engine.fail("Publique a rodada e confirme todas as lutas.")
+                if not r["published"] or not all(m["confirmed"] for m in r["matches"]): engine.fail("Publish the round and confirm all matches.")
                 r["closed"]=True
                 if p.phase == "rounds": engine.update_round_target(state)
             else:
                 m=next((x for x in r["matches"] if x["id"]==p.match_id),None)
-                if not m: engine.fail("Luta não encontrada.")
+                if not m: engine.fail("Match not found.")
                 if action=="video":
-                    if p.video and not p.publication_authorized: engine.fail("Confirme a autorização de divulgação do vídeo.")
+                    if p.video and not p.publication_authorized: engine.fail("Confirm authorization to publish the video.")
                     m["video"]=video_url(p.video)
                 elif action=="save_match":
-                    if m["confirmed"]: engine.fail("Resultado confirmado. O placar e os assaltos estão bloqueados.")
-                    if not r["published"] or r["closed"]: engine.fail("A rodada precisa estar publicada e aberta.")
-                    if p.video and not p.publication_authorized and p.video!=m["video"]: engine.fail("Confirme a autorização de divulgação do vídeo.")
+                    if m["confirmed"]: engine.fail("The result is confirmed. Scores and bounds are locked.")
+                    if not r["published"] or r["closed"]: engine.fail("The round must be published and open.")
+                    if p.video and not p.publication_authorized and p.video!=m["video"]: engine.fail("Confirm authorization to publish the video.")
                     if p.phase in ("rounds", "finals") and any(
                         assault.seconds is not None and assault.seconds > option["match_time_limit_seconds"]
                         for assault in p.assaults
                     ):
-                        engine.fail("O tempo registrado excede a duração da luta.")
+                        engine.fail("The recorded time exceeds the match duration.")
                     engine.score_match(state,m,{**p.model_dump(include={"assaults","time_expired","confirmed","outcome","yellow_a","yellow_b","red_a","red_b"}),"video":video_url(p.video)})
         if not row:
             row=BracketCompetition(tournament_id=tournament_id,modality=modality,revision=0,state=state); session.add(row)
         row.state=state; row.revision+=1
         session.commit(); session.refresh(row)
     except engine.PairingAuthorizationRequired as error:
-        session.rollback(); raise HTTPException(409, {"code": "PAIRING_AUTHORIZATION_REQUIRED", "message": str(error)}) from error
+        session.rollback(); raise HTTPException(409, {"code": "PAIRING_AUTHORIZATION_REQUIRED", "message": "Pairing authorization required"}) from error
     except engine.CompetitionError as error:
         session.rollback(); raise HTTPException(409,str(error)) from error
     return projection(t,row,row.state,True)

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { LanguageContext } from "@/hooks/use-language";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -8,6 +9,7 @@ import {
 } from "@/features/brackets/components/tournament-create-form";
 
 import {
+  StaffTournamentError,
   saveStaffTournament,
   publishTournamentFile,
 } from "@/features/tournament/api/staff-tournaments";
@@ -20,7 +22,6 @@ import { captureSessionScope } from
 
 import {
   isScoringSupported,
-  UNSUPPORTED_SCORING_MESSAGE,
 } from "@/features/brackets/components/scoring-settings";
 
 // import { ApplicationFooter } from
@@ -28,6 +29,7 @@ import {
 
 
 export default function BracketsCreateRoute() {
+  const en = useContext(LanguageContext)?.language === "en";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { session, authReady } = useAuthSession();
@@ -42,11 +44,11 @@ export default function BracketsCreateRoute() {
 
   async function handleCreate(draft: TournamentDraft) {
     if (!session || !admin) {
-      throw new Error("Acesso não autorizado.");
+      throw new Error("access_denied");
     }
 
     if (!isScoringSupported(draft.scoring)) {
-      throw new Error(UNSUPPORTED_SCORING_MESSAGE);
+      throw new Error("unsupported_scoring_method");
     }
 
     const userId = session.user.id;
@@ -58,13 +60,13 @@ export default function BracketsCreateRoute() {
 
       if (!file.size || file.size > 10 * 1024 * 1024) {
         throw new Error(
-          "Cada arquivo deve possuir até 10 MiB."
+          "invalid_file_size"
         );
       }
 
       if ([...file.name].length > 255) {
         throw new Error(
-          "O nome do arquivo deve ter até 255 caracteres."
+          "invalid_file_name"
         );
       }
     }
@@ -93,7 +95,18 @@ export default function BracketsCreateRoute() {
           arenas: draft.arenas,
         },
       }
-    );
+    ).catch((error: unknown) => {
+      if (error instanceof StaffTournamentError) {
+        if (error.status === 401 || error.status === 403) throw new Error("access_denied");
+        if (Array.isArray(error.detail)) {
+          const types = error.detail.flatMap((item: unknown) =>
+            item && typeof item === "object" && "type" in item && typeof item.type === "string" ? [item.type] : []);
+          const code = types.find((type: string) => ["unsupported_competition_format", "unsupported_scoring_method", "unsupported_control_points"].includes(type));
+          if (code) throw new Error(code);
+        }
+      }
+      throw new Error("save_failed");
+    });
 
     scope.throwIfChanged();
 
@@ -199,11 +212,11 @@ export default function BracketsCreateRoute() {
 
 
   if (!authReady) {
-    return <p>Carregando...</p>;
+    return <p>{en ? "Loading..." : "Carregando..."}</p>;
   }
 
   if (!admin) {
-    return <p>Acesso não autorizado.</p>;
+    return <p>{en ? "Access denied." : "Acesso não autorizado."}</p>;
   }
 
 
@@ -220,23 +233,20 @@ export default function BracketsCreateRoute() {
           <div className="tc-container">
             <section className="tc-panel">
 
-              <h1>Torneio criado</h1>
+              <h1>{en ? "Tournament created" : "Torneio criado"}</h1>
 
               <p>
-                O torneio foi salvo, mas não foi possível
-                concluir o envio de todos os documentos.
+                {en ? "The tournament was saved, but some documents could not be uploaded." : "O torneio foi salvo, mas não foi possível concluir o envio de todos os documentos."}
               </p>
 
               <p>
-                Acesse a administração do torneio para
-                verificar os arquivos enviados e adicionar
-                os restantes.
+                {en ? "Open tournament administration to review uploaded files and add the rest." : "Acesse a administração do torneio para verificar os arquivos enviados e adicionar os restantes."}
               </p>
 
               <Link
                 to={`/staff/tournaments/${partialSave}`}
               >
-                Gerenciar torneio
+                {en ? "Manage tournament" : "Gerenciar torneio"}
               </Link>
 
             </section>

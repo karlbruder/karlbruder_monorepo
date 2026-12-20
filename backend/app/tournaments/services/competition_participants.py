@@ -14,21 +14,21 @@ def practice_years_from_start(year: int | None) -> int | None:
 def prepare_participants(existing, entries, capacity: int):
     """Return additions atomically, deduplicating only known registration IDs."""
     if not entries:
-        raise ValueError("Nenhum competidor selecionado.")
+        raise ValueError("No competitors selected.")
     linked = {p["registration_id"] for p in existing if p.get("registration_id") is not None}
     additions = []
     for registration_id, name, club, experience in entries:
         name, club = name.strip(), club.strip()
         if experience is not None and (not isinstance(experience, int) or isinstance(experience, bool) or not 0 <= experience <= 100):
-            raise ValueError("Informe entre 0 e 100 anos de experiência ou deixe em branco.")
+            raise ValueError("Enter between 0 and 100 years of experience, or leave it blank.")
         if not name or (registration_id is None and not club):
-            raise ValueError("Informe o nome e a escola de todos os competidores avulsos.")
+            raise ValueError("Enter the name and school of each external competitor.")
         if len(name) > 200 or len(club) > 200:
-            raise ValueError("Nome e escola devem ter até 200 caracteres.")
+            raise ValueError("Names and schools must have at most 200 characters.")
         if registration_id is not None and registration_id in linked:
             continue
         if len(existing) + len(additions) >= capacity:
-            raise ValueError("Capacidade máxima atingida. Nenhum competidor deste lote foi adicionado.")
+            raise ValueError("Capacity reached. No competitors from this batch were added.")
         additions.append({"id": uuid4().hex, "registration_id": registration_id, "name": name,
                           "club": club, "experience": experience,
                           "experience_known": experience is not None, "active": True})

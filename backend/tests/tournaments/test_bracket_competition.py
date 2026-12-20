@@ -95,12 +95,12 @@ def test_provisional_score_updates_and_confirmed_result_is_locked():
     e.score_match(s, m, deepcopy(draft))
     assert (m["score_a"], m["score_b"], m["confirmed"]) == (6, 1, False)
     assert all(r["units"] == 0 for r in e.standings(s))
-    with pytest.raises(e.CompetitionError, match="sete assaltos"):
+    with pytest.raises(e.CompetitionError, match="seven bounds"):
         e.score_match(s, m, {**deepcopy(draft), "confirmed": True})
     assert not m["confirmed"]
     e.score_match(s, m, {**deepcopy(draft), "confirmed": True, "time_expired": True})
     snapshot = deepcopy(m)
-    with pytest.raises(e.CompetitionError, match="Resultado confirmado"):
+    with pytest.raises(e.CompetitionError, match="result is confirmed"):
         e.score_match(s, m, {**deepcopy(draft), "yellow_a": 2})
     assert m == snapshot
     assert m["confirmed"]
@@ -113,7 +113,7 @@ def test_absence_and_bye_do_not_count_for_absent_athlete():
     assert rows[m["a"]]["fights"]==0
     assert rows[m["b"]]["fights"]==1
     assert rows[r["bye"]]["fights"]==0
-    with pytest.raises(e.CompetitionError,match="rodadas classificatórias"): e.generate_finals(s)
+    with pytest.raises(e.CompetitionError,match="qualification rounds"): e.generate_finals(s)
 
 
 def test_field_size_is_fixed_when_qualification_begins():

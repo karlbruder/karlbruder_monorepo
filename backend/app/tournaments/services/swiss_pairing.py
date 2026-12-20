@@ -53,7 +53,7 @@ def random_cost(seed, a, b, salt="current"):
 def build_context(players, rows, history, remaining, first, seed):
     ids = sorted(p["id"] for p in players)
     if BYE in ids or len(ids) != len(set(ids)) or len(ids) < 2:
-        raise PairingError("Lista de atletas inválida para o pareamento.")
+        raise PairingError("The athlete list is invalid for pairing.")
     ranks = {r["id"]: i for i, r in enumerate(r for r in rows if r["id"] in ids)}
     stats = {r["id"]: r for r in rows}
     values = {
@@ -334,16 +334,16 @@ def milp_completion(ctx, first=None, limit=3.0, optimize=False, fallback=None):
 def choose(ctx, reserve=None, allow_rematches=False, manual=None):
     """Return current matching, its certificate, and honest optimization status."""
     if ctx["remaining"] < 1:
-        raise PairingError("Não há rodadas classificatórias restantes.")
+        raise PairingError("No qualification rounds remain.")
     if manual is not None and any(e in ctx["school_conflicts"] for e in manual):
-        raise PairingError("Atletas da mesma escola ou de escolas equivalentes não podem se enfrentar na primeira rodada.")
+        raise PairingError("Athletes from the same or equivalent schools cannot meet in the first round.")
     if manual is not None and not validate_round(ctx, manual, False):
-        raise PairingError("Cada atleta ativo deve aparecer exatamente uma vez; confira também o BYE e as lutas restantes.")
+        raise PairingError("Each active athlete must appear exactly once. Check the bye and remaining matches.")
     old = load_reserve(ctx,reserve) or circle_plan(ctx)
     strict_costs = eligible_edges(ctx,True)
     current = manual if manual is not None else matching(ctx["vertices"],strict_costs)
     if current is None and ctx["first"] and matching(ctx["vertices"], eligible_edges(ctx, False)) is None:
-        raise PairingError("Não é possível gerar a primeira rodada sem confrontos entre atletas da mesma escola ou de escolas equivalentes. Revise os atletas ativos e as escolas cadastradas.")
+        raise PairingError("The first round cannot be generated without same-school matches. Review active athletes and schools.")
     strict_possible = not impossible_strict(ctx)
     if current is not None and validate_round(ctx,current,True) and strict_possible:
         certificate = None
@@ -367,18 +367,16 @@ def choose(ctx, reserve=None, allow_rematches=False, manual=None):
         if certificate is not None:
             return certificate[0],certificate,"horizon_optimal" if status == "optimal" else "viable_incumbent",True
     if not allow_rematches:
-        reason = ("O histórico ou o número de atletas impede completar as rodadas sem revanches."
-                  if not strict_possible else "Não foi possível comprovar um calendário completo sem revanches para esta proposta.")
-        raise AuthorizationRequired(reason + " Revise o rascunho/atletas ou autorize expressamente a exceção nesta rodada.")
+        raise AuthorizationRequired("Pairing authorization required")
     if manual is None:
         # Authorization relaxes ONLY the rematch restriction; still minimize the
         # count of repeated confrontations before every sporting criterion.
         current = matching(ctx["vertices"],eligible_edges(ctx,False))
     if current is None:
-        raise PairingError("Não existe pareamento completo. Revise os atletas ativos.")
+        raise PairingError("No complete pairing is possible. Review the active athletes.")
     certificate = quick_completion(ctx,current,False,attempts=1)
     if certificate is None:
-        raise PairingError("Não foi possível programar as rodadas restantes. Revise os atletas ativos.")
+        raise PairingError("Could not schedule the remaining rounds. Review the active athletes.")
     return current,certificate,"manual_exception" if manual is not None else "blossom_exception",False
 
 

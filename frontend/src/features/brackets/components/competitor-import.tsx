@@ -1,8 +1,10 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useContext, useRef, useState, type FormEvent } from "react";
+import { LanguageContext } from "@/hooks/use-language";
+import { competitionErrorMessage } from "@/features/brackets/utils/competition-errors";
 import { useQuery } from "@tanstack/react-query";
 import { getRegistrations, type Participant } from "@/features/brackets/api/competition";
-import { parseCompetitorCsv, type CsvCompetitor } from "@/features/brackets/components/competitor-csv";
-import "../styles/competitor-import.css";
+import { CsvParseError, parseCompetitorCsv, type CsvCompetitor } from "@/features/brackets/components/competitor-csv";
+import "@/features/brackets/styles/competitor-import.css";
 
 type Props = {
   id: number;
@@ -14,14 +16,15 @@ type Props = {
 
 type Mode = "db" | "manual" | "csv";
 
-const registrationStatusLabels: Record<string, string> = {
-  confirmed: "Confirmada",
-  awaiting_payment: "Aguardando pagamento",
-  awaiting_payment_confirmation: "Aguardando confirmação de pagamento",
-  waitlist: "Lista de espera",
+const registrationStatusLabels: Record<string, [string, string]> = {
+  confirmed: ["Confirmada", "Confirmed"],
+  awaiting_payment: ["Aguardando pagamento", "Awaiting payment"],
+  awaiting_payment_confirmation: ["Aguardando confirmação de pagamento", "Awaiting payment confirmation"],
+  waitlist: ["Lista de espera", "Waitlist"],
 };
 
 export function CompetitorImport({ id, admin, participants, busy, act }: Props) {
+  const en = useContext(LanguageContext)?.language === "en";
   const [mode, setMode] = useState<Mode>("db");
   const [passIds, setPassIds] = useState<number[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
@@ -83,7 +86,7 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
     try {
       await act(body);
       onSuccess();
-      setNotice("Cadastro concluído.");
+      setNotice(en ? "Competitors added." : "Cadastro concluído.");
     } catch {
       // The parent displays the server error; retain selection for correction.
     } finally {
@@ -98,17 +101,17 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
     setFileName(file?.name ?? "");
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".csv") || file.size > 256 * 1024) {
-      setCsvError("Selecione um arquivo CSV de até 256 KiB.");
+      setCsvError(en ? "Select a CSV file up to 256 KiB." : "Selecione um arquivo CSV de até 256 KiB.");
       return;
     }
     setReading(true);
     try {
       const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
-      setCsvRows(parseCompetitorCsv(text));
+      setCsvRows(parseCompetitorCsv(text, en));
     } catch (error) {
       setCsvError(error instanceof TypeError
-        ? "Salve o CSV com codificação UTF-8."
-        : error instanceof Error ? error.message : "Não foi possível ler o CSV.");
+        ? (en ? "Save the CSV using UTF-8 encoding." : "Salve o CSV com codificação UTF-8.")
+        : error instanceof CsvParseError ? error.message : (en ? "Could not read the CSV." : "Não foi possível ler o CSV."));
     } finally {
       setReading(false);
     }
@@ -126,11 +129,11 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
 
   return (
     <div className="bc-roster-import">
-      <div className="bc-import-tabs" aria-label="Forma de cadastro">
+      <div className="bc-import-tabs" aria-label={en ? "Registration method" : "Forma de cadastro"}>
         {([
-          ["db", "Importar inscritos"],
-          ["manual", "Adicionar manualmente"],
-          ["csv", "Importar CSV"],
+          ["db", en ? "Import registrations" : "Importar inscritos"],
+          ["manual", en ? "Add manually" : "Adicionar manualmente"],
+          ["csv", en ? "Import CSV" : "Importar CSV"],
         ] as const).map(([value, title]) => (
           <button
             key={value}
@@ -147,17 +150,17 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
 
       {mode === "db" && (
         <div className="bc-import-body">
-          <h4>Selecione os passes de competidor</h4>
-          {registrations.isPending && <p role="status">Carregando inscrições...</p>}
+          <h4>{en ? "Select competitor passes" : "Selecione os passes de competidor"}</h4>
+          {registrations.isPending && <p role="status">{en ? "Loading registrations..." : "Carregando inscrições..."}</p>}
           {registrations.isError && (
             <div className="bc-stack" role="alert">
-              <p>{registrations.error instanceof Error ? registrations.error.message : "Não foi possível recuperar as inscrições."}</p>
+              <p>{competitionErrorMessage(registrations.error, en)}</p>
               <button type="button" disabled={disabled} onClick={() => void registrations.refetch()}>
-                Tentar novamente
+                {en ? "Try again" : "Tentar novamente"}
               </button>
             </div>
           )}
-          {registrations.isSuccess && !groups.length && <p className="bc-empty">Nenhuma inscrição confirmada disponível neste torneio.</p>}
+          {registrations.isSuccess && !groups.length && <p className="bc-empty">{en ? "No confirmed registrations are available for this tournament." : "Nenhuma inscrição confirmada disponível neste torneio."}</p>}
           {groups.map(([eventId, event]) => (
             <section className="bc-import-event" key={eventId} aria-label={event.name}>
               {groups.length > 1 && (
@@ -179,7 +182,7 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
                         onChange={event => togglePass(passId, event.target.checked)}
                       />
                       <span className="bc-import-pass-name">{pass.name}</span>
-                      <small className="bc-import-pass-count">{pass.count} disponíveis</small>
+                      <small className="bc-import-pass-count">{pass.count} {en ? "available" : "disponíveis"}</small>
                     </label>
                   ))}
               </div>
@@ -188,14 +191,14 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
           {passIds.length > 0 && (
             <>
               <div className="bc-row">
-                <h4>Inscritos disponíveis ({available.length})</h4>
+                <h4>{en ? "Available registrations" : "Inscritos disponíveis"} ({available.length})</h4>
                 <button type="button" disabled={disabled || !available.length}
                   onClick={() => setSelected(chosen.length === available.length ? [] : available.map(reg => reg.id))}>
-                  {available.length > 0 && chosen.length === available.length ? "Desmarcar todos" : "Selecionar todos"}
+                  {available.length > 0 && chosen.length === available.length ? (en ? "Deselect all" : "Desmarcar todos") : (en ? "Select all" : "Selecionar todos")}
                 </button>
               </div>
               <div className="bc-import-preview bc-participant-scroll">
-                {!available.length && <p className="bc-muted">Nenhum inscrito disponível nesses passes.</p>}
+                {!available.length && <p className="bc-muted">{en ? "No registrations are available for these passes." : "Nenhum inscrito disponível nesses passes."}</p>}
                 {available.map(reg => (
                   <label className="bc-check bc-import-person" key={reg.id}>
                     <input type="checkbox" checked={chosen.includes(reg.id)} disabled={disabled}
@@ -203,10 +206,10 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
                         ? [...new Set([...old, reg.id])] : old.filter(value => value !== reg.id))} />
                     <span className="bc-import-person-info">
                       <strong>{reg.name}</strong>
-                      <small>{reg.club || "Sem escola informada"} · {reg.pass_name} · {reg.source_tournament_name}</small>
+                      <small>{reg.club || (en ? "School not specified" : "Sem escola informada")} · {reg.pass_name} · {reg.source_tournament_name}</small>
                     </span>
                     <span className={`bc-import-status ${reg.registration_status === "confirmed" ? "bc-import-status-confirmed" : ""}`}>
-                      {registrationStatusLabels[reg.registration_status] ?? reg.registration_status}
+                      {registrationStatusLabels[reg.registration_status]?.[en ? 1 : 0] ?? (en ? "Unknown status" : "Situação desconhecida")}
                     </span>
                   </label>
                 ))}
@@ -216,7 +219,7 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
           <div className="bc-import-actions">
             <button type="button" className="bc-primary" disabled={!ready || !chosen.length || registrations.isError || registrations.isFetching}
               onClick={() => void submit({ action: "import", registration_ids: chosen, pass_ids: passIds }, () => setSelected([]))}>
-              Importar selecionados ({chosen.length})
+              {en ? "Import selected" : "Importar selecionados"} ({chosen.length})
             </button>
           </div>
         </div>
@@ -225,21 +228,21 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
       {mode === "manual" && (
         <form className="bc-import-body" onSubmit={addManual}>
           <div className="bc-fields">
-            <label>Nome do competidor
+            <label>{en ? "Competitor name" : "Nome do competidor"}
               <input required maxLength={200} value={name} disabled={disabled} onChange={event => setName(event.target.value)} />
             </label>
-            <label>Escola ou clube
+            <label>{en ? "School or club" : "Escola ou clube"}
               <input required maxLength={200} value={club} disabled={disabled} onChange={event => setClub(event.target.value)} />
             </label>
-            <label>Anos de experiência (opcional)
+            <label>{en ? "Years of experience (optional)" : "Anos de experiência (opcional)"}
               <input type="number" min={0} max={100} step={1} value={experience}
-                placeholder="Ex.: 3" disabled={disabled}
+                placeholder={en ? "e.g. 3" : "Ex.: 3"} disabled={disabled}
                 onChange={event => setExperience(event.target.value)} />
             </label>
           </div>
           <div className="bc-import-actions">
             <button type="submit" className="bc-primary" disabled={!ready || !name.trim() || !club.trim()}>
-              + Adicionar competidor
+              {en ? "+ Add competitor" : "+ Adicionar competidor"}
             </button>
           </div>
         </form>
@@ -247,19 +250,19 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
 
       {mode === "csv" && (
         <div className="bc-import-body">
-          <label>Arquivo CSV
+          <label>{en ? "CSV file" : "Arquivo CSV"}
             <input ref={csvInput} type="file" accept=".csv,text/csv" disabled={disabled || reading}
               onChange={event => void readFile(event.target.files?.[0])} />
           </label>
-          <p className="bc-muted">Colunas: nome, escola e quantidade de anos de prática (0 a 100, opcional). Cabeçalho opcional. Separador vírgula ou ponto e vírgula, em UTF-8.</p>
-          {reading && <p role="status">Lendo arquivo...</p>}
+          <p className="bc-muted">{en ? "Columns: name, school and years of practice (0 to 100, optional). Header optional. Use a comma or semicolon separator and UTF-8 encoding." : "Colunas: nome, escola e quantidade de anos de prática (0 a 100, opcional). Cabeçalho opcional. Separador vírgula ou ponto e vírgula, em UTF-8."}</p>
+          {reading && <p role="status">{en ? "Reading file..." : "Lendo arquivo..."}</p>}
           {csvError && <p className="bc-error" role="alert">{csvError}</p>}
           {csvRows.length > 0 && (
             <>
-              <h4>Prévia: {fileName} ({csvRows.length} competidores)</h4>
+              <h4>{en ? "Preview" : "Prévia"}: {fileName} ({csvRows.length} {en ? "competitors" : "competidores"})</h4>
               <div className="bc-import-preview bc-table-wrap">
                 <table>
-                  <thead><tr><th scope="col">Nome</th><th scope="col">Escola</th><th scope="col">Anos de prática</th></tr></thead>
+                  <thead><tr><th scope="col">{en ? "Name" : "Nome"}</th><th scope="col">{en ? "School" : "Escola"}</th><th scope="col">{en ? "Years of practice" : "Anos de prática"}</th></tr></thead>
                   <tbody>{csvRows.map((row, index) => (
                     <tr key={index}><td>{row.name}</td><td>{row.club}</td><td>{row.experience ?? "—"}</td></tr>
                   ))}</tbody>
@@ -274,7 +277,7 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
                 setFileName("");
                 if (csvInput.current) csvInput.current.value = "";
               })}>
-              Importar CSV ({csvRows.length})
+              {en ? "Import CSV" : "Importar CSV"} ({csvRows.length})
             </button>
           </div>
         </div>

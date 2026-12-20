@@ -48,6 +48,8 @@ def test_recorded_time_respects_modality_limit_for_regular_matches(setup, limit,
         "match_id": match["id"], "assaults": [{"side": "a", "kind": "limbs", "seconds": seconds}],
     })
     assert response.status_code == expected, response.text
+    if expected == 409:
+        assert response.json()["detail"] == "The recorded time exceeds the match duration."
     saved = client.get(path, headers=headers).json()
     assert saved["modalities"][0]["match_time_limit_seconds"] == limit
     assert saved["revision"] == (1 if expected == 200 else 0)

@@ -1,7 +1,8 @@
 import { useContext, useId, useRef, useState, type ReactNode } from "react";
 import { LanguageContext } from "@/hooks/use-language";
+import { competitionErrorMessage } from "@/features/brackets/utils/competition-errors";
 import { EditDialog } from "@/components/edit-dialog";
-import type { CompetitionArena, Match, Round } from "@/features/brackets/api/competition";
+import { CompetitionRequestError, type CompetitionArena, type Match, type Round } from "@/features/brackets/api/competition";
 import "@/features/brackets/styles/round-arenas.css";
 
 const plural = (number: number, singular: string, pluralForm: string) =>
@@ -55,8 +56,8 @@ export function ArenaGenerationDialog({
     arenas_not_configured: ["Configure the tournament arenas first.", "Configure as arenas nas informações do torneio primeiro."],
     invalid_arena_count: ["Select a valid number of configured arenas.", "Selecione uma quantidade válida de arenas configuradas."],
   };
-  const errorCode = error instanceof Error ? error.message : "";
-  const errorMessage = arenaErrors[errorCode]?.[en ? 0 : 1] ?? (en ? "Could not generate matches. Try again." : "Não foi possível gerar os confrontos. Tente novamente.");
+  const errorCode = error instanceof CompetitionRequestError ? error.code ?? "" : "";
+  const errorMessage = arenaErrors[errorCode]?.[en ? 0 : 1] ?? competitionErrorMessage(error, en);
 
   const englishTitles: Record<string, string> = {
     "Gerar fase final": "Generate finals",

@@ -34,7 +34,7 @@ it("explains when earlier final rounds must close and shows publication errors b
   expect(within(round(3)).getByText("Encerre a rodada 2 desta fase antes de publicar esta rodada.")).toBeInTheDocument();
   vi.spyOn(window, "confirm").mockReturnValue(true);
   fireEvent.click(within(round(2)).getByRole("button", { name: "Publicar rodada" }));
-  expect(await within(round(2)).findByRole("alert")).toHaveTextContent("Não foi possível publicar esta rodada.");
+  expect(await within(round(2)).findByRole("alert")).toHaveTextContent("Não foi possível concluir a operação. Tente novamente.");
 });
 
 it("applies, adjusts and removes a fighter's card deductions before saving", async () => {
@@ -154,4 +154,34 @@ it("uses the configured regular match duration and does not limit tie-break time
   expect(screen.getByLabelText("Tempo do assalto 1 em segundos")).toHaveAttribute("max", "240");
   rerender(<MatchDetail {...props} phase="qualification_ties" />);
   expect(screen.getByLabelText("Tempo do assalto 1 em segundos")).not.toHaveAttribute("max");
+});
+
+it("shows localized match errors instead of backend details", async () => {
+  const { LanguageProvider } = await import("@/components/language-provider");
+  const { CompetitionRequestError } = await import("@/features/brackets/api/competition");
+  window.localStorage.setItem("registrationLanguage", "en");
+  const match = { id: "m1", a: "a", b: "b", assaults: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 0 };
+  const round = { number: 1, matches: [match], bye: null, closed: false, published: true };
+  const act = vi.fn().mockRejectedValue(new CompetitionRequestError("Match not found.", 409));
+  render(<LanguageProvider><MemoryRouter><MatchDetail m={match} round={round} phase="rounds" names={{ a: "Ana", b: "Bob" }} clubs={{ a: "A", b: "B" }} admin act={act} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} /></MemoryRouter></LanguageProvider>);
+  expect(screen.getByRole("heading", { name: "Match details" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Save provisional score" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Match not found.");
+  window.localStorage.removeItem("registrationLanguage");
+});
+
+it("renders qualification rounds and English number formatting", async () => {
+  const { LanguageProvider } = await import("@/components/language-provider");
+  window.localStorage.setItem("registrationLanguage", "en");
+  const data = {
+    revision: 1, modalities: [],
+    state: { points: { limbs: 1, torso: 3, head: 3 }, participants: [], rounds: [{ number: 1, matches: [], bye: null, closed: true, published: true }], finals: [], qualification_ties: [], final_ties: [], round_count: 1, completed: false, published: false },
+    standings: [], final_standings: [], round_standings: {},
+  } as Competition;
+  vi.spyOn(competitionApi, "getOverview").mockResolvedValue({ id: 1, name: "Event", description: null, location: null, starts_at: "2026-01-01", modalities: [{ modality: "longsword", points: data.state.points }] });
+  vi.spyOn(competitionApi, "getCompetition").mockResolvedValue(data);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><LanguageProvider><MemoryRouter initialEntries={["/tournaments/1?view=rounds&modality=longsword"]}><BracketCompetition id={1} viewerKey="guest" /></MemoryRouter></LanguageProvider></QueryClientProvider>);
+  expect(await screen.findByRole("button", { name: /Round 1.*0 of 0 matches completed/ })).toBeInTheDocument();
+  window.localStorage.removeItem("registrationLanguage");
 });

@@ -14,13 +14,24 @@ export type Phase = "rounds"|"finals"|"qualification_ties"|"final_ties";
 export type Competition = {revision:number;available_arenas?:CompetitionArena[];modalities:Modality[];state:{points:Modality["points"];participants:Participant[];rounds:Round[];finals:Round[];qualification_ties:Round[];final_ties:Round[];round_count:number|null;configured_round_count?:number|null;qualification_early_finish?:{completed_rounds:number;planned_rounds:number}|null;completed:boolean;published:boolean};standings:Standing[];final_standings:Standing[];round_standings:Record<string,Standing[]>};
 export type Registration = {id:number;name:string;club:string;pass_id:number;pass_name:string;registration_status:string;source_tournament_id:number;source_tournament_name:string};
 export class CompetitionRequestError extends Error {
- readonly code?:string;
- constructor(message:string, code?:string){super(message);this.name="CompetitionRequestError";this.code=code;}
+ readonly code?: string;
+ readonly status?: number;
+ constructor(code?: string, status?: number) {
+  super("Competition request failed");
+  this.name = "CompetitionRequestError";
+  this.code = code;
+  this.status = status;
+ }
 }
 export const isPairingAuthorizationRequired=(error:unknown):boolean=>error instanceof CompetitionRequestError&&error.code==="PAIRING_AUTHORIZATION_REQUIRED";
 async function request<T>(path:string,signal?:AbortSignal,account?:string,body?:object):Promise<T>{
  const res=await apiFetch(path,{signal,...(body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})},{authentication:account?"required":"optional",expectedAccountId:account});
- if(!res.ok){const data=await res.json().catch(()=>null);const detail=data?.detail;const message=typeof detail==="string"?detail:typeof detail?.message==="string"?detail.message:Array.isArray(detail)?detail.map((item:{loc?:unknown[];msg?:string})=>`${item.loc?.slice(1).join(".")??"Campo"}: ${item.msg??"valor inválido"}`).join("; "):`Não foi possível concluir a operação (${res.status}).`;throw new CompetitionRequestError(message,typeof detail?.code==="string"?detail.code:undefined);}
+ if(!res.ok){
+  const data=await res.json().catch(()=>null);
+  const detail=data?.detail;
+  const code=typeof detail==="string"?detail:typeof detail?.code==="string"?detail.code:undefined;
+  throw new CompetitionRequestError(code,res.status);
+ }
  return res.json() as Promise<T>;
 }
 export const getOverview=(id:number,signal?:AbortSignal)=>request<Overview>(`/tournaments/${id}/competition`,signal);
