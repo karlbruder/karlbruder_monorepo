@@ -91,7 +91,6 @@ export function SwissPairingEditor({ round, participants, prior, busy, act, onDi
   return (
     <details className="bc-swiss-edit">
       <summary>Revisar e alterar confrontos</summary>
-      {/* <p className="bc-muted">Selecione os atletas de cada combate. Cada atleta ativo deve aparecer uma única vez. As alterações serão verificadas no backend, inclusive a viabilidade de sete lutas.</p> */}
       <div className="bc-swiss-pairs">
         {pairs.map(([a, b], i) => (
           <div className="bc-swiss-pair" key={i}>

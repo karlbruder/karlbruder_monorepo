@@ -6,6 +6,7 @@ import { TournamentCover, tournamentDisplayName } from "./tournament-cover";
 import { PairingAudit, SwissPairingEditor } from "./swiss-pairing-editor";
 import { matchResult } from "./match-result";
 import { CompetitorImport } from "./competitor-import";
+import { RoundCountSettings } from "./round-count-settings";
 import { EditDialog } from "@/components/edit-dialog";
 import { ArenaGenerationDialog, RoundArenaMatches } from "@/features/brackets/components/round-arenas";
 import "@/features/brackets/styles/bracket-competition.css";
@@ -299,9 +300,12 @@ function Manage({
 
       <section className="bc-panel">
         <h3>Rodadas e publicação</h3>
+        {!state.rounds.length && (
+          <RoundCountSettings roundCount={state.round_count} configuredRoundCount={state.configured_round_count} busy={busy} act={act} />
+        )}
         <p className="bc-muted">
           Classificatória: {state.rounds.length} de {state.round_count ?? "—"} rodadas.
-          Mínimo de sete lutas classificatórias por atleta ativo.
+          A quantidade é definida antes da primeira rodada.
           Final: quatro atletas, três rodadas e seis lutas.
         </p>
         <div className="bc-arena-operation">
@@ -313,13 +317,6 @@ function Manage({
           </div>
           <Link to={`/staff/tournaments/${id}`}>{arenas.length ? "Editar arenas" : "Configurar arenas"} →</Link>
         </div>
-        {!state.finals.length && (
-          <div className="bc-minimum-fights">
-            {data.standings.filter(r => r.active).map(r => (
-              <span key={r.id} className={r.fights >= 7 ? "bc-fights-done" : ""}>{r.name}: {r.fights}/7</span>
-            ))}
-          </div>
-        )}
         <div className="bc-actions">
           <button className="bc-primary"
             disabled={busy || state.completed || !!last && !last.closed ||
@@ -345,7 +342,7 @@ function Manage({
         {blockedRevision === data.revision && (
           <div className="bc-swiss-warning">
             <strong>Pareamento sem revanches indisponível</strong>
-            <p>Não foi possível certificar as sete lutas sem revanches. Revise os atletas ou autorize a exceção exclusivamente para esta rodada. O algoritmo continuará minimizando revanches.</p>
+            <p>Não foi possível certificar as rodadas restantes sem revanches. Revise os atletas ou autorize a exceção exclusivamente para esta rodada. O algoritmo continuará minimizando revanches.</p>
             <label className="bc-check">
               <input type="checkbox" checked={rematchAuthorized} disabled={busy}
                 onChange={e => setRematchAuthorized(e.target.checked)} /> Autorizo a exceção nesta rodada.

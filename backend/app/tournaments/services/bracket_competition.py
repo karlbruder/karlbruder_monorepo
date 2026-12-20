@@ -1,5 +1,4 @@
 """Competition calculations for the supplied Monomachia regulation, v30.11.26."""
-from math import ceil
 from collections import Counter
 from datetime import datetime, timezone
 from secrets import token_hex
@@ -7,9 +6,6 @@ from uuid import uuid4
 
 from . import swiss_pairing as swiss
 from .arena_allocation import allocate_round
-
-MIN_FIGHTS = swiss.MIN_FIGHTS
-
 
 class CompetitionError(ValueError):
     pass
@@ -68,24 +64,22 @@ def match(a,b):
 
 
 def update_round_target(state):
-    """Extend an unfinished qualifying phase without rewriting old results."""
+    """Use the configured count, or calculate the default before qualification."""
     rounds = state["rounds"]
     if state["completed"] or state["finals"] or state.get("qualification_ties"):
         return
-    if rounds and not rounds[-1]["closed"]:
+    if rounds and state.get("round_count") is not None:
         return
-    active = [r for r in standings(state) if r["active"]]
-    n = len(active)
-    if n < 2: return
-    deficits = [max(0, MIN_FIGHTS-r["fights"]) for r in active]
-    remaining = max(max(deficits), ceil(sum(deficits)/(2*(n//2))))
-    state["round_count"] = len(rounds) + remaining
-
-
-def require_minimum_fights(state):
-    missing = [r for r in standings(state) if r["active"] and r["fights"] < MIN_FIGHTS]
-    if missing:
-        fail("Cada atleta ativo precisa completar pelo menos sete lutas classificatórias. Gere rodadas adicionais.")
+    configured = state.get("configured_round_count")
+    if configured is not None:
+        state["round_count"] = configured
+        return
+    size = (state.get("qualification_field_size", len(state["participants"])) if rounds
+            else sum(bool(person["active"]) for person in state["participants"]))
+    if size < 2:
+        state["round_count"] = None
+        return
+    state["round_count"] = max((size - 1).bit_length(), len(rounds))
 
 
 class PairingAuthorizationRequired(CompetitionError):
@@ -140,6 +134,8 @@ def generate_round(state, *, allow_rematches=False, actor=None, seed=None, arena
              "bye": chosen["bye"], "closed": False, "published": False, "pairing": info}
     allocate_round(draft, state["participants"], arenas)
     rounds.append(draft)
+    if len(rounds) == 1:
+        state["qualification_field_size"] = len(ctx["ids"])
     state["round_count"] = working["round_count"]
     state["swiss_plan"] = plan
 
@@ -207,7 +203,6 @@ def generate_ties(state, phase, *, arenas=None):
     if not state[phase] or not all(r["closed"] for r in state[phase]): fail("Encerre os combates regulares primeiro.")
     if phase=="rounds":
         update_round_target(state)
-        require_minimum_fights(state)
         if len(state[phase]) != state["round_count"]: fail("Conclua todas as rodadas classificatórias.")
     groups=tie_groups(state,phase)
     if not groups: fail("Não há empate decisivo nesta fase.")
@@ -245,7 +240,6 @@ def resolved_order(state,phase):
 def generate_finals(state, *, arenas=None):
     if state["finals"]: fail("A fase final já foi gerada.")
     update_round_target(state)
-    require_minimum_fights(state)
     if not state["round_count"] or len(state["rounds"]) != state["round_count"] or not all(r["closed"] for r in state["rounds"]): fail("Conclua todas as rodadas classificatórias.")
     rows = resolved_order(state,"rounds")
     if len(rows)<4: fail("O regulamento exige quatro finalistas ativos.")

@@ -173,36 +173,35 @@ def test_club_has_no_effect_after_first_round():
     assert first["swiss_plan"] == second["swiss_plan"]
 
 
-def test_bye_never_repeats_when_viable_and_all_get_minimum():
+def test_bye_never_repeats_when_viable():
     state = make_state(9)
     byes = set()
-    for _ in range(8):
+    for _ in range(4):
         engine.generate_round(state, seed="bye-seed")
         bye = state["rounds"][-1]["bye"]
         assert bye not in byes
         byes.add(bye)
         close(state)
-    assert min(row["fights"] for row in engine.standings(state)) == 7
+    assert min(row["fights"] for row in engine.standings(state)) == 3
 
 
-def test_small_field_requires_explicit_exception_and_audit():
+def test_small_field_can_complete_without_rematches():
     state = make_state(6)
-    snapshot = deepcopy(state)
+    for _ in range(3):
+        engine.generate_round(state, seed="small-field")
+        assert state["rounds"][-1]["pairing"]["rematches"] == 0
+        close(state)
+    assert state["round_count"] == 3
+
+
+def test_custom_round_count_can_use_authorized_rematches_when_needed():
+    state = make_state(4)
+    state["configured_round_count"] = 7
     with pytest.raises(engine.PairingAuthorizationRequired):
-        engine.generate_round(state, seed="exception")
-    assert state == snapshot
-    with pytest.raises(engine.CompetitionError, match="identificação"):
-        engine.generate_round(state, allow_rematches=True)
-    engine.generate_round(state, allow_rematches=True, actor="admin-1", seed="exception")
-    audit = state["rounds"][0]["pairing"]
-    assert audit["authorized_by"] == "admin-1"
-    assert audit["rematches"] == 0  # Do not repeat merely because permission exists.
-    assert not audit["strict_future"]
-    assert audit["seed"] == "exception"
-    close(state)
-    # Consent is not inherited by the next round.
-    with pytest.raises(engine.PairingAuthorizationRequired):
-        engine.generate_round(state)
+        engine.generate_round(state, seed="custom")
+    engine.generate_round(state, allow_rematches=True, actor="admin", seed="custom")
+    assert state["round_count"] == 7
+    assert state["rounds"][0]["pairing"]["authorized_by"] == "admin"
 
 
 def test_manual_edit_validates_and_preserves_audit():
@@ -280,7 +279,7 @@ def test_legacy_draft_requires_revalidation_and_tampered_certificate_blocks_publ
         engine.validate_pairing_publication(state,round_)
 
 
-def test_absence_recomputes_deficits_and_blocks_impossible_strict_schedule():
+def test_absence_does_not_extend_qualification():
     state = make_state(8)
     engine.generate_round(state, seed="absence")
     round_ = state["rounds"][0]
@@ -290,6 +289,5 @@ def test_absence_recomputes_deficits_and_blocks_impossible_strict_schedule():
     round_["matches"][0]["outcome"] = "a_absent"
     round_.update(closed=True,published=True)
     engine.update_round_target(state)
-    assert state["round_count"] == 8
-    with pytest.raises(engine.PairingAuthorizationRequired):
-        engine.generate_round(state)
+    assert state["round_count"] == 3
+    engine.generate_round(state)

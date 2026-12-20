@@ -44,7 +44,8 @@ class ManualParticipant(StrictModel):
 
 class Action(StrictModel):
     revision: int = Field(ge=0)
-    action: Literal["add", "import", "import_csv", "active", "generate_round", "edit_pairing", "generate_finals", "generate_ties", "publish_round", "close_round", "save_match", "video", "publish_results"]
+    action: Literal["add", "import", "import_csv", "active", "set_round_count", "generate_round", "edit_pairing", "generate_finals", "generate_ties", "publish_round", "close_round", "save_match", "video", "publish_results"]
+    round_count: int | None = Field(default=None, gt=0, strict=True)
     name: str = Field(default="", max_length=200)
     club: str = Field(default="", max_length=200)
     experience: int | None = Field(default=None, ge=0, le=100, strict=True)
@@ -197,7 +198,12 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
                 arenas = select_arenas(settings, p.arena_count)
             except ValueError as error:
                 engine.fail(str(error))
-        if action in ("add", "import", "import_csv"):
+        if action == "set_round_count":
+            if state["rounds"]:
+                engine.fail("A quantidade de rodadas não pode ser alterada após a primeira rodada.")
+            state["configured_round_count"] = p.round_count
+            engine.update_round_target(state)
+        elif action in ("add", "import", "import_csv"):
             if state["rounds"]:
                 engine.fail("A lista de atletas está bloqueada após gerar a primeira rodada.")
             if action == "add":

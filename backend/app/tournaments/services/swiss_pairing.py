@@ -15,7 +15,6 @@ from .school_names import normalize_club, similar_clubs
 
 VERSION = "swiss-blossom-lookahead-v4"
 BYE = "__bye__"
-MIN_FIGHTS = 7
 
 
 def experience_difference(a, b):
@@ -64,7 +63,7 @@ def build_context(players, rows, history, remaining, first, seed):
         for p in players
     } if first else {i: stats[i]["units"] for i in ids}
     vertices = ids + ([BYE] if len(ids) % 2 else [])
-    deficits = {i: max(0, MIN_FIGHTS - stats[i]["fights"]) for i in ids}
+    deficits = {i: 0 for i in ids}
     byes = {i: stats[i]["byes"] for i in ids}
     previous = {edge(*tuple(e)): count for e, count in history.items() if len(e) == 2 and all(i in ids for i in e)}
     clubs = {p["id"]: normalize_club(p.get("club")) for p in players} if first else {}
@@ -368,7 +367,7 @@ def choose(ctx, reserve=None, allow_rematches=False, manual=None):
         if certificate is not None:
             return certificate[0],certificate,"horizon_optimal" if status == "optimal" else "viable_incumbent",True
     if not allow_rematches:
-        reason = ("O histórico ou o número de atletas impede completar as sete lutas sem revanches."
+        reason = ("O histórico ou o número de atletas impede completar as rodadas sem revanches."
                   if not strict_possible else "Não foi possível comprovar um calendário completo sem revanches para esta proposta.")
         raise AuthorizationRequired(reason + " Revise o rascunho/atletas ou autorize expressamente a exceção nesta rodada.")
     if manual is None:
@@ -379,7 +378,7 @@ def choose(ctx, reserve=None, allow_rematches=False, manual=None):
         raise PairingError("Não existe pareamento completo. Revise os atletas ativos.")
     certificate = quick_completion(ctx,current,False,attempts=1)
     if certificate is None:
-        raise PairingError("Não foi possível programar o mínimo de sete lutas. Revise os atletas ativos.")
+        raise PairingError("Não foi possível programar as rodadas restantes. Revise os atletas ativos.")
     return current,certificate,"manual_exception" if manual is not None else "blossom_exception",False
 
 

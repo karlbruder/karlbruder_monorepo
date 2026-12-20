@@ -11,7 +11,7 @@ export type Match = {id:string;a:string;b:string;assaults:Assault[];score_a:numb
 export type PairingAudit = { algorithm:string; networkx_version:string; seed:string; method:string; strict_future:boolean; rematches:number; authorized_by:string|null; objective:number[]; generated:{pairs:[string,string][];bye:string|null}; edits?:unknown[] };
 export type Round = {number:number;matches:Match[];bye:string|null;closed:boolean;published:boolean;pairing?:PairingAudit;arenas?:CompetitionArena[]};
 export type Phase = "rounds"|"finals"|"qualification_ties"|"final_ties";
-export type Competition = {revision:number;available_arenas?:CompetitionArena[];modalities:Modality[];state:{points:Modality["points"];participants:Participant[];rounds:Round[];finals:Round[];qualification_ties:Round[];final_ties:Round[];round_count:number|null;completed:boolean;published:boolean};standings:Standing[];final_standings:Standing[];round_standings:Record<string,Standing[]>};
+export type Competition = {revision:number;available_arenas?:CompetitionArena[];modalities:Modality[];state:{points:Modality["points"];participants:Participant[];rounds:Round[];finals:Round[];qualification_ties:Round[];final_ties:Round[];round_count:number|null;configured_round_count?:number|null;completed:boolean;published:boolean};standings:Standing[];final_standings:Standing[];round_standings:Record<string,Standing[]>};
 export type Registration = {id:number;name:string;club:string;pass_id:number;pass_name:string;registration_status:string;source_tournament_id:number;source_tournament_name:string};
 export class CompetitionRequestError extends Error {
  readonly code?:string;

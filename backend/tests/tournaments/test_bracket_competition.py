@@ -23,8 +23,8 @@ def finish_round(s,r):
     r.update(closed=True,published=True)
 
 
-@pytest.mark.parametrize("n,round_count",[(4,7),(5,9),(8,7),(9,8),(13,8),(20,7),(60,7)])
-def test_swiss_minimum_fights(n,round_count):
+@pytest.mark.parametrize("n,round_count",[(4,2),(5,3),(8,3),(9,4),(13,4),(20,5),(60,6)])
+def test_swiss_round_count_follows_field_size(n,round_count):
     s=state(n); seen=set()
     for _ in range(round_count):
         generate(s); r=s["rounds"][-1]
@@ -35,12 +35,11 @@ def test_swiss_minimum_fights(n,round_count):
         assert r["bye"] not in ids
         for m in r["matches"]:
             pair=frozenset((m["a"],m["b"]))
-            if n>=8: assert pair not in seen
+            assert pair not in seen
             seen.add(pair)
         finish_round(s,r)
     e.update_round_target(s)
     assert s["round_count"]==round_count
-    assert all(row["fights"]>=7 for row in e.standings(s))
     with pytest.raises(e.CompetitionError): e.generate_round(s)
 
 
@@ -54,7 +53,7 @@ def test_exact_win_credit_and_bye():
 
 def test_final_is_round_robin_with_fresh_ranking():
     s=state(4)
-    for _ in range(7):
+    for _ in range(2):
         generate(s);finish_round(s,s["rounds"][-1])
     e.generate_finals(s)
     assert len(s["finals"])==3
@@ -71,7 +70,7 @@ def test_unclosed_round_blocks_next_round():
 
 def test_cut_tie_requires_extra_match():
     s=state(5)
-    for _ in range(9):
+    for _ in range(3):
         generate(s)
         r=s["rounds"][-1]
         for m in r["matches"]: m.update(confirmed=True,score_a=0,score_b=0)
@@ -114,27 +113,48 @@ def test_absence_and_bye_do_not_count_for_absent_athlete():
     assert rows[m["a"]]["fights"]==0
     assert rows[m["b"]]["fights"]==1
     assert rows[r["bye"]]["fights"]==0
-    with pytest.raises(e.CompetitionError,match="sete lutas"): e.generate_finals(s)
+    with pytest.raises(e.CompetitionError,match="rodadas classificatórias"): e.generate_finals(s)
 
 
-def test_old_unfinished_tournament_gets_more_rounds():
-    s=state(13);s["round_count"]=4
-    for _ in range(4):
-        generate(s);finish_round(s,s["rounds"][-1])
+def test_field_size_is_fixed_when_qualification_begins():
+    s=state(9)
+    generate(s);finish_round(s,s["rounds"][-1])
+    s["participants"][0]["active"] = False
     e.update_round_target(s)
-    assert s["round_count"]>=8
-    while len(s["rounds"])<s["round_count"]:
-        generate(s);finish_round(s,s["rounds"][-1]);e.update_round_target(s)
-    assert min(r["fights"] for r in e.standings(s))>=7
+    assert s["qualification_field_size"] == 9
+    assert s["round_count"] == 4
+
+
+def test_existing_rounds_are_not_discarded_when_new_target_is_lower():
+    s = state(4)
+    s["rounds"] = [{"number": number, "closed": True, "matches": [], "bye": None} for number in range(1, 4)]
+    e.update_round_target(s)
+    assert s["round_count"] == 3
+
+
+@pytest.mark.parametrize("configured", [1, 7, 8, 9, 100])
+def test_configured_round_count_overrides_default(configured):
+    s = state(4)
+    s["configured_round_count"] = configured
+    e.update_round_target(s)
+    assert s["round_count"] == configured
+
+
+def test_started_legacy_competition_keeps_its_existing_target():
+    s = state(4)
+    s["rounds"] = [{"number": 1, "closed": True, "matches": [], "bye": None}]
+    s["round_count"] = 7
+    e.update_round_target(s)
+    assert s["round_count"] == 7
 
 
 def test_same_club_is_allowed_after_first_round():
     s=state(4)
     generate(s);finish_round(s,s["rounds"][-1])
     for p in s["participants"]: p["club"]="Mesmo clube"
-    for _ in range(6):
+    for _ in range(1):
         generate(s);finish_round(s,s["rounds"][-1])
-    assert all(r["fights"]==7 for r in e.standings(s))
+    assert all(r["fights"]==2 for r in e.standings(s))
 
 
 def test_arena_allocation_changes_per_round_without_rewriting_history():
@@ -166,7 +186,6 @@ def test_finals_and_tiebreaks_receive_arena_assignments(monkeypatch):
     s["round_count"] = 1
     s["rounds"] = [{"number": 1, "closed": True, "matches": [], "bye": None}]
     monkeypatch.setattr(e, "update_round_target", lambda _: None)
-    monkeypatch.setattr(e, "require_minimum_fights", lambda _: None)
     monkeypatch.setattr(e, "resolved_order", lambda *_: s["participants"])
     arenas = [{"number": i, "school": str(i), "judge_name": ""} for i in (1, 2)]
     e.generate_finals(s, arenas=arenas)
