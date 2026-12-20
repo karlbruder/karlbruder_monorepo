@@ -231,7 +231,6 @@ export function Manage({
   const [rematchAuthorized, setRematchAuthorized] = useState(false);
   const [participantFilter, setParticipantFilter] = useState("");
   const [generation, setGeneration] = useState<GenerationRequest | null>(null);
-  const [preferredCount, setPreferredCount] = useState<number | null>(null);
   const [roundCountDirty, setRoundCountDirty] = useState(false);
   const arenas = data.available_arenas ?? [];
   const names = Object.fromEntries(state.participants.map(p => [p.id, p.name]));
@@ -246,16 +245,15 @@ export function Manage({
 
   const run = (body: Record<string, unknown>) => void act(body).catch(() => {});
 
-  async function submitGeneration(request: GenerationRequest, count?: number) {
+  async function submitGeneration(request: GenerationRequest, arenaNumbers?: number[]) {
     if (request.body.allow_rematches &&
         (blockedRevision !== data.revision || !rematchAuthorized)) {
       throw new Error("Autorize novamente a exceção desta rodada.");
     }
-    if (count !== undefined) setPreferredCount(count);
     try {
       await act({
         ...request.body,
-        ...(count === undefined ? {} : { arena_count: count }),
+        ...(arenaNumbers === undefined ? {} : { arena_numbers: arenaNumbers }),
       });
       setGeneration(null);
       setBlockedRevision(null);
@@ -347,7 +345,7 @@ export function Manage({
           <div>
             <strong>{arenas.length ? `${arenas.length} ${arenas.length === 1 ? "arena configurada" : "arenas configuradas"}` : "Sem arenas configuradas"}</strong>
             <small>{arenas.length
-              ? "Escolha a quantidade de arenas ao gerar os confrontos."
+              ? "Escolha as arenas ao gerar os confrontos."
               : "As rodadas serão geradas sem distribuição por arena."}</small>
           </div>
           <Link to={`/staff/tournaments/${id}`}>{arenas.length ? "Editar arenas" : "Configurar arenas"} →</Link>
@@ -435,10 +433,10 @@ export function Manage({
       </section>
       {generation && (
         <ArenaGenerationDialog title={generation.title} arenas={arenas}
-          initialCount={preferredCount ?? last?.arenas?.length ?? Math.min(arenas.length, Math.max(1, generation.matchCount ?? arenas.length))}
+          initialArenaNumbers={(generation.body.action === "generate_finals" || generation.body.phase === "finals" ? arenas.slice(0, 1) : arenas).map(arena => arena.number)}
           matchCount={generation.matchCount} batch={generation.batch} busy={busy}
           onClose={() => setGeneration(null)}
-          onConfirm={count => submitGeneration(generation, count)} />
+          onConfirm={arenaNumbers => submitGeneration(generation, arenaNumbers)} />
       )}
     </div>
   );

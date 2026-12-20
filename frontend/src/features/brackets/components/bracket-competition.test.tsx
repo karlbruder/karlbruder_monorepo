@@ -57,6 +57,43 @@ it("blocks generation for an unsaved invalid count and confirms early qualificat
   expect(confirm).toHaveBeenCalledTimes(2);
 });
 
+it("sends the selected arena numbers when generating a final", async () => {
+  const act = vi.fn(async () => {});
+  const data = {
+    revision: 1, available_arenas: [1, 2, 3].map(number => ({ number, school: "Escola", judge_name: "Juiz" })), modalities: [],
+    state: {
+      points: { limbs: 1, torso: 3, head: 3 }, participants: [0, 1, 2, 3].map(i => ({ id: `${i}`, name: `Atleta ${i}`, club: `Escola ${i}`, active: true })),
+      rounds: [{ number: 1, matches: [], bye: null, closed: true, published: true }], finals: [],
+      qualification_ties: [], final_ties: [], round_count: 1, completed: false, published: false,
+    }, standings: [], final_standings: [], round_standings: {},
+  } as Competition;
+  render(<MemoryRouter><Manage id={1} admin="staff" data={data} act={act} busy={false} openMatch={() => {}} /></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "Gerar fase final" }));
+  expect(screen.getByRole("checkbox", { name: "Selecionar arena 1" })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Selecionar arena 2" })).not.toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Selecionar arena 3" })).not.toBeChecked();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar arena 1" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar arena 3" }));
+  fireEvent.click(screen.getByRole("button", { name: "Gerar confrontos" }));
+  await waitFor(() => expect(act).toHaveBeenCalledWith({ action: "generate_finals", arena_numbers: [3] }));
+});
+
+it("selects all configured arenas by default for a qualification round", () => {
+  const data = {
+    revision: 1, available_arenas: [1, 2, 3].map(number => ({ number, school: "Escola", judge_name: "Juiz" })), modalities: [],
+    state: {
+      points: { limbs: 1, torso: 3, head: 3 }, participants: [0, 1, 2, 3].map(i => ({ id: `${i}`, name: `Atleta ${i}`, club: `Escola ${i}`, active: true })),
+      rounds: [{ number: 1, matches: [], bye: null, closed: true, published: true, arenas: [{ number: 2 }] }], finals: [],
+      qualification_ties: [], final_ties: [], round_count: 2, completed: false, published: false,
+    }, standings: [], final_standings: [], round_standings: {},
+  } as Competition;
+  render(<MemoryRouter><Manage id={1} admin="staff" data={data} act={vi.fn()} busy={false} openMatch={() => {}} /></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "Gerar próxima rodada" }));
+  for (const number of [1, 2, 3]) expect(screen.getByRole("checkbox", { name: `Selecionar arena ${number}` })).toBeChecked();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar arena 2" }));
+  expect(screen.getByRole("checkbox", { name: "Selecionar arena 2" })).not.toBeChecked();
+});
+
 it("keeps the public results visible during a background refresh and displays new results", async () => {
   const data = {
     revision: 1, modalities: [],

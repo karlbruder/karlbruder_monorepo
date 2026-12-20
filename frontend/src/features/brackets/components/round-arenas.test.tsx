@@ -24,19 +24,20 @@ const round: Round = {
 
 afterEach(cleanup);
 
-it("lets staff select up to the configured number of arenas and confirms the selection", async () => {
+it("lets staff choose specific arenas and prevents an empty selection", async () => {
   const confirm = vi.fn(async () => {});
   render(<ArenaGenerationDialog title="Gerar rodada 1" arenas={arenas}
-    initialCount={3} matchCount={8} busy={false} onClose={() => {}} onConfirm={confirm} />);
-  const select = screen.getByRole("combobox", { name: "Quantidade de arenas" });
-  expect(within(select).getAllByRole("option")).toHaveLength(3);
+    initialArenaNumbers={[1, 2, 3]} matchCount={8} busy={false} onClose={() => {}} onConfirm={confirm} />);
   expect(screen.getByText("2–3")).toBeInTheDocument();
-  fireEvent.change(select, { target: { value: "2" } });
+  fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar arena 2" }));
   expect(screen.getByText("4", { exact: true })).toBeInTheDocument();
   expect(screen.getByText("Ana")).toBeInTheDocument();
-  expect(screen.queryByText("Maria")).not.toBeInTheDocument();
+  expect(screen.getByText("Maria")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Gerar confrontos" }));
-  await waitFor(() => expect(confirm).toHaveBeenCalledWith(2));
+  await waitFor(() => expect(confirm).toHaveBeenCalledWith([1, 3]));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar arena 1" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar arena 3" }));
+  expect(screen.getByRole("button", { name: "Gerar confrontos" })).toBeDisabled();
 });
 
 it("groups matches by arena, displays unavoidable conflicts and filters the queues", () => {

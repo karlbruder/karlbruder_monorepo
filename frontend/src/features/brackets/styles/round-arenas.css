@@ -20,7 +20,7 @@
   gap: 14px;
 }
 
-.bc-arena-selection > label,
+.bc-arena-count,
 .bc-arena-estimate {
   display: grid;
   align-content: center;
@@ -83,7 +83,11 @@
   border: 1px solid var(--bc-line);
   border-radius: 10px;
   background: var(--bc-surface);
+  cursor: pointer;
 }
+
+.bc-page label.bc-arena-preview-card { display: flex; align-items: center; }
+.bc-page label.bc-arena-preview-card:has(input:checked) { border-color: var(--bc-accent); }
 
 .bc-arena-preview-card > div,
 .bc-arena-lane-title > div {

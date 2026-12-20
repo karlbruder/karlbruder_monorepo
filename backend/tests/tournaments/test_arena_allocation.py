@@ -33,6 +33,13 @@ def test_selection_limits_and_old_tournaments():
     settings = {"arenas": configured}
     assert select_arenas({}, None) == []
     assert select_arenas(settings, 2) == configured[:2]
+    assert select_arenas(settings, None, [3, 1]) == [configured[0], configured[2]]
+    assert select_arenas(settings, None, [2]) == [configured[1]]
+    for invalid_numbers in ([], [1, 1], [4], [True]):
+        with pytest.raises(ValueError):
+            select_arenas(settings, None, invalid_numbers)
+    with pytest.raises(ValueError):
+        select_arenas(settings, 1, [1])
     for invalid in (None, 0, -1, 4, True):
         with pytest.raises(ValueError):
             select_arenas(settings, invalid)

@@ -4,9 +4,17 @@ from functools import lru_cache
 from .school_names import normalize_club, similar_clubs
 
 
-def select_arenas(settings, count):
-    """Take the first count configured arenas, rejecting stale or invalid requests."""
+def select_arenas(settings, count, numbers=None):
+    """Select configured arenas and retain count-only requests for existing clients."""
     configured = settings.get("arenas") or []
+    if numbers is not None:
+        if count is not None:
+            raise ValueError("Selecione as arenas ou informe a quantidade, não ambos.")
+        available = {arena["number"]: arena for arena in configured}
+        if (not numbers or len(numbers) != len(set(numbers))
+                or any(type(number) is not int or number not in available for number in numbers)):
+            raise ValueError("Selecione arenas distintas configuradas neste torneio.")
+        return [dict(arena) for arena in configured if arena["number"] in numbers]
     if not configured:
         if count is not None:
             raise ValueError("Configure as arenas nas informações do torneio primeiro.")

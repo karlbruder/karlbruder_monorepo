@@ -9,7 +9,7 @@ const plural = (number: number, singular: string, pluralForm: string) =>
 export function ArenaGenerationDialog({
   title,
   arenas,
-  initialCount,
+  initialArenaNumbers,
   matchCount,
   batch,
   busy,
@@ -18,20 +18,20 @@ export function ArenaGenerationDialog({
 }: {
   title: string;
   arenas: CompetitionArena[];
-  initialCount: number;
+  initialArenaNumbers: number[];
   matchCount?: number;
   batch?: boolean;
   busy: boolean;
   onClose: () => void;
-  onConfirm: (count: number) => Promise<void>;
+  onConfirm: (arenaNumbers: number[]) => Promise<void>;
 }) {
-  const [count, setCount] = useState(Math.min(arenas.length, Math.max(1, initialCount)));
+  const [numbers, setNumbers] = useState(() => initialArenaNumbers.filter(number => arenas.some(arena => arena.number === number)));
   const [error, setError] = useState("");
   const inFlight = useRef(false);
-  const countId = useId();
-  const selected = arenas.slice(0, count);
-  const low = matchCount === undefined ? null : Math.floor(matchCount / count);
-  const high = matchCount === undefined ? null : Math.ceil(matchCount / count);
+  const selected = arenas.filter(arena => numbers.includes(arena.number));
+  const count = selected.length;
+  const low = matchCount === undefined || !count ? null : Math.floor(matchCount / count);
+  const high = matchCount === undefined || !count ? null : Math.ceil(matchCount / count);
   const missingSchools = selected.filter(arena => !arena.school?.trim()).length;
 
   async function confirm() {
@@ -39,7 +39,7 @@ export function ArenaGenerationDialog({
     inFlight.current = true;
     setError("");
     try {
-      await onConfirm(count);
+      await onConfirm(selected.map(arena => arena.number));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível gerar os confrontos.");
     } finally {
@@ -51,51 +51,37 @@ export function ArenaGenerationDialog({
     <EditDialog title={title} closeLabel="Fechar" busy={busy} onClose={onClose}>
       <div className="bc-arena-generation">
         <p className="bc-muted">
-          Escolha quantas arenas estarão em operação. As lutas serão distribuídas
+          Escolha quais arenas estarão em operação. As lutas serão distribuídas
           igualmente, com preferência por juízes de escolas diferentes dos atletas.
         </p>
 
         <div className="bc-arena-selection">
-          <label htmlFor={countId}>
-            <strong>Quantidade de arenas</strong>
-            <select
-              id={countId}
-              aria-label="Quantidade de arenas"
-              value={count}
-              disabled={busy}
-              onChange={event => { setCount(Number(event.target.value)); setError(""); }}
-            >
-              {arenas.map((_, index) => (
-                <option key={index + 1} value={index + 1}>
-                  {plural(index + 1, "arena", "arenas")}
-                </option>
-              ))}
-            </select>
-            <small>Máximo de {plural(arenas.length, "arena configurada", "arenas configuradas")}</small>
-          </label>
+          <div className="bc-arena-count"><strong>Arenas selecionadas</strong><span>{plural(count, "arena", "arenas")}</span><small>De {plural(arenas.length, "arena configurada", "arenas configuradas")}</small></div>
           <div className="bc-arena-estimate">
             <small>{matchCount === undefined ? "Distribuição" : "Lutas por arena"}</small>
-            <strong>{low === null ? "Equilibrada" : low === high ? low : `${low}–${high}`}</strong>
+            <strong>{!count ? "—" : low === null ? "Equilibrada" : low === high ? low : `${low}–${high}`}</strong>
             <span>{matchCount === undefined ? "Calculada após o pareamento" : `${plural(matchCount, "luta", "lutas")} por rodada`}</span>
           </div>
         </div>
 
         <div className="bc-arena-preview-heading">
-          <h3>Arenas selecionadas</h3>
+          <h3>Escolha as arenas</h3>
           <span className="bc-muted">{selected.length} de {arenas.length}</span>
         </div>
         <div className="bc-arena-preview">
-          {selected.map(arena => (
-            <div className="bc-arena-preview-card" key={arena.number}>
+          {arenas.map(arena => (
+            <label className="bc-arena-preview-card" key={arena.number}>
+              <input type="checkbox" checked={numbers.includes(arena.number)} disabled={busy} aria-label={`Selecionar arena ${arena.number}`} onChange={event => { const checked = event.target.checked; setNumbers(current => checked ? [...current, arena.number] : current.filter(number => number !== arena.number)); setError(""); }} />
               <span className="bc-arena-index">{arena.number}</span>
               <div>
                 <strong>Arena {arena.number}</strong>
                 <span>{arena.judge_name?.trim() || "Juiz não informado"}</span>
                 <small>{arena.school?.trim() || "Escola não informada"}</small>
               </div>
-            </div>
+            </label>
           ))}
         </div>
+        {!count && <p className="bc-muted">Selecione ao menos uma arena.</p>}
         {missingSchools > 0 && (
           <p className="bc-arena-notice">
             {plural(missingSchools, "arena sem escola do juiz", "arenas sem escola do juiz")}.
@@ -110,7 +96,7 @@ export function ArenaGenerationDialog({
 
         <div className="bc-arena-dialog-actions">
           <button type="button" onClick={onClose} disabled={busy}>Cancelar</button>
-          <button type="button" className="bc-primary" disabled={busy} onClick={() => void confirm()}>
+          <button type="button" className="bc-primary" disabled={busy || !count} onClick={() => void confirm()}>
             {busy ? "Gerando…" : "Gerar confrontos"}
           </button>
         </div>

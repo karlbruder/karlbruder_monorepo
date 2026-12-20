@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from app.tournaments.models import Tournament
 from app.tournaments.models.bracket_competition import BracketCompetition
+from app.tournaments.services import bracket_competition as engine
 from tests.tournaments.test_tournament_registrations import (
     _create_event, _headers, setup as registration_setup,
 )
@@ -15,6 +16,36 @@ from tests.tournaments.test_tournament_registrations import (
 @pytest.fixture(name="setup")
 def competition_setup(monkeypatch, db_session):
     yield from registration_setup.__wrapped__(monkeypatch, db_session)
+
+
+def test_final_generation_uses_only_the_selected_arena(setup):
+    client, key, session, _ = setup
+    tournament_id = _create_event(client, key)
+    arenas = [{"number": n, "school": f"School {n}", "judge_name": f"Judge {n}"} for n in (1, 2, 3)]
+    session.get(Tournament, tournament_id).bracket_settings = {
+        "pool_format": "swiss", "elimination_format": "round_robin", "arenas": arenas,
+        "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
+    }
+    state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
+    state["participants"] = [{"id": str(n), "name": f"Athlete {n}", "club": f"Club {n}", "active": True} for n in range(4)]
+    first = engine.match("0", "1")
+    second = engine.match("2", "3")
+    first.update(confirmed=True, score_a=3, score_b=0)
+    second.update(confirmed=True, score_a=1, score_b=0)
+    state.update(round_count=1, rounds=[{"number": 1, "closed": True, "published": True, "bye": None, "matches": [first, second]}])
+    session.add(BracketCompetition(tournament_id=tournament_id, modality="longsword", revision=0, state=state))
+    session.commit()
+    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword/actions"
+    admin = _headers(key, role="admin")
+    for invalid in ([], [1, 1], [4]):
+        response = client.post(path, headers=admin, json={"action": "generate_finals", "revision": 0, "arena_numbers": invalid})
+        assert response.status_code == 409
+    response = client.post(path, headers=admin, json={"action": "generate_finals", "revision": 0, "arena_numbers": [2]})
+    assert response.status_code == 200, response.text
+    for round_data in response.json()["state"]["finals"]:
+        assert [arena["number"] for arena in round_data["arenas"]] == [2]
+        assert round_data["arenas"][0]["judge_name"] == "Judge 2"
+        assert {match["arena_number"] for match in round_data["matches"]} == {2}
 
 
 def test_staff_can_configure_reset_and_lock_round_count(setup):

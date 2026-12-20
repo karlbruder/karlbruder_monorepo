@@ -58,6 +58,7 @@ class Action(StrictModel):
     publication_authorized: bool = False
     allow_rematches: bool = Field(default=False, strict=True)
     arena_count: int | None = Field(default=None, ge=1, le=60, strict=True)
+    arena_numbers: list[Annotated[int, Field(strict=True, ge=1)]] | None = Field(default=None, max_length=60)
     pairing_seed: str | None = Field(default=None, min_length=1, max_length=128)
     pairs: list[tuple[str, str]] = Field(default_factory=list, max_length=30)
     bye: str | None = None
@@ -198,7 +199,7 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
         arenas = []
         if action in ("generate_round", "generate_finals", "generate_ties"):
             try:
-                arenas = select_arenas(settings, p.arena_count)
+                arenas = select_arenas(settings, p.arena_count, p.arena_numbers)
             except ValueError as error:
                 engine.fail(str(error))
         if action == "set_round_count":
