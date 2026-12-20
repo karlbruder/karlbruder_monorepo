@@ -1,8 +1,20 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { RoundCountSettings } from "./round-count-settings";
+import { i18n } from "@/lib/i18n";
+import { RoundCountSettings } from "@/features/brackets/components/round-count-settings";
 
 afterEach(cleanup);
+
+it("shows the completed-round limit in English", async () => {
+  await i18n.changeLanguage("en");
+  try {
+    render(<RoundCountSettings roundCount={3} configuredRoundCount={3} completedRounds={2} busy={false} act={vi.fn()} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Number of qualification rounds" }), { target: { value: "2" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("greater than 2");
+  } finally {
+    await i18n.changeLanguage("pt");
+  }
+});
 
 it("saves a positive round count and can restore the calculated default", async () => {
   const act = vi.fn(async () => {});

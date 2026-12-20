@@ -1,16 +1,16 @@
+import { type TranslationKey } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { getSession, onAuthStateChange, signInWithOAuth, signOut as requestSignOut } from "@/features/auth/api/auth";
 import { setApiUnauthorizedHandler } from "@/lib/api-client";
 import { endSessionScope, captureSessionScope, cancelSessionWork } from "@/lib/session-scope";
-import type { AppCopyKey } from "@/utils/app-copy";
 
 export function useAuthSessionState() {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
-  const [authError, setAuthError] = useState<AppCopyKey | null>(null);
+  const [authError, setAuthError] = useState<TranslationKey | null>(null);
   const [sessionLapsed, setSessionLapsed] = useState(false);
   const userInitiatedSignOutRef = useRef(false);
   const currentSessionRef = useRef<Session | null>(null);
@@ -34,7 +34,7 @@ export function useAuthSessionState() {
         if (scope === captureSessionScope()) {
           endSessionScope();
           expiredSignOutStartedRef.current = false;
-          setAuthError("Não foi possível sair. Tente novamente.");
+          setAuthError("unableToSignYouOut");
         }
       });
     });
@@ -62,11 +62,11 @@ export function useAuthSessionState() {
     getSession().then(({ data, error }) => {
       if (!active || authEventReceived) return;
       applySession(data.session);
-      setAuthError(error ? "Não foi possível recuperar sua sessão." : null);
+      setAuthError(error ? "unableToRestoreSession" : null);
       setAuthReady(true);
     }).catch(() => {
       if (active && !authEventReceived) {
-        setAuthError("Não foi possível recuperar sua sessão.");
+        setAuthError("unableToRestoreSession");
         setAuthReady(true);
       }
     });
@@ -94,7 +94,7 @@ export function useAuthSessionState() {
       });
       if (error) throw error;
     } catch {
-      setAuthError("Não foi possível entrar com Google. Tente novamente.");
+      setAuthError("googleSignInFailed");
     } finally {
       setAuthLoading(false);
     }
@@ -112,7 +112,7 @@ export function useAuthSessionState() {
       if (scope === captureSessionScope()) {
         endSessionScope();
         userInitiatedSignOutRef.current = false;
-        setAuthError("Não foi possível sair. Tente novamente.");
+        setAuthError("unableToSignYouOut");
       }
     }
   };

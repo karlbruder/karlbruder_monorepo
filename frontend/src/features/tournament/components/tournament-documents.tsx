@@ -1,8 +1,9 @@
+import { useTranslation } from "react-i18next";
+import { type AppLanguage } from "@/lib/i18n";
 import { useId } from "react";
 import type { AcceptanceContent, AdditionalTournamentDocument } from "@/features/tournament/api/tournaments";
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
 import { tournamentPolicies } from "@/features/tournament/utils/tournament-policies";
-import { appCopy, type AppLanguage } from "@/utils/app-copy";
 import "@/features/tournament/components/tournament-documents.css";
 
 const formats: Readonly<Record<string, string>> = {
@@ -19,7 +20,7 @@ export function TournamentDocuments({ policies, additionalDocuments = [], tourna
   language: AppLanguage;
 }) {
   const titleId = useId();
-  const t = (key: Parameters<typeof appCopy>[1]) => appCopy(language, key);
+  const { t } = useTranslation("common", { lng: language });
   const files = [
     ...tournamentPolicies.flatMap(([purpose]) => {
       const file = policies[purpose].document;
@@ -31,7 +32,7 @@ export function TournamentDocuments({ policies, additionalDocuments = [], tourna
 
   return (
     <section className="registration-card tournament-document-card" aria-labelledby={titleId}>
-      <h2 id={titleId}>{t("Documentos do torneio")}</h2>
+      <h2 id={titleId}>{t("tournamentDocuments")}</h2>
       <ul className="tournament-document-list">
         {files.map(file => {
           const format = formats[file.content_type];
@@ -51,7 +52,7 @@ export function TournamentDocuments({ policies, additionalDocuments = [], tourna
         })}
       </ul>
       {tournamentPolicies.map(([purpose, name]) => !policies[purpose].document && (
-        <p key={purpose} className="registration-policy-missing">{t(name)}: {t("conteúdo ainda não disponível.")}</p>
+        <p key={purpose} className="registration-policy-missing">{t(name)}: {t("contentNotYetAvailable")}</p>
       ))}
     </section>
   );

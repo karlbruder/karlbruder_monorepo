@@ -1,3 +1,4 @@
+import { type AppLanguage } from "@/lib/i18n";
 import { Link } from "react-router-dom";
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -5,7 +6,6 @@ import { EditDialog } from "@/components/edit-dialog";
 import { applyUpgrade, getUpgradeRequests, getUpgradeTargets } from "@/features/tournament/api/registration-upgrades";
 import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
 import { cents, formatRegistrationMoney, registrationDiscount } from "@/features/tournament/utils/registration-money";
-import type { AppLanguage } from "@/utils/app-copy";
 
 type Mode = "paid" | "complimentary";
 type Props = { registration: OwnerRegistration; userId: string; language: AppLanguage; onChanged: () => Promise<unknown> };

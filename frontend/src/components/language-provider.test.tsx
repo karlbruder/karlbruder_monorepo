@@ -5,8 +5,8 @@ import { LanguageProvider } from "@/components/language-provider";
 import { useLanguage } from "@/hooks/use-language";
 
 function TranslationProbe() {
-  const { language, changeLanguage } = useLanguage();
-  const { t } = useTranslation("home", { lng: language });
+  const { changeLanguage } = useLanguage();
+  const { t } = useTranslation("home");
   return <><p>{t("greeting", { name: "Ana" })}</p><button onClick={() => changeLanguage("en")}>English</button></>;
 }
 

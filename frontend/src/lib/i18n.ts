@@ -1,28 +1,26 @@
-import { createInstance, type i18n } from "i18next";
+import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
-import { legacyEnglish } from "@/locales/legacy";
+import { commonTranslations } from "@/locales/common";
 import { applicationTranslations } from "@/locales/application";
+import { competitionTranslations } from "@/locales/competition";
+import { competitionErrors } from "@/locales/competition-errors";
+import { productTranslations } from "@/locales/products";
+import { messagingTranslations } from "@/locales/messaging";
 
-const legacyPortuguese = Object.fromEntries(Object.keys(legacyEnglish).map(key => [key, key]));
+export type AppLanguage = "pt" | "en";
+export type TranslationKey = keyof typeof commonTranslations.en;
 
-export function createAppI18n(language: "pt" | "en"): i18n {
-  const instance = createInstance();
-  void instance.use(initReactI18next).init({
-    lng: language,
-    fallbackLng: "pt",
-    supportedLngs: ["pt", "en"],
-    defaultNS: "home",
-    resources: {
-      pt: { legacy: legacyPortuguese, ...applicationTranslations.pt },
-      en: { legacy: legacyEnglish, ...applicationTranslations.en },
-    },
-    interpolation: { escapeValue: false },
-    initAsync: false,
-  });
-  return instance;
-}
 
-const fixedInstance = createAppI18n("pt");
-export function translateLegacy(language: "pt" | "en", key: keyof typeof legacyEnglish): string {
-  return fixedInstance.t(key, { lng: language, ns: "legacy", keySeparator: false, nsSeparator: false });
-}
+export const i18n = createInstance();
+void i18n.use(initReactI18next).init({
+  lng: "pt",
+  fallbackLng: "pt",
+  supportedLngs: ["pt", "en"],
+  defaultNS: "home",
+  resources: {
+    pt: { common: commonTranslations.pt, competition: competitionTranslations.pt, competitionErrors: competitionErrors.pt, products: productTranslations.pt, messaging: messagingTranslations.pt, ...applicationTranslations.pt },
+    en: { common: commonTranslations.en, competition: competitionTranslations.en, competitionErrors: competitionErrors.en, products: productTranslations.en, messaging: messagingTranslations.en, ...applicationTranslations.en },
+  },
+  interpolation: { escapeValue: false },
+  initAsync: false,
+});

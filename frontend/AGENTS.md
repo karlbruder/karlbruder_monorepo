@@ -33,6 +33,7 @@ Local state belongs with the component's job. Pass specific values and callbacks
 | `src/components/` | Shared UI, without atoms/molecules/organisms categories |
 | `src/hooks/` | Shared hooks |
 | `src/lib/` | Configured clients, such as Supabase and Query |
+| `src/locales/` | Portuguese and English i18next resources |
 | `src/config/` | Environment values and globals, without UI or API calls |
 | `src/utils/` | Shared plain functions without React or feature knowledge |
 | `src/testing/` | Reusable test helpers, mocks, and generators |
@@ -91,6 +92,11 @@ Auth API modules adapt the configured Supabase client. Domain API modules call F
 Keep controlled fields and submission feedback near the form. Separate meaningful notices, summaries, and panels when that improves readability. For large forms, extract payload parsing, validation, or request-error mapping into feature utilities before introducing a universal form framework. Preserve input values, duplicate-submit protection, errors, translations, and success behavior.
 
 ## Libraries and state
+
+Use `useTranslation` and the resources in `src/locales/` for interface copy.
+Use descriptive camelCase keys and provide Portuguese and English values.
+Use interpolation and plural forms for dynamic copy. Keep server-provided content
+as data. Use locale-aware formatting for dates, numbers, and currency.
 
 Add a library only for an existing need. Do not add related packages automatically.
 

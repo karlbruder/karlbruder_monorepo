@@ -1,13 +1,13 @@
+import { i18n } from "@/lib/i18n";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useLanguage } from "@/hooks/use-language";
-import { appCopy } from "@/utils/app-copy";
 import { buildSignInPath } from "@/features/auth/utils/account-navigation";
 
 export function AuthenticatedLayout() {
   const { authReady, session, sessionLapsed } = useAuthSession();
   const { language } = useLanguage();
-  const loadingMessage = appCopy(language, "Carregando sua sessão...");
+  const loadingMessage = i18n.t("restoringSession", { lng: language, ns: "common" });
   const location = useLocation();
   const returnTo = `${location.pathname}${location.search}`;
 

@@ -1,3 +1,4 @@
+import { i18n, type AppLanguage } from "@/lib/i18n";
 import { captureSessionScope } from "@/lib/session-scope";
 import {
   useEffect,
@@ -17,7 +18,6 @@ import { useAdditionalTournamentDocuments } from "@/features/tournament/api/use-
 import type { PolicyPurpose } from "@/features/tournament/api/tournaments";
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
 import { tournamentPolicies } from "@/features/tournament/utils/tournament-policies";
-import { appCopy, type AppLanguage } from "@/utils/app-copy";
 
 import "./staff-bracket-settings.css";
 
@@ -569,7 +569,7 @@ export function StaffTournamentDocuments(props: Props) {
           {en ? "Could not load documents." : "Não foi possível carregar os documentos."}
           {" "}
           <button type="button" onClick={() => void query.refetch()}>
-            {appCopy(language, "Tentar novamente")}
+            {i18n.t("retry", { lng: language, ns: "common" })}
           </button>
         </p>
       )}
@@ -585,7 +585,7 @@ export function StaffTournamentDocuments(props: Props) {
             label={
               purpose === "rules"
                 ? en ? "Ruleset" : "Regulamento técnico"
-                : appCopy(language, key)
+                : i18n.t(key, { lng: language, ns: "common" })
             }
             requiredMime={purpose === "rules" ? "application/pdf" : undefined}
             document={policyDocuments[purpose]}
@@ -603,7 +603,7 @@ export function StaffTournamentDocuments(props: Props) {
             : "Não foi possível carregar os documentos adicionais."}
           {" "}
           <button type="button" onClick={() => void additional.refetch()}>
-            {appCopy(language, "Tentar novamente")}
+            {i18n.t("retry", { lng: language, ns: "common" })}
           </button>
         </p>
       )}

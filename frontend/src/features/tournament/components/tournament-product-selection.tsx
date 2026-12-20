@@ -1,6 +1,6 @@
+import { type AppLanguage } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { formatProductPrice, type OfferingSelection, type StaffProduct } from "@/features/tournament/api/staff-products";
-import type { AppLanguage } from "@/utils/app-copy";
 
 type Props = { products: StaffProduct[]; selection: OfferingSelection; onChange: (selection: OfferingSelection) => void; language: AppLanguage; excludeIds?: number[] };
 export function TournamentProductSelection({ products, selection, onChange, language, excludeIds = [] }: Props) {

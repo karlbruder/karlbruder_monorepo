@@ -1,4 +1,4 @@
-import type { AppCopyKey } from '@/utils/app-copy';
+import { type TranslationKey } from "@/lib/i18n";
 
 function detectContentType(leadingBytes: Uint8Array): string | null {
   if (
@@ -48,16 +48,16 @@ async function readLeadingBytes(file: File, length: number): Promise<Uint8Array>
   return new Uint8Array(await new Response(chunk).arrayBuffer());
 }
 
-export async function validateParentalConsentFormFile(file: File): Promise<AppCopyKey | null> {
+export async function validateParentalConsentFormFile(file: File): Promise<TranslationKey | null> {
   if (file.size < 1) {
-    return 'Envie o termo de responsabilidade assinado em PDF ou imagem (JPEG ou PNG).';
+    return "parentalConsentRequiredFile";
   }
   if (file.size > MAX_PARENTAL_CONSENT_FORM_UPLOAD_BYTES) {
-    return 'O termo de responsabilidade deve ter no máximo 10 MB.';
+    return "parentalConsentTooLarge";
   }
   const leadingBytes = await readLeadingBytes(file, 16);
   if (!detectContentType(leadingBytes)) {
-    return 'O termo de responsabilidade deve ser PDF, JPEG ou PNG.';
+    return "parentalConsentUnsupportedType";
   }
   return null;
 }

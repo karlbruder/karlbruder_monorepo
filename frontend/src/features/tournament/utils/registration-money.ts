@@ -1,5 +1,5 @@
+import { type AppLanguage } from "@/lib/i18n";
 import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
-import type { AppLanguage } from "@/utils/app-copy";
 
 export const cents = (amount: string | number) => Math.round(Number(amount) * 100);
 

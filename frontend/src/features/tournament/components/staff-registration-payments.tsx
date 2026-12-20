@@ -1,7 +1,7 @@
+import { type AppLanguage } from "@/lib/i18n";
 import { usePaymentReview } from "@/features/tournament/api/payment-reviews";
 import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
 import { cents, formatRegistrationMoney, registrationDiscount } from "@/features/tournament/utils/registration-money";
-import type { AppLanguage } from "@/utils/app-copy";
 
 export function StaffRegistrationPayments({ registration, userId, language }: {
   registration: OwnerRegistration; userId: string; language: AppLanguage;

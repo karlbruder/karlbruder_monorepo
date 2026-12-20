@@ -1,4 +1,4 @@
-import type { AppLanguage } from "@/utils/app-copy";
+import { type AppLanguage } from "@/lib/i18n";
 import "@/features/tournament/components/staff-bracket-settings.css";
 import {
   ArenaSettings,

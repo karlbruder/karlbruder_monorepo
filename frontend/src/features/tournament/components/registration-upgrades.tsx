@@ -1,9 +1,9 @@
+import { type AppLanguage } from "@/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createUpgradeRequest, getUpgradeRequests, getUpgradeTargets } from "@/features/tournament/api/registration-upgrades";
 import { useTournamentRegistrationPayment } from "@/features/tournament/api/use-tournament-registration-payment";
 import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
-import type { AppLanguage } from "@/utils/app-copy";
 
 export function RegistrationUpgrades({ registration, userId, language, onChanged }: {
   registration: OwnerRegistration; userId: string; language: AppLanguage; onChanged: () => void;

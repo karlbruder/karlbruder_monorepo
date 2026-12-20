@@ -1,7 +1,7 @@
 # Karlbrüder frontend
 
 **Created**: 2026-01-11
-**Last updated**: 2026-12-13
+**Last updated**: 2026-12-20
 
 React and TypeScript application built with Vite. Supabase owns authentication.
 FastAPI owns domain rules and data. The public website lives in `landing/`.
@@ -21,6 +21,7 @@ recipients before sending. Message history is shared across the application and 
 | `src/app/routes/` | Screens, navigation, and feature composition |
 | `src/features/` | Auth and tournament registration/payment proofs |
 | `src/lib/` | Supabase, Query, and request helpers |
+| `src/locales/` | Portuguese and English i18next resources |
 
 [AGENTS.md](AGENTS.md) owns the full layout, dependency, and editing rules.
 
@@ -157,6 +158,10 @@ language. System follows changes to the device appearance. The app stores both
 choices in local storage on the current origin. A supported `lang` query value
 still takes precedence on entry. The landing site has its own browser preferences
 for now (KBWD-010). Legal document contents remain in Portuguese.
+
+Interface translations use i18next and react-i18next. Resources are grouped by
+namespace in `src/locales/`. The language provider preserves the URL and saved
+preference when switching languages.
 
 The account avatar stays at the right end of the header beside the language
 and appearance controls. Its menu shows the name, email, password change and

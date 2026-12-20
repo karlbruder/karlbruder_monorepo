@@ -1,3 +1,4 @@
+import { type AppLanguage } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import {
   applicationRoles,
@@ -7,7 +8,6 @@ import {
   type ApplicationRole,
   type StaffAccount,
 } from "@/features/staff-accounts/api/staff-accounts";
-import type { AppLanguage } from "@/utils/app-copy";
 import "@/features/staff-accounts/components/staff-accounts.css";
 
 const pageSize = 25;

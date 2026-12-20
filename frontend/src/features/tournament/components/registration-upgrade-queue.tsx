@@ -1,9 +1,9 @@
+import { type AppLanguage } from "@/lib/i18n";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { listPendingUpgradeRequests } from "@/features/tournament/api/registration-upgrades";
 import { cents, formatRegistrationMoney } from "@/features/tournament/utils/registration-money";
-import type { AppLanguage } from "@/utils/app-copy";
 
 export function RegistrationUpgradeQueue({ userId, language }: { userId: string; language: AppLanguage }) {
   const en = language === "en";

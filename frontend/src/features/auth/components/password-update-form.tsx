@@ -1,9 +1,9 @@
+import { useTranslation } from "react-i18next";
+import { type AppLanguage } from "@/lib/i18n";
 import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { updateUser } from "@/features/auth/api/auth";
-import { appCopy } from "@/utils/app-copy";
-import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
 import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
 
@@ -14,7 +14,7 @@ type Props = {
 };
 
 export function PasswordUpdateForm({ language, onSuccess, children }: Props) {
-  const t = (key: AppCopyKey) => appCopy(language, key);
+  const { t } = useTranslation("common", { lng: language });
   const [password, setPassword] = useState("");
   const [passwordRepeat, setPasswordRepeat] = useState("");
   const [pending, setPending] = useState(false);
@@ -24,7 +24,7 @@ export function PasswordUpdateForm({ language, onSuccess, children }: Props) {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (password !== passwordRepeat) {
-      setFormError(t("As senhas precisam ser iguais."), "passwordRepeat");
+      setFormError(t("passwordsMustMatch"), "passwordRepeat");
       return;
     }
     setPending(true);
@@ -54,7 +54,7 @@ export function PasswordUpdateForm({ language, onSuccess, children }: Props) {
       {serviceUnavailable && <AuthStatusNotice language={language} kind="unavailable" />}
       <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "password-update-form-error" : undefined}>
         <div className="account-auth-field">
-          <label htmlFor="matching-password">{t("Nova senha")}</label>
+          <label htmlFor="matching-password">{t("newPassword")}</label>
           <input
             id="matching-password"
             name="password"
@@ -68,7 +68,7 @@ export function PasswordUpdateForm({ language, onSuccess, children }: Props) {
           />
         </div>
         <div className="account-auth-field">
-          <label htmlFor="matching-password-repeat">{t("Repita a nova senha")}</label>
+          <label htmlFor="matching-password-repeat">{t("repeatNewPassword")}</label>
           <input
             id="matching-password-repeat"
             name="passwordRepeat"
@@ -82,7 +82,7 @@ export function PasswordUpdateForm({ language, onSuccess, children }: Props) {
           />
         </div>
         <button className="account-auth-submit" type="submit" disabled={pending}>
-          {t("Atualizar senha")}
+          {t("updatePassword")}
         </button>
       </form>
       {formError && <p id="password-update-form-error" ref={errorRef} tabIndex={-1} className="account-auth-error" role="alert">{formError}</p>}

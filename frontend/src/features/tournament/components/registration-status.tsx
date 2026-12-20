@@ -1,20 +1,20 @@
-import { appCopy, type AppCopyKey, type AppLanguage } from "@/utils/app-copy";
+import { i18n, type TranslationKey, type AppLanguage } from "@/lib/i18n";
 
-function statusLabel(status: string): AppCopyKey {
+function statusLabel(status: string): TranslationKey {
   switch (status) {
-    case "awaiting_payment": return "Aguardando pagamento";
-    case "awaiting_payment_confirmation": return "Aguardando confirmação do pagamento";
-    case "confirmed": return "Confirmada";
-    case "waitlist": return "Lista de espera";
-    case "cancelled": return "Cancelada";
-    default: return "Situação indisponível";
+    case "awaiting_payment": return "awaitingPayment";
+    case "awaiting_payment_confirmation": return "awaitingPaymentConfirmation";
+    case "confirmed": return "confirmedRegistration";
+    case "waitlist": return "waitlist";
+    case "cancelled": return "cancelled";
+    default: return "statusUnavailable";
   }
 }
 
 export function RegistrationStatus({ status, language }: { status: string; language: AppLanguage }) {
   return (
     <span className={`registration-status registration-status-${status}`}>
-      {appCopy(language, statusLabel(status))}
+      {i18n.t(statusLabel(status), { lng: language, ns: "common" })}
     </span>
   );
 }

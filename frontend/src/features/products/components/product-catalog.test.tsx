@@ -200,6 +200,16 @@ it("confirms deactivation and reactivation, including a product with no known us
   await waitFor(() => expect(calls("POST", "/staff/products/3/reactivate")).toHaveLength(1));
 });
 
+it("shows the English reactivation review with the product name and current price", async () => {
+  fetchMock.mockResolvedValue(json([plus]));
+  renderWithQuery(<MemoryRouter><ProductCatalog userId="staff" language="en" knownUses={knownUses()} onChanged={vi.fn(async () => {})} /></MemoryRouter>);
+  await screen.findByRole("heading", { name: "Inscrição Plus" });
+  const item = within(card("Inscrição Plus"));
+  fireEvent.click(item.getByRole("button", { name: "Reactivate" }));
+  expect(await item.findByRole("heading", { name: "Reactivate Inscrição Plus?" })).toBeInTheDocument();
+  expect(item.getByText(/current price of R\$\s?200\.00/)).toBeInTheDocument();
+});
+
 it("blocks confirmation while known uses cannot be loaded", async () => {
   fetchMock.mockResolvedValue(json([plena]));
   renderCatalog(knownUses({ uses: undefined, failed: true }));

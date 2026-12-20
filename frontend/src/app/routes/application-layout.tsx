@@ -10,11 +10,11 @@ import "./application-navigation.css";
 export function ApplicationLayout() {
   const { authReady, session, signOut, authError } = useAuthSession();
   const { language, changeLanguage } = useLanguage();
-  const { t } = useTranslation("navigation", { lng: language });
+  const { t } = useTranslation("navigation");
   const location = useLocation();
   const user = authReady ? session?.user : undefined;
   const en = language === "en";
-  const signOutError = authError === "Não foi possível sair. Tente novamente.";
+  const signOutError = authError === "unableToSignYouOut";
 
   return (
     <div className="application-shell" lang={en ? "en-US" : "pt-BR"}>

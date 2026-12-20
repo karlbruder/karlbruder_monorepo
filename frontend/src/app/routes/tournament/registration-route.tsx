@@ -23,7 +23,7 @@ export default function RegistrationRoute() {
       invalidLink={invalidLink}
       user={auth.session?.user ?? null}
       authReady={auth.authReady}
-      authError={auth.authError === "Não foi possível sair. Tente novamente." ? null : auth.authError}
+      authError={auth.authError === "unableToSignYouOut" ? null : auth.authError}
       language={language}
       signInButton={
         <RegistrationSignInPrompt

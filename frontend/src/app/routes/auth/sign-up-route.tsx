@@ -1,5 +1,5 @@
+import { i18n } from "@/lib/i18n";
 import { AuthPageFrame } from "@/features/auth/components/auth-page-frame";
-import { appCopy } from "@/utils/app-copy";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useLanguage } from "@/hooks/use-language";
@@ -16,8 +16,8 @@ export default function SignUpRoute() {
   return (
     <AuthPageFrame
       language={language}
-      title={appCopy(language, "Criar conta na Karlbrüder")}
-      subtitle={appCopy(language, "Faça parte.")}
+      title={i18n.t("createGuildAccount", { lng: language, ns: "common" })}
+      subtitle={i18n.t("joinUs", { lng: language, ns: "common" })}
       showTournamentRegistrationMessage={isTournamentRegistrationPath(returnTo)}
     >
       <SignUpForm

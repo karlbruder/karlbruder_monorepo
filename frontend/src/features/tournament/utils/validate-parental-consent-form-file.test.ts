@@ -21,12 +21,12 @@ describe('validateParentalConsentFormFile rejects disallowed uploads before pres
 
   it('rejects HTML renamed to PDF', async () => {
     const html = fileFromBytes(new Uint8Array([0x3c, 0x68, 0x74, 0x6d, 0x6c]), 'term.pdf')
-    expect(await validateParentalConsentFormFile(html)).toBe('O termo de responsabilidade deve ser PDF, JPEG ou PNG.')
+    expect(await validateParentalConsentFormFile(html)).toBe("parentalConsentUnsupportedType")
   })
 
   it('rejects files over 10 MB', async () => {
     const huge = fileFromBytes(new Uint8Array([0x25, 0x50, 0x44, 0x46]), 'term.pdf')
     Object.defineProperty(huge, 'size', { value: MAX_PARENTAL_CONSENT_FORM_UPLOAD_BYTES + 1 })
-    expect(await validateParentalConsentFormFile(huge)).toBe('O termo de responsabilidade deve ter no máximo 10 MB.')
+    expect(await validateParentalConsentFormFile(huge)).toBe("parentalConsentTooLarge")
   })
 })

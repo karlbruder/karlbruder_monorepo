@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import "@/lib/i18n";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery } from "@/testing/render-with-query";
 import { MessageComposer } from "@/features/messaging/components/message-composer";
@@ -147,6 +148,13 @@ it("rejects unsupported files and surfaces a failed upload without adding it", a
   expect(screen.getByRole("button", { name: "Remover arquivo" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Remover arquivo" }));
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("shows attachment validation errors in English", () => {
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="en" recipients={recipients} />);
+  fireEvent.change(screen.getByLabelText("Attach file"), { target: { files: [new File(["unsafe"], "index.html", { type: "text/html" })] } });
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose a PDF, PNG or JPEG file.");
+  expect(mocks.upload).not.toHaveBeenCalled();
 });
 
 it("blocks review during an upload and until a failed file is removed", async () => {

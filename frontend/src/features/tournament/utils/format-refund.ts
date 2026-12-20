@@ -1,4 +1,4 @@
-import type { AppLanguage } from "@/utils/app-copy";
+import { type AppLanguage } from "@/lib/i18n";
 
 export function formatRefundAmount(amount: string, language: AppLanguage) {
   return new Intl.NumberFormat(language, { style: "currency", currency: "BRL" }).format(Number(amount));

@@ -1,12 +1,11 @@
-import { useContext } from "react";
-import { LanguageContext } from "@/hooks/use-language";
+import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { ApplicationFooter } from "@/components/application-footer";
 import { BracketCompetition } from "@/features/brackets/components/bracket-competition";
 
 export default function BracketCompetitionRoute() {
-  const en = useContext(LanguageContext)?.language === "en";
+  const { t } = useTranslation("competitionRoute");
   const { tournamentId } = useParams();
   const { session, authReady } = useAuthSession();
   const id = Number(tournamentId);
@@ -16,7 +15,7 @@ export default function BracketCompetitionRoute() {
   return (
     <div className="application-page">
       {!authReady ? (
-        <p role="status">{en ? "Loading..." : "Carregando..."}</p>
+        <p role="status">{t("loading")}</p>
       ) : Number.isSafeInteger(id) && id > 0 ? (
         <BracketCompetition
           key={`${id}:${viewerKey}`}
@@ -26,7 +25,7 @@ export default function BracketCompetitionRoute() {
           canManage={role === "admin"}
         />
       ) : (
-        <p role="alert">{en ? "Invalid tournament." : "Torneio inválido."}</p>
+        <p role="alert">{t("invalidTournament")}</p>
       )}
       <ApplicationFooter />
     </div>
@@ -35,15 +34,15 @@ export default function BracketCompetitionRoute() {
 
 // Mounted inside AuthenticatedLayout and StaffLayout; no second footer.
 export function StaffBracketCompetitionRoute() {
-  const en = useContext(LanguageContext)?.language === "en";
+  const { t } = useTranslation("competitionRoute");
   const { tournamentId } = useParams();
   const { session, authReady } = useAuthSession();
   const id = Number(tournamentId);
-  if (!authReady) return <p role="status">{en ? "Loading..." : "Carregando..."}</p>;
+  if (!authReady) return <p role="status">{t("loading")}</p>;
   if (session?.user.app_metadata?.karlbruder_role !== "admin") {
-    return <p role="alert">{en ? "Access is restricted to staff." : "Acesso restrito à administração."}</p>;
+    return <p role="alert">{t("staffOnly")}</p>;
   }
-  if (!Number.isSafeInteger(id) || id <= 0) return <p role="alert">{en ? "Invalid tournament." : "Torneio inválido."}</p>;
+  if (!Number.isSafeInteger(id) || id <= 0) return <p role="alert">{t("invalidTournament")}</p>;
   const account = session.user.id;
   return <BracketCompetition key={`${id}:${account}:staff`} id={id} admin={account} account={account} viewerKey={`${account}:admin`} />;
 }

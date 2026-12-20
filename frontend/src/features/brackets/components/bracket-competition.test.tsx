@@ -1,10 +1,14 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderWithTestingLibrary, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import * as competitionApi from "@/features/brackets/api/competition";
 import type { Competition, Match, Round } from "@/features/brackets/api/competition";
 import { BracketCompetition, Manage, MatchDetail } from "@/features/brackets/components/bracket-competition";
+import { LanguageProvider } from "@/components/language-provider";
+
+const render = (ui: ReactElement) => renderWithTestingLibrary(ui, { wrapper: LanguageProvider });
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 

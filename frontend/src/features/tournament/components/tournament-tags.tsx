@@ -1,8 +1,8 @@
+import { type AppLanguage } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteTag, getSelection, saveSelection, saveTag, TagRequestError, type TournamentTag } from "@/features/tournament/api/tournament-tags";
 import { tagsKey, useTournamentTags } from "@/features/tournament/api/use-tournament-tags";
-import type { AppLanguage } from "@/utils/app-copy";
 import { EditDialog } from "@/components/edit-dialog";
 import { captureSessionScope } from "@/lib/session-scope";
 import "@/features/tournament/components/tournament-tags.css";

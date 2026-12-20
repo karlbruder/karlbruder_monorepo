@@ -1,4 +1,4 @@
-import type { AppLanguage } from "@/utils/app-copy";
+import { type AppLanguage } from "@/lib/i18n";
 
 export function RegistrationProgress({ current, language }: { current: 1 | 2 | 3; language: AppLanguage }) {
   const steps = language === "en"

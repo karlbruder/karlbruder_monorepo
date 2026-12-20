@@ -1,3 +1,4 @@
+import { type AppLanguage } from "@/lib/i18n";
 import { Toast } from "@/components/toast";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useRef, useState, type FormEvent } from "react";
@@ -8,7 +9,6 @@ import {
   type OfferingSelection,
 } from "@/features/tournament/api/staff-products";
 import { TournamentProductSelection } from "@/features/tournament/components/tournament-product-selection";
-import type { AppLanguage } from "@/utils/app-copy";
 import {
   saveStaffTournament,
   StaffTournamentError,

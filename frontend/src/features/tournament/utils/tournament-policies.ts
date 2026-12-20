@@ -1,4 +1,4 @@
 export const tournamentPolicies = [
-  ["rules", "Regulamento"],
-  ["cancellation_policy", "Política de cancelamento"],
+  ["rules", "tournamentRules"],
+  ["cancellation_policy", "cancellationPolicy"],
 ] as const;

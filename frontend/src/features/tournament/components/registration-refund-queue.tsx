@@ -1,9 +1,10 @@
+import { useTranslation } from "react-i18next";
+import { type TranslationKey, type AppLanguage } from "@/lib/i18n";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { completeRegistrationRefund, listPendingRefunds, type StaffRegistrationRefund } from "@/features/tournament/api/registration-refunds";
 import { formatRefundAmount, formatRefundDeadline, formatRefundTime } from "@/features/tournament/utils/format-refund";
-import { appCopy, type AppCopyKey, type AppLanguage } from "@/utils/app-copy";
 
 function RefundCompletionForm({ refund, userId, language, onRecorded, onClose }: {
   refund: StaffRegistrationRefund;
@@ -12,7 +13,7 @@ function RefundCompletionForm({ refund, userId, language, onRecorded, onClose }:
   onRecorded: (notificationSent: boolean) => void;
   onClose: () => void;
 }) {
-  const t = (key: AppCopyKey) => appCopy(language, key);
+  const { t } = useTranslation("common", { lng: language });
   const [invalidTime, setInvalidTime] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -39,30 +40,30 @@ function RefundCompletionForm({ refund, userId, language, onRecorded, onClose }:
   }
 
   return <div className="review-columns refund-completion">
-    <aside className="review-notice">{t("Faça a transferência fora da plataforma antes de registrar a devolução.")}</aside>
+    <aside className="review-notice">{t("refundTransferInstructions")}</aside>
     <form className="review-card" onSubmit={submit}>
-      <h2 ref={heading} tabIndex={-1}>{t("Registrar reembolso realizado")}</h2>
+      <h2 ref={heading} tabIndex={-1}>{t("recordCompletedRefund")}</h2>
       <p>{refund.full_name} · {refund.tournament_name}</p>
       <dl>
-        <div><dt>{t("Inscrição")}</dt><dd>{refund.registration_number}</dd></div>
-        <div><dt>{t("Situação")}</dt><dd>{t("Cancelada")}</dd></div>
-        <div><dt>{t("Situação do reembolso")}</dt><dd>{t("Aguardando reembolso")}</dd></div>
-        <div><dt>{t("Valor do reembolso")}</dt><dd>{formatRefundAmount(refund.amount_owed, language)}</dd></div>
-        <div><dt>{t("Prazo do reembolso")}</dt><dd>{formatRefundDeadline(refund.due_on, language)}</dd></div>
-        <div><dt>{t("Cancelamento registrado em (UTC−03:00)")}</dt><dd>{formatRefundTime(refund.obligated_at, language)}</dd></div>
+        <div><dt>{t("registration")}</dt><dd>{refund.registration_number}</dd></div>
+        <div><dt>{t("status")}</dt><dd>{t("cancelled")}</dd></div>
+        <div><dt>{t("refundStatus")}</dt><dd>{t("awaitingRefund")}</dd></div>
+        <div><dt>{t("refundAmount")}</dt><dd>{formatRefundAmount(refund.amount_owed, language)}</dd></div>
+        <div><dt>{t("refundDeadline")}</dt><dd>{formatRefundDeadline(refund.due_on, language)}</dd></div>
+        <div><dt>{t("cancellationRecordedAtUtc0300")}</dt><dd>{formatRefundTime(refund.obligated_at, language)}</dd></div>
       </dl>
       <fieldset disabled={completion.isPending}>
-        <label>{t("Transferência realizada em (UTC−03:00)")}
+        <label>{t("transferCompletedAtUtc0300")}
           <input name="completedAt" type="datetime-local" step="1" required onChange={() => setInvalidTime(false)} />
         </label>
-        <label className="review-check"><input name="transferred" type="checkbox" required /> {t("Confirmei a transferência do valor integral.")}</label>
-        {invalidTime && <p role="alert">{t("A devolução deve ter ocorrido entre o cancelamento e o momento atual.")}</p>}
-        {completion.isError && <p role="alert">{t("Não foi possível registrar a devolução. Atualize a fila e tente novamente.")}</p>}
-        <button type="submit">{t(completion.isPending ? "Registrando..." : "Registrar devolução concluída")}</button>
+        <label className="review-check"><input name="transferred" type="checkbox" required /> {t("refundTransferConfirmation")}</label>
+        {invalidTime && <p role="alert">{t("invalidRefundTransferTime")}</p>}
+        {completion.isError && <p role="alert">{t("refundRecordingFailed")}</p>}
+        <button type="submit">{t(completion.isPending ? "recording" : "recordCompletedTransfer")}</button>
       </fieldset>
       <div className="refund-form-actions">
-        <button type="button" disabled={completion.isPending} onClick={onClose}>{t("Voltar aos reembolsos")}</button>
-        <a href={`/staff/payment-reviews/${encodeURIComponent(refund.registration_number)}`}>{t("Ver evidência de pagamento")}</a>
+        <button type="button" disabled={completion.isPending} onClick={onClose}>{t("backToRefunds")}</button>
+        <a href={`/staff/payment-reviews/${encodeURIComponent(refund.registration_number)}`}>{t("viewPaymentEvidence")}</a>
       </div>
     </form>
   </div>;
@@ -75,8 +76,8 @@ export function RegistrationRefundQueue({ userId, language }: {
   const [filter, setFilter] = useState("");
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<StaffRegistrationRefund>();
-  const [notice, setNotice] = useState<AppCopyKey>();
-  const t = (key: AppCopyKey) => appCopy(language, key);
+  const [notice, setNotice] = useState<TranslationKey>();
+  const { t } = useTranslation("common", { lng: language });
   const query = useQuery({
     queryKey: ["registration-refunds", userId, filter, offset],
     queryFn: ({ signal }) => listPendingRefunds(userId, filter, offset, signal),
@@ -86,36 +87,36 @@ export function RegistrationRefundQueue({ userId, language }: {
     onClose={() => { setSelected(undefined); void query.refetch(); }}
     onRecorded={sent => {
       setSelected(undefined);
-      setNotice(sent ? "Reembolso registrado." : "Reembolso registrado. O e-mail de confirmação não foi enviado.");
+      setNotice(sent ? "refundRecorded" : "refundRecordedEmailFailed");
       void query.refetch();
     }}
   />;
 
   return <>
-    <p>{t("Todos os torneios · acesso administrativo")}</p>
+    <p>{t("allTournamentsStaffAccess")}</p>
     {notice && <p className="review-notice" role="status">{t(notice)}</p>}
     <form className="review-search" onSubmit={event => {
       event.preventDefault();
       setFilter(search.trim());
       setOffset(0);
     }}>
-      <label>{t("Buscar inscrição exata")}<input value={search} onChange={event => setSearch(event.target.value)} maxLength={50} /></label>
-      <button type="submit">{t("Buscar")}</button>
-      <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{t("Atualizar fila")}</button>
+      <label>{t("findExactRegistration")}<input value={search} onChange={event => setSearch(event.target.value)} maxLength={50} /></label>
+      <button type="submit">{t("search")}</button>
+      <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{t("refreshQueue")}</button>
     </form>
-    {query.isPending ? <p role="status">{t("Carregando reembolsos...")}</p> :
-      query.isError ? <p role="alert">{t("Não foi possível carregar os reembolsos.")}</p> :
+    {query.isPending ? <p role="status">{t("loadingRefunds")}</p> :
+      query.isError ? <p role="alert">{t("couldNotLoadRefunds")}</p> :
       <>
         {query.data.items.length === 0 ? (
-          <div className="operational-empty"><p>{t("Nenhum reembolso pendente.")}</p></div>
+          <div className="operational-empty"><p>{t("noOutstandingRefunds")}</p></div>
         ) : (
-          <div className="review-table-scroll" role="region" aria-label={t("Reembolsos pendentes")} tabIndex={0}>
+          <div className="review-table-scroll" role="region" aria-label={t("outstandingRefunds")} tabIndex={0}>
             <table className="review-table">
               <thead>
                 <tr>
                   <th scope="col">{language === "en" ? "Athlete" : "Atleta"}</th>
                   <th scope="col">{language === "en" ? "Registration" : "Inscrição"}</th>
-                  <th scope="col">{t("Prazo do reembolso")}</th>
+                  <th scope="col">{t("refundDeadline")}</th>
                   <th scope="col">{language === "en" ? "Action" : "Ação"}</th>
                 </tr>
               </thead>
@@ -127,7 +128,7 @@ export function RegistrationRefundQueue({ userId, language }: {
                     <td><strong>{formatRefundAmount(refund.amount_owed, language)}</strong><small>{formatRefundDeadline(refund.due_on, language)}</small></td>
                     <td>
                       <button type="button" disabled={query.isFetching} onClick={() => { setNotice(undefined); setSelected(refund); }}
-                        aria-label={`${t("Registrar reembolso realizado")} ${refund.registration_number} ${formatRefundAmount(refund.amount_owed, language)} #${refund.id}`}>{t("Registrar reembolso realizado")}</button>
+                        aria-label={`${t("recordCompletedRefund")} ${refund.registration_number} ${formatRefundAmount(refund.amount_owed, language)} #${refund.id}`}>{t("recordCompletedRefund")}</button>
                     </td>
                   </tr>
                 ))}
@@ -136,9 +137,9 @@ export function RegistrationRefundQueue({ userId, language }: {
           </div>
         )}
         {(offset > 0 || offset + query.data.limit < query.data.total) &&
-          <nav className="review-actions" aria-label={t("Reembolsos pendentes")}>
-            <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - query.data.limit))}>{t("Anterior")}</button>
-            <button type="button" disabled={offset + query.data.limit >= query.data.total} onClick={() => setOffset(offset + query.data.limit)}>{t("Próxima")}</button>
+          <nav className="review-actions" aria-label={t("outstandingRefunds")}>
+            <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - query.data.limit))}>{t("previous")}</button>
+            <button type="button" disabled={offset + query.data.limit >= query.data.total} onClick={() => setOffset(offset + query.data.limit)}>{t("next")}</button>
           </nav>}
       </>}
   </>;

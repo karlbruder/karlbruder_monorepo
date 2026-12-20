@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 export default function HomeRoute() {
   const { session } = useAuthSession();
   const { language } = useLanguage();
-  const { t } = useTranslation("home", { lng: language });
+  const { t } = useTranslation("home");
   const en = language === "en";
   const name = session ? accountProfile(session.user).name : undefined;
   const admin = session?.user.app_metadata?.karlbruder_role === "admin";

@@ -1,3 +1,4 @@
+import { type AppLanguage } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { RegistrationRequestError, updateRegistrationDetails } from "@/features/tournament/api/tournaments";
@@ -7,7 +8,6 @@ import { RegistrationTags } from "@/features/tournament/components/tournament-ta
 import { captureSessionScope } from "@/lib/session-scope";
 import type { OwnerRegistration, Tournament } from "@/features/tournament/api/tournaments";
 import { legalRoutes } from "@/config/legal-routes";
-import type { AppLanguage } from "@/utils/app-copy";
 
 type Field = { key: string; pt: string; en: string; type?: string; required?: boolean };
 const personal: Field[] = [

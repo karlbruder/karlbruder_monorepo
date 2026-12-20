@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import type { AppLanguage } from "@/lib/i18n";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { ReactNode, Ref } from "react";
 import { EmailEditor, type EmailEditorRef } from "@react-email/editor";
@@ -15,13 +17,14 @@ export type MessageEditorHandle = {
 
 type Props = {
   ref: Ref<MessageEditorHandle>;
-  en: boolean;
+  language: AppLanguage;
   onImagesChange: (urls: string[]) => void;
   onImageUpload: (file: File) => Promise<string>;
   children?: ReactNode;
 };
 
-export function MessageEditor({ ref, en, onImagesChange, onImageUpload, children }: Props) {
+export function MessageEditor({ ref, language, onImagesChange, onImageUpload, children }: Props) {
+  const { t } = useTranslation("messaging", { lng: language });
   const emailEditor = useRef<EmailEditorRef>(null);
   const uploadRef = useRef(onImageUpload);
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -70,49 +73,49 @@ export function MessageEditor({ ref, en, onImagesChange, onImageUpload, children
   }
 
   return <div className="message-editor">
-    <div className="message-toolbar" role="toolbar" aria-label={en ? "Text formatting" : "Formatação do texto"}>
+    <div className="message-toolbar" role="toolbar" aria-label={t("textFormatting")}>
       <div className="message-tool-group">
-        <select aria-label={en ? "Font" : "Fonte"} defaultValue="Arial, sans-serif" onChange={event => setTextStyle("font-family", event.target.value)}>
+        <select aria-label={t("font")} defaultValue="Arial, sans-serif" onChange={event => setTextStyle("font-family", event.target.value)}>
           <option value="Arial, sans-serif">Arial</option><option value="Georgia, serif">Georgia</option><option value="Verdana, sans-serif">Verdana</option><option value="Courier New, monospace">Courier</option>
         </select>
-        <select aria-label={en ? "Font size" : "Tamanho da fonte"} defaultValue="16px" onChange={event => setTextStyle("font-size", event.target.value)}>
+        <select aria-label={t("fontSize")} defaultValue="16px" onChange={event => setTextStyle("font-size", event.target.value)}>
           {[12, 14, 16, 18, 20, 24, 30, 36].map(size => <option key={size} value={`${size}px`}>{size}</option>)}
         </select>
-        <label className="message-color-control" title={en ? "Text color" : "Cor do texto"}><span aria-hidden="true">A</span><input type="color" aria-label={en ? "Text color" : "Cor do texto"} defaultValue="#333333" onChange={event => setTextStyle("color", event.target.value)} /></label>
+        <label className="message-color-control" title={t("textColor")}><span aria-hidden="true">A</span><input type="color" aria-label={t("textColor")} defaultValue="#333333" onChange={event => setTextStyle("color", event.target.value)} /></label>
       </div>
       <div className="message-tool-group">
-        {toolbarButton(en ? "Undo" : "Desfazer", <span aria-hidden="true">↶</span>, () => { editor?.chain().focus().undo().run(); })}
-        {toolbarButton(en ? "Redo" : "Refazer", <span aria-hidden="true">↷</span>, () => { editor?.chain().focus().redo().run(); })}
+        {toolbarButton(t("undo"), <span aria-hidden="true">↶</span>, () => { editor?.chain().focus().undo().run(); })}
+        {toolbarButton(t("redo"), <span aria-hidden="true">↷</span>, () => { editor?.chain().focus().redo().run(); })}
       </div>
       <div className="message-tool-group">
-        <label className="message-format-select"><span className="visually-hidden">{en ? "Text style" : "Estilo do texto"}</span><select aria-label={en ? "Text style" : "Estilo do texto"} defaultValue="paragraph" onChange={event => {
+        <label className="message-format-select"><span className="visually-hidden">{t("textStyle")}</span><select aria-label={t("textStyle")} defaultValue="paragraph" onChange={event => {
           const chain = editor?.chain().focus();
           if (event.target.value === "paragraph") chain?.setParagraph().run();
           else chain?.toggleHeading({ level: Number(event.target.value) as 1 | 2 | 3 }).run();
-        }}><option value="paragraph">{en ? "Normal text" : "Texto normal"}</option><option value="1">{en ? "Heading 1" : "Título 1"}</option><option value="2">{en ? "Heading 2" : "Título 2"}</option><option value="3">{en ? "Heading 3" : "Título 3"}</option></select></label>
-        {toolbarButton(en ? "Bold" : "Negrito", <strong aria-hidden="true">B</strong>, () => { editor?.chain().focus().toggleBold().run(); }, formatting?.bold)}
-        {toolbarButton(en ? "Italic" : "Itálico", <em aria-hidden="true">I</em>, () => { editor?.chain().focus().toggleItalic().run(); }, formatting?.italic)}
-        {toolbarButton(en ? "Underline" : "Sublinhado", <span aria-hidden="true" style={{ textDecoration: "underline" }}>U</span>, () => { editor?.chain().focus().toggleUnderline().run(); }, formatting?.underline)}
-        {toolbarButton(en ? "Strikethrough" : "Tachado", <span aria-hidden="true" style={{ textDecoration: "line-through" }}>S</span>, () => { editor?.chain().focus().toggleStrike().run(); }, formatting?.strike)}
+        }}><option value="paragraph">{t("normalText")}</option><option value="1">{t("headingOne")}</option><option value="2">{t("headingTwo")}</option><option value="3">{t("headingThree")}</option></select></label>
+        {toolbarButton(t("bold"), <strong aria-hidden="true">B</strong>, () => { editor?.chain().focus().toggleBold().run(); }, formatting?.bold)}
+        {toolbarButton(t("italic"), <em aria-hidden="true">I</em>, () => { editor?.chain().focus().toggleItalic().run(); }, formatting?.italic)}
+        {toolbarButton(t("underline"), <span aria-hidden="true" style={{ textDecoration: "underline" }}>U</span>, () => { editor?.chain().focus().toggleUnderline().run(); }, formatting?.underline)}
+        {toolbarButton(t("strikethrough"), <span aria-hidden="true" style={{ textDecoration: "line-through" }}>S</span>, () => { editor?.chain().focus().toggleStrike().run(); }, formatting?.strike)}
       </div>
       <div className="message-tool-group">
-        {toolbarButton(en ? "Bulleted list" : "Marcadores", <span aria-hidden="true">☷</span>, () => { editor?.chain().focus().toggleBulletList().run(); }, formatting?.bulletList)}
-        {toolbarButton(en ? "Numbered list" : "Lista numerada", <span aria-hidden="true">≡</span>, () => { editor?.chain().focus().toggleOrderedList().run(); }, formatting?.orderedList)}
-        {toolbarButton(en ? "Quote" : "Citação", <span aria-hidden="true">❝</span>, () => { editor?.chain().focus().toggleBlockquote().run(); }, formatting?.blockquote)}
-        {toolbarButton(en ? "Divider" : "Divisor", <span aria-hidden="true">―</span>, () => { editor?.chain().focus().setHorizontalRule().run(); })}
-        <select aria-label={en ? "Alignment" : "Alinhamento"} defaultValue="left" onChange={event => { editor?.chain().focus().setAlignment(event.target.value).run(); }}>
-          <option value="left">{en ? "Left" : "Esquerda"}</option><option value="center">{en ? "Center" : "Centro"}</option><option value="right">{en ? "Right" : "Direita"}</option>
+        {toolbarButton(t("bulletedList"), <span aria-hidden="true">☷</span>, () => { editor?.chain().focus().toggleBulletList().run(); }, formatting?.bulletList)}
+        {toolbarButton(t("numberedList"), <span aria-hidden="true">≡</span>, () => { editor?.chain().focus().toggleOrderedList().run(); }, formatting?.orderedList)}
+        {toolbarButton(t("quote"), <span aria-hidden="true">❝</span>, () => { editor?.chain().focus().toggleBlockquote().run(); }, formatting?.blockquote)}
+        {toolbarButton(t("divider"), <span aria-hidden="true">―</span>, () => { editor?.chain().focus().setHorizontalRule().run(); })}
+        <select aria-label={t("alignment")} defaultValue="left" onChange={event => { editor?.chain().focus().setAlignment(event.target.value).run(); }}>
+          <option value="left">{t("alignLeft")}</option><option value="center">{t("alignCenter")}</option><option value="right">{t("alignRight")}</option>
         </select>
       </div>
       <div className="message-tool-group message-media-tools">{children}</div>
     </div>
-    <EmailEditor ref={emailEditor} className="message-email-editor" placeholder={en ? "Write your message…" : "Escreva sua mensagem…"}
+    <EmailEditor ref={emailEditor} className="message-email-editor" placeholder={t("messagePlaceholder")}
       onUploadImage={uploadImage}
       onReady={ready => {
         const active = ready.editor;
         if (!active) return;
         active.view.dom.setAttribute("role", "textbox");
-        active.view.dom.setAttribute("aria-label", en ? "Message" : "Mensagem");
+        active.view.dom.setAttribute("aria-label", t("message"));
         active.view.dom.setAttribute("aria-multiline", "true");
         active.view.dom.classList.add("message-body-input");
         setEditor(active);

@@ -1,8 +1,8 @@
+import { type AppLanguage } from "@/lib/i18n";
 import { useId, useState, type ReactNode } from "react";
 import type { StaffRegistrationSummary } from "@/features/tournament/api/tournaments";
 import { RegistrationStatus } from "@/features/tournament/components/registration-status";
 import { TagPills } from "@/features/tournament/components/tournament-tags";
-import type { AppLanguage } from "@/utils/app-copy";
 import "@/features/tournament/components/staff-athlete-table.css";
 
 import { paymentLabels } from "@/features/tournament/utils/athlete-payment-labels";

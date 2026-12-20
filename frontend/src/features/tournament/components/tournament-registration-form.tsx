@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { i18n, type TranslationKey, type AppLanguage } from "@/lib/i18n";
 import { legalRoutes } from "@/config/legal-routes";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -13,8 +15,6 @@ import type { AdditionalTournamentDocument, RegistrationCreate, RegistrationCrea
 import type { TournamentProduct } from "@/features/tournament/api/tournaments";
 import { isMinorAtTournamentStart } from "@/features/tournament/utils/is-minor-at-tournament-start";
 import { validateParentalConsentFormFile } from "@/features/tournament/utils/validate-parental-consent-form-file";
-import { appCopy } from "@/utils/app-copy";
-import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
 import { RegistrationProgress } from "@/features/tournament/components/registration-progress";
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
 import { TournamentDocuments } from "@/features/tournament/components/tournament-documents";
@@ -30,11 +30,11 @@ type Props = {
   onRegistrationCreated?: (registration: RegistrationCreated) => void;
 };
 
-type Errors = Record<string, AppCopyKey>;
+type Errors = Record<string, TranslationKey>;
 
 const requiredDeclarations = [
-  ["accepts_rules", "rules", "Regulamento"],
-  ["accepts_cancellation_policy", "cancellation_policy", "Política de cancelamento"],
+  ["accepts_rules", "rules", "tournamentRules"],
+  ["accepts_cancellation_policy", "cancellation_policy", "cancellationPolicy"],
   ["accepts_data_processing"],
   ["declares_truthful_information"],
   ["acknowledges_inherent_risks"],
@@ -55,40 +55,40 @@ function readRegistration(
   const value = (key: string) => String(data.get(key) ?? "").trim();
   const optional = (key: string) => value(key) || null;
   const errors: Errors = {};
-  if (!selectedProduct || selectedProduct.price_id === null) errors.tournament_product_id = "Campo obrigatório.";
+  if (!selectedProduct || selectedProduct.price_id === null) errors.tournament_product_id = "requiredField";
   const requiredText = [
     "full_name", "birth_date", "identity_document_number", "phone", "city", "country",
     "emergency_contact_name", "emergency_contact_phone",
   ];
   for (const key of requiredText) {
     if (key === "birth_date") continue;
-    if (!value(key)) errors[key] = "Campo obrigatório.";
+    if (!value(key)) errors[key] = "requiredField";
   }
   const birthDate = value("birth_date") || birthDateFallback.trim();
-  if (!birthDate) errors.birth_date = "Campo obrigatório.";
-  if (!accountEmail) errors.email = "Entre com uma conta que tenha e-mail.";
+  if (!birthDate) errors.birth_date = "requiredField";
+  if (!accountEmail) errors.email = "signInWithAccountEmailAddress";
 
   const documentType = value("identity_document_type");
   if (documentType !== "cpf" && documentType !== "passport") {
-    errors.identity_document_type = "Escolha o tipo de documento.";
+    errors.identity_document_type = "chooseDocumentType";
   }
   const duration = optional("hema_experience_description");
   const year = value("hema_started_year");
-  if (!duration && !year) errors.hema_experience_description = "Informe o tempo de prática ou o ano de início.";
+  if (!duration && !year) errors.hema_experience_description = "enterPracticeDurationStartYear";
   if (year && (!/^\d+$/.test(year) || Number(year) < 1 || !Number.isSafeInteger(Number(year)))) {
-    errors.hema_started_year = "Informe um ano válido.";
+    errors.hema_started_year = "enterValidYear";
   }
   const priorCount = value("previous_tournament_count");
   if (!/^\d+$/.test(priorCount) || !Number.isSafeInteger(Number(priorCount))) {
-    errors.previous_tournament_count = "Informe zero ou um número inteiro positivo.";
+    errors.previous_tournament_count = "enterZeroPositiveWholeNumber";
   }
 
   const handedness = value("handedness");
   if (handedness && !["right", "left", "ambidextrous"].includes(handedness)) {
-    errors.handedness = "Escolha uma opção válida.";
+    errors.handedness = "chooseValidOption";
   }
   for (const [key] of requiredDeclarations) {
-    if (data.get(key) !== "on") errors[key] = "Esta declaração é obrigatória.";
+    if (data.get(key) !== "on") errors[key] = "declarationRequired";
   }
   const needsParentalConsentForm = Boolean(birthDate) && isMinorAtTournamentStart(birthDate, tournamentStartsAt);
   let parentalConsentFormFile: File | null = null;
@@ -106,7 +106,7 @@ function readRegistration(
           ? fileFromFormData
           : null;
     if (!resolvedFile) {
-      errors.parental_consent_form = "Envie o termo de responsabilidade assinado em PDF ou imagem (JPEG ou PNG).";
+      errors.parental_consent_form = "parentalConsentRequiredFile";
     } else {
       parentalConsentFormFile = resolvedFile;
     }
@@ -153,28 +153,28 @@ function readRegistration(
   };
 }
 
-function messageForRequest(error: unknown): AppCopyKey {
+function messageForRequest(error: unknown): TranslationKey {
   if (error instanceof RegistrationRequestError) {
-    if (error.status === 401) return "Sua sessão expirou. Saia e entre novamente antes de enviar.";
+    if (error.status === 401) return "sessionExpiredSignOutSignIn";
     if (error.status === 413) {
-      return "O servidor recusou o termo por tamanho. Use um arquivo de até 10 MB.";
+      return "parentalConsentServerSizeRejected";
     }
     if (error.status === 415) {
-      return "O servidor recusou o termo de responsabilidade. Envie PDF, JPEG ou PNG de até 10 MB.";
+      return "parentalConsentServerRejected";
     }
     if (error.status === 400) {
-      if (error.detail === "Registration is closed") return "As inscrições estão encerradas. Nenhum dado foi enviado.";
-      if (error.detail === "Registration email must match account email") return "O e-mail da inscrição precisa corresponder ao da sua conta.";
-      return "Não foi possível aceitar a inscrição. Confira os dados e o período de inscrição.";
+      if (error.detail === "Registration is closed") return "registrationClosedNoDataWasSubmitted";
+      if (error.detail === "Registration email must match account email") return "registrationEmailMustMatchAccountEmail";
+      return "registrationRejected";
     }
     if (error.status === 409) {
       return error.detail === "Registration already exists"
-        ? "Já existe uma inscrição ativa para esta conta, e-mail ou documento neste torneio."
-        : "Não foi possível criar a inscrição por conflito. Tente novamente mais tarde.";
+        ? "duplicateRegistration"
+        : "registrationConflict";
     }
-    if (error.status === 422) return "O servidor recusou um ou mais campos ou declarações. Revise o formulário.";
+    if (error.status === 422) return "registrationFieldsRejected";
   }
-  return "Não foi possível enviar a inscrição agora. Tente novamente mais tarde.";
+  return "registrationSubmissionFailed";
 }
 
 function Field({ name, label, errors, language, type = "text", required = false, placeholder, min }: {
@@ -195,29 +195,29 @@ function Field({ name, label, errors, language, type = "text", required = false,
         id={name} name={name} type={type} required={required} placeholder={placeholder} min={min}
         aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined}
       />
-      {error && <span id={`${name}-error`} className="registration-field-error">{appCopy(language, error)}</span>}
+      {error && <span id={`${name}-error`} className="registration-field-error">{i18n.t(error, { lng: language, ns: "common" })}</span>}
     </div>
   );
 }
 
 function Success({ result, tournament, language }: { result: RegistrationCreated; tournament: Tournament; language: AppLanguage }) {
-  const t = (key: AppCopyKey) => appCopy(language, key);
-  const statusText = result.registration_status === "awaiting_payment" ? t("Aguardando pagamento") : result.registration_status;
+  const { t } = useTranslation("common", { lng: language });
+  const statusText = result.registration_status === "awaiting_payment" ? t("awaitingPayment") : result.registration_status;
   return (
     <section className="registration-card registration-success" aria-labelledby="registration-success-title" role="status">
-      <p className="registration-eyebrow">{t("Inscrição recebida")}</p>
-      <h2 id="registration-success-title">{t("Guarde seu número de inscrição")}</h2>
+      <p className="registration-eyebrow">{t("registrationReceived")}</p>
+      <h2 id="registration-success-title">{t("keepRegistrationNumber")}</h2>
       <strong className="registration-number">{result.registration_number}</strong>
       <dl className="registration-success-facts">
-        <div><dt>{t("Torneio")}</dt><dd>{tournament.name}</dd></div>
+        <div><dt>{t("tournament")}</dt><dd>{tournament.name}</dd></div>
         {result.product_name && <div><dt>{language === "en" ? "Registration type" : "Tipo de inscrição"}</dt><dd>{result.product_name}</dd></div>}
-        <div><dt>{t("Participante")}</dt><dd>{result.full_name}</dd></div>
-        <div><dt>{t("E-mail")}</dt><dd>{result.email}</dd></div>
-        <div><dt>{t("Situação")}</dt><dd>{statusText}</dd></div>
+        <div><dt>{t("participant")}</dt><dd>{result.full_name}</dd></div>
+        <div><dt>{t("email")}</dt><dd>{result.email}</dd></div>
+        <div><dt>{t("status")}</dt><dd>{statusText}</dd></div>
       </dl>
       {result.product_description && <p>{result.product_description}</p>}
       {result.registration_status === "awaiting_payment" && (
-        <p>{t("Próximo passo: acompanhe as instruções de pagamento do torneio. Sua vaga ainda não está confirmada nem reservada.")}</p>
+        <p>{t("registrationNextStep")}</p>
       )}
     </section>
   );
@@ -230,11 +230,11 @@ export default function TournamentRegistrationForm({
   language = "pt",
   onRegistrationCreated,
 }: Props) {
-  const t = (key: AppCopyKey) => appCopy(language, key);
+  const { t } = useTranslation("common", { lng: language });
   const [tournament, setTournament] = useState(initialTournament);
   const acceptanceContent = tournament.acceptance_content[language];
   const [errors, setErrors] = useState<Errors>({});
-  const [requestError, setRequestError] = useState<AppCopyKey | null>(null);
+  const [requestError, setRequestError] = useState<TranslationKey | null>(null);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<RegistrationCreated | null>(null);
   const [birthDateForDisplay, setBirthDateForDisplay] = useState("");
@@ -273,7 +273,7 @@ export default function TournamentRegistrationForm({
     const refreshed = await getTournament(tournament.id, user.id);
     setTournament(refreshed);
     form.querySelectorAll<HTMLInputElement>('.registration-declarations input').forEach(input => { input.checked = false; });
-    setRequestError("Os termos mudaram. Leia o conteúdo atualizado e confirme suas escolhas novamente.");
+    setRequestError("termsChangedReadUpdatedContentConfirm");
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -328,18 +328,18 @@ export default function TournamentRegistrationForm({
       if (error instanceof RegistrationRequestError && error.status === 400 && error.detail === "Registration option is unavailable") {
         setSelectedProductId(null);
         setProducts([]);
-        setRequestError("As opções de inscrição mudaram. Confira os valores atualizados e escolha novamente.");
+        setRequestError("registrationOptionsChanged");
         await refreshProducts();
       } else if (error instanceof RegistrationRequestError && error.status === 409 && error.detail === "Registration terms changed; refresh before accepting") {
         try {
           await refreshPolicies(form);
         } catch {
-          setRequestError("Não foi possível atualizar os termos. Tente enviar novamente para atualizar.");
+          setRequestError("termsRefreshFailed");
         }
       } else if (error instanceof Error && error.message.startsWith("presigned-upload-")) {
-        setRequestError("Não foi possível enviar o termo de responsabilidade. Tente novamente.");
+        setRequestError("unableToUploadParentalConsentForm");
       } else if (error instanceof Error && error.message.startsWith("http-")) {
-        setRequestError("Não foi possível enviar o termo de responsabilidade. Tente novamente.");
+        setRequestError("unableToUploadParentalConsentForm");
       } else {
         setRequestError(messageForRequest(error));
       }
@@ -352,9 +352,9 @@ export default function TournamentRegistrationForm({
   if (result) return <Success result={result} tournament={tournament} language={language} />;
 
   return (
-    <form className="registration-form" aria-label={t("Formulário de inscrição")} onSubmit={submit} noValidate>
+    <form className="registration-form" aria-label={t("registrationForm")} onSubmit={submit} noValidate>
       <RegistrationProgress current={1} language={language} />
-      {Object.keys(errors).length > 0 && <p className="registration-error-summary" role="alert">{t("Revise os campos indicados antes de enviar.")}</p>}
+      {Object.keys(errors).length > 0 && <p className="registration-error-summary" role="alert">{t("highlightedFieldsNotice")}</p>}
       {requestError && <p className="registration-error-summary" role="alert">{t(requestError)}</p>}
 
       <fieldset className="registration-fieldset" disabled={pending}>
@@ -371,26 +371,26 @@ export default function TournamentRegistrationForm({
           {errors.tournament_product_id && <p role="alert">{language === "en" ? "Select an available registration type." : "Selecione um tipo de inscrição disponível."}</p>}
         </section>
         <section className="registration-card registration-section" aria-labelledby="registration-personal-title">
-          <h2 id="registration-personal-title"><span>01</span> {t("Dados pessoais")}</h2>
+          <h2 id="registration-personal-title"><span>01</span> {t("personalDetails")}</h2>
           <div className="registration-grid">
-            <Field name="full_name" label={t("Nome completo")} errors={errors} language={language} required />
-            <Field name="social_name" label={t("Nome social (opcional)")} errors={errors} language={language} />
+            <Field name="full_name" label={t("fullName")} errors={errors} language={language} required />
+            <Field name="social_name" label={t("preferredNameOptional")} errors={errors} language={language} />
             <div className="registration-field">
-              <label htmlFor="email">{t("E-mail da conta")} *</label>
+              <label htmlFor="email">{t("accountEmail")} *</label>
               <input id="email" name="email" type="email" value={user.email ?? ""} readOnly aria-invalid={Boolean(errors.email)} />
               {errors.email && <span className="registration-field-error">{t(errors.email)}</span>}
             </div>
-            <Field name="phone" label={t("Telefone")} errors={errors} language={language} type="tel" required />
+            <Field name="phone" label={t("phoneNumber")} errors={errors} language={language} type="tel" required />
             <div className="registration-field">
-              <label htmlFor="identity_document_type">{t("Documento")} *</label>
+              <label htmlFor="identity_document_type">{t("identityDocument")} *</label>
               <select id="identity_document_type" name="identity_document_type" required aria-invalid={Boolean(errors.identity_document_type)}>
-                <option value="">{t("Selecione")}</option><option value="cpf">CPF</option><option value="passport">{t("Passaporte")}</option>
+                <option value="">{t("select")}</option><option value="cpf">CPF</option><option value="passport">{t("passport")}</option>
               </select>
               {errors.identity_document_type && <span className="registration-field-error">{t(errors.identity_document_type)}</span>}
             </div>
-            <Field name="identity_document_number" label={t("Número do documento")} errors={errors} language={language} required />
+            <Field name="identity_document_number" label={t("documentNumber")} errors={errors} language={language} required />
             <div className="registration-field">
-              <label htmlFor="birth_date">{t("Data de nascimento")} *</label>
+              <label htmlFor="birth_date">{t("dateOfBirth")} *</label>
               <input
                 id="birth_date"
                 name="birth_date"
@@ -405,34 +405,34 @@ export default function TournamentRegistrationForm({
                 <span id="birth_date-error" className="registration-field-error">{t(errors.birth_date)}</span>
               )}
             </div>
-            <Field name="country" label={t("País")} errors={errors} language={language} required />
-            <Field name="city" label={t("Cidade")} errors={errors} language={language} required />
-            <Field name="state_or_province" label={t("Estado / província (opcional)")} errors={errors} language={language} />
+            <Field name="country" label={t("country")} errors={errors} language={language} required />
+            <Field name="city" label={t("city")} errors={errors} language={language} required />
+            <Field name="state_or_province" label={t("stateProvinceOptional")} errors={errors} language={language} />
           </div>
-          <p className="registration-help">{t("O e-mail da inscrição deve corresponder ao da sua conta.")}</p>
+          <p className="registration-help">{t("registrationEmailMatchNotice")}</p>
         </section>
 
         <section className="registration-card registration-section" aria-labelledby="registration-sport-title">
-          <h2 id="registration-sport-title"><span>02</span> {t("Sua experiência")}</h2>
+          <h2 id="registration-sport-title"><span>02</span> {t("experience")}</h2>
           <div className="registration-grid">
-            <Field name="hema_experience_description" label={t("Tempo de prática em HEMA")} errors={errors} language={language} placeholder={t("Ex.: 2 anos")} />
-            <Field name="hema_started_year" label={t("Ano de início em HEMA")} errors={errors} language={language} type="number" min="1" />
-            <p className="registration-help registration-grid-wide">{t("Informe o tempo de prática, o ano de início ou ambos.")}</p>
-            <Field name="previous_tournament_count" label={t("Torneios anteriores")} errors={errors} language={language} type="number" min="0" required placeholder={t("0 se nunca participou")} />
-            <Field name="school_or_team_name" label={t("Escola / equipe (opcional)")} errors={errors} language={language} />
-            <Field name="instructor_name" label={t("Instrutor responsável (opcional)")} errors={errors} language={language} />
-            <Field name="hema_ratings_reference" label={t("Referência HEMA Ratings (opcional)")} errors={errors} language={language} />
+            <Field name="hema_experience_description" label={t("hemaPracticeDuration")} errors={errors} language={language} placeholder={t("experienceExample")} />
+            <Field name="hema_started_year" label={t("yearYouStartedHema")} errors={errors} language={language} type="number" min="1" />
+            <p className="registration-help registration-grid-wide">{t("enterPracticeDurationStartYearBoth")}</p>
+            <Field name="previous_tournament_count" label={t("previousTournaments")} errors={errors} language={language} type="number" min="0" required placeholder={t("noPreviousTournamentsHint")} />
+            <Field name="school_or_team_name" label={t("schoolTeamOptional")} errors={errors} language={language} />
+            <Field name="instructor_name" label={t("responsibleInstructorOptional")} errors={errors} language={language} />
+            <Field name="hema_ratings_reference" label={t("hemaRatingsReferenceOptional")} errors={errors} language={language} />
             <div className="registration-field">
-              <label htmlFor="handedness">{t("Lateralidade (opcional)")}</label>
+              <label htmlFor="handedness">{t("handednessOptional")}</label>
               <select id="handedness" name="handedness" aria-invalid={Boolean(errors.handedness)}>
-                <option value="">{t("Não informada")}</option><option value="right">{t("Destra")}</option><option value="left">{t("Canhota")}</option><option value="ambidextrous">{t("Ambidestra")}</option>
+                <option value="">{t("notSpecified")}</option><option value="right">{t("rightHanded")}</option><option value="left">{t("leftHanded")}</option><option value="ambidextrous">{t("ambidextrous")}</option>
               </select>
               {errors.handedness && <span className="registration-field-error">{t(errors.handedness)}</span>}
             </div>
             <div className="registration-field registration-grid-wide">
-              <label htmlFor="category_or_eligibility_note">{t("Categoria / caso especial (opcional)")}</label>
+              <label htmlFor="category_or_eligibility_note">{t("categorySpecialCaseOptional")}</label>
               <textarea id="category_or_eligibility_note" name="category_or_eligibility_note" rows={3} />
-              <span className="registration-help">{t("A equipe confirma a elegibilidade conforme o regulamento.")}</span>
+              <span className="registration-help">{t("eligibilityReviewNotice")}</span>
             </div>
           </div>
           {(!tags.data || tags.data.length > 0) && <h3>{language === "en" ? "Your tags" : "Suas tags"}</h3>}
@@ -445,25 +445,25 @@ export default function TournamentRegistrationForm({
           additionalDocuments={additionalDocuments} userId={user.id} language={language} />
 
         <section className="registration-card registration-section" aria-labelledby="registration-safety-title">
-          <h2 id="registration-safety-title"><span>03</span> {t("Segurança e participação")}</h2>
+          <h2 id="registration-safety-title"><span>03</span> {t("safetyParticipation")}</h2>
           <div className="registration-grid">
-            <Field name="emergency_contact_name" label={t("Contato de emergência")} errors={errors} language={language} required />
-            <Field name="emergency_contact_phone" label={t("Telefone de emergência")} errors={errors} language={language} type="tel" required />
+            <Field name="emergency_contact_name" label={t("emergencyContact")} errors={errors} language={language} required />
+            <Field name="emergency_contact_phone" label={t("emergencyContactPhone")} errors={errors} language={language} type="tel" required />
           </div>
           {showParentalConsentFormField && (
             <div className="registration-minor-panel">
-              <p className="registration-help registration-grid-wide">{t("Participação de menor de idade")}</p>
+              <p className="registration-help registration-grid-wide">{t("minorParticipant")}</p>
               <p className="registration-help registration-grid-wide">
-                {t("Envie o termo assinado pelo responsável. No evento, você deverá estar acompanhado e ambos apresentarão documentos para conferência.")}
+                {t("minorConsentInstructions")}
               </p>
               <p className="registration-help registration-grid-wide">
-                {t("O termo informa se a categoria terá transmissão e quem poderá consultar seu nome e seus resultados.")}
+                {t("eventDisclosureNotice")}
               </p>
               <p className="registration-help registration-grid-wide">
-                {t("A idade no dia do torneio orienta este campo. O servidor confirma se o envio é obrigatório.")}
+                {t("minorAgeVerificationNotice")}
               </p>
               <div className="registration-field registration-grid-wide">
-                <label htmlFor="parental_consent_form">{t("Termo de responsabilidade assinado")} *</label>
+                <label htmlFor="parental_consent_form">{t("signedParentalConsentForm")} *</label>
                 <input
                   id="parental_consent_form"
                   name="parental_consent_form"
@@ -481,12 +481,12 @@ export default function TournamentRegistrationForm({
           {tournament.equipment_requirements && (
             <div className="registration-documents">
               <details>
-                <summary>{t("Consultar")} {t("Equipamento obrigatório").toLowerCase()}</summary>
+                <summary>{t("view")} {t("requiredEquipment").toLowerCase()}</summary>
                 <p>{tournament.equipment_requirements}</p>
               </details>
             </div>
           )}
-          <p className="registration-help">{t("Suas declarações e aceites são registrados com sua inscrição.")}</p>
+          <p className="registration-help">{t("declarationsRecordedNotice")}</p>
           <div className="registration-declarations">
             {requiredDeclarations.map(([name, purpose, policyName]) => {
               const file = purpose && acceptanceContent.policies[purpose].document;
@@ -505,8 +505,8 @@ export default function TournamentRegistrationForm({
                       )}
                       {name === "accepts_data_processing" && (
                         <> <a className="registration-policy-inline" href={legalRoutes.privacy} target="_blank" rel="noopener noreferrer"
-                          aria-label={`${t("Política de Privacidade")} ${t("(abre em outra aba)")}`}>
-                          {t("Política de Privacidade")} <span aria-hidden="true">↗</span>
+                          aria-label={`${t("privacyPolicy")} ${t("opensInNewTab")}`}>
+                          {t("privacyPolicy")} <span aria-hidden="true">↗</span>
                         </a></>
                       )}
                     </span>
@@ -519,8 +519,8 @@ export default function TournamentRegistrationForm({
         </section>
 
         <div className="registration-submit-row">
-          <button className="registration-submit" type="submit" disabled={pending || !tags.data}>{t(pending ? "Enviando inscrição..." : "Enviar minha inscrição")}</button>
-          <p>{t("Ao enviar, você ainda não terá uma vaga confirmada ou reservada.")}</p>
+          <button className="registration-submit" type="submit" disabled={pending || !tags.data}>{t(pending ? "submittingRegistration" : "submitMyRegistration")}</button>
+          <p>{t("submittingDoesNotConfirmReservePlace")}</p>
         </div>
       </fieldset>
     </form>

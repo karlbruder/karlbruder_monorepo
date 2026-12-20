@@ -1,29 +1,29 @@
+import { useTranslation } from "react-i18next";
+import { type AppLanguage } from "@/lib/i18n";
 import { useProductPriceHistory } from "@/features/products/api/staff-catalog";
-import { catalogCopy } from "@/features/products/utils/catalog-copy";
-import type { AppLanguage } from "@/utils/app-copy";
 import { formatBrlAmount } from "@/utils/brl-amount";
 
 type Props = { userId: string; productId: number; productName: string; language: AppLanguage };
 
 export function ProductPriceHistory({ userId, productId, productName, language }: Props) {
-  const labels = catalogCopy(language);
+  const { t } = useTranslation("products", { lng: language });
   const history = useProductPriceHistory(userId, productId, true);
   const dates = new Intl.DateTimeFormat(language === "en" ? "en-US" : "pt-BR", { dateStyle: "medium" });
   return <div className="product-price-history">
-    {history.isPending && <p role="status">{labels.priceLoading}</p>}
-    {history.isError && <p role="alert">{labels.priceError} <button type="button" onClick={() => void history.refetch()}>{labels.retry}</button></p>}
+    {history.isPending && <p role="status">{t("priceLoading")}</p>}
+    {history.isError && <p role="alert">{t("priceError")} <button type="button" onClick={() => void history.refetch()}>{t("retry")}</button></p>}
     {history.data && <>
-      <div className="product-price-table" role="region" aria-label={`${labels.priceHistory} · ${productName}`} tabIndex={0}>
+      <div className="product-price-table" role="region" aria-label={`${t("priceHistory")} · ${productName}`} tabIndex={0}>
         <table>
-          <thead><tr><th scope="col">{labels.amount}</th><th scope="col">{labels.createdAt}</th><th scope="col">{labels.status}</th></tr></thead>
+          <thead><tr><th scope="col">{t("amount")}</th><th scope="col">{t("createdAt")}</th><th scope="col">{t("status")}</th></tr></thead>
           <tbody>{history.data.map(price => <tr key={price.id}>
             <td>{formatBrlAmount(price.amount, language)}</td>
             <td>{dates.format(new Date(price.created_at))}</td>
-            <td>{price.is_current ? labels.current : labels.previous}</td>
+            <td>{price.is_current ? t("current") : t("previous")}</td>
           </tr>)}</tbody>
         </table>
       </div>
-      <p className="product-catalog-note">{labels.priceRecordsNote}</p>
+      <p className="product-catalog-note">{t("priceRecordsNote")}</p>
     </>}
   </div>;
 }

@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { type AppLanguage } from "@/lib/i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { User } from "@supabase/supabase-js";
@@ -6,7 +8,6 @@ import type { OwnerRegistration, Tournament } from "@/features/tournament/api/to
 import { ownTournamentRegistrationsQueryKey } from "@/features/tournament/api/use-own-tournament-registrations";
 import TournamentPaymentPanel from "@/features/tournament/components/tournament-payment-panel";
 import { validateParentalConsentFormFile } from "@/features/tournament/utils/validate-parental-consent-form-file";
-import { appCopy, type AppCopyKey, type AppLanguage } from "@/utils/app-copy";
 import { RegistrationStatus } from "@/features/tournament/components/registration-status";
 import { RegistrationProgress } from "@/features/tournament/components/registration-progress";
 import { cancelRegistration } from "@/features/tournament/api/registration-refunds";
@@ -28,7 +29,7 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
   tournament: Tournament; user: User; registrationNumber: string; language: AppLanguage;
   onCancelled?: () => void;
 }) {
-  const t = (key: AppCopyKey) => appCopy(language, key);
+  const { t } = useTranslation("common", { lng: language });
   const client = useQueryClient();
   const registrationQueryKey = ["tournaments", tournament.id, "registrations", registrationNumber, "owner", user.id] as const;
   const query = useQuery({
@@ -128,19 +129,19 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
       if (scope.isCurrent()) setOpenConsentFailed(true);
     } finally { opening.current = false; setOpeningConsent(false); }
   }
-  if (query.isPending) return <p role="status">{t("Carregando informações do torneio...")}</p>;
+  if (query.isPending) return <p role="status">{t("loadingTournamentDetails")}</p>;
   const transientRefreshError = query.isError && Boolean(registration) && isTransientRefreshError(query.error);
-  if ((query.isError && !transientRefreshError) || !registration || (registration.user_id && registration.user_id !== user.id)) return <section className="registration-card"><p role="alert">{t(query.error instanceof Error && query.error.message === "http-404" || registration?.user_id && registration.user_id !== user.id ? "Inscrição não encontrada ou sem acesso para esta conta." : "Não foi possível carregar sua inscrição.")}</p><button onClick={() => void query.refetch()}>{t("Tentar novamente")}</button></section>;
+  if ((query.isError && !transientRefreshError) || !registration || (registration.user_id && registration.user_id !== user.id)) return <section className="registration-card"><p role="alert">{t(query.error instanceof Error && query.error.message === "http-404" || registration?.user_id && registration.user_id !== user.id ? "registrationUnavailableForAccount" : "couldNotLoadRegistration")}</p><button onClick={() => void query.refetch()}>{t("retry")}</button></section>;
   const cancelled = registration.registration_status === "cancelled";
   if (editing && !cancelled) return <RegistrationEdit registration={registration} tournament={tournament} user={user} language={language} onBack={() => setEditing(false)} onSaved={() => { void query.refetch(); }} />;
   return <>
     {!cancelled && <RegistrationProgress current={registration.registration_status === "awaiting_payment" ? 2 : 3} language={language} />}
-    <section className="registration-card" aria-label={t("Sua inscrição")}>
-      <h2>{t("Sua inscrição")}</h2><strong>{registration.registration_number}</strong>
-      {transientRefreshError && <p role="alert">{t("Não foi possível atualizar sua inscrição. Tente novamente.")} <button type="button" onClick={() => void query.refetch()}>{t("Tentar novamente")}</button></p>}
+    <section className="registration-card" aria-label={t("yourRegistration")}>
+      <h2>{t("yourRegistration")}</h2><strong>{registration.registration_number}</strong>
+      {transientRefreshError && <p role="alert">{t("couldNotRefreshRegistrationTry")} <button type="button" onClick={() => void query.refetch()}>{t("retry")}</button></p>}
       <dl className="registration-status-facts">
         {registration.product_name && <div><dt>{language === "en" ? "Registration type" : "Tipo de inscrição"}</dt><dd>{registration.product_name}</dd></div>}
-        <div><dt>{t("Situação")}</dt><dd><RegistrationStatus status={registration.registration_status} language={language} /></dd></div>
+        <div><dt>{t("status")}</dt><dd><RegistrationStatus status={registration.registration_status} language={language} /></dd></div>
       </dl>
       {registration.product_description && <p>{registration.product_description}</p>}
       {!cancelled && <button type="button" onClick={() => setEditing(true)}>{language === "en" ? "Edit registration details" : "Editar dados da inscrição"}</button>}
@@ -152,12 +153,12 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
         {openConsentFailed && <p role="alert">{language === "en" ? "Could not open the form. Try again." : "Não foi possível abrir o termo. Tente novamente."}</p>}
       </div>}
       {!cancelled && !confirmingCancellation && registration.parental_consent_required && <form onSubmit={submitConsent}>
-        <p role="status">{t("O termo assinado pelo responsável é necessário para participar. Envie-o antes do evento.")}</p>
-        <label htmlFor="parental_consent_form_existing">{t("Termo de responsabilidade assinado")}</label>
+        <p role="status">{t("parentalConsentParticipationNotice")}</p>
+        <label htmlFor="parental_consent_form_existing">{t("signedParentalConsentForm")}</label>
         <input id="parental_consent_form_existing" name="parental_consent_form" type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" disabled={pending} />
-        <p>{t("Envie o termo de responsabilidade assinado em PDF ou imagem (JPEG ou PNG).")}</p>
-        {failed && <p role="alert">{t("Não foi possível enviar o termo de responsabilidade. Tente novamente.")}</p>}
-        <button type="submit" disabled={pending}>{t(pending ? "Enviando termo..." : "Enviar termo")}</button>
+        <p>{t("parentalConsentRequiredFile")}</p>
+        {failed && <p role="alert">{t("unableToUploadParentalConsentForm")}</p>}
+        <button type="submit" disabled={pending}>{t(pending ? "uploadingForm" : "uploadForm")}</button>
       </form>}
       {registration.registration_status === "confirmed" && !registration.parental_consent_required && <p className="registration-notice registration-notice-success" role="status">{language === "en" ? "Your participation is confirmed." : "Sua participação está confirmada."}</p>}
     </section>
@@ -166,17 +167,17 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
     {!confirmingCancellation && <RegistrationUpgrades registration={registration} userId={user.id} language={language} onChanged={() => { void query.refetch(); }} />}
       {tournament.refunds_allowed === true && <section className="registration-card">
         {confirmingCancellation ? <>
-          <h2 ref={cancellationHeading} tabIndex={-1}>{t("Cancelar participação")}</h2>
-          <p className="registration-notice">{t("O cancelamento encerra a participação e libera qualquer vaga ocupada imediatamente.")}</p>
-          <p>{t("A guilda devolve o valor integral do pagamento verificado em até 10 dias úteis.")}</p>
+          <h2 ref={cancellationHeading} tabIndex={-1}>{t("cancelParticipation")}</h2>
+          <p className="registration-notice">{t("cancellationReleasesSeat")}</p>
+          <p>{t("verifiedPaymentRefundTimeline")}</p>
           {(registration.registration_status === "awaiting_payment" || registration.registration_status === "awaiting_payment_confirmation") &&
-            <p>{t("Se você já fez um Pix que ainda não foi confirmado, fale com a equipe antes de cancelar.")}</p>}
-          {cancellation.isError && <p role="alert">{t("Não foi possível confirmar o cancelamento. Atualize a inscrição e tente novamente.")}</p>}
+            <p>{t("unverifiedPixCancellationNotice")}</p>}
+          {cancellation.isError && <p role="alert">{t("cancellationConfirmationFailed")}</p>}
           <div className="registration-refund-actions">
-            <button type="button" className="registration-danger" disabled={cancellation.isPending} onClick={() => cancellation.mutate()}>{t(cancellation.isPending ? "Cancelando..." : "Confirmar cancelamento")}</button>
-            <button type="button" disabled={cancellation.isPending} onClick={() => { cancellation.reset(); setConfirmCancellation(false); }}>{t("Manter participação")}</button>
+            <button type="button" className="registration-danger" disabled={cancellation.isPending} onClick={() => cancellation.mutate()}>{t(cancellation.isPending ? "cancelling" : "confirmCancellation")}</button>
+            <button type="button" disabled={cancellation.isPending} onClick={() => { cancellation.reset(); setConfirmCancellation(false); }}>{t("keepMyRegistration")}</button>
           </div>
-        </> : <button type="button" className="registration-danger" disabled={pending} onClick={() => setConfirmCancellation(true)}>{t("Cancelar participação")}</button>}
+        </> : <button type="button" className="registration-danger" disabled={pending} onClick={() => setConfirmCancellation(true)}>{t("cancelParticipation")}</button>}
       </section>}
     </>}
   </>;

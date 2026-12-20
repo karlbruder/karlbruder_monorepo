@@ -1,5 +1,5 @@
+import { i18n } from "@/lib/i18n";
 import { AuthPageFrame } from "@/features/auth/components/auth-page-frame";
-import { appCopy } from "@/utils/app-copy";
 import { useSearchParams } from "react-router-dom";
 import { useLanguage } from "@/hooks/use-language";
 import PasswordRecoveryForm from "@/features/auth/components/password-recovery-form";
@@ -13,8 +13,8 @@ export default function PasswordRecoveryRoute() {
   return (
     <AuthPageFrame
       language={language}
-      title={appCopy(language, "Recuperar acesso")}
-      subtitle={appCopy(language, "Recuperar acesso")}
+      title={i18n.t("recoverAccess", { lng: language, ns: "common" })}
+      subtitle={i18n.t("recoverAccess", { lng: language, ns: "common" })}
       showTournamentRegistrationMessage={false}
     >
       <PasswordRecoveryForm

@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { i18n, type TranslationKey, type AppLanguage } from "@/lib/i18n";
 import monomachiaMark from "@/features/tournament/assets/monomachia.svg";
 import { ApplicationFooter } from "@/components/application-footer";
 import { useState } from "react";
@@ -11,8 +13,6 @@ import type { OwnerRegistration, RegistrationCreated, Tournament } from "@/featu
 import TournamentRegistrationPanel from "@/features/tournament/components/tournament-registration-panel";
 import TournamentRegistrationForm from "@/features/tournament/components/tournament-registration-form";
 import { TournamentDocuments } from "@/features/tournament/components/tournament-documents";
-import { appCopy } from "@/utils/app-copy";
-import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
 import "@/features/tournament/components/tournament-registration.css";
 
 type Props = {
@@ -21,7 +21,7 @@ type Props = {
   invalidLink?: boolean;
   user: User | null;
   authReady: boolean;
-  authError: AppCopyKey | null;
+  authError: TranslationKey | null;
   signInButton: ReactNode;
   language?: AppLanguage;
 };
@@ -30,16 +30,16 @@ const locale = (language: AppLanguage) => language === "pt" ? "pt-BR" : "en-US";
 
 function eventDate(value: string, language: AppLanguage): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? appCopy(language, "A confirmar") : new Intl.DateTimeFormat(locale(language), { dateStyle: "medium", timeStyle: "medium" }).format(date);
+  return Number.isNaN(date.getTime()) ? i18n.t("toBeConfirmed", { lng: language, ns: "common" }) : new Intl.DateTimeFormat(locale(language), { dateStyle: "medium", timeStyle: "medium" }).format(date);
 }
 
 function registrationWindow(tournament: Tournament, language: AppLanguage): string {
-  const t = (key: Parameters<typeof appCopy>[1]) => appCopy(language, key);
-  if (tournament.is_registration_closed) return t("Novas inscrições encerradas pela organização.");
+  const t = i18n.getFixedT(language, "common");
+  if (tournament.is_registration_closed) return t("newRegistrationsClosedNotice");
   if (!tournament.registration_opens_on || !tournament.registration_closes_on) {
-    return t("Período de inscrição a confirmar.");
+    return t("registrationWindowUnconfirmed");
   }
-  return `${t("De")} ${eventDate(`${tournament.registration_opens_on}T00:00:00-03:00`, language)} ${t("a")} ${eventDate(`${tournament.registration_closes_on}T23:59:59-03:00`, language)}`;
+  return `${t("from")} ${eventDate(`${tournament.registration_opens_on}T00:00:00-03:00`, language)} ${t("to")} ${eventDate(`${tournament.registration_closes_on}T23:59:59-03:00`, language)}`;
 }
 
 function selectOwnActiveRegistration(registrations: OwnerRegistration[] | undefined, accountId: string): OwnerRegistration | null {
@@ -61,7 +61,7 @@ function SignedInRegistration({
   language: AppLanguage;
   registrationNumber?: string;
 }) {
-  const t = (key: Parameters<typeof appCopy>[1]) => appCopy(language, key);
+  const { t } = useTranslation("common", { lng: language });
   const ownRegistrationsQuery = useOwnTournamentRegistrations(registrationNumber ? undefined : tournament.id, user.id);
   const additionalDocuments = useAdditionalTournamentDocuments(user.id, tournament.id, !registrationNumber);
   const [createdRegistration, setCreatedRegistration] = useState<RegistrationCreated | null>(null);
@@ -86,11 +86,11 @@ function SignedInRegistration({
 
   return (
     <>
-      <p className="registration-signed-in">{t("Você está conectado como")} {user.email}.</p>
+      <p className="registration-signed-in">{t("youSignedInAs")} {user.email}.</p>
       {!registrationNumber && additionalDocuments.isError && (
         <p className="registration-notice" role="alert">
           {language === "en" ? "Could not load additional documents." : "Não foi possível carregar os documentos adicionais."}
-          {" "}<button type="button" onClick={() => void additionalDocuments.refetch()}>{t("Tentar novamente")}</button>
+          {" "}<button type="button" onClick={() => void additionalDocuments.refetch()}>{t("retry")}</button>
         </p>
       )}
       {!registrationNumber && (selectedRegistrationNumber || (ownRegistrationsQuery.isSuccess && unavailable)) && (
@@ -98,9 +98,9 @@ function SignedInRegistration({
           additionalDocuments={additionalDocuments.data} userId={user.id} language={language} />
       )}
       {!selectedRegistrationNumber && ownRegistrationsQuery.isPending ? (
-        <p className="registration-notice" role="status">{t("Carregando informações do torneio...")}</p>
+        <p className="registration-notice" role="status">{t("loadingTournamentDetails")}</p>
       ) : !selectedRegistrationNumber && ownRegistrationsQuery.isError ? (
-        <div><p role="alert">{t("Não foi possível carregar sua inscrição.")}</p><button onClick={() => void ownRegistrationsQuery.refetch()}>{t("Tentar novamente")}</button></div>
+        <div><p role="alert">{t("couldNotLoadRegistration")}</p><button onClick={() => void ownRegistrationsQuery.refetch()}>{t("retry")}</button></div>
       ) : selectedRegistrationNumber ? (
         <TournamentRegistrationPanel
           tournament={tournament}
@@ -111,9 +111,9 @@ function SignedInRegistration({
           onCancelled={() => setCancelledNumber(selectedRegistrationNumber)}
         />
       ) : tournament.is_registration_closed ? (
-        <p className="registration-notice" role="status">{t("Novas inscrições estão encerradas pela organização.")}</p>
+        <p className="registration-notice" role="status">{t("newRegistrationsClosedByOrganizers")}</p>
       ) : !tournament.registration_opens_on || !tournament.registration_closes_on ? (
-        <p className="registration-notice" role="status">{t("A inscrição aguarda a configuração do período e dos termos do torneio.")}</p>
+        <p className="registration-notice" role="status">{t("registrationConfigurationPending")}</p>
       ) : (
         <TournamentRegistrationForm
           tournament={tournament}
@@ -123,10 +123,10 @@ function SignedInRegistration({
           onRegistrationCreated={handleRegistrationCreated}
         />
       )}
-      {(registrationNumber || cancelledNumber) && <p><a href={personalRegistrationUrl}>{t("Voltar à inscrição pessoal")}</a></p>}
+      {(registrationNumber || cancelledNumber) && <p><a href={personalRegistrationUrl}>{t("backToPersonalRegistration")}</a></p>}
       {!registrationNumber && !cancelledNumber && Boolean(cancelledRegistrations?.length) && (
         <section className="registration-card">
-          <h2>{t("Inscrições canceladas")}</h2>
+          <h2>{t("cancelledRegistrations")}</h2>
           <ul>{cancelledRegistrations?.map(({ registration_number: number }) => (
             <li key={number}><a href={`${personalRegistrationUrl}&registration_number=${encodeURIComponent(number)}`}>{number}</a></li>
           ))}</ul>
@@ -139,7 +139,7 @@ function SignedInRegistration({
 export default function TournamentRegistration({
   user, authReady, authError, signInButton, language = "pt", tournamentId, registrationNumber, invalidLink = false,
 }: Props) {
-  const t = (key: Parameters<typeof appCopy>[1]) => appCopy(language, key);
+  const { t } = useTranslation("common", { lng: language });
   const { data: tournament, error, isFetching: loading, refetch } = useRegistrationTournament(tournamentId, user?.id, !invalidLink && (!registrationNumber || Boolean(authReady && user)));
 
   const loadIssue = error
@@ -152,37 +152,37 @@ export default function TournamentRegistration({
   return (
     <div className="registration-page" lang={locale(language)}>
       <main className="registration-main">
-        <a className="registration-back" href="/">← {t("Início do torneio")}</a>
+        <a className="registration-back" href="/">← {t("tournamentStart")}</a>
         <div className={showEventCover ? "registration-cover" : "registration-intro"}>
           <div>
             {!showEventCover && <p className="registration-eyebrow">{tournamentId ? tournament?.name ?? "Karlbrüder" : "Monomachia · Karlbrüder"}</p>}
-            <h1 className={showEventCover ? "registration-eyebrow" : undefined}>{t("Inscrição pessoal")}</h1>
+            <h1 className={showEventCover ? "registration-eyebrow" : undefined}>{t("personalRegistration")}</h1>
             {showEventCover && <h2>{tournament.name}</h2>}
-            <p>{t(registrationNumber ? "Acompanhe o pagamento e a situação da sua inscrição." : "Conheça as informações do torneio antes de se inscrever.")}</p>
+            <p>{t(registrationNumber ? "followPaymentRegistrationStatus" : "tournamentDetailsIntro")}</p>
           </div>
           {showEventCover && <div className="registration-cover-mark"><img src={monomachiaMark} alt="" /></div>}
         </div>
 
         {invalidLink ? (
-          <p className="registration-notice" role="alert">{t("Este link de inscrição não é válido.")}</p>
+          <p className="registration-notice" role="alert">{t("registrationLinkInvalid")}</p>
         ) : registrationNumber && !authReady ? (
-          <p role="status">{t("Carregando sua sessão...")}</p>
+          <p role="status">{t("restoringSession")}</p>
         ) : registrationNumber && !user ? (
-          <section className="registration-card"><h2>{t("Sua inscrição")}</h2><p>{t("Entre com sua conta para consultar esta inscrição.")}</p>{signInButton}</section>
+          <section className="registration-card"><h2>{t("yourRegistration")}</h2><p>{t("signInToViewRegistration")}</p>{signInButton}</section>
         ) : loading ? (
-          <p className="registration-notice" role="status">{t("Carregando informações do torneio...")}</p>
+          <p className="registration-notice" role="status">{t("loadingTournamentDetails")}</p>
         ) : loadIssue ? (
           <div>
             <p className="registration-notice" role="alert">
               {authError ? t(authError) : loadIssue === "missing"
-                ? t("Este torneio não está disponível.")
+                ? t("tournamentNotAvailable")
                 : loadIssue === "unauthorized"
-                  ? t("O acesso aos dados do torneio foi recusado. Entre novamente.")
-                  : t("Não foi possível carregar os dados do torneio. Tente novamente.")}
+                  ? t("accessToTournamentDetailsWasDenied")
+                  : t("unableToLoadTournamentDetails")}
             </p>
             {authError && !user && signInButton}
             {loadIssue === "request" && (
-              <button type="button" onClick={() => void refetch()}>{t("Tentar novamente")}</button>
+              <button type="button" onClick={() => void refetch()}>{t("retry")}</button>
             )}
           </div>
         ) : tournament && (
@@ -190,13 +190,13 @@ export default function TournamentRegistration({
             <div className="registration-flow">
               {!authReady ? (
                 <section className="registration-card" aria-labelledby="registration-next-title">
-                  <h2 id="registration-next-title">{t("Sua inscrição")}</h2>
-                  <p role="status">{t("Carregando sua sessão...")}</p>
+                  <h2 id="registration-next-title">{t("yourRegistration")}</h2>
+                  <p role="status">{t("restoringSession")}</p>
                 </section>
               ) : !user ? (
                 <section className="registration-card" aria-labelledby="registration-next-title">
-                  <h2 id="registration-next-title">{t("Sua inscrição")}</h2>
-                  <p>{t("Entre com sua conta para se inscrever neste torneio.")}</p>
+                  <h2 id="registration-next-title">{t("yourRegistration")}</h2>
+                  <p>{t("signInToRegisterTournament")}</p>
                   {signInButton}
                 </section>
               ) : (
@@ -207,17 +207,17 @@ export default function TournamentRegistration({
 
             <aside className="registration-summary">
               <section className="registration-card registration-next" aria-labelledby="event-name">
-                {!showEventCover && <p className="registration-eyebrow">{t("Torneio")}</p>}
-                <h2 id="event-name">{showEventCover ? t("Torneio") : tournament.name}</h2>
-                <p>{t("Datas e horários no fuso do seu navegador.")}</p>
+                {!showEventCover && <p className="registration-eyebrow">{t("tournament")}</p>}
+                <h2 id="event-name">{showEventCover ? t("tournament") : tournament.name}</h2>
+                <p>{t("browserTimeZoneNotice")}</p>
                 <dl className="registration-facts">
-                  <div><dt>{t("Início do torneio")}</dt><dd>{eventDate(tournament.starts_at, language)}</dd></div>
-                  {tournament.ends_at && <div><dt>{t("Término do torneio")}</dt><dd>{eventDate(tournament.ends_at, language)}</dd></div>}
-                  <div><dt>{t("Modalidade")}</dt><dd>{tournament.discipline === "longsword" ? t("Espada longa (longsword)") : tournament.discipline || t("A confirmar")}</dd></div>
-                  <div><dt>{t("Local")}</dt><dd>{tournament.location || t("A confirmar")}</dd></div>
-                  <div><dt>{t("Inscrições")}</dt><dd>{registrationWindow(tournament, language)}</dd></div>
+                  <div><dt>{t("tournamentStart")}</dt><dd>{eventDate(tournament.starts_at, language)}</dd></div>
+                  {tournament.ends_at && <div><dt>{t("tournamentEnd")}</dt><dd>{eventDate(tournament.ends_at, language)}</dd></div>}
+                  <div><dt>{t("discipline")}</dt><dd>{tournament.discipline === "longsword" ? t("longsword") : tournament.discipline || t("toBeConfirmed")}</dd></div>
+                  <div><dt>{t("location")}</dt><dd>{tournament.location || t("toBeConfirmed")}</dd></div>
+                  <div><dt>{t("registrationWindow")}</dt><dd>{registrationWindow(tournament, language)}</dd></div>
                 </dl>
-                {!user && !registrationNumber && <p className="registration-seat-note">{t("O envio da inscrição não confirma uma vaga. A equipe analisará o pagamento e a disponibilidade depois.")}</p>}
+                {!user && !registrationNumber && <p className="registration-seat-note">{t("registrationSubmissionNotice")}</p>}
               </section>
             </aside>
           </div>

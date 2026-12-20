@@ -1,6 +1,5 @@
+import { i18n, type AppLanguage } from "@/lib/i18n";
 import { useState } from "react";
-import { appCopy } from "@/utils/app-copy";
-import type { AppLanguage } from "@/utils/app-copy";
 import {
   consumeSupabaseAuthRedirectErrorCode,
   supabaseAuthRedirectErrorCopyKey,
@@ -15,5 +14,5 @@ export function useSupabaseAuthRedirectError(
   if (!errorCode) {
     return null;
   }
-  return appCopy(language, supabaseAuthRedirectErrorCopyKey(errorCode, context));
+  return i18n.t(supabaseAuthRedirectErrorCopyKey(errorCode, context), { lng: language, ns: "common" });
 }

@@ -1,5 +1,5 @@
+import { i18n } from "@/lib/i18n";
 import { AuthPageFrame } from "@/features/auth/components/auth-page-frame";
-import { appCopy } from "@/utils/app-copy";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useLanguage } from "@/hooks/use-language";
 import { accountRoutes } from "@/config/account-routes";
@@ -16,8 +16,8 @@ export default function CheckEmailRoute() {
   return (
     <AuthPageFrame
       language={language}
-      title={appCopy(language, "Confira seu e-mail")}
-      subtitle={appCopy(language, "Confira seu e-mail")}
+      title={i18n.t("checkEmail", { lng: language, ns: "common" })}
+      subtitle={i18n.t("checkEmail", { lng: language, ns: "common" })}
       showTournamentRegistrationMessage={isTournamentRegistrationPath(returnTo)}
     >
       {email ? (
@@ -29,9 +29,9 @@ export default function CheckEmailRoute() {
         />
       ) : (
         <>
-          <p className="account-auth-muted">{appCopy(language, "Não encontramos o e-mail da sua conta. Crie a conta novamente.")}</p>
+          <p className="account-auth-muted">{i18n.t("accountEmailMissing", { lng: language, ns: "common" })}</p>
           <p className="account-auth-switch">
-            <Link to={signUpPath}>{appCopy(language, "Voltar para criar conta")}</Link>
+            <Link to={signUpPath}>{i18n.t("backToCreateAccount", { lng: language, ns: "common" })}</Link>
           </p>
         </>
       )}

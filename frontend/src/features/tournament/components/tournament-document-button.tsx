@@ -1,6 +1,6 @@
+import { i18n, type AppLanguage } from "@/lib/i18n";
 import { useState, type ReactNode } from "react";
 import { downloadTournamentDocument, type PolicyPurpose } from "@/features/tournament/api/tournaments";
-import { appCopy, type AppLanguage } from "@/utils/app-copy";
 
 export function TournamentDocumentButton({ label, children, className, tournamentId, purpose, versionId, userId, language }: {
   label: string;
@@ -48,11 +48,11 @@ export function TournamentDocumentButton({ label, children, className, tournamen
   return (
     <span className="registration-policy">
       <button type="button" className={className ?? "registration-policy-open"} aria-disabled={pending}
-        aria-label={`${label} ${appCopy(language, "(abre em outra aba)")}`} onClick={() => void openDocument()}>
-        {children ?? <>{appCopy(language, "Consultar")} {label.toLowerCase()} <span aria-hidden="true">↗</span></>}
+        aria-label={`${label} ${i18n.t("opensInNewTab", { lng: language, ns: "common" })}`} onClick={() => void openDocument()}>
+        {children ?? <>{i18n.t("view", { lng: language, ns: "common" })} {label.toLowerCase()} <span aria-hidden="true">↗</span></>}
       </button>
-      {pending && <span className="registration-help" role="status">{appCopy(language, "Abrindo documento…")}</span>}
-      {state === "error" && <span className="registration-field-error" role="alert">{appCopy(language, "Não foi possível abrir o documento. Tente novamente.")}</span>}
+      {pending && <span className="registration-help" role="status">{i18n.t("openingDocument", { lng: language, ns: "common" })}</span>}
+      {state === "error" && <span className="registration-field-error" role="alert">{i18n.t("couldNotOpenDocument", { lng: language, ns: "common" })}</span>}
     </span>
   );
 }

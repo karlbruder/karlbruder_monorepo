@@ -1,10 +1,10 @@
+import { type AppLanguage } from "@/lib/i18n";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { addTournamentProducts, changeOfferingCapacity, changeProductPrice, deactivateProduct, editProduct, formatProductPrice, normalizedDraft, useStaffProducts, validProductDraft, type OfferingSelection, type StaffProduct } from "@/features/tournament/api/staff-products";
 import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
 import { TournamentProductSelection } from "@/features/tournament/components/tournament-product-selection";
-import type { AppLanguage } from "@/utils/app-copy";
 
 const emptySelection = (): OfferingSelection => ({ existing_product_ids: [], new_products: [] });
 function message(error: unknown, en: boolean) {

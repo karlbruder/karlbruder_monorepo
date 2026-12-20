@@ -1,6 +1,6 @@
+import { i18n } from "@/lib/i18n";
 import { useSupabaseAuthRedirectError } from "@/features/auth/hooks/use-supabase-auth-redirect-error";
 import { AuthPageFrame } from "@/features/auth/components/auth-page-frame";
-import { appCopy } from "@/utils/app-copy";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useLanguage } from "@/hooks/use-language";
@@ -17,8 +17,8 @@ export default function SignInRoute() {
   return (
     <AuthPageFrame
       language={language}
-      title={appCopy(language, "Entrar na Karlbrüder")}
-      subtitle={appCopy(language, "Boas-vindas de volta.")}
+      title={i18n.t("signInToGuild", { lng: language, ns: "common" })}
+      subtitle={i18n.t("welcomeBack", { lng: language, ns: "common" })}
       showTournamentRegistrationMessage={isTournamentRegistrationPath(returnTo)}
     >
       <SignInForm

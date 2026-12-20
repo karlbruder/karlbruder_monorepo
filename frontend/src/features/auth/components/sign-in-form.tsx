@@ -1,11 +1,11 @@
+import { useTranslation } from "react-i18next";
+import { type TranslationKey, type AppLanguage } from "@/lib/i18n";
 import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { accountRoutes } from "@/config/account-routes";
 import { signInWithPassword } from "@/features/auth/api/auth";
-import { appCopy } from "@/utils/app-copy";
-import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
 import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
 import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";
@@ -17,7 +17,7 @@ type Props = {
   onSuccess: () => void;
   language: AppLanguage;
   authLoading: boolean;
-  authError: AppCopyKey | null;
+  authError: TranslationKey | null;
   onGoogleSignIn: () => Promise<void>;
   onClearSessionLapsedNotice: () => void;
 };
@@ -33,7 +33,7 @@ export default function SignInForm({
   onGoogleSignIn,
   onClearSessionLapsedNotice,
 }: Props) {
-  const t = (key: AppCopyKey) => appCopy(language, key);
+  const { t } = useTranslation("common", { lng: language });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
@@ -73,10 +73,10 @@ export default function SignInForm({
       {serviceUnavailable && <AuthStatusNotice language={language} kind="unavailable" />}
       {authError && <p className="account-auth-error" role="alert">{t(authError)}</p>}
       <GoogleSignInButton language={language} loading={authLoading} onSignIn={onGoogleSignIn} />
-      <p className="account-auth-or">{t("ou use seu e-mail")}</p>
+      <p className="account-auth-or">{t("useEmail")}</p>
       <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "sign-in-form-error" : undefined}>
         <div className="account-auth-field">
-          <label htmlFor="sign-in-email">{t("E-mail")}</label>
+          <label htmlFor="sign-in-email">{t("email")}</label>
           <input
             id="sign-in-email"
             name="email"
@@ -90,7 +90,7 @@ export default function SignInForm({
           />
         </div>
         <div className="account-auth-field">
-          <label htmlFor="sign-in-password">{t("Senha")}</label>
+          <label htmlFor="sign-in-password">{t("password")}</label>
           <input
             id="sign-in-password"
             name="password"
@@ -104,18 +104,18 @@ export default function SignInForm({
           />
         </div>
         <button className="account-auth-submit" type="submit" disabled={pending}>
-          {t(pending ? "Entrando..." : "Entrar")}
+          {t(pending ? "signingIn" : "signIn")}
         </button>
       </form>
       <div className="actions" style={{ marginTop: "0.75rem" }}>
         <Link className="account-auth-text-button" to={`${accountRoutes.recover}?returnTo=${encodeURIComponent(returnTo)}`}>
-          {t("Esqueci minha senha")}
+          {t("forgotMyPassword")}
         </Link>
       </div>
       <hr className="account-auth-divider" />
       <p className="account-auth-switch">
-        {t("Ainda não tem conta?")}{" "}
-        <Link to={`${accountRoutes.signUp}?returnTo=${encodeURIComponent(returnTo)}`}>{t("Criar conta")}</Link>
+        {t("noAccountYet")}{" "}
+        <Link to={`${accountRoutes.signUp}?returnTo=${encodeURIComponent(returnTo)}`}>{t("createAccount")}</Link>
       </p>
       {formError && <p id="sign-in-form-error" ref={errorRef} tabIndex={-1} className="account-auth-error" role="alert">{formError}</p>}
       {!formError && redirectError && <p className="account-auth-error" role="alert">{redirectError}</p>}
