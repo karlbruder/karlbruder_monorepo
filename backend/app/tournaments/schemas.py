@@ -326,6 +326,8 @@ class TournamentList(BaseModel):
 class StaffTournamentRead(TournamentRead):
     pix_key: str | None
     bracket_settings: BracketSettings | None = None
+    cover_file_name: str | None = None
+    cover_content_type: str | None = None
 
 
 class StaffTournamentList(BaseModel):

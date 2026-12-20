@@ -146,26 +146,9 @@ def overview(tournament_id: int, session: DB, user: Viewer):
 @router.get("/api/tournaments/{tournament_id}/competition-cover")
 def competition_cover(tournament_id: int, session: DB, user: Viewer,
                       storage: Annotated[FileStorage, Depends(get_file_storage)]):
-    # Public cover only; do not expose other additional documents or old versions.
-    load_visible_tournament(session, tournament_id, user)
-    documents = session.scalars(select(TournamentDocument).where(
-        TournamentDocument.tournament_id == tournament_id,
-        TournamentDocument.is_current.is_(True),
-        TournamentDocument.purpose == "cover",
-    )).all()
-    if not documents:
-        documents = session.scalars(select(TournamentDocument).where(
-            TournamentDocument.tournament_id == tournament_id,
-            TournamentDocument.purpose.is_(None),
-            TournamentDocument.is_current.is_(True),
-            TournamentDocument.title == "Capa do torneio",
-        )).all()
-    if len(documents) != 1 or documents[0].current_version is None:
-        return {"url": None}
-    file = documents[0].current_version.archive.file
-    if file.content_type not in ("image/png", "image/jpeg"):
-        return {"url": None}
-    return {"url": storage.create_presigned_get_url(file.storage_key, expires_in=900)}
+    from app.tournaments.services import tournament_cover
+
+    return {"url": tournament_cover.cover_url(session, storage, tournament_id, user)}
 
 
 @router.get("/api/tournaments/{tournament_id}/competition/{modality}")

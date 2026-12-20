@@ -15,6 +15,7 @@ import "@/app/routes/tournament/staff-tournament-list.css";
 import { StaffTournamentForm } from "@/features/tournament/components/staff-tournament-form";
 import { TournamentProducts } from "@/features/tournament/components/tournament-products";
 import { StaffTournamentDocuments } from "@/features/tournament/components/staff-tournament-documents";
+import { StaffTournamentCover } from "@/features/tournament/components/staff-tournament-cover";
 import { StaffTagConfiguration } from "@/features/tournament/components/tournament-tags";
 
 function useActiveVisit() {
@@ -425,6 +426,14 @@ export function StaffTournamentDetailRoute() {
                 refetchType: "none"
               });
             }}
+          />
+
+          <StaffTournamentCover
+            key={`cover-${query.data.id}`}
+            userId={session!.user.id}
+            tournamentId={query.data.id}
+            language={language}
+            fileName={typeof query.data.cover_file_name === "string" ? query.data.cover_file_name : null}
           />
 
           <StaffTournamentDocuments

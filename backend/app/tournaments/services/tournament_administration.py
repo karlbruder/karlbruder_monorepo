@@ -2,7 +2,7 @@
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
@@ -12,6 +12,7 @@ from app.tournaments.exceptions import (
     RegistrationNotAllowedError,
     RegistrationResourceNotFoundError,
 )
+from app.core.files.models import ArchivedFile
 from app.tournaments.models import (
     Tournament,
     TournamentPaymentSettings,
@@ -45,9 +46,12 @@ def _staff_projection(
 ) -> StaffTournamentRead:
     values = build_tournament_read(tournament, versions).model_dump()
     values["bracket_settings"] = tournament.bracket_settings
+    cover = tournament.cover_archive.file if tournament.cover_archive is not None else None
     return StaffTournamentRead(
         **values,
         pix_key=pix_key,
+        cover_file_name=cover.original_file_name if cover is not None else None,
+        cover_content_type=cover.content_type if cover is not None else None,
     )
 
 
@@ -85,6 +89,7 @@ def read_staff_tournament(
             TournamentPaymentSettings,
             TournamentPaymentSettings.tournament_id == Tournament.id,
         )
+        .options(joinedload(Tournament.cover_archive).joinedload(ArchivedFile.file))
         .where(Tournament.id == tournament_id)
     ).one_or_none()
     if row is None:

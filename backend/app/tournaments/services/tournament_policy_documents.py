@@ -30,8 +30,7 @@ from app.tournaments.services.registration_uploads import (
 )
 from app.tournaments.services.tournament_catalog import load_visible_tournament
 
-PolicyPurpose = Literal["rules", "cancellation_policy", "cover"]
-COVER_CONTENT_TYPES = ("image/png", "image/jpeg")
+PolicyPurpose = Literal["rules", "cancellation_policy"]
 URL_EXPIRY = 900
 logger = structlog.get_logger()
 
@@ -80,11 +79,7 @@ def publish(
         if not title or len(title) > 200:
             raise RegistrationDocumentInvalidError("Invalid document title")
     else:
-        title = {
-            "rules": "Rules",
-            "cancellation_policy": "Cancellation policy",
-            "cover": "Capa do torneio",
-        }[purpose]
+        title = "Rules" if purpose == "rules" else "Cancellation policy"
     prefix = _prefix(tournament_id, purpose, user)
     if not key.startswith(prefix) or "/" in key[len(prefix):] or not key[len(prefix):]:
         raise RegistrationDocumentInvalidError("Invalid document storage key")
@@ -98,8 +93,6 @@ def publish(
             raise UploadTooLargeError()
         payload = storage.read_object_bytes(key, start=0, end=MAX_REGISTRATION_DOCUMENT_BYTES)
         content_type = validate_stored_object_size_and_type(len(payload), payload[:16])
-        if purpose == "cover" and content_type not in COVER_CONTENT_TYPES:
-            raise UploadDisallowedTypeError()
         archive = archive_file(storage, body=payload, original_file_name=filename, content_type=content_type)
         archive_key = archive.file.storage_key
         if document is None and purpose is not None:
@@ -194,7 +187,10 @@ def _current_versions(
     purpose = TournamentDocument.purpose
     documents = session.scalars(
         select(TournamentDocument)
-        .where(TournamentDocument.tournament_id == tournament_id, purpose.is_(None) if additional else purpose.is_not(None))
+        .where(
+            TournamentDocument.tournament_id == tournament_id,
+            purpose.is_(None) if additional else purpose.is_not(None),
+        )
         .order_by(TournamentDocument.id)
         .options(selectinload(TournamentDocument.versions).joinedload(TournamentDocumentVersion.archive).joinedload(ArchivedFile.file))
         .execution_options(populate_existing=True)

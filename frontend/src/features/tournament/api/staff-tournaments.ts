@@ -155,6 +155,23 @@ export function useManageTournamentDocument(userId: string, tournamentId: number
   });
 }
 
+export async function publishTournamentCover(
+  userId: string,
+  tournamentId: number,
+  file: File,
+) {
+  const scope = captureSessionScope();
+  const path = `/${tournamentId}/cover`;
+  const upload = await request<ParentalConsentFormUploadUrl>(userId, `${path}/upload-url`, { method: "POST" });
+  scope.throwIfChanged();
+  await uploadFileToPresignedUrl(upload.upload_url, file, upload.required_headers);
+  scope.throwIfChanged();
+  return request(userId, path, {
+    method: "POST",
+    body: JSON.stringify({ storage_key: upload.storage_key, original_file_name: file.name }),
+  });
+}
+
 export async function publishTournamentFile(
   userId: string,
   tournamentId: number,

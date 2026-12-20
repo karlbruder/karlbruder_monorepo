@@ -23,6 +23,7 @@ beforeEach(() => {
   fetchMock.mockReset().mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.endsWith("/policy-documents")) return json({});
     if (url.endsWith("/documents")) return json([]);
+    if (url.endsWith("/competition-cover")) return json({ url: null });
     if (url.endsWith("/tags")) return json([]);
     if (url.includes("/products")) return json([]);
     if (init?.method === "DELETE") return json({ detail: "Tournament with registrations cannot be deleted" }, 409);
@@ -100,7 +101,7 @@ it("opens the saved tournament for document uploads after creating it", async ()
   await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true));
   const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "POST")!;
   expect(JSON.parse(init.body)).toMatchObject({ name: "New event", pix_key: null, competitor_capacity: null, is_internal: false, refunds_allowed: false });
-  expect(await screen.findAllByRole("button", { name: "Enviar arquivo" })).toHaveLength(3);
+  await waitFor(() => expect(screen.getAllByRole("button", { name: "Enviar arquivo" })).toHaveLength(3));
 });
 it("publishes both policies independently and keeps the current file on a failed replacement", async () => {
   let previousRules = { id: 2, document_id: 42, title: "Regulamento", original_file_name: "regras-anteriores.pdf" };
@@ -511,7 +512,6 @@ it("keeps custom, renamed, and duplicate documents manageable by identifier", as
     { id: 12, document_id: 12, title: "cronograma", original_file_name: "cronograma-minusculo.png", content_type: "image/png" },
     { id: 13, document_id: 13, title: "Cronograma", original_file_name: "cronograma-a.png", content_type: "image/png" },
     { id: 14, document_id: 14, title: "Cronograma", original_file_name: "cronograma-b.png", content_type: "image/png" },
-    { id: 15, document_id: 15, title: "Capa do torneio", original_file_name: "capa.png", content_type: "image/png" },
   ];
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.endsWith("/documents") && init?.method !== "PATCH") return json(documents);
@@ -527,12 +527,11 @@ it("keeps custom, renamed, and duplicate documents manageable by identifier", as
   });
   render(tree("/staff/tournaments/1"));
   expect(await screen.findByRole("button", { name: /cancelamento.pdf/ })).toBeInTheDocument();
-  expect(screen.getAllByRole("heading", { name: "Capa do torneio" })).toHaveLength(2);
+  expect(await screen.findByRole("heading", { name: "Capa do torneio" })).toBeInTheDocument();
   const additional = within(screen.getByRole("region", { name: "Documentos adicionais" }));
   expect(additional.getByRole("region", { name: "Guia customizado" })).toBeInTheDocument();
   expect(additional.getByRole("region", { name: "cronograma" })).toBeInTheDocument();
   expect(additional.getAllByRole("region", { name: "Cronograma" })).toHaveLength(2);
-  expect(additional.getByRole("region", { name: "Capa do torneio" })).toBeInTheDocument();
   const duplicate = within(additional.getAllByRole("region", { name: "Cronograma" })[0]);
   fireEvent.click(duplicate.getByRole("button", { name: "Editar título" }));
   fireEvent.change(duplicate.getByLabelText("Título do documento"), { target: { value: "Cronograma reserva" } });

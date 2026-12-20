@@ -11,6 +11,7 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    ForeignKey,
     Integer,
     String,
     Text,
@@ -20,6 +21,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db.base import BaseModel
+from app.core.files.models import ArchivedFile
 
 if TYPE_CHECKING:
     from app.tournaments.models.tournament_registration import TournamentRegistration
@@ -79,6 +81,10 @@ class Tournament(BaseModel):
     next_registration_number: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text("1")
     )
+    cover_archive_id: Mapped[int | None] = mapped_column(
+        ForeignKey("public.archived_files.id", ondelete="RESTRICT")
+    )
+    cover_archive: Mapped[ArchivedFile | None] = relationship()
 
     registrations: Mapped[list["TournamentRegistration"]] = relationship(
         back_populates="tournament"

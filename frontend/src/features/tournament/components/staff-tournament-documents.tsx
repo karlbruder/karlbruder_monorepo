@@ -551,16 +551,6 @@ export function StaffTournamentDocuments(props: Props) {
         />
       ))}
 
-      {policyDocuments && (
-        <StaffDocumentUpload
-          {...props}
-          purpose="cover"
-          label={en ? "Tournament cover" : "Capa do torneio"}
-          requiredMime="image"
-          document={policyDocuments.cover}
-        />
-      )}
-
       {additional.isPending && (
         <p role="status">{en ? "Loading documents..." : "Carregando documentos..."}</p>
       )}

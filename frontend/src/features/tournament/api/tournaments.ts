@@ -4,7 +4,7 @@ import { captureSessionScope } from "@/lib/session-scope";
 import { apiBaseUrl } from "@/config/environment";
 
 export type PolicyPurpose = "rules" | "cancellation_policy";
-export type DocumentPurpose = PolicyPurpose | "cover";
+export type DocumentPurpose = PolicyPurpose;
 
 export type AdditionalTournamentDocument = {
   id: number;

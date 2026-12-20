@@ -12,6 +12,7 @@ import {
   StaffTournamentError,
   saveStaffTournament,
   publishTournamentFile,
+  publishTournamentCover,
 } from "@/features/tournament/api/staff-tournaments";
 import {
   normalizedDraft,
@@ -139,13 +140,7 @@ export default function BracketsCreateRoute() {
 
     try {
         if (documents.cover) {
-            await publishTournamentFile(
-            userId,
-            id,
-            documents.cover,
-            "Capa do torneio",
-            "cover"
-            );
+            await publishTournamentCover(userId, id, documents.cover);
         }
 
         if (documents.ruleset) {

@@ -18,7 +18,7 @@ class TournamentDocument(BaseModel):
     __table_args__ = (
         UniqueConstraint("tournament_id", "purpose", name="uq_tournament_document_purpose"),
         CheckConstraint(
-            "purpose IS NULL OR purpose IN ('rules', 'cancellation_policy', 'cover')",
+            "purpose IS NULL OR purpose IN ('rules', 'cancellation_policy')",
             name="ck_tournament_document_purpose",
         ),
         {"schema": "public"},

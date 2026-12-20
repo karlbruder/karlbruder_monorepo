@@ -14,6 +14,7 @@ from app.auth.account_email import AccountEmailReadError
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
 from app.tournaments.services import tournament_policy_documents as policy_documents
+from app.tournaments.services import tournament_cover
 from app.tournaments.services.messaging_recipients import list_messaging_recipients
 from app.tournaments.schemas import PolicyDocumentPublish, PolicyDocumentRead, policy_document_read, PaymentProofUploadUrlRead
 from app.tournaments.schemas import (
@@ -334,6 +335,44 @@ def set_staff_registration_tags(
     session: Annotated[Session, Depends(get_session)],
 ):
     return tournament_tags.registration_tags(session, tournament_id, number, admin, payload.tag_ids, staff=True)
+
+
+@router.post("/{tournament_id}/cover/upload-url", response_model=PaymentProofUploadUrlRead)
+def create_cover_upload_url(
+    tournament_id: int,
+    admin: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(get_session)],
+    storage: Annotated[FileStorage, Depends(get_file_storage)],
+):
+    return tournament_cover.create_upload(session, storage, tournament_id, admin)
+
+
+@router.post("/{tournament_id}/cover", status_code=201)
+def publish_tournament_cover(
+    tournament_id: int,
+    payload: PolicyDocumentPublish,
+    admin: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(get_session)],
+    storage: Annotated[FileStorage, Depends(get_file_storage)],
+):
+    tournament = tournament_cover.publish(
+        session, storage, tournament_id, admin, payload.storage_key, payload.original_file_name
+    )
+    cover = tournament.cover_archive.file if tournament.cover_archive is not None else None
+    return {
+        "original_file_name": cover.original_file_name if cover is not None else payload.original_file_name,
+        "content_type": cover.content_type if cover is not None else None,
+    }
+
+
+@router.delete("/{tournament_id}/cover", status_code=204)
+def remove_tournament_cover(
+    tournament_id: int,
+    admin: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(get_session)],
+):
+    tournament_cover.remove(session, tournament_id, admin)
+    return Response(status_code=204)
 
 
 @router.post("/{tournament_id}/policy-documents/{purpose}/upload-url", response_model=PaymentProofUploadUrlRead)
