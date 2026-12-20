@@ -1,6 +1,6 @@
 import { apiFetch } from "@/lib/api-client";
 import { captureSessionScope } from "@/lib/session-scope";
-export type Modality = {modality:string;points:{limbs:number;torso:number;head:number}};
+export type Modality = {modality:string;match_time_limit_seconds?:number;points:{limbs:number;torso:number;head:number}};
 export type Overview = {id:number;name:string;description:string|null;location:string|null;starts_at:string;modalities:Modality[]};
 export type TournamentDocument = {id:number;document_id:number;title:string;original_file_name:string;content_type:string;purpose?:"rules"|"cancellation_policy"};
 export type Participant = {id:string;name:string;club:string;active:boolean;experience?:number|null;experience_known?:boolean;registration_id?:number|string|null};

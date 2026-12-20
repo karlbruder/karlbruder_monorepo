@@ -71,6 +71,7 @@ class TournamentModality(BaseModel):
 
     modality: Modality
     points: ModalityPoints
+    match_time_limit_seconds: int = Field(default=180, gt=0, strict=True)
 
 
 ScoringMethod = Literal[

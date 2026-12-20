@@ -33,7 +33,7 @@ class StrictModel(BaseModel):
 class Assault(StrictModel):
     side: Literal["a", "b", "none"]
     kind: Literal["limbs", "torso", "head", "control", "none", "inconclusive"]
-    seconds: int | None = Field(default=None, ge=0, le=120)
+    seconds: int | None = Field(default=None, ge=0)
 
 
 class ManualParticipant(StrictModel):
@@ -78,7 +78,8 @@ class Action(StrictModel):
 
 def competition_options(tournament):
     settings = getattr(tournament, "bracket_settings", None) or {}
-    return settings.get("modalities", [])
+    return [{**option, "match_time_limit_seconds": option.get("match_time_limit_seconds", 180)}
+            for option in settings.get("modalities", [])]
 
 
 def current(session, tournament_id, modality):
@@ -126,10 +127,14 @@ def projection(tournament, row, state, staff=False):
             "round_standings": {f"{phase}-{r['number']}": [entry for entry in engine.standings({**safe,phase:[r]},phase) if entry["id"] in ({r["bye"]} | {i for m in r["matches"] for i in (m["a"],m["b"])})] for phase in ("rounds","finals","qualification_ties","final_ties") for r in safe[phase]}}
 
 
-def points_for(tournament, modality):
+def modality_for(tournament, modality):
     for option in competition_options(tournament):
-        if option["modality"] == modality: return option["points"]
+        if option["modality"] == modality: return option
     raise HTTPException(404, "Modalidade não configurada neste torneio.")
+
+
+def points_for(tournament, modality):
+    return modality_for(tournament, modality)["points"]
 
 
 @router.get("/api/tournaments/{tournament_id}/competition")
@@ -185,7 +190,8 @@ def eligible_registrations(tournament_id: int, session: DB, admin: Admin):
 def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admin: Admin):
     # All mutations of this tournament serialize, including first creation.
     t=load_visible_tournament(session,tournament_id,admin,lock=True)
-    points=points_for(t,modality)
+    option=modality_for(t,modality)
+    points=option["points"]
     settings=getattr(t,"bracket_settings",None) or {}
     if (settings.get("pool_format"),settings.get("elimination_format")) != ("swiss","round_robin"):
         raise HTTPException(409,"Configure a fase classificatória suíça e a fase final todos contra todos.")
@@ -278,6 +284,11 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
                     if m["confirmed"]: engine.fail("Resultado confirmado. O placar e os assaltos estão bloqueados.")
                     if not r["published"] or r["closed"]: engine.fail("A rodada precisa estar publicada e aberta.")
                     if p.video and not p.publication_authorized and p.video!=m["video"]: engine.fail("Confirme a autorização de divulgação do vídeo.")
+                    if p.phase in ("rounds", "finals") and any(
+                        assault.seconds is not None and assault.seconds > option["match_time_limit_seconds"]
+                        for assault in p.assaults
+                    ):
+                        engine.fail("O tempo registrado excede a duração da luta.")
                     engine.score_match(state,m,{**p.model_dump(include={"assaults","time_expired","confirmed","outcome","yellow_a","yellow_b","red_a","red_b"}),"video":video_url(p.video)})
         if not row:
             row=BracketCompetition(tournament_id=tournament_id,modality=modality,revision=0,state=state); session.add(row)

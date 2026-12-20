@@ -145,3 +145,13 @@ it("keeps the public results visible during a background refresh and displays ne
   expect(await screen.findByText("Rodada 1")).toBeInTheDocument();
   client.clear();
 });
+
+it("uses the configured regular match duration and does not limit tie-break timestamps", () => {
+  const match = { id: "match", a: "a", b: "b", assaults: [{ side: "a", kind: "limbs", seconds: 150 }], score_a: 1, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 0 } as Match;
+  const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
+  const props = { m: match, round, names: { a: "Ana", b: "Bia" }, clubs: {}, admin: true, act: vi.fn(async () => {}), busy: false, close: () => {}, points: { limbs: 1, torso: 3, head: 3 }, timeLimit: 240 };
+  const { rerender } = render(<MatchDetail {...props} phase="rounds" />);
+  expect(screen.getByLabelText("Tempo do assalto 1 em segundos")).toHaveAttribute("max", "240");
+  rerender(<MatchDetail {...props} phase="qualification_ties" />);
+  expect(screen.getByLabelText("Tempo do assalto 1 em segundos")).not.toHaveAttribute("max");
+});

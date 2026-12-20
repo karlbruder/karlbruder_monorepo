@@ -1,5 +1,5 @@
 import type { AppLanguage } from "@/utils/app-copy";
-import "./staff-bracket-settings.css";
+import "@/features/tournament/components/staff-bracket-settings.css";
 import {
   ArenaSettings,
   type ArenaDefinition,
@@ -31,7 +31,7 @@ type Format = typeof formats[number][0];
 type Region = typeof regions[number][0];
 type Points = Record<Region, number>;
 export type BracketSettings = {
-  modalities: { modality: Modality; points: Points }[];
+  modalities: { modality: Modality; points: Points; match_time_limit_seconds?: number }[];
   pool_format: Format | "none";
   elimination_format: Format;
   scoring?: ScoringConfig;
@@ -46,6 +46,9 @@ export function bracketSettingsError(settings: BracketSettings | null, en: boole
     return en ? "Competition format not implemented. Select Swiss for pools and Round robin for finals." : "Formato de competição ainda não implementado. Selecione Sistema suíço na fase classificatória e Todos contra todos na fase final.";
   }
   if (!settings.modalities.length) return en ? "Select at least one discipline." : "Selecione pelo menos uma modalidade.";
+  if (settings.modalities.some(item => !Number.isSafeInteger(item.match_time_limit_seconds ?? 180) || (item.match_time_limit_seconds ?? 180) < 1)) {
+    return en ? "Enter a positive whole number of seconds for each discipline." : "Informe uma duração em segundos inteira e positiva para cada modalidade.";
+  }
   if (settings.modalities.some(({points}) => Object.values(points).every(value => value === 0))) {
     return en ? "Each discipline must award points in at least one region." : "Cada modalidade deve ter ao menos uma região com pontuação positiva.";
   }
@@ -63,7 +66,7 @@ export function StaffBracketSettings({ value, onChange, language, disabled }: {
   function toggle(id: Modality, checked: boolean) {
     if (!value) return;
     onChange({ ...value, modalities: checked
-      ? [...value.modalities, { modality: id, points: { limbs: 1, torso: 2, head: 3 } }]
+      ? [...value.modalities, { modality: id, points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 180 }]
       : value.modalities.filter(item => item.modality !== id) });
   }
   function setPoints(id: Modality, region: Region, points: number) {
@@ -86,6 +89,11 @@ export function StaffBracketSettings({ value, onChange, language, disabled }: {
               <span>{en ? english : pt}</span>
             </label>
             {selected && <div className="staff-bracket-points">
+              <label>
+                {en ? "Match duration (seconds)" : "Duração da luta (segundos)"}
+                <input type="number" min={1} step={1} value={selected.match_time_limit_seconds ?? 180} disabled={disabled}
+                  onChange={event => onChange({ ...value, modalities: value.modalities.map(item => item.modality === id ? { ...item, match_time_limit_seconds: Number(event.target.value) } : item) })} />
+              </label>
               {regions.map(([region, label, translated]) => <label key={region}>
                 {en ? translated : label}
                 <select value={selected.points[region]} disabled={disabled} onChange={event => setPoints(id, region, Number(event.target.value))}>

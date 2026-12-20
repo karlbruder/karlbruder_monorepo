@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import "../styles/tournament-create.css";
+import "@/features/brackets/styles/tournament-create.css";
 import {
   ArenaSettings,
   type ArenaDefinition,
@@ -10,7 +10,7 @@ import {
   isScoringSupported,
   UNSUPPORTED_SCORING_MESSAGE,
   type ScoringConfig,
-} from "./scoring-settings";
+} from "@/features/brackets/components/scoring-settings";
 
 /* =====================================================
    MODALIDADES
@@ -97,6 +97,7 @@ export type TournamentDraft = {
   modalities: {
     modality: Modality;
     points: Points;
+    match_time_limit_seconds: number;
   }[];
 
   pool_format: Format | "none";
@@ -144,6 +145,8 @@ const unsupportedScoring =
   const [selected, setSelected] = useState<
     Partial<Record<Modality, Points>>
   >({});
+
+  const [timeLimits, setTimeLimits] = useState<Partial<Record<Modality, string>>>({});
 
   const [files, setFiles] = useState<
     Partial<Record<DocumentKey, File>>
@@ -287,7 +290,7 @@ const unsupportedScoring =
       const points = selected[id];
 
       return points
-        ? [{ modality: id, points }]
+        ? [{ modality: id, points, match_time_limit_seconds: Number(timeLimits[id] ?? "180") }]
         : [];
     });
 
@@ -304,6 +307,11 @@ const unsupportedScoring =
       setError(
         "Cada modalidade deve ter ao menos uma região com pontuação positiva."
       );
+      return;
+    }
+
+    if (chosen.some(({ match_time_limit_seconds }) => !Number.isSafeInteger(match_time_limit_seconds) || match_time_limit_seconds < 1)) {
+      setError("Informe uma duração válida para cada modalidade.");
       return;
     }
 
@@ -504,6 +512,11 @@ const unsupportedScoring =
                     {selected[id] && (
 
                       <div className="tc-grid tc-points">
+                        <label>
+                          Duração da luta (segundos)
+                          <input type="number" min={1} step={1} required value={timeLimits[id] ?? "180"}
+                            onChange={(event) => setTimeLimits(old => ({ ...old, [id]: event.target.value }))} />
+                        </label>
 
                         {regions.map(([region, title]) => (
 
