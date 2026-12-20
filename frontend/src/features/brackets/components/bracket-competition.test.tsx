@@ -3,10 +3,33 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import * as competitionApi from "@/features/brackets/api/competition";
-import type { Competition } from "@/features/brackets/api/competition";
-import { BracketCompetition, Manage } from "@/features/brackets/components/bracket-competition";
+import type { Competition, Match, Round } from "@/features/brackets/api/competition";
+import { BracketCompetition, Manage, MatchDetail } from "@/features/brackets/components/bracket-competition";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+it("applies, adjusts and removes a fighter's card deductions before saving", async () => {
+  const match = { id: "match", a: "a", b: "b", assaults: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 2 } as Match;
+  const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
+  const save = vi.fn(async () => {});
+  render(<MatchDetail m={match} round={round} phase="rounds" names={{ a: "Felipe", b: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 3, head: 3 }} />);
+  const moreYellow = screen.getByRole("button", { name: "Descontar mais um ponto — cartão amarelo — Felipe (atleta A)" });
+  const lessYellow = screen.getByRole("button", { name: "Descontar um ponto a menos — cartão amarelo — Felipe (atleta A)" });
+  const lessRed = screen.getByRole("button", { name: "Descontar um ponto a menos — cartão vermelho — Victor (atleta B)" });
+  expect(lessYellow).toBeDisabled();
+  expect(screen.getByLabelText("Pontos descontados — cartão vermelho — Victor (atleta B)")).toHaveTextContent("−2");
+  fireEvent.click(moreYellow);
+  fireEvent.click(moreYellow);
+  fireEvent.click(moreYellow);
+  expect(moreYellow).toBeDisabled();
+  expect(screen.getByLabelText("Pontos descontados — cartão amarelo — Felipe (atleta A)")).toHaveTextContent("−3");
+  expect(screen.getByText("-3")).toBeInTheDocument();
+  fireEvent.click(lessRed);
+  fireEvent.click(lessRed);
+  expect(lessRed).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", yellow_a: 3, yellow_b: 0, red_a: 0, red_b: 0, confirmed: false })));
+});
 
 it("blocks generation for an unsaved invalid count and confirms early qualification completion", async () => {
   const act = vi.fn(async () => {});

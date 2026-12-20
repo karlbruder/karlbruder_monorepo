@@ -73,7 +73,22 @@ function RoundCard({round,onClick}:{round:Round;onClick:()=>void}){
    <small className="bc-round-link">Ver confrontos →</small>
  </button>;
 }
-function MatchDetail({m,round,phase,names,clubs,admin,act,busy,close,points}:{m:Match;round:Round;phase:Phase;names:Record<string,string>;clubs:Record<string,string>;admin:boolean;act:Act;busy:boolean;close:()=>void;points:Competition["state"]["points"]}) {
+function PenaltyCard({ athlete, color, value, onChange }: { athlete: string; color: "amarelo" | "vermelho"; value: number; onChange: (value: number) => void }) {
+  const description = color === "amarelo" ? "Desconto no combate" : "Desconto no ranking";
+  return <div className={`bc-penalty-card bc-penalty-${color}`}>
+    <div className="bc-penalty-label">
+      <span className="bc-card-icon" aria-hidden="true" />
+      <span><strong>Cartão {color}</strong><small>{description}</small></span>
+    </div>
+    <div className="bc-penalty-counter" role="group" aria-label={`Desconto do cartão ${color} — ${athlete}`}>
+      <button type="button" aria-label={`Descontar mais um ponto — cartão ${color} — ${athlete}`} disabled={value >= 3} onClick={() => onChange(value + 1)}>−</button>
+      <output aria-label={`Pontos descontados — cartão ${color} — ${athlete}`} aria-live="polite">{value ? `−${value}` : "0"}</output>
+      <button type="button" aria-label={`Descontar um ponto a menos — cartão ${color} — ${athlete}`} disabled={value <= 0} onClick={() => onChange(value - 1)}>+</button>
+    </div>
+  </div>;
+}
+
+export function MatchDetail({m,round,phase,names,clubs,admin,act,busy,close,points}:{m:Match;round:Round;phase:Phase;names:Record<string,string>;clubs:Record<string,string>;admin:boolean;act:Act;busy:boolean;close:()=>void;points:Competition["state"]["points"]}) {
   const [assaults,setAssaults]=useState<Assault[]>(m.assaults.map(({side,kind,seconds})=>({side,kind,seconds})));
   const [video,setVideo]=useState(m.video);
   const [consent,setConsent]=useState(false);
@@ -158,6 +173,19 @@ function MatchDetail({m,round,phase,names,clubs,admin,act,busy,close,points}:{m:
           {(["a","b"] as const).map(side=><div className={`bc-quick-side bc-quick-${side}`} key={side}><AthleteIdentity name={names[m[side]]} club={clubs[m[side]]}/><div className="bc-quick-buttons">{(["limbs","torso","head","control"] as const).map(kind=><button key={kind} type="button" className={`bc-add-${side}`} disabled={counted>=7||assaults.length>=100} onClick={()=>add(side,kind)}>{kinds[kind]} <b>+{kind==="control"?3:points[kind]}</b></button>)}</div></div>)}
         </div>
         <div className="bc-neutral-actions"><button type="button" disabled={counted>=7||assaults.length>=100} onClick={()=>add("none","none")}>Sem pontuação</button><button type="button" disabled={counted>=7||assaults.length>=100} onClick={()=>add("none","inconclusive")}>Reiniciar assalto</button></div>
+        <section className="bc-penalties" aria-labelledby="bc-penalties-title"><h3 id="bc-penalties-title">Penalidades</h3>
+          <p className="bc-muted bc-penalty-help">Use − e + para ajustar o desconto de cada cartão, até 3 pontos. O cartão vermelho desconta pontos do ranking e não altera o resultado automaticamente.</p>
+          <div className="bc-penalty-athletes">
+            {([{side:"a", yellow:yellowA, red:redA, setYellow:setYellowA, setRed:setRedA}, {side:"b", yellow:yellowB, red:redB, setYellow:setYellowB, setRed:setRedB}] as const).map(({side, yellow, red, setYellow, setRed}) => {
+              const athlete = `${names[m[side]]} (atleta ${side.toUpperCase()})`;
+              return <section className="bc-penalty-athlete" key={side} aria-label={`Penalidades — ${athlete}`}>
+                <strong>{names[m[side]]} <small>· Atleta {side.toUpperCase()}</small></strong>
+                <PenaltyCard athlete={athlete} color="amarelo" value={yellow} onChange={value => { setFeedback(null); setYellow(value); }} />
+                <PenaltyCard athlete={athlete} color="vermelho" value={red} onChange={value => { setFeedback(null); setRed(value); }} />
+              </section>;
+            })}
+          </div>
+        </section>
         <h3>Registro de assaltos</h3>
         <div className="bc-assault-log">{assaults.map((a,i)=>(<div className="bc-log-row" key={i}>
           <span className="bc-log-number">{i+1}</span>
@@ -166,7 +194,9 @@ function MatchDetail({m,round,phase,names,clubs,admin,act,busy,close,points}:{m:
           <label className="bc-time-field"><span>Tempo (s)</span><input aria-label={`Tempo do assalto ${i+1} em segundos`} type="number" min={0} max={120} step={1} placeholder="—" value={a.seconds??""} onChange={e=>update(i,{seconds:e.target.value===""?null:Number(e.target.value)})}/></label>
           <button type="button" className="bc-remove" aria-label={`Remover assalto ${i+1}`} onClick={()=>{setFeedback(null);setAssaults(old=>old.filter((_,j)=>j!==i));}}>Remover</button>
         </div>))}{!assaults.length&&<p className="bc-empty">Nenhum assalto registrado.</p>}</div>
-        <details className="bc-penalties"><summary>Penalidades e ausências</summary><div className="bc-fields"><label>Desconto no combate — {names[m.a]}<input type="number" min={0} max={3} value={yellowA} onChange={e=>{setFeedback(null);setYellowA(Number(e.target.value));}}/></label><label>Desconto no combate — {names[m.b]}<input type="number" min={0} max={3} value={yellowB} onChange={e=>{setFeedback(null);setYellowB(Number(e.target.value));}}/></label><label>Desconto no ranking — {names[m.a]}<input type="number" min={0} max={3} value={redA} onChange={e=>{setFeedback(null);setRedA(Number(e.target.value));}}/></label><label>Desconto no ranking — {names[m.b]}<input type="number" min={0} max={3} value={redB} onChange={e=>{setFeedback(null);setRedB(Number(e.target.value));}}/></label><label>Resultado<select value={outcome} onChange={e=>{setFeedback(null);setOutcome(e.target.value);}}><option value="normal">Normal</option><option value="a_absent">Ausência de {names[m.a]}</option><option value="b_absent">Ausência de {names[m.b]}</option><option value="both_absent">Ausência de ambos</option></select></label></div></details>
+        <details className="bc-absences"><summary>Ausências</summary>
+          <label className="bc-penalty-outcome">Resultado<select value={outcome} onChange={e=>{setFeedback(null);setOutcome(e.target.value);}}><option value="normal">Normal</option><option value="a_absent">Ausência de {names[m.a]}</option><option value="b_absent">Ausência de {names[m.b]}</option><option value="both_absent">Ausência de ambos</option></select></label>
+        </details>
         <label className="bc-check"><input type="checkbox" checked={expired} onChange={e=>{setFeedback(null);setExpired(e.target.checked);}}/> Encerramento por tempo</label>
         {!canConfirm&&<p className="bc-muted">Para confirmar, registre os sete assaltos ou marque o encerramento por tempo (ou uma ausência).</p>}
         <p className="bc-muted">Último placar salvo: {m.score_a} × {m.score_b}</p>

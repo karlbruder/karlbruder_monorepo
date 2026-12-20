@@ -63,7 +63,20 @@
 .bc-page .bc-points-a,.bc-page .bc-text-a { color: var(--bc-red); font-weight: 700; }
 .bc-page .bc-points-b,.bc-page .bc-text-b { color: var(--bc-green); font-weight: 700; }
 .bc-page .bc-remove { font-size: .8rem; padding: 6px 10px; }
-.bc-page .bc-penalties .bc-fields { margin-top: 12px; }
+.bc-page .bc-penalty-help { margin: 12px 0; line-height: 1.5; }
+.bc-page .bc-penalty-athletes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.bc-page .bc-penalty-athlete { display: grid; align-content: start; gap: 10px; padding: 14px; border: 1px solid var(--bc-line); border-radius: 9px; background: var(--bc-bg); }
+.bc-page .bc-penalty-athlete > strong { overflow-wrap: anywhere; }
+.bc-page .bc-penalty-card { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; min-height: 68px; padding: 10px; border: 1px solid var(--bc-line); border-radius: 7px; background: var(--bc-surface); }
+.bc-page .bc-penalty-label { display: flex; align-items: center; gap: 10px; }
+.bc-page .bc-penalty-label > span:nth-child(2) { display: grid; gap: 2px; }
+.bc-page .bc-penalty-card small { color: var(--bc-muted); font-size: .8rem; font-weight: 400; }
+.bc-page .bc-card-icon { width: 18px; height: 24px; flex: 0 0 18px; border: 1px solid #6e5b20; border-radius: 3px; background: #f2ca4b; }
+.bc-page .bc-penalty-vermelho .bc-card-icon { border-color: #7b2424; background: #bd4949; }
+.bc-page .bc-penalty-counter { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.bc-page .bc-penalty-counter button { width: 38px; height: 38px; padding: 0; color: var(--bc-accent); font-size: 1.2rem; font-weight: 700; }
+.bc-page .bc-penalty-counter output { min-width: 30px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bc-page .bc-penalty-outcome { margin-top: 14px; max-width: 300px; }
 .bc-page .bc-video { display: grid; gap: 12px; border-top: 1px solid var(--bc-line); padding-top: 16px; }
 .bc-page .bc-locked,.bc-page .bc-success { border: 1px solid var(--bc-line); border-left: 4px solid var(--bc-green); border-radius: 6px; padding: 12px; color: var(--bc-ink); background: var(--bc-bg); }
 .bc-page .bc-detail .bc-error { overflow-wrap: anywhere; }
