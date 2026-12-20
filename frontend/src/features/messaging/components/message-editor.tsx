@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import type { AppLanguage } from "@/lib/i18n";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { ReactNode, Ref } from "react";
 import { EmailEditor, type EmailEditorRef } from "@react-email/editor";
@@ -17,14 +16,13 @@ export type MessageEditorHandle = {
 
 type Props = {
   ref: Ref<MessageEditorHandle>;
-  language: AppLanguage;
   onImagesChange: (urls: string[]) => void;
   onImageUpload: (file: File) => Promise<string>;
   children?: ReactNode;
 };
 
-export function MessageEditor({ ref, language, onImagesChange, onImageUpload, children }: Props) {
-  const { t } = useTranslation("messaging", { lng: language });
+export function MessageEditor({ ref, onImagesChange, onImageUpload, children }: Props) {
+  const { t } = useTranslation("messaging");
   const emailEditor = useRef<EmailEditorRef>(null);
   const uploadRef = useRef(onImageUpload);
   const [editor, setEditor] = useState<Editor | null>(null);

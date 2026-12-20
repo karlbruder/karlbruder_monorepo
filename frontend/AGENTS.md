@@ -21,8 +21,9 @@ Use descriptive camelCase keys and the feature's namespace with `useTranslation`
 Do not use sentences as keys or choose translated text inline.
 Reserve `common` for text shared across features. For a new namespace, add a
 kebab-case resource file with matching `pt` and `en` keys. Register both in
-`src/lib/i18n.ts`. Outside React, use the configured i18next instance with an
-explicit language.
+`src/lib/i18n.ts`. Outside React, return translation keys. The caller translates
+them with `useTranslation`. Tests may call the i18next instance to assert catalog
+values.
 
 Use placeholders for values, such as `t("greeting", { name })` for
 `Olá, {{name}}.`. Pass `count` and provide plural forms such as `_one` and

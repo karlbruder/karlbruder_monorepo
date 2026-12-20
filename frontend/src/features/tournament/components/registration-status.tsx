@@ -1,4 +1,5 @@
-import { i18n, type TranslationKey, type AppLanguage } from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
+import { type TranslationKey } from "@/lib/i18n";
 
 function statusLabel(status: string): TranslationKey {
   switch (status) {
@@ -11,10 +12,11 @@ function statusLabel(status: string): TranslationKey {
   }
 }
 
-export function RegistrationStatus({ status, language }: { status: string; language: AppLanguage }) {
+export function RegistrationStatus({ status }: { status: string }) {
+  const { t } = useTranslation("common");
   return (
     <span className={`registration-status registration-status-${status}`}>
-      {i18n.t(statusLabel(status), { lng: language, ns: "common" })}
+      {t(statusLabel(status))}
     </span>
   );
 }

@@ -6,7 +6,7 @@ import { getRegistrationSummary, listStaffRegistrations } from "@/features/tourn
 import { StaffAthletesRoute } from "@/app/routes/tournament/staff-athletes-route";
 
 vi.mock("@/features/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { access_token: "token", user: { id: "staff" } } }) }));
-vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "pt" }) }));
+vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "pt", locale: "pt-BR" }) }));
 vi.mock("@/features/tournament/components/tournament-tags", () => ({ RegistrationTags: ({ staff }: { staff: boolean }) => <p>{staff ? "Staff tag controls" : "Owner tag controls"}</p>, TagPills: () => null }));
 const summary = { tournament_id: 42, generated_at: "2026-12-01", counts: { total: 1, confirmed: 1, cancelled: 0, occupied_seats: 1 }, capacity: 64 as number | null, remaining_seats: 63 as number | null, money: { currency: "BRL" as const, registration_prices: { amount: "100.00", complete: true, missing_registration_count: 0 }, discounts: { amount: "0.00", complete: true, missing_registration_count: 0 }, after_discounts: { amount: "100.00", complete: true, missing_registration_count: 0 }, received: { amount: "100.00", complete: true, missing_registration_count: 0 } }, products: [] };
 vi.mock("@/features/tournament/api/tournaments", () => ({

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { getMessageFile } from "@/features/messaging/api/messages";
 import type { MessageFile } from "@/features/messaging/api/messages";
-import type { AppLanguage } from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 
 const noFiles: MessageFile[] = [];
@@ -86,14 +85,13 @@ function safeMessageMarkup(html: string, imageUrls: ReadonlyMap<string, string>)
   return container.innerHTML;
 }
 
-export function MessageRendered({ userId, html, files = noFiles, language, showDownloads = false }: {
+export function MessageRendered({ userId, html, files = noFiles, showDownloads = false }: {
   userId: string;
   html: string;
   files?: MessageFile[];
-  language: AppLanguage;
   showDownloads?: boolean;
 }) {
-  const { t } = useTranslation("messaging", { lng: language });
+  const { t } = useTranslation("messaging");
   const [imageState, setImageState] = useState<{
     userId: string;
     files: MessageFile[];

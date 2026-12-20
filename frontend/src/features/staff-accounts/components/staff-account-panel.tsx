@@ -1,4 +1,4 @@
-import { type AppLanguage } from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import {
   applicationRoles,
@@ -12,61 +12,20 @@ import "@/features/staff-accounts/components/staff-accounts.css";
 
 const pageSize = 25;
 
-const copy = {
-  en: {
-    title: "User accounts",
-    sessionNote: "Existing sessions may keep their previous permissions until the session refreshes or expires.",
-    search: "Search by email or account ID",
-    loading: "Loading user accounts…",
-    loadError: "Could not load user accounts.",
-    forbidden: "Staff access required.",
-    retry: "Try again",
-    empty: "No matching accounts.",
-    noEmail: "No email address",
-    currentRole: "Current role",
-    role: "New role",
-    save: "Save role",
-    saving: "Saving role…",
-    saved: "Role updated.",
-    missing: "This account no longer exists.",
-    saveError: "Could not update the role. Try again.",
-    pages: "Account pages",
-    previous: "Previous",
-    next: "Next",
-    regular_user: "Regular user",
-    guild_member: "Guild member",
-    admin: "Admin",
-  },
-  pt: {
-    title: "Contas de usuários",
-    sessionNote: "As sessões existentes podem manter as permissões anteriores até serem renovadas ou expirarem.",
-    search: "Buscar por e-mail ou ID da conta",
-    loading: "Carregando contas de usuários…",
-    loadError: "Não foi possível carregar as contas de usuários.",
-    forbidden: "Acesso restrito à equipe.",
-    retry: "Tentar novamente",
-    empty: "Nenhuma conta encontrada.",
-    noEmail: "Sem endereço de e-mail",
-    currentRole: "Função atual",
-    role: "Nova função",
-    save: "Salvar função",
-    saving: "Salvando função…",
-    saved: "Função atualizada.",
-    missing: "Esta conta não existe mais.",
-    saveError: "Não foi possível atualizar a função. Tente novamente.",
-    pages: "Páginas de contas",
-    previous: "Anterior",
-    next: "Próxima",
-    regular_user: "Usuário comum",
-    guild_member: "Membro da guilda",
-    admin: "Administrador",
-  },
-};
+const roleLabelKeys = {
+  regular_user: "regularUser",
+  guild_member: "guildMember",
+  admin: "admin",
+} as const;
 
-type PanelProps = { actorId: string; language: AppLanguage };
+function roleLabelKey(role: ApplicationRole) {
+  return roleLabelKeys[role];
+}
 
-function AccountRoleForm({ account, actorId, language }: PanelProps & { account: StaffAccount }) {
-  const labels = copy[language];
+type PanelProps = { actorId: string };
+
+function AccountRoleForm({ account, actorId }: PanelProps & { account: StaffAccount }) {
+  const { t } = useTranslation("staffAccounts");
   const [draft, setDraft] = useState<ApplicationRole | null>(null);
   const update = useUpdateStaffAccountRole(actorId, account.id);
   const role = draft ?? account.role;
@@ -78,18 +37,18 @@ function AccountRoleForm({ account, actorId, language }: PanelProps & { account:
   }
 
   const errorStatus = update.error instanceof StaffAccountError ? update.error.status : null;
-  const errorMessage = errorStatus === 404 ? labels.missing
-    : errorStatus === 403 ? labels.forbidden
-    : labels.saveError;
+  const errorMessage = errorStatus === 404 ? t("missing")
+    : errorStatus === 403 ? t("forbidden")
+    : t("saveError");
 
   return (
     <li className="staff-account-card">
-      <h2>{account.email ?? labels.noEmail}</h2>
+      <h2>{account.email ?? t("noEmail")}</h2>
       <p>{account.id}</p>
-      <p>{labels.currentRole}: {labels[account.role]}</p>
+      <p>{t("currentRole")}: {t(roleLabelKey(account.role))}</p>
       <form className="staff-role-form" onSubmit={submit}>
         <label>
-          {labels.role}{" "}
+          {t("role")}{" "}
           <select
             value={role}
             disabled={update.isPending}
@@ -98,21 +57,22 @@ function AccountRoleForm({ account, actorId, language }: PanelProps & { account:
               update.reset();
             }}
           >
-            {applicationRoles.map((option) => <option key={option} value={option}>{labels[option]}</option>)}
+            {applicationRoles.map((option) => <option key={option} value={option}>{t(roleLabelKey(option))}</option>)}
           </select>
         </label>{" "}
         <button type="submit" disabled={update.isPending || role === account.role}>
-          {update.isPending ? labels.saving : labels.save}
+          {update.isPending ? t("saving") : t("save")}
         </button>
-        {update.isSuccess && <p role="status">{labels.saved}</p>}
+        {update.isSuccess && <p role="status">{t("saved")}</p>}
         {update.isError && <p role="alert">{errorMessage}</p>}
       </form>
     </li>
   );
 }
 
-export function StaffAccountPanel({ actorId, language }: PanelProps) {
-  const labels = copy[language];
+export function StaffAccountPanel({ actorId }: PanelProps) {
+  const { t } = useTranslation("staffAccounts");
+  const { t: tCommon } = useTranslation("common");
   const accounts = useStaffAccounts(actorId);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -128,35 +88,35 @@ export function StaffAccountPanel({ actorId, language }: PanelProps) {
 
   return (
     <section className="staff-accounts">
-      <h1>{labels.title}</h1>
-      <p>{labels.sessionNote}</p>
+      <h1>{t("title")}</h1>
+      <p>{t("sessionNote")}</p>
       <label className="staff-account-search">
-        {labels.search}{" "}
+        {t("search")}{" "}
         <input type="search" value={search} onChange={(event) => {
           setSearch(event.target.value);
           setPage(1);
         }} />
       </label>
-      {accounts.isPending && <p role="status">{labels.loading}</p>}
+      {accounts.isPending && <p role="status">{t("loading")}</p>}
       {accounts.isError && (
         <p role="alert">
-          {status === 403 ? labels.forbidden : labels.loadError}{" "}
-          <button type="button" onClick={() => void accounts.refetch()}>{labels.retry}</button>
+          {status === 403 ? t("forbidden") : t("loadError")}{" "}
+          <button type="button" onClick={() => void accounts.refetch()}>{tCommon("retry")}</button>
         </p>
       )}
       {showResults && (matches.length === 0
-        ? <div className="operational-empty"><p>{labels.empty}</p></div>
+        ? <div className="operational-empty"><p>{t("empty")}</p></div>
         : <ul className="staff-account-list">{matches.slice(start, start + pageSize).map((account) =>
-            <AccountRoleForm key={account.id} account={account} actorId={actorId} language={language} />,
+            <AccountRoleForm key={account.id} account={account} actorId={actorId} />,
           )}</ul>)}
       {showResults && pageCount > 1 && (
-        <nav aria-label={labels.pages}>
+        <nav aria-label={t("pages")}>
           <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>
-            {labels.previous}
+            {tCommon("previous")}
           </button>{" "}
           <span>{currentPage} / {pageCount}</span>{" "}
           <button type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>
-            {labels.next}
+            {tCommon("next")}
           </button>
         </nav>
       )}

@@ -1,41 +1,44 @@
-import { type AppLanguage } from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
 import { usePaymentReview } from "@/features/tournament/api/payment-reviews";
 import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
 import { cents, formatRegistrationMoney, registrationDiscount } from "@/features/tournament/utils/registration-money";
+import { useLanguage } from "@/hooks/use-language";
 
-export function StaffRegistrationPayments({ registration, userId, language }: {
-  registration: OwnerRegistration; userId: string; language: AppLanguage;
+export function StaffRegistrationPayments({ registration, userId }: {
+  registration: OwnerRegistration; userId: string;
 }) {
-  const en = language === "en";
+  const { t } = useTranslation("registration");
+  const { t: tCommon } = useTranslation("common");
+  const { locale } = useLanguage();
   const number = registration.registration_number;
   const proofs = usePaymentReview(userId, number);
   const documents = proofs.data?.documents?.filter(doc => doc.document_type === "payment_proof");
   const history = registration.upgrade_history ?? [];
   const discount = registrationDiscount(registration);
-  const money = (value: number) => formatRegistrationMoney(value, language);
+  const money = (value: number) => formatRegistrationMoney(value, locale);
   return <section className="staff-record-panel">
-    <h2>{en ? "Payments" : "Pagamentos"}</h2>
+    <h2>{t("payments")}</h2>
     <dl className="record-money">
-      <div><dt>{en ? "Verified receipts" : "Recebido verificado"}</dt><dd>{registration.verified_amount_received == null ? (en ? "Unavailable" : "Indisponível") : money(cents(registration.verified_amount_received))}</dd></div>
-      {discount > 0 && <div><dt>{en ? "Granted discounts" : "Descontos concedidos"}</dt><dd>−{money(discount)}</dd></div>}
+      <div><dt>{t("verifiedReceipts")}</dt><dd>{registration.verified_amount_received == null ? tCommon("unavailable") : money(cents(registration.verified_amount_received))}</dd></div>
+      {discount > 0 && <div><dt>{t("grantedDiscounts")}</dt><dd>−{money(discount)}</dd></div>}
     </dl>
     <div className="record-subheading">
-      <h3>{en ? "Payment proofs" : "Comprovantes de pagamento"}</h3>
-      {Boolean(documents?.length) && <a href={`/staff/payment-reviews/${encodeURIComponent(number)}`}>{en ? "Review payment proofs" : "Revisar comprovantes"}</a>}
+      <h3>{t("paymentProofs")}</h3>
+      {Boolean(documents?.length) && <a href={`/staff/payment-reviews/${encodeURIComponent(number)}`}>{t("reviewPaymentProofs")}</a>}
     </div>
-    {proofs.isPending && <p role="status">{en ? "Loading payment proofs…" : "Carregando comprovantes…"}</p>}
-    {proofs.isError && <p role="alert">{en ? "Could not load payment proofs." : "Não foi possível carregar os comprovantes."} <button type="button" onClick={() => void proofs.refetch()}>{en ? "Try again" : "Tentar novamente"}</button></p>}
-    {documents?.length === 0 && <p className="muted">{en ? "No payment proofs submitted." : "Nenhum comprovante enviado."}</p>}
+    {proofs.isPending && <p role="status">{t("loadingPaymentProofs")}</p>}
+    {proofs.isError && <p role="alert">{t("couldNotLoadPaymentProofs")} <button type="button" onClick={() => void proofs.refetch()}>{tCommon("retry")}</button></p>}
+    {documents?.length === 0 && <p className="muted">{t("noPaymentProofsSubmitted")}</p>}
     {Boolean(documents?.length) && <ul className="record-proof-list">{documents?.map(doc => {
       const review = proofs.data?.reviews?.find(item => item.document_id === doc.id);
-      const label = !review ? (en ? "Pending review" : "Em análise") : review.decision === "approved" ? (en ? "Approved" : "Aprovado") : (en ? "Rejected" : "Rejeitado");
+      const label = !review ? tCommon("pendingReview") : review.decision === "approved" ? tCommon("approved") : tCommon("rejected");
       return <li key={doc.id}><span>{doc.original_file_name}</span><strong>{label}</strong>{review?.rejection_reason && <p>{review.rejection_reason}</p>}</li>;
     })}</ul>}
-    {history.length > 0 && <details className="record-history"><summary>{en ? "Registration changes" : "Alterações da inscrição"} ({history.length})</summary>
+    {history.length > 0 && <details className="record-history"><summary>{t("registrationChanges")} ({history.length})</summary>
       <ul>{history.map((event, i) => <li key={i}>
-        <strong>{event.product_name}</strong> · {money(cents(event.price_amount))} · {event.mode === "complimentary" ? (en ? "Complimentary change" : "Alteração sem cobrança") : (en ? "Paid change" : "Alteração paga")}
-        {cents(event.discount_increment) > 0 && <> · {en ? "Discount" : "Desconto"}: {money(cents(event.discount_increment))}</>}
-        {" · "}<time dateTime={event.created_at}>{new Date(event.created_at).toLocaleDateString(en ? "en-US" : "pt-BR")}</time>
+        <strong>{event.product_name}</strong> · {money(cents(event.price_amount))} · {event.mode === "complimentary" ? t("complimentaryChange") : t("paidChange")}
+        {cents(event.discount_increment) > 0 && <> · {t("discount")}: {money(cents(event.discount_increment))}</>}
+        {" · "}<time dateTime={event.created_at}>{new Date(event.created_at).toLocaleDateString(locale)}</time>
       </li>)}</ul>
     </details>}
   </section>;

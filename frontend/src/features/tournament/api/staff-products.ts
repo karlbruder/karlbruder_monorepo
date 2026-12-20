@@ -64,6 +64,6 @@ export function validProductDraft(draft: ProductDraft): boolean {
 export function normalizedDraft(draft: ProductDraft): ProductDraft {
   return { name: draft.name.trim(), description: draft.description.trim(), amount: normalizeBrlAmount(draft.amount), consumes_capacity: draft.consumes_capacity ?? true };
 }
-export function formatProductPrice(amount: StaffProduct["amount"], language: string): string {
-  return formatBrlAmount(amount, language);
+export function formatProductPrice(amount: StaffProduct["amount"], locale: string, unavailableLabel: string): string {
+  return formatBrlAmount(amount, locale, unavailableLabel);
 }

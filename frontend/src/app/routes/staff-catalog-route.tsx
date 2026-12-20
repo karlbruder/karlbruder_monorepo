@@ -4,14 +4,12 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { ProductCatalog } from "@/features/products/components/product-catalog";
 import type { KnownUse, KnownUsesSource } from "@/features/products/types/known-uses";
 import { useStaffProducts } from "@/features/tournament/api/staff-products";
-import { useLanguage } from "@/hooks/use-language";
 import { useTranslation } from "react-i18next";
 
 /** Linked tournaments are the only known product uses today. Add other consumers here. */
 export function StaffCatalogRoute() {
   const { session } = useAuthSession();
-  const { language } = useLanguage();
-  const { t } = useTranslation("staffNavigation", { lng: language });
+  const { t } = useTranslation("staffNavigation");
   const client = useQueryClient();
   const userId = session!.user.id;
   const tournamentProducts = useStaffProducts(userId);
@@ -31,6 +29,6 @@ export function StaffCatalogRoute() {
     reload: async () => { await refetch(); },
   };
 
-  return <ProductCatalog userId={userId} language={language} knownUses={knownUses}
+  return <ProductCatalog userId={userId} knownUses={knownUses}
     onChanged={() => client.invalidateQueries({ queryKey: ["staff-products"] })} />;
 }

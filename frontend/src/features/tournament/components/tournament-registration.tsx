@@ -1,5 +1,7 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { i18n, type TranslationKey, type AppLanguage } from "@/lib/i18n";
+import { type TranslationKey, type AppLocale } from "@/lib/i18n";
+import { useLanguage } from "@/hooks/use-language";
 import monomachiaMark from "@/features/tournament/assets/monomachia.svg";
 import { ApplicationFooter } from "@/components/application-footer";
 import { useState } from "react";
@@ -23,23 +25,19 @@ type Props = {
   authReady: boolean;
   authError: TranslationKey | null;
   signInButton: ReactNode;
-  language?: AppLanguage;
 };
 
-const locale = (language: AppLanguage) => language === "pt" ? "pt-BR" : "en-US";
-
-function eventDate(value: string, language: AppLanguage): string {
+function eventDate(value: string, locale: AppLocale, t: TFunction<"common">): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? i18n.t("toBeConfirmed", { lng: language, ns: "common" }) : new Intl.DateTimeFormat(locale(language), { dateStyle: "medium", timeStyle: "medium" }).format(date);
+  return Number.isNaN(date.getTime()) ? t("toBeConfirmed") : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "medium" }).format(date);
 }
 
-function registrationWindow(tournament: Tournament, language: AppLanguage): string {
-  const t = i18n.getFixedT(language, "common");
+function registrationWindow(tournament: Tournament, locale: AppLocale, t: TFunction<"common">): string {
   if (tournament.is_registration_closed) return t("newRegistrationsClosedNotice");
   if (!tournament.registration_opens_on || !tournament.registration_closes_on) {
     return t("registrationWindowUnconfirmed");
   }
-  return `${t("from")} ${eventDate(`${tournament.registration_opens_on}T00:00:00-03:00`, language)} ${t("to")} ${eventDate(`${tournament.registration_closes_on}T23:59:59-03:00`, language)}`;
+  return `${t("from")} ${eventDate(`${tournament.registration_opens_on}T00:00:00-03:00`, locale, t)} ${t("to")} ${eventDate(`${tournament.registration_closes_on}T23:59:59-03:00`, locale, t)}`;
 }
 
 function selectOwnActiveRegistration(registrations: OwnerRegistration[] | undefined, accountId: string): OwnerRegistration | null {
@@ -53,15 +51,14 @@ function selectOwnActiveRegistration(registrations: OwnerRegistration[] | undefi
 function SignedInRegistration({
   user,
   tournament,
-  language,
   registrationNumber,
 }: {
   user: User;
   tournament: Tournament;
-  language: AppLanguage;
   registrationNumber?: string;
 }) {
-  const { t } = useTranslation("common", { lng: language });
+  const { t } = useTranslation("common");
+  const { language } = useLanguage();
   const ownRegistrationsQuery = useOwnTournamentRegistrations(registrationNumber ? undefined : tournament.id, user.id);
   const additionalDocuments = useAdditionalTournamentDocuments(user.id, tournament.id, !registrationNumber);
   const [createdRegistration, setCreatedRegistration] = useState<RegistrationCreated | null>(null);
@@ -89,13 +86,13 @@ function SignedInRegistration({
       <p className="registration-signed-in">{t("youSignedInAs")} {user.email}.</p>
       {!registrationNumber && additionalDocuments.isError && (
         <p className="registration-notice" role="alert">
-          {language === "en" ? "Could not load additional documents." : "Não foi possível carregar os documentos adicionais."}
+          {t("couldNotLoadAdditionalDocuments")}
           {" "}<button type="button" onClick={() => void additionalDocuments.refetch()}>{t("retry")}</button>
         </p>
       )}
       {!registrationNumber && (selectedRegistrationNumber || (ownRegistrationsQuery.isSuccess && unavailable)) && (
         <TournamentDocuments policies={tournament.acceptance_content[language].policies} tournamentId={tournament.id}
-          additionalDocuments={additionalDocuments.data} userId={user.id} language={language} />
+          additionalDocuments={additionalDocuments.data} userId={user.id} />
       )}
       {!selectedRegistrationNumber && ownRegistrationsQuery.isPending ? (
         <p className="registration-notice" role="status">{t("loadingTournamentDetails")}</p>
@@ -107,7 +104,6 @@ function SignedInRegistration({
           user={user}
           key={selectedRegistrationNumber}
           registrationNumber={selectedRegistrationNumber}
-          language={language}
           onCancelled={() => setCancelledNumber(selectedRegistrationNumber)}
         />
       ) : tournament.is_registration_closed ? (
@@ -119,7 +115,6 @@ function SignedInRegistration({
           tournament={tournament}
           user={user}
           additionalDocuments={additionalDocuments.data}
-          language={language}
           onRegistrationCreated={handleRegistrationCreated}
         />
       )}
@@ -137,9 +132,10 @@ function SignedInRegistration({
 }
 
 export default function TournamentRegistration({
-  user, authReady, authError, signInButton, language = "pt", tournamentId, registrationNumber, invalidLink = false,
+  user, authReady, authError, signInButton, tournamentId, registrationNumber, invalidLink = false,
 }: Props) {
-  const { t } = useTranslation("common", { lng: language });
+  const { t } = useTranslation("common");
+  const { locale } = useLanguage();
   const { data: tournament, error, isFetching: loading, refetch } = useRegistrationTournament(tournamentId, user?.id, !invalidLink && (!registrationNumber || Boolean(authReady && user)));
 
   const loadIssue = error
@@ -150,7 +146,7 @@ export default function TournamentRegistration({
     !loading && !loadIssue && tournament && /^Monomachia\b/i.test(tournament.name);
 
   return (
-    <div className="registration-page" lang={locale(language)}>
+    <div className="registration-page" lang={locale}>
       <main className="registration-main">
         <a className="registration-back" href="/">← {t("tournamentStart")}</a>
         <div className={showEventCover ? "registration-cover" : "registration-intro"}>
@@ -200,7 +196,7 @@ export default function TournamentRegistration({
                   {signInButton}
                 </section>
               ) : (
-                <SignedInRegistration key={`${user.id}:${tournament.id}:${registrationNumber ?? ""}`} user={user} tournament={tournament} language={language} registrationNumber={registrationNumber} />
+                <SignedInRegistration key={`${user.id}:${tournament.id}:${registrationNumber ?? ""}`} user={user} tournament={tournament} registrationNumber={registrationNumber} />
               )}
               {authError && <p className="registration-auth-error" role="alert">{t(authError)}</p>}
             </div>
@@ -211,11 +207,11 @@ export default function TournamentRegistration({
                 <h2 id="event-name">{showEventCover ? t("tournament") : tournament.name}</h2>
                 <p>{t("browserTimeZoneNotice")}</p>
                 <dl className="registration-facts">
-                  <div><dt>{t("tournamentStart")}</dt><dd>{eventDate(tournament.starts_at, language)}</dd></div>
-                  {tournament.ends_at && <div><dt>{t("tournamentEnd")}</dt><dd>{eventDate(tournament.ends_at, language)}</dd></div>}
+                  <div><dt>{t("tournamentStart")}</dt><dd>{eventDate(tournament.starts_at, locale, t)}</dd></div>
+                  {tournament.ends_at && <div><dt>{t("tournamentEnd")}</dt><dd>{eventDate(tournament.ends_at, locale, t)}</dd></div>}
                   <div><dt>{t("discipline")}</dt><dd>{tournament.discipline === "longsword" ? t("longsword") : tournament.discipline || t("toBeConfirmed")}</dd></div>
                   <div><dt>{t("location")}</dt><dd>{tournament.location || t("toBeConfirmed")}</dd></div>
-                  <div><dt>{t("registrationWindow")}</dt><dd>{registrationWindow(tournament, language)}</dd></div>
+                  <div><dt>{t("registrationWindow")}</dt><dd>{registrationWindow(tournament, locale, t)}</dd></div>
                 </dl>
                 {!user && !registrationNumber && <p className="registration-seat-note">{t("registrationSubmissionNotice")}</p>}
               </section>

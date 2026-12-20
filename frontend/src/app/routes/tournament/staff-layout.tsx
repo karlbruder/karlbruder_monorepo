@@ -7,11 +7,10 @@ import "@/features/tournament/components/payment-reviews.css";
 
 export function StaffLayout() {
   const { session } = useAuthSession();
-  const { language } = useLanguage();
-  const { t } = useTranslation(["staffNavigation", "common"], { lng: language });
-  const en = language === "en";
+  const { locale } = useLanguage();
+  const { t } = useTranslation(["staffNavigation", "common"]);
   return (
-    <div className="application-page" lang={en ? "en-US" : "pt-BR"}>
+    <div className="application-page" lang={locale}>
       <main className="application-body payment-reviews">
         <p className="eyebrow">{t("guild")}</p>
         {session?.user.app_metadata?.karlbruder_role !== "admin" ? (

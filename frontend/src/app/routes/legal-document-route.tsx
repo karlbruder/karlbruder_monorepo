@@ -10,7 +10,7 @@ const documentTitles = {
 
 export function LegalDocumentRoute({ documentType }: { documentType: keyof typeof documentTitles }) {
   const title = documentTitles[documentType];
-  const { language } = useLanguage();
+  const { locale } = useLanguage();
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -21,7 +21,7 @@ export function LegalDocumentRoute({ documentType }: { documentType: keyof typeo
   }, [title]);
 
   return (
-    <div className="application-page" lang={language === "en" ? "en" : "pt-BR"}>
+    <div className="application-page" lang={locale}>
       <main className="application-body legal-document" lang="pt-BR">
         <article aria-labelledby="legal-document-title">
           <h1 id="legal-document-title">{title}</h1>

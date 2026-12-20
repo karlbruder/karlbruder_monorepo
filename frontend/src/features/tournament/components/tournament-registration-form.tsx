@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { i18n, type TranslationKey, type AppLanguage } from "@/lib/i18n";
+import { type TranslationKey, type AppLanguage } from "@/lib/i18n";
+import { useLanguage } from "@/hooks/use-language";
 import { legalRoutes } from "@/config/legal-routes";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -26,7 +27,6 @@ type Props = {
   tournament: Tournament;
   user: User;
   additionalDocuments?: AdditionalTournamentDocument[];
-  language?: AppLanguage;
   onRegistrationCreated?: (registration: RegistrationCreated) => void;
 };
 
@@ -177,16 +177,16 @@ function messageForRequest(error: unknown): TranslationKey {
   return "registrationSubmissionFailed";
 }
 
-function Field({ name, label, errors, language, type = "text", required = false, placeholder, min }: {
+function Field({ name, label, errors, type = "text", required = false, placeholder, min }: {
   name: string;
   label: string;
   errors: Errors;
-  language: AppLanguage;
   type?: string;
   required?: boolean;
   placeholder?: string;
   min?: string;
 }) {
+  const { t } = useTranslation("common");
   const error = errors[name];
   return (
     <div className="registration-field">
@@ -195,13 +195,13 @@ function Field({ name, label, errors, language, type = "text", required = false,
         id={name} name={name} type={type} required={required} placeholder={placeholder} min={min}
         aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined}
       />
-      {error && <span id={`${name}-error`} className="registration-field-error">{i18n.t(error, { lng: language, ns: "common" })}</span>}
+      {error && <span id={`${name}-error`} className="registration-field-error">{t(error)}</span>}
     </div>
   );
 }
 
-function Success({ result, tournament, language }: { result: RegistrationCreated; tournament: Tournament; language: AppLanguage }) {
-  const { t } = useTranslation("common", { lng: language });
+function Success({ result, tournament }: { result: RegistrationCreated; tournament: Tournament }) {
+  const { t } = useTranslation("common");
   const statusText = result.registration_status === "awaiting_payment" ? t("awaitingPayment") : result.registration_status;
   return (
     <section className="registration-card registration-success" aria-labelledby="registration-success-title" role="status">
@@ -210,7 +210,7 @@ function Success({ result, tournament, language }: { result: RegistrationCreated
       <strong className="registration-number">{result.registration_number}</strong>
       <dl className="registration-success-facts">
         <div><dt>{t("tournament")}</dt><dd>{tournament.name}</dd></div>
-        {result.product_name && <div><dt>{language === "en" ? "Registration type" : "Tipo de inscrição"}</dt><dd>{result.product_name}</dd></div>}
+        {result.product_name && <div><dt>{t("registrationType")}</dt><dd>{result.product_name}</dd></div>}
         <div><dt>{t("participant")}</dt><dd>{result.full_name}</dd></div>
         <div><dt>{t("email")}</dt><dd>{result.email}</dd></div>
         <div><dt>{t("status")}</dt><dd>{statusText}</dd></div>
@@ -227,10 +227,10 @@ export default function TournamentRegistrationForm({
   tournament: initialTournament,
   user,
   additionalDocuments,
-  language = "pt",
   onRegistrationCreated,
 }: Props) {
-  const { t } = useTranslation("common", { lng: language });
+  const { t } = useTranslation("common");
+  const { language, locale } = useLanguage();
   const [tournament, setTournament] = useState(initialTournament);
   const acceptanceContent = tournament.acceptance_content[language];
   const [errors, setErrors] = useState<Errors>({});
@@ -349,38 +349,38 @@ export default function TournamentRegistrationForm({
     }
   };
 
-  if (result) return <Success result={result} tournament={tournament} language={language} />;
+  if (result) return <Success result={result} tournament={tournament} />;
 
   return (
     <form className="registration-form" aria-label={t("registrationForm")} onSubmit={submit} noValidate>
-      <RegistrationProgress current={1} language={language} />
+      <RegistrationProgress current={1} />
       {Object.keys(errors).length > 0 && <p className="registration-error-summary" role="alert">{t("highlightedFieldsNotice")}</p>}
       {requestError && <p className="registration-error-summary" role="alert">{t(requestError)}</p>}
 
       <fieldset className="registration-fieldset" disabled={pending}>
         <section className="registration-card registration-section" aria-labelledby="registration-option-title">
-          <h2 id="registration-option-title">{language === "en" ? "Registration type" : "Tipo de inscrição"}</h2>
-          {productsState === "loading" && <p role="status">{language === "en" ? "Loading options…" : "Carregando opções…"}</p>}
-          {productsState === "error" && <p role="alert">{language === "en" ? "Could not load options." : "Não foi possível carregar as opções."} <button type="button" onClick={() => void refreshProducts()}>{language === "en" ? "Try again" : "Tentar novamente"}</button></p>}
-          {productsState === "ready" && products.length === 0 && <p>{language === "en" ? "No registration types are available yet." : "Nenhum tipo de inscrição está disponível ainda."}</p>}
-          {products.some(product => product.id === selectedProductId && product.consumes_capacity && product.capacity_full) && <p className="registration-notice" role="status">{language === "en" ? "Competitor seats are full. Payment approval will place this registration on the waitlist unless a seat becomes available." : "As vagas de competidores estão esgotadas. A aprovação do pagamento colocará esta inscrição na lista de espera, salvo se surgir uma vaga."}</p>}
+          <h2 id="registration-option-title">{t("registrationType")}</h2>
+          {productsState === "loading" && <p role="status">{t("loadingOptions")}</p>}
+          {productsState === "error" && <p role="alert">{t("couldNotLoadOptions")} <button type="button" onClick={() => void refreshProducts()}>{t("retry")}</button></p>}
+          {productsState === "ready" && products.length === 0 && <p>{t("noRegistrationTypesAvailable")}</p>}
+          {products.some(product => product.id === selectedProductId && product.consumes_capacity && product.capacity_full) && <p className="registration-notice" role="status">{t("competitorSeatsFullWaitlistNotice")}</p>}
           {products.map(product => <label key={product.id} className="registration-option">
             <input type="radio" name="tournament_product_id" value={product.id} checked={selectedProductId === product.id} disabled={product.price_id === null} onChange={() => setSelectedProductId(product.id)} />
-            <span><strong>{product.name}</strong><br />{product.description}<br />{product.amount === null ? (language === "en" ? "Price not yet available" : "Valor ainda não disponível") : new Intl.NumberFormat(language === "en" ? "en-US" : "pt-BR", { style: "currency", currency: product.currency ?? "BRL" }).format(Number(product.amount))}</span>
+            <span><strong>{product.name}</strong><br />{product.description}<br />{product.amount === null ? t("priceNotYetAvailable") : new Intl.NumberFormat(locale, { style: "currency", currency: product.currency ?? "BRL" }).format(Number(product.amount))}</span>
           </label>)}
-          {errors.tournament_product_id && <p role="alert">{language === "en" ? "Select an available registration type." : "Selecione um tipo de inscrição disponível."}</p>}
+          {errors.tournament_product_id && <p role="alert">{t("selectAvailableRegistrationType")}</p>}
         </section>
         <section className="registration-card registration-section" aria-labelledby="registration-personal-title">
           <h2 id="registration-personal-title"><span>01</span> {t("personalDetails")}</h2>
           <div className="registration-grid">
-            <Field name="full_name" label={t("fullName")} errors={errors} language={language} required />
-            <Field name="social_name" label={t("preferredNameOptional")} errors={errors} language={language} />
+            <Field name="full_name" label={t("fullName")} errors={errors} required />
+            <Field name="social_name" label={t("preferredNameOptional")} errors={errors} />
             <div className="registration-field">
               <label htmlFor="email">{t("accountEmail")} *</label>
               <input id="email" name="email" type="email" value={user.email ?? ""} readOnly aria-invalid={Boolean(errors.email)} />
               {errors.email && <span className="registration-field-error">{t(errors.email)}</span>}
             </div>
-            <Field name="phone" label={t("phoneNumber")} errors={errors} language={language} type="tel" required />
+            <Field name="phone" label={t("phoneNumber")} errors={errors} type="tel" required />
             <div className="registration-field">
               <label htmlFor="identity_document_type">{t("identityDocument")} *</label>
               <select id="identity_document_type" name="identity_document_type" required aria-invalid={Boolean(errors.identity_document_type)}>
@@ -388,7 +388,7 @@ export default function TournamentRegistrationForm({
               </select>
               {errors.identity_document_type && <span className="registration-field-error">{t(errors.identity_document_type)}</span>}
             </div>
-            <Field name="identity_document_number" label={t("documentNumber")} errors={errors} language={language} required />
+            <Field name="identity_document_number" label={t("documentNumber")} errors={errors} required />
             <div className="registration-field">
               <label htmlFor="birth_date">{t("dateOfBirth")} *</label>
               <input
@@ -405,9 +405,9 @@ export default function TournamentRegistrationForm({
                 <span id="birth_date-error" className="registration-field-error">{t(errors.birth_date)}</span>
               )}
             </div>
-            <Field name="country" label={t("country")} errors={errors} language={language} required />
-            <Field name="city" label={t("city")} errors={errors} language={language} required />
-            <Field name="state_or_province" label={t("stateProvinceOptional")} errors={errors} language={language} />
+            <Field name="country" label={t("country")} errors={errors} required />
+            <Field name="city" label={t("city")} errors={errors} required />
+            <Field name="state_or_province" label={t("stateProvinceOptional")} errors={errors} />
           </div>
           <p className="registration-help">{t("registrationEmailMatchNotice")}</p>
         </section>
@@ -415,13 +415,13 @@ export default function TournamentRegistrationForm({
         <section className="registration-card registration-section" aria-labelledby="registration-sport-title">
           <h2 id="registration-sport-title"><span>02</span> {t("experience")}</h2>
           <div className="registration-grid">
-            <Field name="hema_experience_description" label={t("hemaPracticeDuration")} errors={errors} language={language} placeholder={t("experienceExample")} />
-            <Field name="hema_started_year" label={t("yearYouStartedHema")} errors={errors} language={language} type="number" min="1" />
+            <Field name="hema_experience_description" label={t("hemaPracticeDuration")} errors={errors} placeholder={t("experienceExample")} />
+            <Field name="hema_started_year" label={t("yearYouStartedHema")} errors={errors} type="number" min="1" />
             <p className="registration-help registration-grid-wide">{t("enterPracticeDurationStartYearBoth")}</p>
-            <Field name="previous_tournament_count" label={t("previousTournaments")} errors={errors} language={language} type="number" min="0" required placeholder={t("noPreviousTournamentsHint")} />
-            <Field name="school_or_team_name" label={t("schoolTeamOptional")} errors={errors} language={language} />
-            <Field name="instructor_name" label={t("responsibleInstructorOptional")} errors={errors} language={language} />
-            <Field name="hema_ratings_reference" label={t("hemaRatingsReferenceOptional")} errors={errors} language={language} />
+            <Field name="previous_tournament_count" label={t("previousTournaments")} errors={errors} type="number" min="0" required placeholder={t("noPreviousTournamentsHint")} />
+            <Field name="school_or_team_name" label={t("schoolTeamOptional")} errors={errors} />
+            <Field name="instructor_name" label={t("responsibleInstructorOptional")} errors={errors} />
+            <Field name="hema_ratings_reference" label={t("hemaRatingsReferenceOptional")} errors={errors} />
             <div className="registration-field">
               <label htmlFor="handedness">{t("handednessOptional")}</label>
               <select id="handedness" name="handedness" aria-invalid={Boolean(errors.handedness)}>
@@ -435,20 +435,20 @@ export default function TournamentRegistrationForm({
               <span className="registration-help">{t("eligibilityReviewNotice")}</span>
             </div>
           </div>
-          {(!tags.data || tags.data.length > 0) && <h3>{language === "en" ? "Your tags" : "Suas tags"}</h3>}
-          {tags.isPending && <p role="status">{language === "en" ? "Loading tags..." : "Carregando tags..."}</p>}
-          {tags.isError && <p role="alert">{language === "en" ? "Could not load tags." : "Não foi possível carregar as tags."} <button type="button" onClick={() => void tags.refetch()}>{language === "en" ? "Try again" : "Tentar novamente"}</button></p>}
-          {Boolean(tags.data?.length) && <><TagChoices tags={tags.data!} selected={selectedTags} onChange={setSelectedTags} language={language} /><p>{language === "en" ? "You can change your selection until registration closes. Staff will check eligibility at the event." : "Você pode alterar sua seleção até o encerramento das inscrições. A equipe verificará a elegibilidade no evento."}</p></>}
+          {(!tags.data || tags.data.length > 0) && <h3>{t("yourTags")}</h3>}
+          {tags.isPending && <p role="status">{t("loadingTags")}</p>}
+          {tags.isError && <p role="alert">{t("couldNotLoadTags")} <button type="button" onClick={() => void tags.refetch()}>{t("retry")}</button></p>}
+          {Boolean(tags.data?.length) && <><TagChoices tags={tags.data!} selected={selectedTags} onChange={setSelectedTags} /><p>{t("tagsChangeUntilRegistrationCloses")}</p></>}
         </section>
 
         <TournamentDocuments policies={acceptanceContent.policies} tournamentId={tournament.id}
-          additionalDocuments={additionalDocuments} userId={user.id} language={language} />
+          additionalDocuments={additionalDocuments} userId={user.id} />
 
         <section className="registration-card registration-section" aria-labelledby="registration-safety-title">
           <h2 id="registration-safety-title"><span>03</span> {t("safetyParticipation")}</h2>
           <div className="registration-grid">
-            <Field name="emergency_contact_name" label={t("emergencyContact")} errors={errors} language={language} required />
-            <Field name="emergency_contact_phone" label={t("emergencyContactPhone")} errors={errors} language={language} type="tel" required />
+            <Field name="emergency_contact_name" label={t("emergencyContact")} errors={errors} required />
+            <Field name="emergency_contact_phone" label={t("emergencyContactPhone")} errors={errors} type="tel" required />
           </div>
           {showParentalConsentFormField && (
             <div className="registration-minor-panel">
@@ -499,7 +499,7 @@ export default function TournamentRegistrationForm({
                       <label htmlFor={inputId}>{acceptanceContent.declarations[name]} *</label>
                       {file && purpose && policyName && (
                         <> <TournamentDocumentButton key={file.version_id} label={file.title} className="registration-policy-inline"
-                          tournamentId={tournament.id} purpose={purpose} versionId={file.version_id} userId={user.id} language={language}>
+                          tournamentId={tournament.id} purpose={purpose} versionId={file.version_id} userId={user.id}>
                           {file.title} <span aria-hidden="true">↗</span>
                         </TournamentDocumentButton></>
                       )}

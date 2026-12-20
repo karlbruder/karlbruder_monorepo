@@ -4,7 +4,6 @@ import {
   consumeSupabaseAuthRedirectErrorCode,
   isSupabaseAuthServiceUnavailable,
   supabaseAuthErrorCopyKey,
-  supabaseAuthErrorMessage,
   supabaseAuthRedirectErrorCopyKey,
 } from "@/features/auth/utils/supabase-auth-errors";
 
@@ -71,11 +70,11 @@ describe("supabaseAuthErrorCopyKey", () => {
   });
 });
 
-describe("supabaseAuthErrorMessage", () => {
-  it("returns English copy when the UI language is English", () => {
+describe("supabaseAuthErrorCopyKey", () => {
+  it("maps email_exists to the shared email-in-use key", () => {
     expect(
-      supabaseAuthErrorMessage(authApiError("email_exists", "exists"), "en", "sign_up"),
-    ).toBe("This email is already in use.");
+      supabaseAuthErrorCopyKey(authApiError("email_exists", "exists"), "sign_up"),
+    ).toBe("emailAlreadyInUse");
   });
 });
 

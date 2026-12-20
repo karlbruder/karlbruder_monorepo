@@ -1,6 +1,7 @@
 import { captureSessionScope } from "@/lib/session-scope";
 import { useEffect, useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useLanguage } from "@/hooks/use-language";
@@ -73,14 +74,16 @@ function StaffListIcon({
 
 export function StaffTournamentListRoute() {
   const { session } = useAuthSession();
-  const { language } = useLanguage();
+  const { locale } = useLanguage();
+  const { t } = useTranslation("staffTournaments");
+  const { t: tCommon } = useTranslation("common");
+  const { t: tStaffNavigation } = useTranslation("staffNavigation");
   const [offset, setOffset] = useState(0);
 
   const query = useStaffTournaments(session!.user.id, offset);
-  const en = language === "en";
   const total = query.data?.total;
 
-  const dateFormat = new Intl.DateTimeFormat(en ? "en-US" : "pt-BR", {
+  const dateFormat = new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -95,15 +98,13 @@ export function StaffTournamentListRoute() {
         <div className="st-hero-copy">
           <p className="st-kicker">
             <StaffListIcon name="swords" />
-            {en ? "Competition management" : "Gestão de competições"}
+            {t("competitionManagement")}
           </p>
 
-          <h1>{en ? "Tournaments" : "Torneios"}</h1>
+          <h1>{tStaffNavigation("tournaments")}</h1>
 
           <p>
-            {en
-              ? "Create events, organize registrations and manage competitions."
-              : "Crie eventos, organize inscrições e gerencie suas competições."}
+            {t("intro")}
           </p>
         </div>
 
@@ -112,43 +113,39 @@ export function StaffTournamentListRoute() {
           to="/staff/tournaments/create-competition"
         >
           <StaffListIcon name="plus" />
-          {en ? "Create tournament" : "Criar torneio"}
+          {t("createTournament")}
         </Link>
       </header>
 
       <div className="st-list-heading">
         <div>
           <p className="st-section-kicker">
-            {en ? "Administration" : "Administração"}
+            {t("administration")}
           </p>
-          <h2>{en ? "Your tournaments" : "Torneios cadastrados"}</h2>
+          <h2>{t("yourTournaments")}</h2>
         </div>
 
         {total !== undefined && (
           <span className="st-count">
             {total}{" "}
-            {total === 1
-              ? (en ? "tournament" : "torneio")
-              : (en ? "tournaments" : "torneios")}
+            {t("tournament", { count: total })}
           </span>
         )}
       </div>
 
       {query.isLoading && (
         <div className="st-state" role="status">
-          {en ? "Loading tournaments..." : "Carregando torneios..."}
+          {t("loadingTournaments")}
         </div>
       )}
 
       {query.isError && (
         <div className="st-state st-error" role="alert">
           <p>
-            {en
-              ? "Could not load tournaments."
-              : "Não foi possível carregar os torneios."}
+            {t("couldNotLoadTournaments")}
           </p>
           <button type="button" onClick={() => void query.refetch()}>
-            {en ? "Try again" : "Tentar novamente"}
+            {tCommon("retry")}
           </button>
         </div>
       )}
@@ -188,13 +185,13 @@ export function StaffTournamentListRoute() {
                           >
                             <span aria-hidden="true" />
                             {event.is_registration_closed
-                              ? (en ? "Registration closed" : "Inscrições fechadas")
-                              : (en ? "Registration enabled" : "Inscrições habilitadas")}
+                              ? t("registrationClosed")
+                              : t("registrationEnabled")}
                           </span>
 
                           {event.is_internal && (
                             <span className="st-internal">
-                              {en ? "Internal" : "Interno"}
+                              {t("internal")}
                             </span>
                           )}
                         </div>
@@ -214,7 +211,7 @@ export function StaffTournamentListRoute() {
 
                         <div className="st-card-action">
                           <span>
-                            {en ? "Manage tournament" : "Gerenciar torneio"}
+                            {t("manageTournament")}
                           </span>
                           <StaffListIcon name="arrow" />
                         </div>
@@ -227,11 +224,9 @@ export function StaffTournamentListRoute() {
           ) : (
             <div className="st-state st-empty">
               <StaffListIcon name="swords" />
-              <p>{en ? "No tournaments found." : "Nenhum torneio encontrado."}</p>
+              <p>{t("noTournamentsFound")}</p>
               <p>
-                {en
-                  ? "Use the button above to create your first tournament."
-                  : "Use o botão acima para criar seu primeiro torneio."}
+                {t("createFirstTournament")}
               </p>
             </div>
           )}
@@ -239,8 +234,8 @@ export function StaffTournamentListRoute() {
           {(query.data.total > 20 || offset > 0) && (
             <div className="st-pagination">
               <span>
-                {en ? "Page" : "Página"} {Math.floor(offset / 20) + 1}{" "}
-                {en ? "of" : "de"} {Math.max(1, Math.ceil(query.data.total / 20))}
+                {tCommon("page")} {Math.floor(offset / 20) + 1}{" "}
+                {tCommon("of")} {Math.max(1, Math.ceil(query.data.total / 20))}
               </span>
 
               <div>
@@ -249,14 +244,14 @@ export function StaffTournamentListRoute() {
                   disabled={offset === 0}
                   onClick={() => setOffset(Math.max(0, offset - 20))}
                 >
-                  ← {en ? "Previous" : "Anterior"}
+                  ← {tCommon("previous")}
                 </button>
                 <button
                   type="button"
                   disabled={offset + 20 >= query.data.total}
                   onClick={() => setOffset(offset + 20)}
                 >
-                  {en ? "Next" : "Próxima"} →
+                  {tCommon("next")} →
                 </button>
               </div>
             </div>
@@ -269,19 +264,18 @@ export function StaffTournamentListRoute() {
 
 export function StaffTournamentCreateRoute() {
   const { session } = useAuthSession();
-  const { language } = useLanguage();
+  const { t } = useTranslation("staffTournaments");
+  const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
   const client = useQueryClient();
   const isActiveVisit = useActiveVisit();
-  const en = language === "en";
 
   return (
     <section>
-      <h1>{en ? "Create tournament" : "Criar torneio"}</h1>
+      <h1>{t("createTournament")}</h1>
 
       <StaffTournamentForm
         userId={session!.user.id}
-        language={language}
         onSaved={(saved) => {
           void client.invalidateQueries({ queryKey: ["staff-tournaments"] });
           if (isActiveVisit()) navigate(`/staff/tournaments/${saved.id}`);
@@ -289,11 +283,9 @@ export function StaffTournamentCreateRoute() {
       />
 
       <section className="review-card staff-tournament-documents">
-        <h2>{en ? "Tournament documents" : "Documentos do torneio"}</h2>
+        <h2>{tCommon("tournamentDocuments")}</h2>
         <p>
-          {en
-            ? "Save the tournament to upload its documents."
-            : "Salve o torneio para enviar os documentos."}
+          {t("saveToUploadDocuments")}
         </p>
       </section>
     </section>
@@ -303,7 +295,9 @@ export function StaffTournamentCreateRoute() {
 export function StaffTournamentDetailRoute() {
   const { tournamentId = "" } = useParams();
   const { session } = useAuthSession();
-  const { language } = useLanguage();
+  const { t } = useTranslation("staffTournaments");
+  const { t: tCommon } = useTranslation("common");
+  const { t: tStaffNavigation } = useTranslation("staffNavigation");
   const navigate = useNavigate();
   const client = useQueryClient();
   const isActiveVisit = useActiveVisit();
@@ -316,7 +310,6 @@ export function StaffTournamentDetailRoute() {
   const [deleting, setDeleting] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
-  const en = language === "en";
 
   async function remove() {
     if (deleting) return;
@@ -341,12 +334,8 @@ export function StaffTournamentDetailRoute() {
 
       setError(
         caught instanceof StaffTournamentError && caught.status === 409
-          ? (en
-              ? "This tournament has registrations and cannot be deleted."
-              : "Este torneio possui inscrições e não pode ser excluído.")
-          : (en
-              ? "Could not delete the tournament. Try again."
-              : "Não foi possível excluir o torneio. Tente novamente.")
+          ? t("cannotDeleteWithRegistrations")
+          : t("couldNotDelete")
       );
     } finally {
       setDeleting(false);
@@ -355,28 +344,26 @@ export function StaffTournamentDetailRoute() {
 
   return (
     <section>
-      <Link to="/staff/tournaments">← {en ? "Tournaments" : "Torneios"}</Link>
+      <Link to="/staff/tournaments">← {tStaffNavigation("tournaments")}</Link>
 
       {query.isLoading && (
         <p role="status">
-          {en ? "Loading tournament..." : "Carregando torneio..."}
+          {t("loadingTournament")}
         </p>
       )}
 
       {query.isError && (
         <p role="alert">
-          {en
-            ? "Could not load this tournament."
-            : "Não foi possível carregar este torneio."}{" "}
+          {t("couldNotLoadTournament")}{" "}
           <button onClick={() => query.refetch()}>
-            {en ? "Try again" : "Tentar novamente"}
+            {tCommon("retry")}
           </button>
         </p>
       )}
 
       {query.data && !missing && (
         <>
-          <h1>{en ? "Manage tournament" : "Gerenciar torneio"}</h1>
+          <h1>{t("manageTournament")}</h1>
           <p>{query.data.name}</p>
 
           <p>
@@ -388,7 +375,7 @@ export function StaffTournamentDetailRoute() {
                 <StaffListIcon name="swords" />
               </span>
 
-              <span>{en ? "Manage matches" : "Gerenciar confrontos"}</span>
+              <span>{t("manageMatches")}</span>
 
               <StaffListIcon name="arrow" />
             </Link>
@@ -396,19 +383,19 @@ export function StaffTournamentDetailRoute() {
 
           <p className="st-operations-links">
             <Link to={`/staff/tournaments/${tournamentId}/athletes`}>
-              {en ? "Manage athletes" : "Gerenciar atletas"}
+              {t("manageAthletes")}
             </Link>
             {" · "}
             <Link to={`/staff/tournaments/${tournamentId}/messaging`}>
-              {en ? "Messaging" : "Comunicação"}
+              {t("messaging")}
             </Link>
             {" · "}
             <Link to={`/staff/tournaments/${tournamentId}/waitlist`}>
-              {en ? "Waitlist" : "Lista de espera"}
+              {t("waitlist")}
             </Link>
             {" · "}
             <Link to="/staff/payment-reviews">
-              {en ? "Payment review" : "Conferência de pagamentos"}
+              {t("paymentReview")}
             </Link>
           </p>
 
@@ -416,7 +403,6 @@ export function StaffTournamentDetailRoute() {
             key={query.data.id}
             userId={session!.user.id}
             event={query.data}
-            language={language}
             onSaved={() => {
               void client.invalidateQueries({ queryKey: ["brackets-tournaments"] });
               void client.invalidateQueries({ queryKey: ["tournaments"] });
@@ -432,7 +418,6 @@ export function StaffTournamentDetailRoute() {
             key={`cover-${query.data.id}`}
             userId={session!.user.id}
             tournamentId={query.data.id}
-            language={language}
             fileName={typeof query.data.cover_file_name === "string" ? query.data.cover_file_name : null}
           />
 
@@ -440,19 +425,16 @@ export function StaffTournamentDetailRoute() {
             key={`policies-${query.data.id}`}
             userId={session!.user.id}
             tournamentId={query.data.id}
-            language={language}
           />
 
 
           <TournamentProducts
             userId={session!.user.id}
             tournamentId={tournamentId}
-            language={language}
           />
           <StaffTagConfiguration
             userId={session!.user.id}
             tournamentId={tournamentId}
-            language={language}
           />
 
 
@@ -462,28 +444,26 @@ export function StaffTournamentDetailRoute() {
                 className="staff-danger-button"
                 onClick={() => setConfirming(true)}
               >
-                {en ? "Delete tournament" : "Excluir torneio"}
+                {t("deleteTournament")}
               </button>
             ) : (
               <div>
                 <p>
-                  {en
-                    ? "Delete this tournament? This cannot be undone."
-                    : "Excluir este torneio? Esta ação não pode ser desfeita."}
+                  {t("deleteConfirmation")}
                 </p>
                 <button
                   className="staff-danger-button"
                   disabled={deleting}
                   onClick={remove}
                 >
-                  {en ? "Confirm deletion" : "Confirmar exclusão"}
+                  {t("confirmDeletion")}
                 </button>
                 {" "}
                 <button
                   disabled={deleting}
                   onClick={() => setConfirming(false)}
                 >
-                  {en ? "Cancel" : "Cancelar"}
+                  {tCommon("cancel")}
                 </button>
               </div>
             )}

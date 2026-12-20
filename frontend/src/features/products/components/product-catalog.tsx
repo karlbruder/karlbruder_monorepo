@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { type AppLanguage } from "@/lib/i18n";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { catalogProductsKey, useCatalogProducts, type CatalogProduct } from "@/features/products/api/staff-catalog";
@@ -10,7 +9,6 @@ import "@/features/products/components/product-catalog.css";
 
 type Props = {
   userId: string;
-  language: AppLanguage;
   knownUses: KnownUsesSource;
   /** Lets the composing screen refresh data that depends on products, such as known uses. */
   onChanged: () => Promise<void>;
@@ -22,8 +20,8 @@ function matches(product: CatalogProduct, term: string) {
   return !term || searchable(`${product.name} ${product.description}`).includes(term);
 }
 
-export function ProductCatalog({ userId, language, knownUses, onChanged }: Props) {
-  const { t } = useTranslation("products", { lng: language });
+export function ProductCatalog({ userId, knownUses, onChanged }: Props) {
+  const { t } = useTranslation("products");
   const client = useQueryClient();
   const products = useCatalogProducts(userId);
   const [search, setSearch] = useState("");
@@ -43,7 +41,7 @@ export function ProductCatalog({ userId, language, knownUses, onChanged }: Props
     </div>
     <p className="product-catalog-intro">{t("intro")}</p>
     {created && <p role="status">{t("created")}</p>}
-    {creating && <ProductCreateForm userId={userId} language={language}
+    {creating && <ProductCreateForm userId={userId}
       onCancel={() => setCreating(false)}
       onCreated={async () => { setCreating(false); setCreated(true); await refresh(); }} />}
     <div className="product-catalog-panel">
@@ -55,7 +53,7 @@ export function ProductCatalog({ userId, language, knownUses, onChanged }: Props
     {products.data && (shown.length === 0
       ? <div className="operational-empty"><p>{products.data.length === 0 ? t("empty") : t("noMatches")}</p></div>
       : <ul className="product-catalog-list">{shown.map(product =>
-          <ProductCard key={product.id} product={product} userId={userId} language={language} knownUses={knownUses} onChanged={refresh} />)}
+          <ProductCard key={product.id} product={product} userId={userId} knownUses={knownUses} onChanged={refresh} />)}
         </ul>)}
   </section>;
 }

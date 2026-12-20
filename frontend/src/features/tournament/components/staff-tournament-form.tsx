@@ -1,4 +1,5 @@
-import { type AppLanguage } from "@/lib/i18n";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { Toast } from "@/components/toast";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useRef, useState, type FormEvent } from "react";
@@ -24,13 +25,27 @@ import {
 import {
   DEFAULT_SCORING,
   isScoringSupported,
-  UNSUPPORTED_SCORING_MESSAGE,
 } from "@/features/brackets/components/scoring-settings";
+
+type FieldLabelKey =
+  | "name"
+  | "slug"
+  | "description"
+  | "disciplineText"
+  | "startsAt"
+  | "endsAt"
+  | "location"
+  | "schedule"
+  | "competitorCapacityField"
+  | "registrationOpensOn"
+  | "registrationClosesOn"
+  | "paymentDeadline"
+  | "pixKey"
+  | "requiredEquipment";
 
 type Field = {
   key: string;
-  pt: string;
-  en: string;
+  labelKey: FieldLabelKey;
   type?: string;
   required?: boolean;
   multiline?: boolean;
@@ -39,83 +54,69 @@ type Field = {
 const fields: Field[] = [
   {
     key: "name",
-    pt: "Nome do torneio",
-    en: "Tournament name",
+    labelKey: "name",
     required: true,
   },
   {
     key: "slug",
-    pt: "Identificador",
-    en: "Slug",
+    labelKey: "slug",
   },
   {
     key: "description",
-    pt: "Descrição",
-    en: "Description",
+    labelKey: "description",
     multiline: true,
   },
   {
     key: "discipline",
-    pt: "Modalidade (texto)",
-    en: "Discipline (text)",
+    labelKey: "disciplineText",
   },
   {
     key: "starts_at",
-    pt: "Data de início",
-    en: "Start date",
+    labelKey: "startsAt",
     type: "date",
     required: true,
   },
   {
     key: "ends_at",
-    pt: "Data de término",
-    en: "End date",
+    labelKey: "endsAt",
     type: "date",
   },
   {
     key: "location",
-    pt: "Local",
-    en: "Location",
+    labelKey: "location",
   },
   {
     key: "schedule",
-    pt: "Programação",
-    en: "Schedule",
+    labelKey: "schedule",
     multiline: true,
   },
   {
     key: "competitor_capacity",
-    pt: "Capacidade de participantes",
-    en: "Competitor capacity",
+    labelKey: "competitorCapacityField",
     type: "number",
   },
   {
     key: "registration_opens_on",
-    pt: "Abertura das inscrições",
-    en: "Registration opens",
+    labelKey: "registrationOpensOn",
     type: "date",
   },
   {
     key: "registration_closes_on",
-    pt: "Encerramento das inscrições",
-    en: "Registration closes",
+    labelKey: "registrationClosesOn",
     type: "date",
   },
   {
     key: "payment_due_at",
-    pt: "Prazo de pagamento",
-    en: "Payment deadline",
+    labelKey: "paymentDeadline",
     type: "date",
   },
   {
     key: "pix_key",
-    pt: "Chave Pix",
-    en: "Pix key",
+    labelKey: "pixKey",
   },
   {
     key: "equipment_requirements",
-    pt: "Equipamento obrigatório",
-    en: "Required equipment",
+    labelKey: "requiredEquipment",
     multiline: true,
   },
 ];
@@ -139,60 +140,46 @@ function initialValues(event?: StaffTournament): Record<string, string> {
   );
 }
 
-function saveErrorMessage(error: unknown, en: boolean): string {
-  const generic = en ? "Could not save. Check the fields and try again." : "Não foi possível salvar. Confira os campos e tente novamente.";
+function saveErrorMessage(error: unknown, t: TFunction<"staffTournament">): string {
+  const generic = t("couldNotSaveTournament");
   if (!(error instanceof StaffTournamentError)) return generic;
   if (error.status === 401 || error.status === 403)
-    return en
-      ? "Access denied. Sign in again with a staff account."
-      : "Acesso negado. Entre novamente com uma conta da equipe.";
+    return t("accessDeniedStaff");
   if (error.status === 404 || (error.status === 409 && ["Product is inactive", "Product already offered", "Duplicate product"].includes(String(error.detail))))
-    return en
-      ? "A selected product is no longer available. Refresh the products and revise your selection."
-      : "Um produto selecionado não está mais disponível. Atualize os produtos e revise sua seleção.";
+    return t("selectedProductUnavailable");
   if (error.status === 409) {
     if (error.detail === "Tournament slug already exists")
-      return en
-        ? "This slug is already in use. Choose another identifier."
-        : "Este identificador já está em uso. Escolha outro.";
+      return t("slugInUse");
     if (error.detail === "Capacity cannot be below confirmed participation")
-      return en
-        ? "Capacity cannot be below confirmed participation."
-        : "A capacidade não pode ser menor que o número de participantes confirmados.";
-    return en
-      ? "The tournament conflicts with existing data. Check the slug and capacity."
-      : "O torneio apresenta conflito. Confira o identificador e a capacidade.";
+      return t("capacityBelowConfirmed");
+    return t("tournamentConflict");
   }
   if (error.status !== 422) return generic;
-  if (error.detail === "Refunds require a cancellation policy") return en
-    ? "Publish a cancellation policy before enabling refunds."
-    : "Publique uma política de cancelamento antes de permitir reembolsos.";
+  if (error.detail === "Refunds require a cancellation policy") return t("publishCancellationPolicyBeforeRefunds");
   if (Array.isArray(error.detail)) {
-    const validationMessages: [string, string, string][] = [
-      ["unsupported_competition_format", "Choose Swiss for qualification and round robin for the final.", "Selecione Sistema suíço na fase classificatória e Todos contra todos na fase final."],
-      ["unsupported_scoring_method", "Only clean scoring without doubles is available.", "Apenas Ponto limpo, sem Double, está disponível."],
-      ["unsupported_control_points", "Select a specific control point value of 3.", "Selecione o valor específico de 3 pontos de controle."],
-      ["ends_at must not precede starts_at", "The end date cannot be before the start date.", "A data de término não pode ser anterior à data de início."],
-      ["registration_closes_on must not precede registration_opens_on", "Registration cannot close before it opens.", "O encerramento das inscrições não pode ser anterior à abertura."],
+    const validationMessages: [string, FieldLabelKey | "chooseSwissAndRoundRobin" | "onlyCleanScoring" | "selectControlPointsOfThree" | "endDateBeforeStart" | "registrationCloseBeforeOpen"][] = [
+      ["unsupported_competition_format", "chooseSwissAndRoundRobin"],
+      ["unsupported_scoring_method", "onlyCleanScoring"],
+      ["unsupported_control_points", "selectControlPointsOfThree"],
+      ["ends_at must not precede starts_at", "endDateBeforeStart"],
+      ["registration_closes_on must not precede registration_opens_on", "registrationCloseBeforeOpen"],
     ];
     for (const item of error.detail) {
       if (!item || typeof item !== "object") continue;
       const type = "type" in item && typeof item.type === "string" ? item.type : "";
       const text = "msg" in item && typeof item.msg === "string" ? item.msg : "";
       const message = validationMessages.find(([detail]) => type === detail || text.includes(detail));
-      if (message) return en ? message[1] : message[2];
+      if (message) return t(message[1]);
     }
     const names = error.detail.flatMap((item: unknown) => {
       if (!item || typeof item !== "object" || !("loc" in item) || !Array.isArray(item.loc)) return [];
       const location: unknown[] = item.loc;
       const field = fields.find(entry => entry.key === location[location.length - 1]);
-      if (field?.key === "slug") return [en ? "Slug (use lowercase words separated by single hyphens)" : "Identificador (use palavras minúsculas separadas por hífens simples)"];
-      return field ? [en ? field.en : field.pt] : [];
+      if (field?.key === "slug") return [t("slugHint")];
+      return field ? [t(field.labelKey)] : [];
     });
-    if (names.length) return (en ? "Check these fields: " : "Confira estes campos: ") + [...new Set(names)].join(", ") + ".";
-    return en
-      ? "Check the fields and date order."
-      : "Confira os campos e a ordem das datas.";
+    if (names.length) return t("checkTheseFields", { fields: [...new Set(names)].join(", ") });
+    return t("checkFieldsAndDateOrder");
   }
   return generic;
 }
@@ -200,14 +187,15 @@ function saveErrorMessage(error: unknown, en: boolean): string {
 export function StaffTournamentForm({
   userId,
   event,
-  language,
   onSaved,
 }: {
   userId: string;
   event?: StaffTournament;
-  language: AppLanguage;
   onSaved: (saved: StaffTournament) => void;
 }) {
+  const { t } = useTranslation("staffTournament");
+  const { t: tCommon } = useTranslation("common");
+  const { t: tCompetition } = useTranslation("competition");
   const [originalBracketSettings] = useState<BracketSettings | null>(
     () => (event?.bracket_settings as BracketSettings | null | undefined) ?? null,
   );
@@ -238,8 +226,7 @@ export function StaffTournamentForm({
   const inFlight = useRef(false);
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
-  const en = language === "en";
-  const bracketError = bracketSettingsError(bracketSettings, en);
+  const bracketError = bracketSettingsError(bracketSettings, t);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -247,7 +234,7 @@ export function StaffTournamentForm({
     setSaved(false);
     if (validateCompetitionSettings && bracketError) return;
     if (validateCompetitionSettings && unsupportedScoring) {
-      setError(UNSUPPORTED_SCORING_MESSAGE);
+      setError(tCompetition("unsupportedScoringFull"));
       return;
     }
     if (!event && selection.new_products.some(draft => !validProductDraft(draft))) {
@@ -317,7 +304,7 @@ export function StaffTournamentForm({
                 : undefined
             }
           >
-            {en ? field.en : field.pt}
+            {t(field.labelKey)}
             {field.multiline ? (
               <textarea
                 value={values[field.key]}
@@ -344,19 +331,16 @@ export function StaffTournamentForm({
       onSubmit={submit}
       onChangeCapture={() => setSaved(false)}
     >
-      {/* <p>{en ? "Leave optional fields empty when not configured." : "Deixe os campos opcionais vazios quando não estiverem configurados."}</p> */}
+      {/* <p>{t("leaveOptionalFieldsEmpty")}</p> */}
 
       <p>
-        {en
-          ? "Event and payment dates use your browser time zone:"
-          : "As datas do evento e do pagamento usam o fuso horário do navegador:"}{" "}
-        {Intl.DateTimeFormat().resolvedOptions().timeZone}
+        {t("datesUseBrowserTimeZone", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}
       </p>
 
       {event ? (
         <>
           <section className="staff-bracket-panel">
-            <h2>{en ? "Administrative settings" : "Configurações administrativas"}</h2>
+            <h2>{t("administrativeSettings")}</h2>
             {renderFields(fields)}
             <div className="staff-tournament-options">
               <label className="review-check">
@@ -365,7 +349,7 @@ export function StaffTournamentForm({
                   checked={internal}
                   onChange={e => setInternal(e.target.checked)}
                 />{" "}
-                {en ? "Internal tournament" : "Torneio interno"}
+                {t("internalTournament")}
               </label>
 
               <label className="review-check">
@@ -374,7 +358,7 @@ export function StaffTournamentForm({
                   checked={closed}
                   onChange={e => setClosed(e.target.checked)}
                 />{" "}
-                {en ? "Registration closed" : "Inscrições encerradas"}
+                {t("registrationClosed")}
               </label>
 
               <label className="review-check">
@@ -384,9 +368,7 @@ export function StaffTournamentForm({
                   disabled={!event}
                   onChange={e => setRefundsAllowed(e.target.checked)}
                 />{" "}
-                {en
-                  ? "Allow refunds under the cancellation policy"
-                  : "Permitir reembolsos conforme a política de cancelamento"}
+                {t("allowRefunds")}
               </label>
             </div>
           </section>
@@ -394,7 +376,6 @@ export function StaffTournamentForm({
           <StaffBracketSettings
             value={bracketSettings}
             onChange={setBracketSettings}
-            language={language}
             disabled={pending}
           />
         </>
@@ -406,7 +387,6 @@ export function StaffTournamentForm({
             <StaffBracketSettings
               value={bracketSettings}
               onChange={setBracketSettings}
-              language={language}
               disabled={pending}
             />
           </div>
@@ -418,7 +398,7 @@ export function StaffTournamentForm({
                 checked={internal}
                 onChange={e => setInternal(e.target.checked)}
               />{" "}
-              {en ? "Internal tournament" : "Torneio interno"}
+              {t("internalTournament")}
             </label>
 
             <label className="review-check">
@@ -427,7 +407,7 @@ export function StaffTournamentForm({
                 checked={closed}
                 onChange={e => setClosed(e.target.checked)}
               />{" "}
-              {en ? "Registration closed" : "Inscrições encerradas"}
+              {t("registrationClosed")}
             </label>
 
             <label className="review-check">
@@ -437,29 +417,25 @@ export function StaffTournamentForm({
                 disabled={!event}
                 onChange={e => setRefundsAllowed(e.target.checked)}
               />{" "}
-              {en
-                ? "Allow refunds under the cancellation policy"
-                : "Permitir reembolsos conforme a política de cancelamento"}
+              {t("allowRefunds")}
             </label>
           </div>
         </>
       )}
 
       {!event && (
-        <section aria-label={en ? "Registration products" : "Produtos de inscrição"}>
+        <section aria-label={t("registrationProducts")}>
           {products.isLoading && (
             <p role="status">
-              {en ? "Loading products..." : "Carregando produtos..."}
+              {t("loadingProducts")}
             </p>
           )}
 
           {products.isError && (
             <p role="alert">
-              {en
-                ? "Could not load products."
-                : "Não foi possível carregar os produtos."}{" "}
+              {t("couldNotLoadProducts")}{" "}
               <button type="button" onClick={() => void products.refetch()}>
-                {en ? "Try again" : "Tentar novamente"}
+                {tCommon("retry")}
               </button>
             </p>
           )}
@@ -468,14 +444,11 @@ export function StaffTournamentForm({
             products={products.data ?? []}
             selection={selection}
             onChange={setSelection}
-            language={language}
           />
 
           {productError && (
             <p role="alert">
-              {en
-                ? "Enter a name, description and valid BRL price for each product."
-                : "Informe nome, descrição e preço em BRL válido para cada produto."}
+              {t("enterValidProductDrafts")}
             </p>
           )}
         </section>
@@ -484,12 +457,12 @@ export function StaffTournamentForm({
       {error != null && (
         <Toast
           variant="error"
-          message={saveErrorMessage(error, en)}
-          dismissLabel={en ? "Dismiss notification" : "Dispensar notificação"}
+          message={saveErrorMessage(error, t)}
+          dismissLabel={t("dismissNotification")}
           onDismiss={() => setError(null)}
           action={!event && error instanceof StaffTournamentError && (error.status === 404 || error.status === 409) ? (
             <button type="button" onClick={() => void products.refetch()}>
-              {en ? "Refresh products" : "Atualizar produtos"}
+              {t("refreshProducts")}
             </button>
           ) : undefined}
         />
@@ -498,8 +471,8 @@ export function StaffTournamentForm({
       {saved && (
         <Toast
           variant="success"
-          message={en ? "Tournament changes saved." : "Alterações do torneio salvas."}
-          dismissLabel={en ? "Dismiss notification" : "Dispensar notificação"}
+          message={t("tournamentChangesSaved")}
+          dismissLabel={t("dismissNotification")}
           onDismiss={() => setSaved(false)}
         />
       )}
@@ -513,13 +486,13 @@ export function StaffTournamentForm({
           }
           title={
             validateCompetitionSettings && unsupportedScoring
-              ? UNSUPPORTED_SCORING_MESSAGE
+              ? tCompetition("unsupportedScoringFull")
               : undefined
           }
         >
           {pending
-            ? (en ? "Saving..." : "Salvando...")
-            : (en ? "Save tournament" : "Salvar torneio")}
+            ? t("saving")
+            : t("saveTournament")}
         </button>
       </p>
     </form>

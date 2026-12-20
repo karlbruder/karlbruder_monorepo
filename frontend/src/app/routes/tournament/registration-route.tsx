@@ -1,12 +1,10 @@
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useLocation } from "react-router-dom";
-import { useLanguage } from "@/hooks/use-language";
 import TournamentRegistration from "@/features/tournament/components/tournament-registration";
 import RegistrationSignInPrompt from "@/features/auth/components/registration-sign-in-prompt";
 
 export default function RegistrationRoute() {
   const auth = useAuthSession();
-  const { language } = useLanguage();
   const location = useLocation();
   const returnTo = `${location.pathname}${location.search}`;
   const params = new URLSearchParams(location.search);
@@ -24,10 +22,8 @@ export default function RegistrationRoute() {
       user={auth.session?.user ?? null}
       authReady={auth.authReady}
       authError={auth.authError === "unableToSignYouOut" ? null : auth.authError}
-      language={language}
       signInButton={
         <RegistrationSignInPrompt
-          language={language}
           returnTo={returnTo}
           googleLoading={auth.authLoading}
           onGoogleSignIn={() => auth.signInWithGoogle(`${window.location.origin}${returnTo}`)}

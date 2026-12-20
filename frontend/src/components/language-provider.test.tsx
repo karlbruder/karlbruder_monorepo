@@ -25,7 +25,7 @@ describe("LanguageProvider", () => {
     fireEvent.click(screen.getByRole("button", { name: "English" }));
     expect(screen.getByText("Hello, Ana.")).toBeInTheDocument();
     expect(new URLSearchParams(window.location.search).get("lang")).toBe("en");
-    await waitFor(() => expect(document.documentElement.lang).toBe("en"));
+    await waitFor(() => expect(document.documentElement.lang).toBe("en-US"));
     expect(window.localStorage.getItem("registrationLanguage")).toBe("en");
   });
 });

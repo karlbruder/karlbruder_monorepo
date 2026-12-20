@@ -1,6 +1,6 @@
-import { useContext, useState } from "react";
-import { LanguageContext } from "@/hooks/use-language";
-import { competitionErrorMessage } from "@/features/brackets/utils/competition-errors";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
 import {
   isPairingAuthorizationRequired,
   type Participant,
@@ -11,17 +11,17 @@ type Act = (body: Record<string, unknown>) => Promise<unknown>;
 type Pair = [string, string];
 
 const pairKey = (a: string, b: string) => JSON.stringify([a, b].sort());
-const methods: Record<string, [string, string]> = {
-  blossom_optimal: ["Blossom · ótimo global da rodada", "Blossom · globally optimal round"],
-  horizon_optimal: ["Ótimo global com restrições futuras", "Globally optimal with future constraints"],
-  viable_incumbent: ["Solução viável · ótimo não comprovado", "Feasible solution · optimality not proven"],
-  manual: ["Revisão manual validada", "Validated manual review"],
-  manual_exception: ["Revisão manual com exceção autorizada", "Manual review with authorized exception"],
-  blossom_exception: ["Blossom · exceção autorizada", "Blossom · authorized exception"],
+const methodKeys: Record<string, "blossomOptimal" | "horizonOptimal" | "viableIncumbent" | "manualReview" | "manualException" | "blossomException"> = {
+  blossom_optimal: "blossomOptimal",
+  horizon_optimal: "horizonOptimal",
+  viable_incumbent: "viableIncumbent",
+  manual: "manualReview",
+  manual_exception: "manualException",
+  blossom_exception: "blossomException",
 };
 
 export function PairingAudit({ round }: { round: Round }) {
-  const en = useContext(LanguageContext)?.language === "en";
+  const { t } = useTranslation("competition");
   const audit = round.pairing;
   if (!audit) return null;
   const download = () => {
@@ -34,14 +34,14 @@ export function PairingAudit({ round }: { round: Round }) {
   };
   return (
     <details className="bc-swiss-audit">
-      <summary>{en ? "Pairing audit" : "Auditoria do pareamento"}</summary>
+      <summary>{t("pairingAudit")}</summary>
       <div className="bc-swiss-audit-grid">
-        <div><small>{en ? "Algorithm" : "Algoritmo"}</small><strong>{methods[audit.method]?.[en ? 1 : 0] ?? audit.method}</strong></div>
-        <div><small>{en ? "Future feasibility" : "Viabilidade futura"}</small><strong>{audit.strict_future ? (en ? "Certified without rematches" : "Certificada sem revanches") : (en ? "Exception authorized" : "Exceção autorizada")}</strong></div>
-        <div><small>{en ? "Rematches this round" : "Revanches nesta rodada"}</small><strong>{audit.rematches}</strong></div>
+        <div><small>{t("algorithm")}</small><strong>{methodKeys[audit.method] ? t(methodKeys[audit.method]) : audit.method}</strong></div>
+        <div><small>{t("futureFeasibility")}</small><strong>{audit.strict_future ? t("certifiedWithoutRematches") : t("exceptionAuthorized")}</strong></div>
+        <div><small>{t("rematchesThisRound")}</small><strong>{audit.rematches}</strong></div>
         <div><small>Seed</small><code>{audit.seed}</code></div>
       </div>
-      <button type="button" onClick={download}>{en ? "Download JSON audit" : "Baixar auditoria JSON"}</button>
+      <button type="button" onClick={download}>{t("downloadJsonAudit")}</button>
       {/* <small className="bc-muted">O calendário de viabilidade é hipotético; apenas os confrontos publicados são oficiais.</small> */}
     </details>
   );
@@ -55,7 +55,8 @@ export function SwissPairingEditor({ round, participants, prior, busy, act, onDi
   act: Act;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const en = useContext(LanguageContext)?.language === "en";
+  const { t } = useTranslation("competition");
+  const { t: tErrors } = useTranslation("competitionErrors");
   const active = participants.filter(p => p.active).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const [pairs, setPairs] = useState<Pair[]>(() => round.matches.map(m => [m.a, m.b]));
   const [bye, setBye] = useState(round.bye ?? "");
@@ -86,7 +87,7 @@ export function SwissPairingEditor({ round, participants, prior, busy, act, onDi
     }
   }
   function selectedSchool(id: string) {
-    return active.find(p => p.id === id)?.club?.trim() || (en ? "School not specified" : "Sem escola informada");
+    return active.find(p => p.id === id)?.club?.trim() || t("schoolNotSpecified");
   }
 
   function options() {
@@ -94,31 +95,31 @@ export function SwissPairingEditor({ round, participants, prior, busy, act, onDi
   }
   return (
     <details className="bc-swiss-edit">
-      <summary>{en ? "Review and edit pairings" : "Revisar e alterar confrontos"}</summary>
+      <summary>{t("reviewAndEditPairings")}</summary>
       <div className="bc-swiss-pairs">
         {pairs.map(([a, b], i) => (
           <div className="bc-swiss-pair" key={i}>
-            <small>{en ? "Match" : "Combate"} {i + 1}</small>
-            <label>{en ? "Athlete A" : "Atleta A"}<select aria-label={en ? "Athlete A" : "Atleta A"} disabled={busy} value={a} onChange={e => setFighter(i, 0, e.target.value)}>{options()}</select><small className="bc-athlete-school">{selectedSchool(a)}</small></label>
+            <small>{t("matchLabel")} {i + 1}</small>
+            <label>{t("athleteA")}<select aria-label={t("athleteA")} disabled={busy} value={a} onChange={e => setFighter(i, 0, e.target.value)}>{options()}</select><small className="bc-athlete-school">{selectedSchool(a)}</small></label>
             <span aria-hidden="true">×</span>
-            <label>{en ? "Athlete B" : "Atleta B"}<select aria-label={en ? "Athlete B" : "Atleta B"} disabled={busy} value={b} onChange={e => setFighter(i, 1, e.target.value)}>{options()}</select><small className="bc-athlete-school">{selectedSchool(b)}</small></label>
-            {previous.has(pairKey(a, b)) && <span className="bc-swiss-rematch">{en ? "Rematch" : "Revanche"}</span>}
+            <label>{t("athleteB")}<select aria-label={t("athleteB")} disabled={busy} value={b} onChange={e => setFighter(i, 1, e.target.value)}>{options()}</select><small className="bc-athlete-school">{selectedSchool(b)}</small></label>
+            {previous.has(pairKey(a, b)) && <span className="bc-swiss-rematch">{t("rematch")}</span>}
           </div>
         ))}
       </div>
-      {Boolean(active.length % 2) && <label>{en ? "Athlete with bye" : "Atleta com BYE"}<select aria-label={en ? "Athlete with bye" : "Atleta com BYE"} disabled={busy} value={bye} onChange={e => { setBye(e.target.value); resetFeedback(); onDirtyChange(true); }}>{options()}</select><small className="bc-athlete-school">{selectedSchool(bye)}</small></label>}
-      {!complete && <p role="alert" className="bc-error">{en ? "Athletes are duplicated or missing from the draft. Correct it before saving." : "Há atletas repetidos ou ausentes no rascunho. Corrija antes de salvar."}</p>}
-      {repeated > 0 && <p className="bc-muted">{en ? `${repeated} repeated match(es). Explicit authorization is required.` : `${repeated} confronto(s) repetido(s). Será necessária autorização explícita.`}</p>}
-      {Boolean(error) && <p role="alert" className="bc-error">{competitionErrorMessage(error, en)}</p>}
-      {saved && <p role="status">{en ? "Draft validated and saved." : "Rascunho validado e salvo."}</p>}
+      {Boolean(active.length % 2) && <label>{t("athleteWithBye")}<select aria-label={t("athleteWithBye")} disabled={busy} value={bye} onChange={e => { setBye(e.target.value); resetFeedback(); onDirtyChange(true); }}>{options()}</select><small className="bc-athlete-school">{selectedSchool(bye)}</small></label>}
+      {!complete && <p role="alert" className="bc-error">{t("pairingDraftInvalid")}</p>}
+      {repeated > 0 && <p className="bc-muted">{t("repeatedMatchesNeedAuthorization", { count: repeated })}</p>}
+      {Boolean(error) && <p role="alert" className="bc-error">{tErrors(competitionErrorKey(error))}</p>}
+      {saved && <p role="status">{t("draftValidatedAndSaved")}</p>}
       <div className="bc-actions">
-        <button type="button" disabled={busy} onClick={() => { setPairs(round.matches.map(m => [m.a,m.b])); setBye(round.bye ?? ""); resetFeedback(); onDirtyChange(false); }}>{en ? "Restore draft" : "Restaurar rascunho"}</button>
-        <button type="button" className="bc-primary" disabled={busy || !complete} onClick={() => void save()}>{en ? "Validate and save" : "Validar e salvar"}</button>
+        <button type="button" disabled={busy} onClick={() => { setPairs(round.matches.map(m => [m.a,m.b])); setBye(round.bye ?? ""); resetFeedback(); onDirtyChange(false); }}>{t("restoreDraft")}</button>
+        <button type="button" className="bc-primary" disabled={busy || !complete} onClick={() => void save()}>{t("validateAndSave")}</button>
       </div>
       {blocked && <div className="bc-swiss-warning">
-        <strong>{en ? "Pairing exception" : "Exceção de pareamento"}</strong>
-        <label className="bc-check"><input type="checkbox" checked={authorized} disabled={busy} onChange={e => setAuthorized(e.target.checked)}/> {en ? "I authorize a rematch or future feasibility exception for this round only." : "Autorizo a exceção de revanches ou de viabilidade futura apenas nesta rodada."}</label>
-        <button type="button" className="bc-swiss-exception" disabled={busy || !complete || !authorized} onClick={() => void save(true)}>{en ? "Save authorized exception" : "Salvar exceção autorizada"}</button>
+        <strong>{t("pairingException")}</strong>
+        <label className="bc-check"><input type="checkbox" checked={authorized} disabled={busy} onChange={e => setAuthorized(e.target.checked)}/> {t("authorizePairingException")}</label>
+        <button type="button" className="bc-swiss-exception" disabled={busy || !complete || !authorized} onClick={() => void save(true)}>{t("saveAuthorizedException")}</button>
       </div>}
     </details>
   );

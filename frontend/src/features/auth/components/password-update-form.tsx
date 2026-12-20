@@ -1,20 +1,18 @@
 import { useTranslation } from "react-i18next";
-import { type AppLanguage } from "@/lib/i18n";
 import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { updateUser } from "@/features/auth/api/auth";
-import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
+import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorCopyKey, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
 
 type Props = {
-  language: AppLanguage;
   onSuccess: () => void;
   children?: ReactNode;
 };
 
-export function PasswordUpdateForm({ language, onSuccess, children }: Props) {
-  const { t } = useTranslation("common", { lng: language });
+export function PasswordUpdateForm({ onSuccess, children }: Props) {
+  const { t } = useTranslation("common");
   const [password, setPassword] = useState("");
   const [passwordRepeat, setPasswordRepeat] = useState("");
   const [pending, setPending] = useState(false);
@@ -36,7 +34,7 @@ export function PasswordUpdateForm({ language, onSuccess, children }: Props) {
         if (isSupabaseAuthServiceUnavailable(error)) {
           setServiceUnavailable(true);
         } else {
-          setFormError(supabaseAuthErrorMessage(error, language, "update_password"), supabaseAuthErrorField(error, "update_password"));
+          setFormError(t(supabaseAuthErrorCopyKey(error, "update_password")), supabaseAuthErrorField(error, "update_password"));
         }
         return;
       }
@@ -51,7 +49,7 @@ export function PasswordUpdateForm({ language, onSuccess, children }: Props) {
   return (
     <>
       {children}
-      {serviceUnavailable && <AuthStatusNotice language={language} kind="unavailable" />}
+      {serviceUnavailable && <AuthStatusNotice kind="unavailable" />}
       <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "password-update-form-error" : undefined}>
         <div className="account-auth-field">
           <label htmlFor="matching-password">{t("newPassword")}</label>

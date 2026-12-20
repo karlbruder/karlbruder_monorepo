@@ -1,13 +1,14 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useLanguage } from "@/hooks/use-language";
 
 import { getTournaments } from "@/features/brackets/api/brackets";
 import "@/features/brackets/styles/brackets.css";
-import { EsgriminhoGame } from "./esgriminho-game";
+import { EsgriminhoGame } from "@/features/brackets/components/esgriminho-game";
 import { TournamentCover, tournamentDisplayName } from "@/features/brackets/components/tournament-cover";
 
 type TournamentTab = "future" | "past";
@@ -23,7 +24,8 @@ type FallingMascot = {
   rotation: number;
 };
 
-function EsgriminhoRain({ en }: { en: boolean }) {
+function EsgriminhoRain() {
+  const { t } = useTranslation("competition");
   const [falling, setFalling] = useState<FallingMascot[]>([]);
   const nextId = useRef(0);
   const clicks = useRef(0);
@@ -53,7 +55,7 @@ function EsgriminhoRain({ en }: { en: boolean }) {
     setFalling((current) => [...current.slice(-39), mascot]);
   }
 
-  const label = en ? "Make Esgriminho rain!" : "Faça chover Esgriminhos!";
+  const label = t("makeEsgriminhoRain");
 
   return (
     <>
@@ -93,16 +95,15 @@ function EsgriminhoRain({ en }: { en: boolean }) {
           <img src={mascotSrc} alt="" draggable={false} />
         </picture>
       </button>
-      {gameOpen && <EsgriminhoGame en={en} onClose={() => setGameOpen(false)} />}
+      {gameOpen && <EsgriminhoGame onClose={() => setGameOpen(false)} />}
     </>
   );
 }
 
 export function BracketsHome() {
   const { session, authReady } = useAuthSession();
-  const { language } = useLanguage();
-
-  const en = language === "en";
+  const { locale } = useLanguage();
+  const { t } = useTranslation("competition");
 
   const [tab, setTab] = useState<TournamentTab>("future");
   const [search, setSearch] = useState("");
@@ -151,7 +152,7 @@ export function BracketsHome() {
 
   const formatDate = (date: string) =>
     new Date(date).toLocaleDateString(
-      en ? "en-US" : "pt-BR",
+      locale,
       {
         day: "numeric",
         month: "long",
@@ -168,12 +169,10 @@ export function BracketsHome() {
 
         <header className="brackets-header">
           <div>
-            <h1>{en ? "Brackets" : "Chaves de torneio"}</h1>
+            <h1>{t("brackets")}</h1>
 
             <p>
-              {en
-                ? "Tournaments and results"
-                : "Torneios e resultados"}
+              {t("tournamentsAndResults")}
             </p>
           </div>
 
@@ -183,7 +182,7 @@ export function BracketsHome() {
 
         <nav
           className="brackets-tabs"
-          aria-label={en ? "Tournament period" : "Período dos torneios"}
+          aria-label={t("tournamentPeriod")}
         >
           <button
             type="button"
@@ -191,7 +190,7 @@ export function BracketsHome() {
             className={tab === "future" ? "active" : ""}
             onClick={() => setTab("future")}
           >
-            {en ? "Upcoming tournaments" : "Torneios futuros"}
+            {t("upcomingTournaments")}
           </button>
 
           <button
@@ -200,7 +199,7 @@ export function BracketsHome() {
             className={tab === "past" ? "active" : ""}
             onClick={() => setTab("past")}
           >
-            {en ? "Past tournaments" : "Torneios passados"}
+            {t("pastTournaments")}
           </button>
         </nav>
 
@@ -209,10 +208,8 @@ export function BracketsHome() {
         <input
           type="search"
           className="brackets-search"
-          aria-label={en ? "Search tournaments" : "Buscar torneio"}
-          placeholder={
-            en ? "Search tournaments..." : "Buscar torneio..."
-          }
+          aria-label={t("searchTournaments")}
+          placeholder={t("searchTournamentsPlaceholder")}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
@@ -221,19 +218,17 @@ export function BracketsHome() {
 
         {(!authReady || query.isLoading) && (
           <p role="status">
-            {en ? "Loading tournaments..." : "Carregando torneios..."}
+            {t("loadingTournaments")}
           </p>
         )}
 
         {query.isError && (
           <div role="alert" className="brackets-empty">
             <p>
-              {en
-                ? "Could not load tournaments."
-                : "Não foi possível carregar os torneios."}
+              {t("couldNotLoadTournaments")}
             </p>
             <button onClick={() => query.refetch()}>
-              {en ? "Try again" : "Tentar novamente"}
+              {t("tryAgain")}
             </button>
           </div>
         )}
@@ -253,10 +248,10 @@ export function BracketsHome() {
                 <div className="brackets-card-content">
                   <span className="brackets-status">
                     {tab === "past"
-                      ? en ? "Past event" : "Evento passado"
+                      ? t("pastEvent")
                       : localDay(new Date(event.starts_at)) <= today
-                        ? en ? "In progress" : "Em andamento"
-                        : en ? "Upcoming" : "Em breve"}
+                        ? t("inProgress")
+                        : t("upcoming")}
                   </span>
 
                   <h2>{tournamentDisplayName(event.name, event.starts_at)}</h2>
@@ -273,7 +268,7 @@ export function BracketsHome() {
 
                   <div className="brackets-card-footer">
                     <span>
-                      {en ? "View tournament" : "Ver torneio"}
+                      {t("viewTournament")}
                     </span>
                     <span aria-hidden="true">→</span>
                   </div>
@@ -284,14 +279,10 @@ export function BracketsHome() {
             {tournaments.length === 0 && (
               <div className="brackets-empty">
                 <h3>
-                  {en
-                    ? "No tournaments found"
-                    : "Nenhum torneio encontrado"}
+                  {t("noTournamentsFound")}
                 </h3>
                 <p>
-                  {en
-                    ? "Check back later or change your search."
-                    : "Volte mais tarde ou altere sua busca."}
+                  {t("checkBackOrChangeSearch")}
                 </p>
               </div>
             )}
@@ -299,7 +290,7 @@ export function BracketsHome() {
         )}
 
       </div>
-      <EsgriminhoRain en={en} />
+      <EsgriminhoRain />
     </main>
   );
 }

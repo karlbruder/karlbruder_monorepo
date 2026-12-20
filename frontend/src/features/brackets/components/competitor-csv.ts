@@ -1,8 +1,27 @@
-export class CsvParseError extends Error {}
+export type CsvParseKey =
+  | "csvInvalidQuotes"
+  | "csvUnexpectedAfterQuotes"
+  | "csvUnclosedQuotes"
+  | "csvNoCompetitors"
+  | "csvTooManyCompetitors"
+  | "csvRowMissingFields"
+  | "csvRowInvalidYears";
+
+export class CsvParseError extends Error {
+  readonly key: CsvParseKey;
+  readonly values?: { number: number };
+
+  constructor(key: CsvParseKey, values?: { number: number }) {
+    super(key);
+    this.name = "CsvParseError";
+    this.key = key;
+    this.values = values;
+  }
+}
 
 export type CsvCompetitor = { name: string; club: string; experience?: number };
 
-export function parseCompetitorCsv(source: string, en = false): CsvCompetitor[] {
+export function parseCompetitorCsv(source: string): CsvCompetitor[] {
   const text = source.replace(/^\uFEFF/, "");
   // Detect comma or semicolon outside quotes on the first nonempty record.
   let quoted = false;
@@ -47,15 +66,15 @@ export function parseCompetitorCsv(source: string, en = false): CsvCompetitor[] 
       pushRow();
       if (char === "\r" && text[i + 1] === "\n") i++;
     } else if (char === '"') {
-      if (field.trim() || closedQuote) throw new CsvParseError(en ? "Invalid quotation marks in the CSV." : "Aspas inválidas no CSV.");
+      if (field.trim() || closedQuote) throw new CsvParseError("csvInvalidQuotes");
       field = "";
       inQuotes = true;
     } else {
-      if (closedQuote && char.trim()) throw new CsvParseError(en ? "Unexpected text after quotation marks in the CSV." : "Texto inesperado após aspas no CSV.");
+      if (closedQuote && char.trim()) throw new CsvParseError("csvUnexpectedAfterQuotes");
       field += char;
     }
   }
-  if (inQuotes) throw new CsvParseError(en ? "The CSV contains unclosed quotation marks." : "O CSV contém aspas não fechadas.");
+  if (inQuotes) throw new CsvParseError("csvUnclosedQuotes");
   pushRow();
   const normalize = (value: string) => value.normalize("NFKC").trim().toLowerCase();
   const first = records[0];
@@ -63,17 +82,17 @@ export function parseCompetitorCsv(source: string, en = false): CsvCompetitor[] 
     ["nome", "name"].includes(normalize(first[0])) &&
     ["escola", "clube", "school", "club"].includes(normalize(first[1]));
   const data = hasHeader ? records.slice(1) : records;
-  if (!data.length) throw new CsvParseError(en ? "The CSV contains no competitors." : "O CSV não contém competidores.");
-  if (data.length > 60) throw new CsvParseError(en ? "Import at most 60 competitors per file." : "Importe no máximo 60 competidores por arquivo.");
+  if (!data.length) throw new CsvParseError("csvNoCompetitors");
+  if (data.length > 60) throw new CsvParseError("csvTooManyCompetitors");
   return data.map((columns, index) => {
     const number = index + (hasHeader ? 2 : 1);
     if (![2, 3].includes(columns.length) || columns.slice(0, 2).some(value => !value || [...value].length > 200 || /[\r\n]/.test(value))) {
-      throw new CsvParseError(en ? `Row ${number}: enter a name, school and optional years of practice.` : `Registro ${number}: informe nome, escola e, opcionalmente, anos de prática.`);
+      throw new CsvParseError("csvRowMissingFields", { number });
     }
     const [name, club, years] = columns;
     const experience = years ? Number(years) : undefined;
     if (years && (!/^\d{1,3}$/.test(years) || Number(years) > 100)) {
-      throw new CsvParseError(en ? `Row ${number}: enter a whole number of years from 0 to 100, or leave it blank.` : `Registro ${number}: informe de 0 a 100 anos de prática (número inteiro) ou deixe em branco.`);
+      throw new CsvParseError("csvRowInvalidYears", { number });
     }
     return experience === undefined ? { name, club } : { name, club, experience };
   });

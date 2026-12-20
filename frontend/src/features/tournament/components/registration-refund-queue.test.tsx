@@ -1,9 +1,11 @@
 vi.mock("@/lib/supabase-client", () => ({ supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: { access_token: "staff-token", user: { id: "admin" } } }, error: null })) } } }));
 import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { setTestLanguage } from "@/testing/set-test-language";
 import { renderWithQuery } from "@/testing/render-with-query";
 import { RegistrationRefundQueue } from "@/features/tournament/components/registration-refund-queue";
 
+beforeEach(async () => { await setTestLanguage("en"); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 it("selects the specific refund when one registration has two obligations", async () => {
@@ -15,7 +17,7 @@ it("selects the specific refund when one registration has two obligations", asyn
     ? Response.json({ notification_result: "sent" })
     : Response.json({ items: [{ ...base, id: 7, amount_owed: "50.00" }, { ...base, id: 8, amount_owed: "75.00" }], total: 2, limit: 20, offset: 0 }));
   vi.stubGlobal("fetch", request);
-  renderWithQuery(<RegistrationRefundQueue userId="admin" language="en" />);
+  renderWithQuery(<RegistrationRefundQueue userId="admin" />);
   fireEvent.click(await screen.findByRole("button", { name: /Record completed refund T42-1.*#8/ }));
   expect(screen.getByText(/75\.00/)).toBeVisible();
   fireEvent.change(screen.getByLabelText("Transfer completed at (UTC−03:00)"), { target: { value: "2026-10-16T15:10:30" } });
@@ -41,7 +43,7 @@ it("finds a refund and records the fixed UTC−03 transfer time after full-amoun
     return Response.json({ items: completed ? [] : [refund], total: completed ? 0 : 1, limit: 20, offset: 0 });
   });
   vi.stubGlobal("fetch", request);
-  renderWithQuery(<RegistrationRefundQueue userId="admin" language="en" />);
+  renderWithQuery(<RegistrationRefundQueue userId="admin" />);
 
   fireEvent.change(screen.getByLabelText("Find exact registration"), { target: { value: "  T42-1 " } });
   fireEvent.click(screen.getByRole("button", { name: "Search" }));

@@ -1,19 +1,20 @@
 import { useTranslation } from "react-i18next";
-import { type TranslationKey, type AppLanguage } from "@/lib/i18n";
+import { type TranslationKey } from "@/lib/i18n";
+import { useLanguage } from "@/hooks/use-language";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { completeRegistrationRefund, listPendingRefunds, type StaffRegistrationRefund } from "@/features/tournament/api/registration-refunds";
 import { formatRefundAmount, formatRefundDeadline, formatRefundTime } from "@/features/tournament/utils/format-refund";
 
-function RefundCompletionForm({ refund, userId, language, onRecorded, onClose }: {
+function RefundCompletionForm({ refund, userId, onRecorded, onClose }: {
   refund: StaffRegistrationRefund;
   userId: string;
-  language: AppLanguage;
   onRecorded: (notificationSent: boolean) => void;
   onClose: () => void;
 }) {
-  const { t } = useTranslation("common", { lng: language });
+  const { t } = useTranslation("common");
+  const { locale } = useLanguage();
   const [invalidTime, setInvalidTime] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -48,9 +49,9 @@ function RefundCompletionForm({ refund, userId, language, onRecorded, onClose }:
         <div><dt>{t("registration")}</dt><dd>{refund.registration_number}</dd></div>
         <div><dt>{t("status")}</dt><dd>{t("cancelled")}</dd></div>
         <div><dt>{t("refundStatus")}</dt><dd>{t("awaitingRefund")}</dd></div>
-        <div><dt>{t("refundAmount")}</dt><dd>{formatRefundAmount(refund.amount_owed, language)}</dd></div>
-        <div><dt>{t("refundDeadline")}</dt><dd>{formatRefundDeadline(refund.due_on, language)}</dd></div>
-        <div><dt>{t("cancellationRecordedAtUtc0300")}</dt><dd>{formatRefundTime(refund.obligated_at, language)}</dd></div>
+        <div><dt>{t("refundAmount")}</dt><dd>{formatRefundAmount(refund.amount_owed, locale)}</dd></div>
+        <div><dt>{t("refundDeadline")}</dt><dd>{formatRefundDeadline(refund.due_on, locale)}</dd></div>
+        <div><dt>{t("cancellationRecordedAtUtc0300")}</dt><dd>{formatRefundTime(refund.obligated_at, locale)}</dd></div>
       </dl>
       <fieldset disabled={completion.isPending}>
         <label>{t("transferCompletedAtUtc0300")}
@@ -69,21 +70,22 @@ function RefundCompletionForm({ refund, userId, language, onRecorded, onClose }:
   </div>;
 }
 
-export function RegistrationRefundQueue({ userId, language }: {
-  userId: string; language: AppLanguage;
+export function RegistrationRefundQueue({ userId }: {
+  userId: string;
 }) {
+  const { locale } = useLanguage();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<StaffRegistrationRefund>();
   const [notice, setNotice] = useState<TranslationKey>();
-  const { t } = useTranslation("common", { lng: language });
+  const { t } = useTranslation("common");
   const query = useQuery({
     queryKey: ["registration-refunds", userId, filter, offset],
     queryFn: ({ signal }) => listPendingRefunds(userId, filter, offset, signal),
   });
 
-  if (selected) return <RefundCompletionForm refund={selected} userId={userId} language={language}
+  if (selected) return <RefundCompletionForm refund={selected} userId={userId}
     onClose={() => { setSelected(undefined); void query.refetch(); }}
     onRecorded={sent => {
       setSelected(undefined);
@@ -114,10 +116,10 @@ export function RegistrationRefundQueue({ userId, language }: {
             <table className="review-table">
               <thead>
                 <tr>
-                  <th scope="col">{language === "en" ? "Athlete" : "Atleta"}</th>
-                  <th scope="col">{language === "en" ? "Registration" : "Inscrição"}</th>
+                  <th scope="col">{t("athlete")}</th>
+                  <th scope="col">{t("registration")}</th>
                   <th scope="col">{t("refundDeadline")}</th>
-                  <th scope="col">{language === "en" ? "Action" : "Ação"}</th>
+                  <th scope="col">{t("action")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -125,10 +127,10 @@ export function RegistrationRefundQueue({ userId, language }: {
                   <tr key={refund.id}>
                     <th scope="row">{refund.full_name}</th>
                     <td><strong>{refund.registration_number}</strong><small>{refund.tournament_name}</small></td>
-                    <td><strong>{formatRefundAmount(refund.amount_owed, language)}</strong><small>{formatRefundDeadline(refund.due_on, language)}</small></td>
+                    <td><strong>{formatRefundAmount(refund.amount_owed, locale)}</strong><small>{formatRefundDeadline(refund.due_on, locale)}</small></td>
                     <td>
                       <button type="button" disabled={query.isFetching} onClick={() => { setNotice(undefined); setSelected(refund); }}
-                        aria-label={`${t("recordCompletedRefund")} ${refund.registration_number} ${formatRefundAmount(refund.amount_owed, language)} #${refund.id}`}>{t("recordCompletedRefund")}</button>
+                        aria-label={`${t("recordCompletedRefund")} ${refund.registration_number} ${formatRefundAmount(refund.amount_owed, locale)} #${refund.id}`}>{t("recordCompletedRefund")}</button>
                     </td>
                   </tr>
                 ))}

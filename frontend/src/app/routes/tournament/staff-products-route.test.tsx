@@ -6,7 +6,7 @@ import { StaffTournamentCreateRoute } from "@/app/routes/tournament/staff-tourna
 import { renderWithQuery } from "@/testing/render-with-query";
 
 vi.mock("@/features/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { access_token: "staff-token", user: { id: "staff" } } }) }));
-vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "pt" }) }));
+vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "pt", locale: "pt-BR" }) }));
 const product = { id: 7, name: "Plena", description: "Entrada", is_active: true, price_id: 2, amount: "100.00", currency: "BRL", tournaments: [] };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const fetchMock = vi.fn();

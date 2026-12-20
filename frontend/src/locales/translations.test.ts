@@ -4,6 +4,8 @@ import { competitionErrors } from "@/locales/competition-errors";
 import { productTranslations } from "@/locales/products";
 import { competitionTranslations } from "@/locales/competition";
 import { commonTranslations } from "@/locales/common";
+import { registrationTranslations } from "@/locales/registration";
+import { staffTournamentTranslations } from "@/locales/staff-tournament";
 import { i18n } from "@/lib/i18n";
 
 describe("translation catalogs", () => {
@@ -21,13 +23,21 @@ describe("translation catalogs", () => {
     expect(Object.keys(productTranslations.en).sort()).toEqual(Object.keys(productTranslations.pt).sort());
     expect(Object.keys(competitionTranslations.en).sort()).toEqual(Object.keys(competitionTranslations.pt).sort());
     expect(Object.keys(commonTranslations.en).sort()).toEqual(Object.keys(commonTranslations.pt).sort());
+    expect(Object.keys(registrationTranslations.en).sort()).toEqual(Object.keys(registrationTranslations.pt).sort());
+    expect(Object.keys(staffTournamentTranslations.en).sort()).toEqual(Object.keys(staffTournamentTranslations.pt).sort());
     for (const key of Object.keys(competitionTranslations.en)) {
-      expect(key).toMatch(/^[a-z][a-zA-Z0-9]*$/);
+      expect(key).toMatch(/^[a-z][a-zA-Z0-9]*(?:_(?:zero|one|two|few|many|other))?$/);
     }
     for (const key of Object.keys(competitionErrors.en)) {
       expect(key).toMatch(/^[a-z][a-zA-Z0-9]*$/);
     }
     for (const key of Object.keys(commonTranslations.en)) {
+      expect(key).toMatch(/^[a-z][a-zA-Z0-9]*$/);
+    }
+    for (const key of Object.keys(registrationTranslations.en)) {
+      expect(key).toMatch(/^[a-z][a-zA-Z0-9]*$/);
+    }
+    for (const key of Object.keys(staffTournamentTranslations.en)) {
       expect(key).toMatch(/^[a-z][a-zA-Z0-9]*$/);
     }
   });

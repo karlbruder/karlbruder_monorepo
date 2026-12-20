@@ -1,5 +1,6 @@
 vi.mock("@/lib/supabase-client", () => ({ supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: { access_token: "staff-token", user: { id: "staff" } } }, error: null })) } } }));
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { setTestLanguage } from "@/testing/set-test-language";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery } from "@/testing/render-with-query";
 import { StaffTournamentForm } from "@/features/tournament/components/staff-tournament-form";
@@ -17,7 +18,7 @@ it("submits existing selections and multiple new drafts with the tournament and 
     if (init?.method === "POST") return json({ detail: "failure" }, 503);
     return json([]);
   });
-  renderWithQuery(<StaffTournamentForm userId="staff" language="pt" onSaved={vi.fn()} />);
+  renderWithQuery(<StaffTournamentForm userId="staff" onSaved={vi.fn()} />);
   fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Torneio" } });
   fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
   fireEvent.click(await screen.findByRole("checkbox", { name: /Plena/ }));
@@ -43,7 +44,7 @@ it("submits existing selections and multiple new drafts with the tournament and 
 
 it("requires review of all linked tournaments before saving, and cancel makes no mutation", async () => {
   fetchMock.mockImplementation(async (url: string) => url.includes("/products") ? json([product]) : json({}));
-  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" language="pt" />);
+  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" />);
   fireEvent.click(await screen.findByRole("button", { name: "Editar detalhes" }));
   expect(screen.getByLabelText("Nome do produto")).toHaveFocus();
   fireEvent.change(screen.getByLabelText("Nome do produto"), { target: { value: "Nova Plena" } });
@@ -65,7 +66,8 @@ it("retains price changes after a failed save and supports retry", async () => {
     if (url.endsWith("/prices") && init?.method === "POST") return ++attempts === 1 ? json({}, 503) : json({});
     return json([product]);
   });
-  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" language="en" />);
+  await setTestLanguage("en");
+  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" />);
   fireEvent.click(await screen.findByRole("button", { name: "Change price" }));
   fireEvent.change(screen.getByLabelText("New price in BRL"), { target: { value: "120.50" } });
   fireEvent.click(screen.getByRole("button", { name: "Review change" }));
@@ -83,7 +85,7 @@ it("links an existing product to an existing tournament", async () => {
     if (url === "/api/staff/tournaments/1/products") return json([]);
     return json([product]);
   });
-  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" language="pt" />);
+  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" />);
   fireEvent.click(await screen.findByRole("button", { name: "Adicionar produto" }));
   fireEvent.click(await screen.findByRole("checkbox", { name: /Plena/ }));
   fireEvent.click(screen.getByRole("button", { name: "Adicionar ao torneio" }));
@@ -108,7 +110,8 @@ it("refreshes a conflicting attachment and saves the remaining selection and ret
     }
     return json(url === "/api/staff/tournaments/1/products" ? (attached ? [product] : []) : catalog);
   });
-  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" language="en" />);
+  await setTestLanguage("en");
+  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" />);
   fireEvent.click(await screen.findByRole("button", { name: "Add product" }));
   fireEvent.click(await screen.findByRole("checkbox", { name: /Plena/ }));
   fireEvent.click(screen.getByRole("checkbox", { name: /Social/ }));
@@ -134,7 +137,7 @@ it("refreshes a conflicting attachment and saves the remaining selection and ret
 
 it("blocks invalid draft prices without sending a tournament request", async () => {
   fetchMock.mockResolvedValue(json([]));
-  renderWithQuery(<StaffTournamentForm userId="staff" language="pt" onSaved={vi.fn()} />);
+  renderWithQuery(<StaffTournamentForm userId="staff" onSaved={vi.fn()} />);
   fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Torneio" } });
   fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
   fireEvent.click(screen.getByRole("button", { name: "Adicionar novo produto" }));
@@ -152,7 +155,7 @@ it("confirms global deactivation and blocks duplicate submission while pending",
     if (url.endsWith("/deactivate") && init?.method === "POST") return new Promise<Response>(resolve => { finish = resolve; });
     return json([product]);
   });
-  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" language="pt" />);
+  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" />);
   fireEvent.click(await screen.findByRole("button", { name: "Desativar" }));
   const review = screen.getByRole("region", { name: "Confirmar alteração compartilhada" });
   expect(within(review).getByText(/Primeiro, Segundo/)).toBeInTheDocument();
@@ -166,7 +169,8 @@ it("confirms global deactivation and blocks duplicate submission while pending",
 it("retries a failed catalog load without losing a new product draft", async () => {
   let loads = 0;
   fetchMock.mockImplementation(async () => ++loads === 1 ? json({}, 503) : json([product]));
-  renderWithQuery(<StaffTournamentForm userId="staff" language="en" onSaved={vi.fn()} />);
+  await setTestLanguage("en");
+  renderWithQuery(<StaffTournamentForm userId="staff" onSaved={vi.fn()} />);
   expect(await screen.findByRole("alert")).toHaveTextContent("Could not load products");
   fireEvent.click(screen.getByRole("button", { name: "Add new product" }));
   fireEvent.change(screen.getByLabelText("Product name"), { target: { value: "Draft" } });
@@ -182,7 +186,7 @@ it("lets staff remove a product that became inactive while creating a tournament
     if (init?.method === "POST") return json({ detail: "Product is inactive" }, 409);
     return json([]);
   });
-  renderWithQuery(<StaffTournamentForm userId="staff" language="pt" onSaved={vi.fn()} />);
+  renderWithQuery(<StaffTournamentForm userId="staff" onSaved={vi.fn()} />);
   fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Torneio" } });
   fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
   fireEvent.click(await screen.findByRole("checkbox", { name: /Plena/ }));
@@ -198,7 +202,7 @@ it("lets staff remove a product that became inactive while creating a tournament
 
 it("shows an access error after a shared product save is denied", async () => {
   fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "PATCH" ? json({}, 403) : json([product]));
-  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" language="pt" />);
+  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" />);
   fireEvent.click(await screen.findByRole("button", { name: "Editar detalhes" }));
   fireEvent.click(screen.getByRole("button", { name: "Revisar alteração" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirmar alteração" }));
@@ -214,7 +218,7 @@ it("does not finish a tournament creation after the staff session changes", asyn
     return json([]);
   });
   const onSaved = vi.fn();
-  renderWithQuery(<StaffTournamentForm userId="staff" language="pt" onSaved={onSaved} />);
+  renderWithQuery(<StaffTournamentForm userId="staff" onSaved={onSaved} />);
   fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Torneio" } });
   fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
@@ -228,7 +232,8 @@ it("does not finish a tournament creation after the staff session changes", asyn
 it("changes capacity only for the selected tournament offering before its first purchase", async () => {
   const offered = { ...product, tournaments: [{ id: 1, name: "Primeiro", offering_id: 17, consumes_capacity: true, capacity_editable: true }, { id: 2, name: "Segundo", offering_id: 18, consumes_capacity: true, capacity_editable: false }] };
   fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "PATCH" ? json({ id: 17, consumes_capacity: false }) : json([offered]));
-  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" language="en" />);
+  await setTestLanguage("en");
+  renderWithQuery(<TournamentProducts userId="staff" tournamentId="1" />);
   fireEvent.click(await screen.findByRole("button", { name: "Change capacity setting" }));
   expect(screen.getByText(/This applies to this tournament offering/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Confirm change" }));

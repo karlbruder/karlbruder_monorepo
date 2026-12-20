@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { LanguageProvider } from "@/components/language-provider";
 import { ArenaGenerationDialog, RoundArenaMatches } from "@/features/brackets/components/round-arenas";
 import { CompetitionRequestError, type Match, type Round } from "@/features/brackets/api/competition";
 
@@ -26,8 +27,8 @@ afterEach(cleanup);
 
 it("lets staff choose specific arenas and prevents an empty selection", async () => {
   const confirm = vi.fn(async () => {});
-  render(<ArenaGenerationDialog title="Gerar rodada 1" arenas={arenas}
-    initialArenaNumbers={[1, 2, 3]} matchCount={8} busy={false} onClose={() => {}} onConfirm={confirm} />);
+  render(<LanguageProvider><ArenaGenerationDialog title="Gerar rodada 1" arenas={arenas}
+    initialArenaNumbers={[1, 2, 3]} matchCount={8} busy={false} onClose={() => {}} onConfirm={confirm} /></LanguageProvider>);
   expect(screen.getByText("2–3")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar arena 2" }));
   expect(screen.getByText("4", { exact: true })).toBeInTheDocument();
@@ -41,7 +42,7 @@ it("lets staff choose specific arenas and prevents an empty selection", async ()
 });
 
 it("groups matches by arena, displays unavoidable conflicts and filters the queues", () => {
-  render(<RoundArenaMatches round={round} staff renderMatch={m => <button key={m.id}>{m.id}</button>} />);
+  render(<LanguageProvider><RoundArenaMatches round={round} staff renderMatch={m => <button key={m.id}>{m.id}</button>} /></LanguageProvider>);
   const first = screen.getByRole("region", { name: "Arena 1" });
   const second = screen.getByRole("region", { name: "Arena 2" });
   expect(within(first).getByText("m1")).toBeInTheDocument();
@@ -54,7 +55,7 @@ it("groups matches by arena, displays unavoidable conflicts and filters the queu
 });
 
 it("does not show staff diagnostics in a public queue", () => {
-  render(<RoundArenaMatches round={round} renderMatch={m => <button key={m.id}>{m.id}</button>} />);
+  render(<LanguageProvider><RoundArenaMatches round={round} renderMatch={m => <button key={m.id}>{m.id}</button>} /></LanguageProvider>);
   expect(screen.queryByText("Paulo")).not.toBeInTheDocument();
   expect(screen.queryByText("Conflito de escola")).not.toBeInTheDocument();
   expect(screen.getByText("m2")).toBeInTheDocument();

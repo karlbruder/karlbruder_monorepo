@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { setTestLanguage } from "@/testing/set-test-language";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactElement } from "react";
@@ -15,17 +16,17 @@ vi.mock("@/features/tournament/api/use-tournament-registration-payment", () => (
 vi.mock("@/features/tournament/api/payment-reviews", () => ({ usePaymentReview: () => ({ data: { documents: [{ id: 1, document_type: "payment_proof", original_file_name: "paid.pdf" }], reviews: [{ document_id: 1, decision: "approved" }] } }) }));
 vi.mock("@/features/tournament/api/registration-upgrades", () => ({ getUpgradeTargets: vi.fn(), getUpgradeRequests: vi.fn(), createUpgradeRequest: vi.fn(), applyUpgrade: vi.fn() }));
 const registration: OwnerRegistration = { tournament_id: 1, registration_number: "T1", registration_status: "confirmed", full_name: "Athlete", email: "a@example.test", upgrade_version: 1, verified_amount_received: "50.00", upgrade_history: [{ product_name: "Full", price_amount: "100.00", discount_increment: "50.00", mode: "complimentary", created_at: "2026-12-03" }] };
-beforeEach(() => { vi.mocked(getUpgradeTargets).mockResolvedValue([{ offering_id: 3, name: "Plus", description: "", amount: "200.00" }]); vi.mocked(getUpgradeRequests).mockResolvedValue([{ id: 7, source_version: 1, target_offering_id: 3, product_name: "Plus", quoted_amount: "200.00", status: "pending" }]); vi.mocked(createUpgradeRequest).mockResolvedValue({ id: 7, source_version: 1, target_offering_id: 3, product_name: "Plus", quoted_amount: "200.00", status: "pending" }); vi.mocked(applyUpgrade).mockResolvedValue({}); });
+beforeEach(async () => { await setTestLanguage("en"); vi.mocked(getUpgradeTargets).mockResolvedValue([{ offering_id: 3, name: "Plus", description: "", amount: "200.00" }]); vi.mocked(getUpgradeRequests).mockResolvedValue([{ id: 7, source_version: 1, target_offering_id: 3, product_name: "Plus", quoted_amount: "200.00", status: "pending" }]); vi.mocked(createUpgradeRequest).mockResolvedValue({ id: 7, source_version: 1, target_offering_id: 3, product_name: "Plus", quoted_amount: "200.00", status: "pending" }); vi.mocked(applyUpgrade).mockResolvedValue({}); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 it("lets the participant request an eligible upgrade without applying it", async () => {
-  render(<RegistrationUpgrades registration={registration} userId="owner" language="en" onChanged={() => {}} />);
+  render(<RegistrationUpgrades registration={registration} userId="owner" onChanged={() => {}} />);
   fireEvent.change(await screen.findByLabelText("Select a registration type"), { target: { value: "3" } });
   fireEvent.click(screen.getByRole("button", { name: "Change" }));
   await waitFor(() => expect(createUpgradeRequest).toHaveBeenCalledWith("owner", 1, "T1", 3, 1));
   expect(applyUpgrade).not.toHaveBeenCalled();
 });
 it("previews the incremental complimentary discount and submits the staff decision", async () => {
-  render(<StaffRegistrationUpgrades registration={registration} userId="admin" language="en" onChanged={async () => {}} />);
+  render(<StaffRegistrationUpgrades registration={registration} userId="admin" onChanged={async () => {}} />);
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   fireEvent.click(await screen.findByRole("button", { name: "Change registration" }));
   expect(screen.getByText("New discount").nextSibling).toHaveTextContent("100.00");
@@ -35,7 +36,7 @@ it("previews the incremental complimentary discount and submits the staff decisi
   await waitFor(() => expect(applyUpgrade).toHaveBeenCalledWith("admin", 1, "T1", { target_offering_id: 3, expected_version: 1, mode: "complimentary", expected_price_amount: "200.00", expected_received: "50.00", requirements_checked: true }));
 });
 it("applies a paid request only after staff confirms eligibility", async () => {
-  render(<StaffRegistrationUpgrades registration={{ ...registration, verified_amount_received: "150.00" }} userId="admin" language="en" onChanged={async () => {}} />);
+  render(<StaffRegistrationUpgrades registration={{ ...registration, verified_amount_received: "150.00" }} userId="admin" onChanged={async () => {}} />);
   fireEvent.click(await screen.findByRole("button", { name: "Review paid request" }));
   expect(screen.getByRole("button", { name: "Apply request" })).toBeDisabled();
   fireEvent.click(screen.getByLabelText("I checked the participation requirements."));
@@ -44,7 +45,7 @@ it("applies a paid request only after staff confirms eligibility", async () => {
 });
 it("keeps the selection and offers refresh when a decision becomes stale", async () => {
   vi.mocked(applyUpgrade).mockRejectedValueOnce(new Error("http-409"));
-  render(<StaffRegistrationUpgrades registration={{ ...registration, verified_amount_received: "150.00" }} userId="admin" language="en" onChanged={async () => {}} />);
+  render(<StaffRegistrationUpgrades registration={{ ...registration, verified_amount_received: "150.00" }} userId="admin" onChanged={async () => {}} />);
   fireEvent.click(await screen.findByRole("button", { name: "Review paid request" }));
   fireEvent.click(screen.getByLabelText("I checked the participation requirements."));
   fireEvent.click(screen.getByRole("button", { name: "Apply request" }));
@@ -56,14 +57,14 @@ it("keeps the selection and offers refresh when a decision becomes stale", async
 
 it.each(["waitlist", "cancelled"])("shows staff payment proofs for a %s registration without upgrades", async status => {
   const record = { ...registration, registration_status: status, upgrade_history: [] };
-  render(<><StaffRegistrationPayments registration={record} userId="admin" language="en" /><StaffRegistrationUpgrades registration={record} userId="admin" language="en" onChanged={async () => {}} /></>);
+  render(<><StaffRegistrationPayments registration={record} userId="admin" /><StaffRegistrationUpgrades registration={record} userId="admin" onChanged={async () => {}} /></>);
   expect((await screen.findByText(/paid.pdf/)).closest("li")).toHaveTextContent("Approved");
   expect(screen.getByRole("button", { name: "Change registration" })).toBeDisabled();
   expect(screen.getByText("Available after the registration is confirmed.")).toBeInTheDocument();
 });
 
 it("keeps a paid request pending until verified receipts and prior discounts cover it", async () => {
-  render(<StaffRegistrationUpgrades registration={registration} userId="admin" language="en" onChanged={async () => {}} />);
+  render(<StaffRegistrationUpgrades registration={registration} userId="admin" onChanged={async () => {}} />);
   fireEvent.click(await screen.findByRole("button", { name: "Review paid request" }));
   expect(screen.getByText("Remaining to cover").nextSibling).toHaveTextContent("100.00");
   expect(screen.getByText(/Verify another/)).toHaveTextContent("100.00");
@@ -74,13 +75,13 @@ it("keeps a paid request pending until verified receipts and prior discounts cov
 
 it("offers a complimentary upgrade when no paid request is pending", async () => {
   vi.mocked(getUpgradeRequests).mockResolvedValue([]);
-  render(<StaffRegistrationUpgrades registration={registration} userId="admin" language="en" onChanged={async () => {}} />);
+  render(<StaffRegistrationUpgrades registration={registration} userId="admin" onChanged={async () => {}} />);
   expect(await screen.findByRole("button", { name: "Change registration" })).toHaveAttribute("aria-haspopup", "dialog");
   expect(screen.queryByRole("button", { name: "Review paid request" })).not.toBeInTheDocument();
 });
 
 it("opens a dialog and discards the acknowledgement when cancelled", async () => {
-  render(<StaffRegistrationUpgrades registration={registration} userId="admin" language="en" onChanged={async () => {}} />);
+  render(<StaffRegistrationUpgrades registration={registration} userId="admin" onChanged={async () => {}} />);
   fireEvent.click(await screen.findByRole("button", { name: "Change registration" }));
   expect(screen.getByRole("dialog", { name: "Change registration" })).toBeVisible();
   fireEvent.click(screen.getByRole("checkbox"));
@@ -94,7 +95,7 @@ it("opens a dialog and discards the acknowledgement when cancelled", async () =>
 it("keeps the registration action visible with a reason when no destination is eligible", async () => {
   vi.mocked(getUpgradeTargets).mockResolvedValue([]);
   vi.mocked(getUpgradeRequests).mockResolvedValue([]);
-  render(<StaffRegistrationUpgrades registration={registration} userId="admin" language="en" onChanged={async () => {}} />);
+  render(<StaffRegistrationUpgrades registration={registration} userId="admin" onChanged={async () => {}} />);
   expect(await screen.findByRole("button", { name: "Change registration" })).toBeDisabled();
   expect(screen.getByText("No registration changes are available.")).toBeInTheDocument();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

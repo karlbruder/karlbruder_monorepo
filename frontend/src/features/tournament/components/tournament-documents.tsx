@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { type AppLanguage } from "@/lib/i18n";
 import { useId } from "react";
 import type { AcceptanceContent, AdditionalTournamentDocument } from "@/features/tournament/api/tournaments";
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
@@ -12,15 +11,14 @@ const formats: Readonly<Record<string, string>> = {
   "image/png": "PNG",
 };
 
-export function TournamentDocuments({ policies, additionalDocuments = [], tournamentId, userId, language }: {
+export function TournamentDocuments({ policies, additionalDocuments = [], tournamentId, userId }: {
   policies: AcceptanceContent["policies"];
   additionalDocuments?: AdditionalTournamentDocument[];
   tournamentId: number;
   userId: string;
-  language: AppLanguage;
 }) {
   const titleId = useId();
-  const { t } = useTranslation("common", { lng: language });
+  const { t } = useTranslation("common");
   const files = [
     ...tournamentPolicies.flatMap(([purpose]) => {
       const file = policies[purpose].document;
@@ -39,7 +37,7 @@ export function TournamentDocuments({ policies, additionalDocuments = [], tourna
           return (
             <li key={file.id}>
               <TournamentDocumentButton label={`${file.title} · ${file.original_file_name}`} className="tournament-document-tile"
-                tournamentId={tournamentId} purpose={file.purpose} versionId={file.id} userId={userId} language={language}>
+                tournamentId={tournamentId} purpose={file.purpose} versionId={file.id} userId={userId}>
                 <span className="tournament-document-icon" aria-hidden="true"><span /></span>
                 <span className="tournament-document-title">
                   <strong>{file.title}</strong>

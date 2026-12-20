@@ -1,4 +1,4 @@
-import { type AppLanguage } from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,15 +25,14 @@ async function request(userId: string, path: string, init: RequestInit = {}) {
 export function StaffTournamentCover({
   userId,
   tournamentId,
-  language,
   fileName,
 }: {
   userId: string;
   tournamentId: number;
-  language: AppLanguage;
   fileName?: string | null;
 }) {
-  const en = language === "en";
+  const { t } = useTranslation("staffTournament");
+  const { t: tCommon } = useTranslation("common");
   const inputId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const client = useQueryClient();
@@ -61,11 +60,11 @@ export function StaffTournamentCover({
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (pending || !file) return;
-    if (!file.size) return setError(en ? "Choose a file with content." : "Selecione um arquivo com conteúdo.");
+    if (!file.size) return setError(t("chooseFileWithContent"));
     if (file.type !== "image/png" && file.type !== "image/jpeg") {
-      return setError(en ? "Choose a PNG or JPEG file." : "Escolha um arquivo PNG ou JPEG.");
+      return setError(t("choosePngOrJpeg"));
     }
-    if (file.size > maxBytes) return setError(en ? "Choose a file up to 10 MiB." : "Escolha um arquivo de até 10 MiB.");
+    if (file.size > maxBytes) return setError(t("chooseFileUpTo10Mib"));
     const scope = captureSessionScope();
     setPending(true);
     setError("");
@@ -85,17 +84,17 @@ export function StaffTournamentCover({
       if (!scope.isCurrent()) return;
       setOpen(false);
       setFile(null);
-      setSaved(en ? "Cover published." : "Capa publicada.");
+      setSaved(t("coverPublished"));
       await refresh();
     } catch (caught) {
       if (!scope.isCurrent()) return;
       const status = caught instanceof StaffTournamentError ? caught.status : undefined;
       setError(
         status === 413
-          ? (en ? "Choose a file up to 10 MiB." : "Escolha um arquivo de até 10 MiB.")
+          ? t("chooseFileUpTo10Mib")
           : status === 415
-            ? (en ? "Choose a PNG or JPEG file." : "Escolha um arquivo PNG ou JPEG.")
-            : (en ? "Could not publish the cover. Try again." : "Não foi possível publicar a capa. Tente novamente."),
+            ? t("choosePngOrJpeg")
+            : t("couldNotPublishCover"),
       );
     } finally {
       setPending(false);
@@ -110,10 +109,10 @@ export function StaffTournamentCover({
     try {
       await request(userId, `/staff/tournaments/${tournamentId}/cover`, { method: "DELETE" });
       if (!scope.isCurrent()) return;
-      setSaved(en ? "Cover removed." : "Capa removida.");
+      setSaved(t("coverRemoved"));
       await refresh();
     } catch {
-      if (scope.isCurrent()) setError(en ? "Could not remove the cover. Try again." : "Não foi possível remover a capa. Tente novamente.");
+      if (scope.isCurrent()) setError(t("couldNotRemoveCover"));
     } finally {
       setPending(false);
     }
@@ -121,33 +120,31 @@ export function StaffTournamentCover({
 
   return (
     <section className="review-card staff-tournament-documents" aria-labelledby={`${inputId}-title`}>
-      <h2 id={`${inputId}-title`}>{en ? "Tournament cover" : "Capa do torneio"}</h2>
+      <h2 id={`${inputId}-title`}>{t("tournamentCover")}</h2>
       <p>
-        {en
-          ? "This image is used on tournament cards and competition pages. It is not a registration document."
-          : "Esta imagem aparece nos cartões do torneio e nas páginas da competição. Ela não é um documento da inscrição."}
+        {t("coverHelp")}
       </p>
       {cover.data?.url ? (
         <p>
-          <img src={cover.data.url} alt={en ? "Current tournament cover" : "Capa atual do torneio"} style={{ maxWidth: "100%", maxHeight: 180 }} />
+          <img src={cover.data.url} alt={t("currentTournamentCover")} style={{ maxWidth: "100%", maxHeight: 180 }} />
           {fileName && <><br />{fileName}</>}
         </p>
       ) : (
-        <p>{en ? "No cover published." : "Nenhuma capa publicada."}</p>
+        <p>{t("noCoverPublished")}</p>
       )}
       <div className="staff-policy-actions">
         {cover.data?.url && (
           <button type="button" className="staff-document-danger" disabled={pending} onClick={() => void remove()}>
-            {en ? "Remove" : "Remover"}
+            {tCommon("remove")}
           </button>
         )}
         <button type="button" disabled={pending} onClick={() => { setOpen(current => !current); setError(""); }}>
-          {cover.data?.url ? (en ? "Replace" : "Substituir") : (en ? "Upload file" : "Enviar arquivo")}
+          {cover.data?.url ? tCommon("replace") : tCommon("uploadFile")}
         </button>
       </div>
       {open && (
         <form className="staff-policy-upload" onSubmit={submit}>
-          <label htmlFor={inputId}>{en ? "File" : "Arquivo"}</label>
+          <label htmlFor={inputId}>{tCommon("file")}</label>
           <input
             id={inputId}
             ref={fileInput}
@@ -156,15 +153,15 @@ export function StaffTournamentCover({
             disabled={pending}
             onChange={event => { setFile(event.target.files?.[0] ?? null); setError(""); }}
           />
-          <p>PNG {en ? "or" : "ou"} JPEG · {en ? "up to" : "até"} 10 MiB</p>
+          <p>PNG {t("or")} JPEG · {t("upTo")} 10 MiB</p>
           {error && <p role="alert">{error}</p>}
-          {pending && <p role="status">{en ? "Publishing cover..." : "Publicando capa..."}</p>}
+          {pending && <p role="status">{t("publishingCover")}</p>}
           <div className="staff-policy-actions">
             <button type="submit" className="staff-primary-button" disabled={!file || pending}>
-              {en ? "Publish cover" : "Publicar capa"}
+              {t("publishCover")}
             </button>
             <button type="button" disabled={pending} onClick={() => { setOpen(false); setFile(null); }}>
-              {en ? "Cancel" : "Cancelar"}
+              {tCommon("cancel")}
             </button>
           </div>
         </form>

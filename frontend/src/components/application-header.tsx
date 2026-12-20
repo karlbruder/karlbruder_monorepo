@@ -33,7 +33,7 @@ const languages = [
 ] as const;
 
 export function ApplicationHeader({ language, onLanguageChange, navigation, routeKey, account }: Props) {
-  const { t } = useTranslation(["header", "common"], { lng: language });
+  const { t } = useTranslation(["header", "common"]);
   const { appearance, changeAppearance } = useAppearance();
   const [panel, setPanel] = useState<{ name: Panel; routeKey: string } | null>(null);
   const [failedPhoto, setFailedPhoto] = useState<string>();

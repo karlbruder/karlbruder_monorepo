@@ -1,4 +1,5 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { i18n } from "@/lib/i18n";
 import { cleanup, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQuery } from "@/testing/render-with-query";
@@ -6,7 +7,8 @@ import { PersonalRegistrationsRoute } from "@/app/routes/tournament/personal-reg
 
 vi.mock("@/features/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { access_token: "token", user: { id: "owner" } } }) }));
 vi.mock("@/lib/supabase-client", () => ({ supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: { access_token: "token", user: { id: "owner" } } }, error: null })) } } }));
-vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "en", changeLanguage: () => {} }) }));
+vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "en", locale: "en-US", changeLanguage: () => {} }) }));
+beforeEach(async () => { await i18n.changeLanguage("en"); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 it("lists personal registrations with their status and individual destination", async () => {

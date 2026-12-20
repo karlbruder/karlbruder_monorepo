@@ -4,7 +4,6 @@ import { Link, useParams } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { getDefaultSender } from "@/features/messaging/api/messages";
 import { getTournamentMessageRecipients } from "@/features/tournament/api/messaging-recipients";
-import { useLanguage } from "@/hooks/use-language";
 import { useTranslation } from "react-i18next";
 
 const MessageComposer = lazy(async () => {
@@ -15,8 +14,7 @@ const MessageComposer = lazy(async () => {
 export function StaffMessagingRoute() {
   const { tournamentId = "" } = useParams();
   const { session } = useAuthSession();
-  const { language } = useLanguage();
-  const { t } = useTranslation("messaging", { lng: language });
+  const { t } = useTranslation("messaging");
   const userId = session!.user.id;
   const query = useQuery({ queryKey: ["tournament-message-recipients", userId, tournamentId],
     queryFn: () => getTournamentMessageRecipients(userId, tournamentId) });
@@ -30,7 +28,7 @@ export function StaffMessagingRoute() {
       ? t("invalidDefaultSender")
       : t("defaultSenderLoadFailed")} <button onClick={() => void sender.refetch()}>{t("retry")}</button></p>}
     {query.data && (sender.data || invalidSender) && <Suspense fallback={<p role="status">{t("loadingComposer")}</p>}>
-      <MessageComposer key={`${userId}:${tournamentId}`} userId={userId} senderEmail={sender.data?.sender ?? ""} language={language} recipients={query.data} />
+      <MessageComposer key={`${userId}:${tournamentId}`} userId={userId} senderEmail={sender.data?.sender ?? ""} recipients={query.data} />
     </Suspense>}
   </section>;
 }

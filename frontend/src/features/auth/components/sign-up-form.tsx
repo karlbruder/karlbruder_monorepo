@@ -1,26 +1,25 @@
 import { useTranslation } from "react-i18next";
-import { type TranslationKey, type AppLanguage } from "@/lib/i18n";
+import { type TranslationKey } from "@/lib/i18n";
 import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { accountRoutes } from "@/config/account-routes";
 import { signUp } from "@/features/auth/api/auth";
-import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
+import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorCopyKey, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
 import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";
 
 type Props = {
   returnTo: string;
   onSuccess: (email: string, hasSession: boolean) => void;
-  language: AppLanguage;
   authLoading: boolean;
   authError: TranslationKey | null;
   onGoogleSignIn: () => Promise<void>;
 };
 
-export default function SignUpForm({ returnTo, onSuccess, language, authLoading, authError, onGoogleSignIn }: Props) {
-  const { t } = useTranslation("common", { lng: language });
+export default function SignUpForm({ returnTo, onSuccess, authLoading, authError, onGoogleSignIn }: Props) {
+  const { t } = useTranslation("common");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
@@ -38,7 +37,7 @@ export default function SignUpForm({ returnTo, onSuccess, language, authLoading,
         if (isSupabaseAuthServiceUnavailable(error)) {
           setServiceUnavailable(true);
         } else {
-          setFormError(supabaseAuthErrorMessage(error, language, "sign_up"), supabaseAuthErrorField(error, "sign_up"));
+          setFormError(t(supabaseAuthErrorCopyKey(error, "sign_up")), supabaseAuthErrorField(error, "sign_up"));
         }
         return;
       }
@@ -52,9 +51,9 @@ export default function SignUpForm({ returnTo, onSuccess, language, authLoading,
 
   return (
     <>
-      {serviceUnavailable && <AuthStatusNotice language={language} kind="unavailable" />}
+      {serviceUnavailable && <AuthStatusNotice kind="unavailable" />}
       {authError && <p className="account-auth-error" role="alert">{t(authError)}</p>}
-      <GoogleSignInButton language={language} loading={authLoading} onSignIn={onGoogleSignIn} />
+      <GoogleSignInButton loading={authLoading} onSignIn={onGoogleSignIn} />
       <p className="account-auth-or">{t("useEmail")}</p>
       <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "sign-up-form-error" : undefined}>
         <div className="account-auth-field">

@@ -8,15 +8,14 @@ import { useTranslation } from "react-i18next";
 
 export function ApplicationLayout() {
   const { authReady, session, signOut, authError } = useAuthSession();
-  const { language, changeLanguage } = useLanguage();
+  const { language, locale, changeLanguage } = useLanguage();
   const { t } = useTranslation("navigation");
   const location = useLocation();
   const user = authReady ? session?.user : undefined;
-  const en = language === "en";
   const signOutError = authError === "unableToSignYouOut";
 
   return (
-    <div className="application-shell" lang={en ? "en-US" : "pt-BR"}>
+    <div className="application-shell" lang={locale}>
       <ApplicationHeader
         language={language}
         onLanguageChange={changeLanguage}

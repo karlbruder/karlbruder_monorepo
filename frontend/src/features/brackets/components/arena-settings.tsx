@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import "../styles/arena-settings.css";
+import { useTranslation } from "react-i18next";
+import "@/features/brackets/styles/arena-settings.css";
 
 export const MAX_ARENAS = 60;
 
@@ -20,7 +21,6 @@ type Props = {
   value: ArenaDefinition[];
   onChange: (value: ArenaDefinition[]) => void;
   disabled?: boolean;
-  en?: boolean;
 };
 
 type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
@@ -37,8 +37,8 @@ export function ArenaSettings({
   value,
   onChange,
   disabled = false,
-  en = false,
 }: Props) {
+  const { t } = useTranslation("competition");
   const enabled = value.length > 0;
   const [dodgeActive, setDodgeActive] = useState(isArenaDodgeActive);
   const [corner, setCorner] = useState<Corner>("top-left");
@@ -169,7 +169,7 @@ export function ArenaSettings({
                   }
                 }}
               />
-              <span>{en ? "Define Arena" : "Definir Arena"}</span>
+              <span>{t("defineArena")}</span>
             </label>
           </div>
         ) : (
@@ -180,13 +180,13 @@ export function ArenaSettings({
               disabled={disabled}
               onChange={(event) => toggle(event.target.checked)}
             />
-            <span>{en ? "Define Arena" : "Definir Arena"}</span>
+            <span>{t("defineArena")}</span>
           </label>
         )}
 
         {enabled && (
           <label className="arena-count">
-            <span>{en ? "Number of Arenas" : "Quantidade de arenas"}</span>
+            <span>{t("numberOfArenas")}</span>
             <input
               type="number"
               min={1}
@@ -208,7 +208,7 @@ export function ArenaSettings({
             <fieldset key={arena.number} className="arena-assignment" disabled={disabled}>
               <legend>Arena {arena.number}</legend>
               <label>
-                <span>{en ? "Judge's name" : "Nome do juiz"}</span>
+                <span>{t("judgeName")}</span>
                 <input
                   type="text"
                   maxLength={200}
@@ -217,7 +217,7 @@ export function ArenaSettings({
                 />
               </label>
               <label>
-                <span>{en ? "School" : "Escola"}</span>
+                <span>{t("school")}</span>
                 <input
                   type="text"
                   maxLength={200}

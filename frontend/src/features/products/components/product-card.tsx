@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { type AppLanguage } from "@/lib/i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useLanguage } from "@/hooks/use-language";
 import { Link } from "react-router-dom";
 import { addProductPrice, CatalogRequestError, deactivateProduct, editProduct, reactivateProduct, type CatalogProduct } from "@/features/products/api/staff-catalog";
 import { ProductPriceHistory } from "@/features/products/components/product-price-history";
@@ -13,7 +13,6 @@ type Change = "edit" | "price" | "deactivate" | "reactivate";
 type Props = {
   product: CatalogProduct;
   userId: string;
-  language: AppLanguage;
   knownUses: KnownUsesSource;
   onChanged: () => Promise<void>;
 };
@@ -34,8 +33,9 @@ function UseList({ uses, t }: { uses: KnownUse[]; t: TFunction<"products"> }) {
   </>;
 }
 
-export function ProductCard({ product, userId, language, knownUses, onChanged }: Props) {
-  const { t } = useTranslation("products", { lng: language });
+export function ProductCard({ product, userId, knownUses, onChanged }: Props) {
+  const { t } = useTranslation("products");
+  const { language, locale } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [review, setReview] = useState<Change | null>(null);
   const [name, setName] = useState(product.name);
@@ -128,10 +128,11 @@ export function ProductCard({ product, userId, language, knownUses, onChanged }:
 
   const stale = error instanceof CatalogRequestError && (error.status === 404 || error.status === 409);
   const usesReady = !usesPending && !knownUses.failed && uses !== undefined;
-  const price = formatBrlAmount(product.amount, language);
+  const { t: tCommon } = useTranslation("common");
+  const price = formatBrlAmount(product.amount, locale, tCommon("priceUnavailable"));
   const reviewTitle = review === "deactivate" ? t("deactivateTitle", { name: product.name })
     : review === "reactivate" ? t("reactivateTitle", { name: product.name }) : t("reviewTitle");
-  const newPrice = formatBrlAmount(normalizeBrlAmount(amount), language);
+  const newPrice = formatBrlAmount(normalizeBrlAmount(amount), locale, tCommon("priceUnavailable"));
   const effect = review === "deactivate" ? t("deactivateEffect")
     : review === "reactivate" ? t("reactivateEffect", { price })
     : review === "price" ? t("priceEffect") : t("editEffect");
@@ -157,7 +158,7 @@ export function ProductCard({ product, userId, language, knownUses, onChanged }:
         : <><button type="button" onClick={() => void openReview("reactivate")}>{t("reactivate")}</button><span className="product-catalog-note">{t("reactivateToEdit")}</span></>}
       <button type="button" aria-expanded={showHistory} onClick={() => setShowHistory(open => !open)}>{showHistory ? t("hidePriceHistory") : t("priceHistory")}</button>
     </div>}
-    {showHistory && !editing && !pricing && !review && <ProductPriceHistory userId={userId} productId={product.id} productName={product.name} language={language} />}
+    {showHistory && !editing && !pricing && !review && <ProductPriceHistory userId={userId} productId={product.id} productName={product.name} />}
 
     {editing && <form className="product-review" aria-labelledby={`${headingId}-edit`} onSubmit={submitEdit} noValidate>
       <h3 id={`${headingId}-edit`}>{t("edit")}</h3>

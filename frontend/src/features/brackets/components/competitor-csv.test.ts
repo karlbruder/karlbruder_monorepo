@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseCompetitorCsv } from "@/features/brackets/components/competitor-csv";
+import { CsvParseError, parseCompetitorCsv } from "@/features/brackets/components/competitor-csv";
+import { i18n } from "@/lib/i18n";
 
 describe("competitor CSV", () => {
   it("reads Brazilian CSV with header and CRLF", () => {
@@ -28,6 +29,22 @@ describe("competitor CSV", () => {
 
   it.each(["Ana,Clube,2020", "Ana,Clube,101", "Ana,Clube,-1", "Ana,Clube,2.5", "Nome,Escola", "Ana,", "Ana,Clube,Extra", '"Ana,Clube'])(
     "rejects malformed data: %s",
-    source => expect(() => parseCompetitorCsv(source)).toThrow(),
+    source => expect(() => parseCompetitorCsv(source)).toThrow(CsvParseError),
   );
+
+  it("throws competition keys that the catalog can translate", () => {
+    try {
+      parseCompetitorCsv("Ana,Clube,101");
+      throw new Error("expected CsvParseError");
+    } catch (error) {
+      expect(error).toBeInstanceOf(CsvParseError);
+      const parseError = error as CsvParseError;
+      expect(parseError.key).toBe("csvRowInvalidYears");
+      expect(parseError.values).toEqual({ number: 1 });
+      expect(i18n.t(parseError.key, { ns: "competition", lng: "pt", ...parseError.values }))
+        .toBe("Registro 1: informe de 0 a 100 anos de prática (número inteiro) ou deixe em branco.");
+      expect(i18n.t(parseError.key, { ns: "competition", lng: "en", ...parseError.values }))
+        .toBe("Row 1: enter a whole number of years from 0 to 100, or leave it blank.");
+    }
+  });
 });

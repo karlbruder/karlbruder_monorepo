@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { type AppLanguage } from "@/lib/i18n";
 
-export function AuthStatusNotice({ language, kind }: { language: AppLanguage; kind: "expired" | "unavailable" }) {
-  const { t } = useTranslation("common", { lng: language });
+export function AuthStatusNotice({ kind }: { kind: "expired" | "unavailable" }) {
+  const { t } = useTranslation("common");
   if (kind === "expired") {
     return (
       <div className="account-auth-notice info" role="status">

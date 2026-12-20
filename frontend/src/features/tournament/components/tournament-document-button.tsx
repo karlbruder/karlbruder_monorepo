@@ -1,8 +1,8 @@
-import { i18n, type AppLanguage } from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
 import { useState, type ReactNode } from "react";
 import { downloadTournamentDocument, type DocumentPurpose } from "@/features/tournament/api/tournaments";
 
-export function TournamentDocumentButton({ label, children, className, tournamentId, purpose, versionId, userId, language }: {
+export function TournamentDocumentButton({ label, children, className, tournamentId, purpose, versionId, userId }: {
   label: string;
   children?: ReactNode;
   className?: string;
@@ -10,8 +10,8 @@ export function TournamentDocumentButton({ label, children, className, tournamen
   purpose?: DocumentPurpose;
   versionId: number;
   userId: string;
-  language: AppLanguage;
 }) {
+  const { t } = useTranslation("common");
   const [state, setState] = useState<"ready" | "loading" | "error">("ready");
   const pending = state === "loading";
 
@@ -48,11 +48,11 @@ export function TournamentDocumentButton({ label, children, className, tournamen
   return (
     <span className="registration-policy">
       <button type="button" className={className ?? "registration-policy-open"} aria-disabled={pending}
-        aria-label={`${label} ${i18n.t("opensInNewTab", { lng: language, ns: "common" })}`} onClick={() => void openDocument()}>
-        {children ?? <>{i18n.t("view", { lng: language, ns: "common" })} {label.toLowerCase()} <span aria-hidden="true">↗</span></>}
+        aria-label={`${label} ${t("opensInNewTab")}`} onClick={() => void openDocument()}>
+        {children ?? <>{t("view")} {label.toLowerCase()} <span aria-hidden="true">↗</span></>}
       </button>
-      {pending && <span className="registration-help" role="status">{i18n.t("openingDocument", { lng: language, ns: "common" })}</span>}
-      {state === "error" && <span className="registration-field-error" role="alert">{i18n.t("couldNotOpenDocument", { lng: language, ns: "common" })}</span>}
+      {pending && <span className="registration-help" role="status">{t("openingDocument")}</span>}
+      {state === "error" && <span className="registration-field-error" role="alert">{t("couldNotOpenDocument")}</span>}
     </span>
   );
 }

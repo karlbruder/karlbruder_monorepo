@@ -4,7 +4,6 @@ import { deleteMessageDraftFile, uploadMessageFile } from "@/features/messaging/
 import type { MessageFile, MessageFileKind } from "@/features/messaging/api/messages";
 import type { MessageEditorHandle } from "@/features/messaging/components/message-editor";
 import { captureSessionScope } from "@/lib/session-scope";
-import type { AppLanguage } from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 import type { messagingTranslations } from "@/locales/messaging";
 
@@ -14,8 +13,8 @@ const maxFiles = 10;
 export const inlineTypes = "image/jpeg,image/png";
 export const attachmentTypes = `${inlineTypes},application/pdf`;
 
-export function useMessageDraftFiles(userId: string, language: AppLanguage, editor: RefObject<MessageEditorHandle | null>) {
-  const { t } = useTranslation("messaging", { lng: language });
+export function useMessageDraftFiles(userId: string, editor: RefObject<MessageEditorHandle | null>) {
+  const { t } = useTranslation("messaging");
   const [attachments, setAttachments] = useState<MessageFile[]>([]);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [images, setImages] = useState(new Map<string, MessageFile>());

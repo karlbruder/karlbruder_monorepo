@@ -1,5 +1,7 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { i18n, type TranslationKey, type AppLanguage } from "@/lib/i18n";
+import { type TranslationKey, type AppLocale } from "@/lib/i18n";
+import { useLanguage } from "@/hooks/use-language";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -25,26 +27,24 @@ type Props = {
   registrationStatus: string;
   onProofSubmitted: (registration: OwnerRegistration) => void;
   onRegistrationRefresh: () => Promise<unknown>;
-  language?: AppLanguage;
 };
 
 function formatMoney(
   value: string | number | null,
-  language: AppLanguage,
+  locale: AppLocale,
+  t: TFunction<"common">,
 ): string {
-  if (value === null) return i18n.t("toBeConfirmed", { lng: language, ns: "common" });
+  if (value === null) return t("toBeConfirmed");
   const amount = Number(value);
-  const locale = language === "pt" ? "pt-BR" : "en-US";
   return Number.isFinite(amount)
     ? new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(amount)
-    : i18n.t("toBeConfirmed", { lng: language, ns: "common" });
+    : t("toBeConfirmed");
 }
 
-function formatDateTime(value: string | null, language: AppLanguage): string {
-  if (!value) return i18n.t("toBeConfirmed", { lng: language, ns: "common" });
+function formatDateTime(value: string | null, locale: AppLocale, t: TFunction<"common">): string {
+  if (!value) return t("toBeConfirmed");
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return i18n.t("toBeConfirmed", { lng: language, ns: "common" });
-  const locale = language === "pt" ? "pt-BR" : "en-US";
+  if (Number.isNaN(date.getTime())) return t("toBeConfirmed");
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "long",
     timeStyle: "short",
@@ -72,9 +72,9 @@ export default function TournamentPaymentPanel({
   registrationStatus,
   onProofSubmitted,
   onRegistrationRefresh,
-  language = "pt",
 }: Props) {
-  const { t } = useTranslation("common", { lng: language });
+  const { t } = useTranslation("common");
+  const { locale } = useLanguage();
   const queryClient = useQueryClient();
   const requestPending = useRef(false);
   const [fileError, setFileError] = useState<TranslationKey | null>(null);
@@ -208,8 +208,8 @@ export default function TournamentPaymentPanel({
         {(approved || registrationStatus === "confirmed" || registrationStatus === "waitlist") && (
           <div><dt>{t("registrationPayment")}</dt><dd>{t("paymentConfirmed")}</dd></div>
         )}
-        <div><dt>{t(amountReceived == null ? "registrationFee" : "amountReceived")}</dt><dd className="registration-payment-amount">{formatMoney(amountReceived ?? feeAmount, language)}</dd></div>
-        <div><dt>{t("paymentDeadline")}</dt><dd>{formatDateTime(payment.payment_due_at, language)}</dd></div>
+        <div><dt>{t(amountReceived == null ? "registrationFee" : "amountReceived")}</dt><dd className="registration-payment-amount">{formatMoney(amountReceived ?? feeAmount, locale, t)}</dd></div>
+        <div><dt>{t("paymentDeadline")}</dt><dd>{formatDateTime(payment.payment_due_at, locale, t)}</dd></div>
         {canUpload && <div><dt>{t("pixKey")}</dt><dd>{payment.payment_options.pix.pix_key ?? t("tournamentsPixKeyNotConfiguredYet")}</dd></div>}
       </dl>
       {canUpload && registrationStatus === "awaiting_payment" && payment.current_review?.decision !== "rejected" && <p className="registration-help">{t("pixTransferInstructions")}</p>}
@@ -229,14 +229,14 @@ export default function TournamentPaymentPanel({
 
       <div className="registration-payment-proof-summary">
         <h3>{t("proofSummary")}</h3>
-        {openError && <p role="alert">{language === "en" ? "Could not open the proof." : "Não foi possível abrir o comprovante."}</p>}
-        {payment.proof_history && payment.proof_history.length > 1 && <ul>{payment.proof_history.map(proof => <li key={proof.id}>{proof.original_file_name} · {proof.review ? (proof.review.decision === "approved" ? (language === "en" ? "Approved" : "Aprovado") : (language === "en" ? "Rejected" : "Rejeitado")) : (language === "en" ? "Pending review" : "Em análise")}{proof.review?.rejection_reason && ` · ${proof.review.rejection_reason}`} <button type="button" onClick={() => void openProof(proof.id)}>{language === "en" ? "Open proof" : "Abrir comprovante"}</button></li>)}</ul>}
+        {openError && <p role="alert">{t("couldNotOpenProof")}</p>}
+        {payment.proof_history && payment.proof_history.length > 1 && <ul>{payment.proof_history.map(proof => <li key={proof.id}>{proof.original_file_name} · {proof.review ? (proof.review.decision === "approved" ? t("approved") : t("rejected")) : t("pendingReview")}{proof.review?.rejection_reason && ` · ${proof.review.rejection_reason}`} <button type="button" onClick={() => void openProof(proof.id)}>{t("openProof")}</button></li>)}</ul>}
         {payment.latest_payment_proof ? (
           <p>
             {t("latestUploadedProof")}: {payment.latest_payment_proof.original_file_name}
             <br />
-            {t("submittedOn")} {formatDateTime(payment.latest_payment_proof.submitted_at, language)}
-            {payment.proof_history?.length === 1 && <> <button type="button" onClick={() => void openProof(payment.proof_history![0].id)}>{language === "en" ? "Open proof" : "Abrir comprovante"}</button></>}
+            {t("submittedOn")} {formatDateTime(payment.latest_payment_proof.submitted_at, locale, t)}
+            {payment.proof_history?.length === 1 && <> <button type="button" onClick={() => void openProof(payment.proof_history![0].id)}>{t("openProof")}</button></>}
           </p>
         ) : (
           <p>{t("noPaymentProofUploadedYet")}</p>
@@ -245,7 +245,7 @@ export default function TournamentPaymentPanel({
 
       {canUpload && payment.latest_payment_proof && !showReplaceForm && (
         <button type="button" className="registration-submit" onClick={() => setReplaceMode(true)}>
-          {registrationStatus === "confirmed" ? (language === "en" ? "Submit another proof" : "Enviar outro comprovante") : t("replacePaymentProof")}
+          {registrationStatus === "confirmed" ? t("submitAnotherProof") : t("replacePaymentProof")}
         </button>
       )}
 

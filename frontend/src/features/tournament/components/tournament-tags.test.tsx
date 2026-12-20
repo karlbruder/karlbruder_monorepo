@@ -3,13 +3,14 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithQuery } from "@/testing/render-with-query";
 import { getSelection, getTags, saveSelection, saveTag, deleteTag, TagRequestError } from "@/features/tournament/api/tournament-tags";
 import { RegistrationTags, StaffTagConfiguration } from "@/features/tournament/components/tournament-tags";
+import { i18n } from "@/lib/i18n";
 
 vi.mock("@/features/tournament/api/tournament-tags", async original => ({
   ...await original<typeof import("@/features/tournament/api/tournament-tags")>(),
   getTags: vi.fn(), getSelection: vi.fn(), saveSelection: vi.fn(), saveTag: vi.fn(), deleteTag: vi.fn(),
 }));
 const tag = { id: 3, tournament_id: 42, name: "Mystai", eligibility_description: "Primeira competição" };
-const props = { userId: "owner", tournamentId: 42, language: "pt" as const };
+const props = { userId: "owner", tournamentId: 42 };
 beforeEach(() => { vi.mocked(getTags).mockResolvedValue([tag]); vi.mocked(getSelection).mockResolvedValue([]); });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
@@ -49,7 +50,8 @@ it("hides athlete tags when the tournament has none", async () => {
 });
 
 it("keeps staff-entered descriptions unchanged in the English interface", async () => {
-  renderWithQuery(<RegistrationTags {...props} number="T42-1" language="en" />);
+  await i18n.changeLanguage("en");
+  renderWithQuery(<RegistrationTags {...props} number="T42-1" />);
   expect(await screen.findByText("Primeira competição")).toBeInTheDocument();
 });
 

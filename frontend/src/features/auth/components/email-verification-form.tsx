@@ -1,23 +1,21 @@
 import { useTranslation } from "react-i18next";
-import { type AppLanguage } from "@/lib/i18n";
 import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { accountRoutes } from "@/config/account-routes";
 import { resend, verifyOtp } from "@/features/auth/api/auth";
-import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
+import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorCopyKey, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
 
 type Props = {
   email: string;
   returnTo: string;
-  language: AppLanguage;
   onVerified: () => void;
 };
 
-export default function EmailVerificationForm({ email, returnTo, language, onVerified }: Props) {
-  const { t } = useTranslation("common", { lng: language });
+export default function EmailVerificationForm({ email, returnTo, onVerified }: Props) {
+  const { t } = useTranslation("common");
   const [code, setCode] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
@@ -42,7 +40,7 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
         if (isSupabaseAuthServiceUnavailable(error)) {
           setServiceUnavailable(true);
         } else {
-          setFormError(supabaseAuthErrorMessage(error, language, "verify_email"), supabaseAuthErrorField(error, "verify_email"));
+          setFormError(t(supabaseAuthErrorCopyKey(error, "verify_email")), supabaseAuthErrorField(error, "verify_email"));
         }
         return;
       }
@@ -64,7 +62,7 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
         if (isSupabaseAuthServiceUnavailable(error)) {
           setServiceUnavailable(true);
         } else {
-          setFormError(supabaseAuthErrorMessage(error, language, "resend_verification"));
+          setFormError(t(supabaseAuthErrorCopyKey(error, "resend_verification")));
         }
         return;
       }
@@ -78,7 +76,7 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
 
   return (
     <>
-      {serviceUnavailable && <AuthStatusNotice language={language} kind="unavailable" />}
+      {serviceUnavailable && <AuthStatusNotice kind="unavailable" />}
       <div className="account-auth-notice success" role="status">
         <strong>{t("sentCodeToEmail")}</strong>
         <p className="account-auth-muted">{t("emailCodeInstructions")}</p>

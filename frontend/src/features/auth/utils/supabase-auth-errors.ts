@@ -1,4 +1,4 @@
-import { i18n, type TranslationKey, type AppLanguage } from "@/lib/i18n";
+import { type TranslationKey } from "@/lib/i18n";
 import { isAuthRetryableFetchError, isAuthWeakPasswordError, type AuthError } from "@supabase/supabase-js";
 
 export type AuthErrorField = "email" | "password" | "passwordRepeat" | "code";
@@ -111,14 +111,6 @@ export function supabaseAuthErrorCopyKey(
     return AUTH_ERROR_COPY[code]!;
   }
   return CONTEXT_FALLBACK[context];
-}
-
-export function supabaseAuthErrorMessage(
-  error: unknown,
-  language: AppLanguage,
-  context: SupabaseAuthErrorContext,
-): string {
-  return i18n.t(supabaseAuthErrorCopyKey(error, context), { lng: language, ns: "common" });
 }
 
 export function supabaseAuthRedirectErrorCopyKey(

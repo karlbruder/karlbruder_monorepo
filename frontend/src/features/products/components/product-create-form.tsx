@@ -1,14 +1,13 @@
 import { useTranslation } from "react-i18next";
-import { type AppLanguage } from "@/lib/i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { createProduct } from "@/features/products/api/staff-catalog";
 import { captureSessionScope } from "@/lib/session-scope";
 import { isValidBrlAmount, normalizeBrlAmount } from "@/utils/brl-amount";
 
-type Props = { userId: string; language: AppLanguage; onCreated: () => Promise<void>; onCancel: () => void };
+type Props = { userId: string; onCreated: () => Promise<void>; onCancel: () => void };
 
-export function ProductCreateForm({ userId, language, onCreated, onCancel }: Props) {
-  const { t } = useTranslation("products", { lng: language });
+export function ProductCreateForm({ userId, onCreated, onCancel }: Props) {
+  const { t } = useTranslation("products");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");

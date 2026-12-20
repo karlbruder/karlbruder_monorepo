@@ -1,5 +1,6 @@
 vi.mock("@/lib/supabase-client", () => ({ supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: { access_token: "staff-token", user: { id: "staff" } } }, error: null })) } } }));
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { setTestLanguage } from "@/testing/set-test-language";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ProductCatalog } from "@/features/products/components/product-catalog";
@@ -23,7 +24,7 @@ function knownUses(overrides: Partial<KnownUsesSource> = {}): KnownUsesSource {
 }
 
 function renderCatalog(source = knownUses(), onChanged = vi.fn(async () => {})) {
-  renderWithQuery(<MemoryRouter><ProductCatalog userId="staff" language="pt" knownUses={source} onChanged={onChanged} /></MemoryRouter>);
+  renderWithQuery(<MemoryRouter><ProductCatalog userId="staff" knownUses={source} onChanged={onChanged} /></MemoryRouter>);
   return { source, onChanged };
 }
 
@@ -202,8 +203,9 @@ it("confirms deactivation and reactivation, including a product with no known us
 });
 
 it("shows the English reactivation review with the product name and current price", async () => {
+  await setTestLanguage("en");
   fetchMock.mockResolvedValue(json([plus]));
-  renderWithQuery(<MemoryRouter><ProductCatalog userId="staff" language="en" knownUses={knownUses()} onChanged={vi.fn(async () => {})} /></MemoryRouter>);
+  renderWithQuery(<MemoryRouter><ProductCatalog userId="staff" knownUses={knownUses()} onChanged={vi.fn(async () => {})} /></MemoryRouter>);
   await screen.findByRole("heading", { name: "Inscrição Plus" });
   const item = within(card("Inscrição Plus"));
   fireEvent.click(item.getByRole("button", { name: "Reactivate" }));

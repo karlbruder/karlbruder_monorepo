@@ -1,5 +1,5 @@
-import { useContext, useState } from "react";
-import { LanguageContext } from "@/hooks/use-language";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -37,7 +37,8 @@ import {
 
 
 export default function BracketsCreateRoute() {
-  const en = useContext(LanguageContext)?.language === "en";
+  const { t } = useTranslation("competition");
+  const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { session, authReady } = useAuthSession();
@@ -190,11 +191,11 @@ export default function BracketsCreateRoute() {
 
 
   if (!authReady) {
-    return <p>{en ? "Loading..." : "Carregando..."}</p>;
+    return <p>{tCommon("loading")}</p>;
   }
 
   if (!admin) {
-    return <p>{en ? "Access denied." : "Acesso não autorizado."}</p>;
+    return <p>{tCommon("accessDenied")}</p>;
   }
 
 
@@ -206,15 +207,15 @@ export default function BracketsCreateRoute() {
           onSubmit={handleCreate}
           onCancel={() => navigate("/staff/tournaments")}
         >
-          <section className="tc-panel" aria-label={en ? "Registration products" : "Produtos de inscrição"}>
+          <section className="tc-panel" aria-label={t("registrationProducts")}>
             {products.isLoading && (
-              <p role="status">{en ? "Loading products..." : "Carregando produtos..."}</p>
+              <p role="status">{t("loadingProducts")}</p>
             )}
             {products.isError && (
               <p role="alert">
-                {en ? "Could not load products." : "Não foi possível carregar os produtos."}{" "}
+                {t("couldNotLoadProducts")}{" "}
                 <button type="button" onClick={() => void products.refetch()}>
-                  {en ? "Try again" : "Tentar novamente"}
+                  {t("tryAgain")}
                 </button>
               </p>
             )}
@@ -222,7 +223,6 @@ export default function BracketsCreateRoute() {
               products={products.data ?? []}
               selection={selection}
               onChange={setSelection}
-              language={en ? "en" : "pt"}
             />
           </section>
         </TournamentCreateForm>
@@ -231,20 +231,20 @@ export default function BracketsCreateRoute() {
           <div className="tc-container">
             <section className="tc-panel">
 
-              <h1>{en ? "Tournament created" : "Torneio criado"}</h1>
+              <h1>{t("tournamentCreated")}</h1>
 
               <p>
-                {en ? "The tournament was saved, but some documents could not be uploaded." : "O torneio foi salvo, mas não foi possível concluir o envio de todos os documentos."}
+                {t("tournamentSavedDocumentsFailed")}
               </p>
 
               <p>
-                {en ? "Open tournament administration to review uploaded files and add the rest." : "Acesse a administração do torneio para verificar os arquivos enviados e adicionar os restantes."}
+                {t("openAdministrationForDocuments")}
               </p>
 
               <Link
                 to={`/staff/tournaments/${partialSave}`}
               >
-                {en ? "Manage tournament" : "Gerenciar torneio"}
+                {t("manageTournament")}
               </Link>
 
             </section>

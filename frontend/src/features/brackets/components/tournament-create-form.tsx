@@ -1,6 +1,6 @@
-import { useContext, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import "@/features/brackets/styles/tournament-create.css";
-import { LanguageContext } from "@/hooks/use-language";
 import {
   ArenaSettings,
   type ArenaDefinition,
@@ -9,40 +9,25 @@ import {
   ScoringSettings,
   DEFAULT_SCORING,
   isScoringSupported,
-  UNSUPPORTED_SCORING_MESSAGE,
   type ScoringConfig,
 } from "@/features/brackets/components/scoring-settings";
 
-/* =====================================================
-   DISCIPLINES
-   ===================================================== */
-
 const modalities = [
-  ["longsword", "Espada longa"],
-  ["sabre", "Sabre"],
-  ["rapier", "Rapieira"],
-  ["rapier_dagger", "Rapieira e adaga"],
-  ["singlestick", "Singlestick"],
-  ["sword_buckler", "Espada e broquel"],
-  ["sidesword", "Espada de lado"],
+  ["longsword", "longsword"],
+  ["sabre", "sabre"],
+  ["rapier", "rapier"],
+  ["rapier_dagger", "rapierAndDagger"],
+  ["singlestick", "singlestick"],
+  ["sword_buckler", "swordAndBuckler"],
+  ["sidesword", "sidesword"],
 ] as const;
-
-
-/* =====================================================
-   COMPETITION FORMATS
-   ===================================================== */
 
 const formats = [
-  ["round_robin", "Todos contra todos"],
-  ["double_elimination", "Eliminação dupla"],
-  ["single_elimination", "Mata-mata"],
-  ["swiss", "Sistema suíço"],
+  ["round_robin", "roundRobin"],
+  ["double_elimination", "doubleElimination"],
+  ["single_elimination", "singleElimination"],
+  ["swiss", "swiss"],
 ] as const;
-
-
-/* =====================================================
-   TYPES
-   ===================================================== */
 
 type Modality = typeof modalities[number][0];
 
@@ -56,19 +41,23 @@ type DocumentKey =
   | "cover"
   | "ruleset";
 
+const regions: Region[] = ["limbs", "torso", "head"];
 
-const regions: [Region, string][] = [
-  ["limbs", "Membros"],
-  ["torso", "Tronco"],
-  ["head", "Cabeça"],
+const documents: [DocumentKey, "tournamentCover" | "technicalRules", string][] = [
+  ["cover", "tournamentCover", "image/png"],
+  ["ruleset", "technicalRules", "application/pdf"],
 ];
 
-
-const documents: [DocumentKey, string, string][] = [
-  ["cover", "Capa do torneio", "image/png"],
-  ["ruleset", "Regulamento técnico", "application/pdf"],
-];
-
+const createErrorKeys: Record<string, "accessDeniedStaff" | "invalidFileSize" | "invalidFileName" | "invalidProducts" | "productUnavailable" | "chooseSwissQualification" | "onlyCleanScoring" | "selectControlPointsOfThree"> = {
+  access_denied: "accessDeniedStaff",
+  invalid_file_size: "invalidFileSize",
+  invalid_file_name: "invalidFileName",
+  invalid_products: "invalidProducts",
+  product_unavailable: "productUnavailable",
+  unsupported_competition_format: "chooseSwissQualification",
+  unsupported_scoring_method: "onlyCleanScoring",
+  unsupported_control_points: "selectControlPointsOfThree",
+};
 
 export type TournamentDraft = {
   name: string;
@@ -98,33 +87,20 @@ export type TournamentDraft = {
   is_registration_closed: boolean;
 };
 
-
 type Props = {
   onSubmit: (draft: TournamentDraft) => Promise<void>;
   onCancel: () => void;
   children?: ReactNode;
 };
 
-
-/* =====================================================
-   COMPONENT
-   ===================================================== */
-
 export function TournamentCreateForm({
   onSubmit,
   onCancel,
   children,
 }: Props) {
-  const en = useContext(LanguageContext)?.language === "en";
-  const translations: Record<string, string> = {
-    "Espada longa": "Longsword", "Rapieira": "Rapier", "Rapieira e adaga": "Rapier and dagger",
-    "Espada e broquel": "Sword and buckler", "Espada de lado": "Sidesword",
-    "Todos contra todos": "Round robin", "Eliminação dupla": "Double elimination", "Mata-mata": "Single elimination", "Sistema suíço": "Swiss system",
-    "Membros": "Limbs", "Tronco": "Torso", "Cabeça": "Head", "Capa do torneio": "Tournament cover", "Cronograma": "Schedule",
-    "Regulamento técnico": "Technical rules", "Requisitos de equipamento": "Equipment requirements", "Termos e condições do torneio": "Tournament terms and conditions", "Manual do visitante da cidade": "City visitor guide",
-  };
-  const t = (value: string) => en ? (translations[value] ?? value) : value;
-  const unsupportedScoringMessage = en ? "Only clean-hit scoring without doubles and control points with a value of 3 are available." : UNSUPPORTED_SCORING_MESSAGE;
+  const { t } = useTranslation("competition");
+  const { t: tCommon } = useTranslation("common");
+  const unsupportedScoringMessage = t("onlyCleanHitAndControlThree");
 
   const [scoring, setScoring] =
     useState<ScoringConfig>({
@@ -167,11 +143,6 @@ const unsupportedScoring =
 
   const [saving, setSaving] = useState(false);
 
-
-  /* ===================================================
-     DISCIPLINE SELECTION
-     =================================================== */
-
   function toggle(id: Modality, checked: boolean) {
     setSelected((old) => {
       const next = { ...old };
@@ -189,7 +160,6 @@ const unsupportedScoring =
       return next;
     });
   }
-
 
   function updatePoints(
     modality: Modality,
@@ -211,11 +181,6 @@ const unsupportedScoring =
     });
   }
 
-
-  /* ===================================================
-     FILE SELECTION
-     =================================================== */
-
   function updateFile(
     key: DocumentKey,
     file?: File
@@ -233,11 +198,6 @@ const unsupportedScoring =
     });
   }
 
-
-  /* ===================================================
-     SAVING
-     =================================================== */
-
   async function submit(
     event: FormEvent<HTMLFormElement>
   ) {
@@ -253,33 +213,29 @@ const unsupportedScoring =
     }
 
     if (unsupportedFormat) {
-      setError(
-        en ? "Select Swiss qualification and round-robin finals." : "Formato de competição ainda não implementado. Selecione Sistema suíço na fase classificatória e Todos contra todos na fase final."
-      );
+      setError(t("selectSwissAndRoundRobin"));
       return;
     }
 
     const participantCapacity = Number(capacity);
 
     if (!name.trim()) {
-      setError(en ? "Enter the tournament name." : "Informe o nome do torneio.");
+      setError(t("enterTournamentName"));
       return;
     }
 
     if (!description.trim()) {
-      setError(en ? "Enter the tournament description." : "Informe a descrição do torneio.");
+      setError(t("enterTournamentDescription"));
       return;
     }
 
     if (!start || !end) {
-      setError(en ? "Enter the tournament dates." : "Informe as datas do torneio.");
+      setError(t("enterTournamentDates"));
       return;
     }
 
     if (end < start) {
-      setError(
-        en ? "The end date cannot be before the start date." : "A data de término não pode ser anterior à data de início."
-      );
+      setError(t("endDateBeforeStart"));
       return;
     }
 
@@ -288,11 +244,7 @@ const unsupportedScoring =
       && registrationCloses
       && registrationCloses < registrationOpens
     ) {
-      setError(
-        en
-          ? "Registration cannot close before it opens."
-          : "O encerramento das inscrições não pode ser anterior à abertura."
-      );
+      setError(t("registrationCloseBeforeOpen"));
       return;
     }
 
@@ -300,7 +252,7 @@ const unsupportedScoring =
       !Number.isSafeInteger(participantCapacity) ||
       participantCapacity < 1
     ) {
-      setError(en ? "Enter a valid capacity." : "Informe uma capacidade válida.");
+      setError(t("enterValidCapacity"));
       return;
     }
 
@@ -313,7 +265,7 @@ const unsupportedScoring =
     });
 
     if (!chosen.length) {
-      setError(en ? "Select at least one discipline." : "Selecione pelo menos uma modalidade.");
+      setError(t("selectAtLeastOneDiscipline"));
       return;
     }
 
@@ -322,14 +274,12 @@ const unsupportedScoring =
         Object.values(points).every((p) => p === 0)
       )
     ) {
-      setError(
-        en ? "Each discipline must award points for at least one region." : "Cada modalidade deve ter ao menos uma região com pontuação positiva."
-      );
+      setError(t("disciplineMustAwardPoints"));
       return;
     }
 
     if (chosen.some(({ match_time_limit_seconds }) => !Number.isSafeInteger(match_time_limit_seconds) || match_time_limit_seconds < 1)) {
-      setError(en ? "Enter a valid match duration for each discipline." : "Informe uma duração válida para cada modalidade.");
+      setError(t("enterValidMatchDuration"));
       return;
     }
 
@@ -361,29 +311,14 @@ const unsupportedScoring =
         is_registration_closed: registrationClosed,
       });
 
-    } catch (error) {
-      const messages: Record<string, [string, string]> = {
-        access_denied: ["Access denied. Sign in with a staff account.", "Acesso negado. Entre com uma conta da equipe."],
-        invalid_file_size: ["Each file must be nonempty and at most 10 MiB.", "Cada arquivo deve ter conteúdo e possuir até 10 MiB."],
-        invalid_file_name: ["File names must have at most 255 characters.", "O nome do arquivo deve ter até 255 caracteres."],
-        invalid_products: ["Enter a name, description and valid BRL price for each product.", "Informe nome, descrição e preço em BRL válido para cada produto."],
-        product_unavailable: ["A selected product is no longer available. Refresh the products and revise your selection.", "Um produto selecionado não está mais disponível. Atualize os produtos e revise sua seleção."],
-        unsupported_competition_format: ["Choose Swiss qualification and round-robin finals.", "Selecione Sistema suíço na fase classificatória e Todos contra todos na fase final."],
-        unsupported_scoring_method: ["Only clean scoring without doubles is available.", "Apenas Ponto limpo, sem Double, está disponível."],
-        unsupported_control_points: ["Select a specific control point value of 3.", "Selecione o valor específico de 3 pontos de controle."],
-      };
-      const code = error instanceof Error ? error.message : "";
-      setError(messages[code]?.[en ? 0 : 1] ?? (en ? "Could not create the tournament. Check the fields and try again." : "Não foi possível criar o torneio. Confira os campos e tente novamente."));
+    } catch (caught) {
+      const code = caught instanceof Error ? caught.message : "";
+      setError(createErrorKeys[code] ? t(createErrorKeys[code]) : t("couldNotCreateTournament"));
 
     } finally {
       setSaving(false);
     }
   }
-
-
-  /* ===================================================
-     INTERFACE
-     =================================================== */
 
   return (
     <main className="tournament-create">
@@ -392,16 +327,15 @@ const unsupportedScoring =
 
         <header>
           <span className="tc-kicker">
-            {en ? "Administration / Tournaments" : "Administração / Torneios"}
+            {t("administrationTournaments")}
           </span>
 
-          <h1>{en ? "Create tournament" : "Criar torneio"}</h1>
+          <h1>{t("createTournament")}</h1>
 
           <p>
-            {en ? "Configure disciplines, documents and competition format." : "Configure as modalidades, a documentação e o formato da competição."}
+            {t("configureDisciplinesDocumentsFormat")}
           </p>
         </header>
-
 
         <form onSubmit={submit}>
 
@@ -410,20 +344,18 @@ const unsupportedScoring =
             className="tc-body"
           >
 
-            {/* GENERAL INFORMATION */}
-
             <section className="tc-panel">
 
-              <h2>{en ? "General information" : "Informações gerais"}</h2>
+              <h2>{t("generalInformation")}</h2>
 
               <label>
-                {en ? "Tournament name" : "Nome do torneio"}
+                {t("tournamentName")}
 
                 <input
                   required
                   type="text"
                   maxLength={200}
-                  placeholder={en ? "e.g. Monomachia 2027" : "Ex.: Monomachia 2027"}
+                  placeholder={t("tournamentNameExample")}
                   value={name}
                   onChange={(e) =>
                     setName(e.target.value)
@@ -431,14 +363,13 @@ const unsupportedScoring =
                 />
               </label>
 
-
               <label>
-                {en ? "Description" : "Descrição"}
+                {tCommon("description")}
 
                 <textarea
                   required
                   rows={5}
-                  placeholder={en ? "Describe the tournament..." : "Descreva o torneio..."}
+                  placeholder={t("describeTournament")}
                   value={description}
                   onChange={(e) =>
                     setDescription(e.target.value)
@@ -446,11 +377,10 @@ const unsupportedScoring =
                 />
               </label>
 
-
               <div className="tc-grid">
 
                 <label>
-                  {en ? "Start date" : "Data de início"}
+                  {t("startDate")}
 
                   <input
                     required
@@ -463,7 +393,7 @@ const unsupportedScoring =
                 </label>
 
                 <label>
-                  {en ? "End date" : "Data de término"}
+                  {t("endDate")}
 
                   <input
                     required
@@ -478,16 +408,15 @@ const unsupportedScoring =
 
               </div>
 
-
               <label>
-                {en ? "Maximum participant capacity" : "Capacidade máxima de participantes"}
+                {t("maximumCapacity")}
 
                 <input
                   required
                   type="number"
                   min={1}
                   step={1}
-                  placeholder={en ? "e.g. 100" : "Ex.: 100"}
+                  placeholder={t("capacityExample")}
                   value={capacity}
                   onChange={(e) =>
                     setCapacity(e.target.value)
@@ -497,7 +426,7 @@ const unsupportedScoring =
 
               <div className="tc-grid">
                 <label>
-                  {en ? "Registration opens" : "Abertura das inscrições"}
+                  {t("registrationOpens")}
                   <input
                     type="date"
                     value={registrationOpens}
@@ -506,7 +435,7 @@ const unsupportedScoring =
                 </label>
 
                 <label>
-                  {en ? "Registration closes" : "Encerramento das inscrições"}
+                  {t("registrationCloses")}
                   <input
                     type="date"
                     min={registrationOpens || undefined}
@@ -522,7 +451,7 @@ const unsupportedScoring =
                   checked={internal}
                   onChange={(e) => setInternal(e.target.checked)}
                 />
-                <span>{en ? "Internal tournament" : "Torneio interno"}</span>
+                <span>{t("internalTournament")}</span>
               </label>
 
               <label className="tc-option">
@@ -531,30 +460,27 @@ const unsupportedScoring =
                   checked={registrationClosed}
                   onChange={(e) => setRegistrationClosed(e.target.checked)}
                 />
-                <span>{en ? "Registration closed" : "Inscrições encerradas"}</span>
+                <span>{t("registrationClosed")}</span>
               </label>
 
             </section>
 
-
-            {/* DISCIPLINES AND SCORING */}
-
             <section className="tc-panel">
 
-              <h2>{en ? "Disciplines and scoring" : "Modalidades e pontuação"}</h2>
+              <h2>{t("disciplinesAndScoring")}</h2>
 
               <p className="tc-hint">
-                {en ? "Select the disciplines for the tournament." : "Selecione as modalidades que serão disputadas no torneio."}
+                {t("selectTournamentDisciplines")}
               </p>
 
               <details className="tc-dropdown">
 
                 <summary>
-                  {en ? "Select disciplines" : "Selecionar modalidades"}
+                  {t("selectDisciplines")}
                   ({Object.keys(selected).length})
                 </summary>
 
-                {modalities.map(([id, label]) => (
+                {modalities.map(([id, labelKey]) => (
 
                   <div
                     className="tc-modality"
@@ -571,25 +497,24 @@ const unsupportedScoring =
                         }
                       />
 
-                      {t(label)}
+                      {t(labelKey)}
 
                     </label>
-
 
                     {selected[id] && (
 
                       <div className="tc-grid tc-points">
                         <label>
-                          {en ? "Match duration (seconds)" : "Duração da luta (segundos)"}
+                          {t("matchDurationSeconds")}
                           <input type="number" min={1} step={1} required value={timeLimits[id] ?? "180"}
                             onChange={(event) => setTimeLimits(old => ({ ...old, [id]: event.target.value }))} />
                         </label>
 
-                        {regions.map(([region, title]) => (
+                        {regions.map((region) => (
 
                           <label key={region}>
 
-                            {t(title)}
+                            {t(region)}
 
                             <select
                               value={
@@ -632,55 +557,45 @@ const unsupportedScoring =
               </details>
 
               <p className="tc-hint">
-                {en ? "0 means no points are awarded for that region." : "0 indica que a região não concede pontos."}
+                {t("zeroMeansNoPoints")}
               </p>
-
-              
 
             </section>
 
-            {/* SCORING CALCULATION */}
-
             <section className="tc-panel">
             <ScoringSettings
-                en={en}
                 value={scoring}
                 onChange={setScoring}
                 disabled={saving}
             />
             </section>
 
-            {/* ARENAS */}
-
             <section className="tc-panel">
               <ArenaSettings
-                en={en}
                 value={arenas}
                 onChange={setArenas}
                 disabled={saving}
               />
             </section>
 
-            {/* SCHEDULE AND DOCUMENTS */}
-
             <section className="tc-panel">
 
-              <h2>{en ? "Cover and rules" : "Capa e regulamento"}</h2>
+              <h2>{t("coverAndRules")}</h2>
 
-              {documents.map(([key, label, mime]) => (
+              {documents.map(([key, labelKey, mime]) => (
 
                 <label
                   className="tc-file"
                   key={key}
                 >
 
-                  {t(label)}
+                  {t(labelKey)}
 
                   <small>
                     {mime === "image/png"
-                      ? (en ? "PNG image" : "Imagem PNG")
-                      : (en ? "PDF document" : "Documento PDF")}
-                    {en ? " — Maximum 10 MiB" : " — Máximo de 10 MiB"}
+                      ? t("pngImage")
+                      : t("pdfDocument")}
+                    {t("maximum10Mib")}
                   </small>
 
                   <input
@@ -708,9 +623,7 @@ const unsupportedScoring =
 
                         updateFile(key);
 
-                        setError(
-                          en ? `Invalid file format: ${t(label)}.` : `Formato de arquivo inválido: ${label}.`
-                        );
+                        setError(t("invalidFileFormat", { label: t(labelKey) }));
 
                         return;
                       }
@@ -722,9 +635,7 @@ const unsupportedScoring =
 
                         updateFile(key);
 
-                        setError(
-                          en ? `${t(label)}: the file must be at most 10 MiB.` : `${label}: o arquivo deve possuir até 10 MiB.`
-                        );
+                        setError(t("fileTooLarge", { label: t(labelKey) }));
 
                         return;
                       }
@@ -738,7 +649,7 @@ const unsupportedScoring =
 
                   {files[key] && (
                     <small className="tc-hint">
-                      {en ? "Selected file:" : "Arquivo selecionado:"}{" "}
+                      {t("selectedFile")}{" "}
                       {files[key]?.name}
                     </small>
                   )}
@@ -749,24 +660,19 @@ const unsupportedScoring =
 
             </section>
 
-
-            {/* COMPETITION FORMAT */}
-
             <section className="tc-panel">
 
-              <h2>{en ? "Competition format" : "Formato da competição"}</h2>
+              <h2>{t("competitionFormat")}</h2>
 
               <p className="tc-hint">
-                {en ? "Select the format used in each phase." : "Selecione o sistema de chaveamento utilizado em cada fase."}
+                {t("selectPhaseFormat")}
               </p>
 
               <div className="tc-grid tc-competition-grid">
 
-                {/* GROUP STAGE */}
-
                 <fieldset className="tc-formats">
 
-                  <legend>{en ? "Group stage" : "Fase de grupos"}</legend>
+                  <legend>{t("groupStage")}</legend>
 
                   <label className="tc-option">
 
@@ -778,11 +684,11 @@ const unsupportedScoring =
                       onChange={() => setPool("none")}
                     />
 
-                    <span>{en ? "No group stage" : "Sem fase de grupos"}</span>
+                    <span>{t("noGroupStage")}</span>
 
                   </label>
 
-                  {formats.map(([id, label]) => (
+                  {formats.map(([id, labelKey]) => (
 
                     <label
                       className="tc-option"
@@ -797,7 +703,7 @@ const unsupportedScoring =
                         onChange={() => setPool(id)}
                       />
 
-                      <span>{t(label)}</span>
+                      <span>{t(labelKey)}</span>
 
                     </label>
 
@@ -805,14 +711,11 @@ const unsupportedScoring =
 
                 </fieldset>
 
-
-                {/* ELIMINATION STAGE */}
-
                 <fieldset className="tc-formats">
 
-                  <legend>{en ? "Elimination / final stage" : "Fase eliminatória / final"}</legend>
+                  <legend>{t("eliminationFinalStage")}</legend>
 
-                  {formats.map(([id, label]) => (
+                  {formats.map(([id, labelKey]) => (
 
                     <label
                       className="tc-option"
@@ -827,7 +730,7 @@ const unsupportedScoring =
                         onChange={() => setElim(id)}
                       />
 
-                      <span>{t(label)}</span>
+                      <span>{t(labelKey)}</span>
 
                     </label>
 
@@ -837,21 +740,18 @@ const unsupportedScoring =
 
               </div>
 
-
-              {/* UNSUPPORTED FORMAT WARNING */}
-
              {unsupportedFormat && (
                 <div className="tc-format-warning" role="alert">
                     <strong>
-                    {en ? "Competition format not yet implemented" : "Formato de competição ainda não implementado"}
+                    {t("competitionFormatNotImplemented")}
                     </strong>
 
                     <p>
-                    {en ? "Only Swiss qualification and round-robin finals are currently available. Other formats will be added later." : "Atualmente, apenas está disponível o sistema suíço para a fase de grupos e todos contra todos nas eliminatórias/finais. Os demais formatos serão disponibilizados em futuras atualizações."}
+                    {t("onlySwissAndRoundRobinAvailable")}
                     </p>
 
                     <p>
-                    {en ? "Select Swiss system for qualification and round robin for the final to continue." : "Selecione Sistema suíço na fase de grupos e Todos contra todos na fase eliminatória para continuar."}
+                    {t("selectSwissAndRoundRobinToContinue")}
                     </p>
                 </div>
                 )}
@@ -859,8 +759,6 @@ const unsupportedScoring =
             </section>
 
             {children}
-
-            {/* ERRORS */}
 
             {error && (
 
@@ -873,16 +771,13 @@ const unsupportedScoring =
 
             )}
 
-
-            {/* BUTTONS */}
-
             <div className="tc-actions">
 
               <button
                 type="button"
                 onClick={onCancel}
               >
-                {en ? "Cancel" : "Cancelar"}
+                {tCommon("cancel")}
               </button>
 
               <button
@@ -900,8 +795,8 @@ const unsupportedScoring =
                 }
               >
                 {saving
-                  ? (en ? "Saving..." : "Salvando...")
-                  : (en ? "Create tournament" : "Criar torneio")}
+                  ? t("saving")
+                  : t("createTournament")}
               </button>
 
             </div>

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useTranslation } from "react-i18next";
 import "@/features/brackets/styles/scoring-settings.css";
 
 export type ScoringMethod =
@@ -51,59 +52,30 @@ export function isScoringSupported(
   );
 }
 
-export const UNSUPPORTED_SCORING_MESSAGE =
-  "Sistema de pontuação ainda não implementado. " +
-  "Atualmente, apenas Ponto limpo, sem Double, e Pontos de Controle com valor específico 3 estão disponíveis.";
+const scoringMethodKeys: Record<ScoringMethod, "cleanHit" | "subtraction" | "afterblow"> = {
+  clean: "cleanHit",
+  subtraction: "subtraction",
+  afterblow: "afterblow",
+};
 
-const scoringMethods: {
-  id: ScoringMethod;
-  label: string;
-}[] = [
-  {
-    id: "clean",
-    label: "Ponto limpo",
-  },
-  {
-    id: "subtraction",
-    label: "Subtração",
-  },
-  {
-    id: "afterblow",
-    label: "After",
-  },
-];
-
-const controlModes: {
-  id: ControlPointsMode;
-  label: string;
-}[] = [
-  {
-    id: "unchanged",
-    label: "Não muda pontuação",
-  },
-  {
-    id: "add_one",
-    label: "Adiciona um ponto",
-  },
-  {
-    id: "specific",
-    label: "Valor específico",
-  },
-];
+const controlModeKeys: Record<ControlPointsMode, "controlUnchanged" | "controlAddOne" | "controlSpecific"> = {
+  unchanged: "controlUnchanged",
+  add_one: "controlAddOne",
+  specific: "controlSpecific",
+};
 
 type Props = {
   value: ScoringConfig;
   onChange: (value: ScoringConfig) => void;
   disabled?: boolean;
-  en?: boolean;
 };
 
 export function ScoringSettings({
   value,
   onChange,
   disabled = false,
-  en = false,
 }: Props) {
+  const { t } = useTranslation("competition");
   const groupId = useId();
 
   const unsupportedMethod =
@@ -120,35 +92,35 @@ export function ScoringSettings({
       className="scoring-settings"
       disabled={disabled}
     >
-      <legend>{en ? "Scoring calculation" : "Cálculo de pontuação"}</legend>
+      <legend>{t("scoringCalculation")}</legend>
 
       <p className="scoring-hint">
-        {en ? "Select the method used to calculate points for each bound." : "Selecione o método utilizado para calcular os pontos de cada assalto."}
+        {t("selectScoringMethod")}
       </p>
 
       <div className="scoring-options">
-        {scoringMethods.map((method) => (
+        {(["clean", "subtraction", "afterblow"] as const).map((method) => (
           <label
-            key={method.id}
+            key={method}
             className={`scoring-option ${
-              value.method === method.id ? "selected" : ""
+              value.method === method ? "selected" : ""
             }`}
           >
             <input
               required
               type="radio"
               name={`${groupId}-scoring-method`}
-              value={method.id}
-              checked={value.method === method.id}
+              value={method}
+              checked={value.method === method}
               onChange={() =>
                 onChange({
                   ...value,
-                  method: method.id,
+                  method,
                 })
               }
             />
 
-            <span>{en ? ({ clean: "Clean hit", subtraction: "Subtraction", afterblow: "Afterblow" } as const)[method.id] : method.label}</span>
+            <span>{t(scoringMethodKeys[method])}</span>
           </label>
         ))}
       </div>
@@ -175,23 +147,23 @@ export function ScoringSettings({
           <strong>Double</strong>
 
           <small>
-            {en ? "Enable scoring for simultaneous hits." : "Habilitar pontuação em golpes simultâneos."}
+            {t("enableSimultaneousHits")}
           </small>
         </div>
       </label>
 
       <p className="scoring-hint">
-        {en ? "Double can be enabled independently of the selected method." : "O Double pode ser habilitado independentemente do método selecionado."}
+        {t("doubleIndependent")}
       </p>
 
       {unsupportedMethod && (
         <div className="scoring-warning" role="alert">
           <strong>
-            {en ? "Scoring system not yet implemented" : "Sistema de pontuação ainda não implementado"}
+            {t("scoringNotImplemented")}
           </strong>
 
           <p>
-            {en ? "Only clean-hit scoring without doubles is currently available." : "Atualmente, apenas o método Ponto limpo, sem Double, está disponível."}
+            {t("onlyCleanHitAvailable")}
           </p>
         </div>
       )}
@@ -206,19 +178,19 @@ export function ScoringSettings({
         aria-labelledby={`${groupId}-control-title`}
       >
         <strong id={`${groupId}-control-title`}>
-          {en ? "Control points" : "Pontos de Controle"}
+          {t("controlPoints")}
         </strong>
 
         <div className="scoring-options scoring-control-options">
-          {controlModes.map((mode) => {
-            const selected = control.mode === mode.id;
+          {(["unchanged", "add_one", "specific"] as const).map((mode) => {
+            const selected = control.mode === mode;
 
             const showValue =
-              mode.id === "specific" && selected;
+              mode === "specific" && selected;
 
             return (
               <div
-                key={mode.id}
+                key={mode}
                 className="scoring-control-card"
               >
                 <label
@@ -232,26 +204,26 @@ export function ScoringSettings({
                     required
                     type="radio"
                     name={`${groupId}-control-mode`}
-                    value={mode.id}
+                    value={mode}
                     checked={selected}
                     onChange={() =>
                       onChange({
                         ...value,
                         control_points: {
                           ...control,
-                          mode: mode.id,
+                          mode,
                         },
                       })
                     }
                   />
 
-                  <span>{en ? ({ unchanged: "No change to score", add_one: "Add one point", specific: "Specific value" } as const)[mode.id] : mode.label}</span>
+                  <span>{t(controlModeKeys[mode])}</span>
                 </label>
 
                 {showValue && (
                   <input
                     className="scoring-control-number"
-                    aria-label={en ? "Specific control point value" : "Valor específico dos pontos de controle"}
+                    aria-label={t("specificControlPointValue")}
                     type="number"
                     min={0}
                     step={1}
@@ -280,11 +252,11 @@ export function ScoringSettings({
         {unsupportedControl && (
           <div className="scoring-warning" role="alert">
             <strong>
-              {en ? "Control points not yet implemented" : "Pontos de Controle ainda não implementados"}
+              {t("controlPointsNotImplemented")}
             </strong>
 
             <p>
-              {en ? "Select Specific value and enter 3 to continue." : "Selecione Valor específico e informe 3 para continuar."}
+              {t("selectSpecificValueThree")}
             </p>
           </div>
         )}

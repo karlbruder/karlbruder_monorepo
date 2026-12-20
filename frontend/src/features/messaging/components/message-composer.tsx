@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useLanguage } from "@/hooks/use-language";
 import type { messagingTranslations } from "@/locales/messaging";
 import { useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,11 +14,11 @@ import { attachmentTypes, inlineTypes, useMessageDraftFiles } from "@/features/m
 import { prepareMessageHtml } from "@/features/messaging/utils/prepare-message-html";
 import "@/features/messaging/components/message-composer.css";
 
-type Props = { userId: string; senderEmail: string | null; language: "pt" | "en"; recipients: Recipient[] };
+type Props = { userId: string; senderEmail: string | null; recipients: Recipient[] };
 
-export function MessageComposer({ userId, senderEmail, language, recipients }: Props) {
-  const en = language === "en";
-  const { t } = useTranslation("messaging", { lng: language });
+export function MessageComposer({ userId, senderEmail, recipients }: Props) {
+  const { t } = useTranslation("messaging");
+  const { locale } = useLanguage();
   const [selected, setSelected] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [sender, setSender] = useState(senderEmail ?? "");
@@ -31,7 +32,7 @@ export function MessageComposer({ userId, senderEmail, language, recipients }: P
   const editor = useRef<MessageEditorHandle>(null);
   const [editorGeneration, setEditorGeneration] = useState(0);
   const [expandedMessages, setExpandedMessages] = useState<number[]>([]);
-  const draftFiles = useMessageDraftFiles(userId, language, editor);
+  const draftFiles = useMessageDraftFiles(userId, editor);
   const imagePicker = useRef<HTMLInputElement>(null);
   const attachmentPicker = useRef<HTMLInputElement>(null);
   const recipientInput = useRef<HTMLInputElement>(null);
@@ -130,7 +131,7 @@ export function MessageComposer({ userId, senderEmail, language, recipients }: P
       </div>
       <p className="message-recipient-summary">{t("senderAddressInstructions")}</p>
       <p className="message-recipient-summary" aria-live="polite">{t("selectedRecipients", { count: selected.length })}</p>
-      <MessageEditor key={editorGeneration} ref={editor} language={language} onImagesChange={draftFiles.setImageUrls} onImageUpload={async file => {
+      <MessageEditor key={editorGeneration} ref={editor} onImagesChange={draftFiles.setImageUrls} onImageUpload={async file => {
         const url = await draftFiles.addFile(file, "inline", true);
         if (!url) throw new Error("Image upload failed");
         return url;
@@ -185,11 +186,11 @@ export function MessageComposer({ userId, senderEmail, language, recipients }: P
         const open = event.currentTarget.open;
         setExpandedMessages(current => open ? current.includes(message.id) ? current : [...current, message.id]
           : current.filter(id => id !== message.id));
-      }}><summary>{message.subject} — {new Date(message.created_at).toLocaleString(en ? "en-US" : "pt-BR")}</summary><p>{t("sender")}: {message.sender}</p><p>{t("authorId")}: {message.author_id}</p>{expandedMessages.includes(message.id) && <MessageRendered userId={userId} html={message.html} files={message.files} language={language} showDownloads />}<ul>{message.recipients.map(row => <li key={row.user_id}>{row.name} — {row.destination ?? (t("emailUnavailable"))} — {outcome(row.outcome)}</li>)}</ul></details>)}
+      }}><summary>{message.subject} — {new Date(message.created_at).toLocaleString(locale)}</summary><p>{t("sender")}: {message.sender}</p><p>{t("authorId")}: {message.author_id}</p>{expandedMessages.includes(message.id) && <MessageRendered userId={userId} html={message.html} files={message.files} showDownloads />}<ul>{message.recipients.map(row => <li key={row.user_id}>{row.name} — {row.destination ?? (t("emailUnavailable"))} — {outcome(row.outcome)}</li>)}</ul></details>)}
     </section>
     {review && <EditDialog title={t("reviewEmail")} closeLabel={t("close")} busy={pending} onClose={() => { setReview(null); setError(null); }}>
       <p><strong>{t("sender")}:</strong> {review.sender}</p><p><strong>{t("subject")}:</strong> {review.subject}</p>
-      <MessageRendered userId={userId} html={review.html} files={review.files} language={language} />
+      <MessageRendered userId={userId} html={review.html} files={review.files} />
       <h3>{t("recipientCount", { count: review.count })}</h3>
       <ul>{review.recipients.map(row => <li key={row.user_id}>{row.name} — {row.email ?? (t("emailUnavailable"))}</li>)}</ul>
       {error && <p role="alert">{t(error)}</p>}

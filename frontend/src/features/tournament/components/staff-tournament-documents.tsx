@@ -1,4 +1,4 @@
-import { i18n, type AppLanguage } from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
 import { captureSessionScope } from "@/lib/session-scope";
 import {
   useEffect,
@@ -24,7 +24,6 @@ import "./staff-bracket-settings.css";
 type Props = {
   userId: string;
   tournamentId: number;
-  language: AppLanguage;
 };
 
 type DocumentUploadProps = Props & {
@@ -47,7 +46,6 @@ const maxBytes = 10 * 1024 * 1024;
 function StaffDocumentUpload({
   userId,
   tournamentId,
-  language,
   purpose,
   label,
   document,
@@ -56,6 +54,8 @@ function StaffDocumentUpload({
   fixedTitle,
   requiredMime,
 }: DocumentUploadProps) {
+  const { t } = useTranslation("staffTournament");
+  const { t: tCommon } = useTranslation("common");
   const inputId = useId();
   const toggle = useRef<HTMLButtonElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -85,10 +85,9 @@ function StaffDocumentUpload({
     document?.document_id ?? 0,
   );
   const pending = publish.isPending || manage.isPending;
-  const en = language === "en";
   const needsTitle = !purpose && !document && !fixedTitle;
   const mimeLabel = requiredMime === "image"
-    ? (language === "en" ? "PNG or JPEG" : "PNG ou JPEG")
+    ? t("pngOrJpeg")
     : "PDF";
   const acceptedFiles =
     requiredMime === "image"
@@ -98,31 +97,19 @@ function StaffDocumentUpload({
         : ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
 
   const action = document
-    ? en ? "Replace" : "Substituir"
+    ? tCommon("replace")
     : purpose
-      ? en ? "Upload file" : "Enviar arquivo"
-      : en ? "Add document" : "Adicionar documento";
+      ? tCommon("uploadFile")
+      : t("addDocument");
 
   const errors = {
-    empty: en
-      ? "Choose a file with content."
-      : "Selecione um arquivo com conteúdo.",
-    large: en
-      ? "Choose a file up to 10 MiB."
-      : "Escolha um arquivo de até 10 MiB.",
+    empty: t("chooseFileWithContent"),
+    large: t("chooseFileUpTo10Mib"),
     type: requiredMime
-      ? en
-        ? `Choose a ${mimeLabel} file.`
-        : `Escolha um arquivo ${mimeLabel}.`
-      : en
-        ? "Choose a PDF, JPEG, or PNG file."
-        : "Escolha um arquivo PDF, JPEG ou PNG.",
-    name: en
-      ? "Use a file name with up to 255 characters."
-      : "Use um nome de arquivo com até 255 caracteres.",
-    publish: en
-      ? "Could not publish the file. Try again."
-      : "Não foi possível publicar o arquivo. Tente novamente.",
+      ? t("chooseMimeFile", { mime: mimeLabel })
+      : t("choosePdfJpegOrPng"),
+    name: t("fileNameTooLong"),
+    publish: t("couldNotPublishFile"),
   };
 
   useEffect(() => {
@@ -250,14 +237,13 @@ function StaffDocumentUpload({
                 purpose={purpose}
                 versionId={document.id}
                 userId={userId}
-                language={language}
               >
                 {document.original_file_name} <span aria-hidden="true">↗</span>
               </TournamentDocumentButton>
             </>
           ) : (
             (purpose || fixedTitle) && (
-              <p>{en ? "No file published." : "Nenhum arquivo publicado."}</p>
+              <p>{t("noFilePublished")}</p>
             )
           )}
         </div>
@@ -276,7 +262,7 @@ function StaffDocumentUpload({
                   setEditing(true);
                 }}
               >
-                {en ? "Edit title" : "Editar título"}
+                {t("editTitle")}
               </button>
 
               <button
@@ -290,7 +276,7 @@ function StaffDocumentUpload({
                   setRemoving(true);
                 }}
               >
-                {en ? "Remove" : "Remover"}
+                {tCommon("remove")}
               </button>
             </>
           )}
@@ -320,10 +306,10 @@ function StaffDocumentUpload({
       {(publish.isSuccess || saved) && !open && !editing && !removing && (
         <p className="staff-policy-saved" role="status">
           {saved === "removed"
-            ? en ? "Document removed." : "Documento removido."
+            ? t("documentRemoved")
             : saved === "updated"
-              ? en ? "Title updated." : "Título atualizado."
-              : en ? "Document published." : "Documento publicado."}
+              ? t("titleUpdated")
+              : t("documentPublished")}
         </p>
       )}
 
@@ -336,7 +322,7 @@ function StaffDocumentUpload({
           }}
         >
           <label htmlFor={`${inputId}-edit`}>
-            {en ? "Document title" : "Título do documento"}
+            {t("documentTitle")}
           </label>
 
           <input
@@ -355,7 +341,7 @@ function StaffDocumentUpload({
               className="staff-primary-button"
               disabled={pending || !title.trim()}
             >
-              {en ? "Save" : "Salvar"}
+              {tCommon("save")}
             </button>
 
             <button
@@ -367,7 +353,7 @@ function StaffDocumentUpload({
                 editToggle.current?.focus();
               }}
             >
-              {en ? "Cancel" : "Cancelar"}
+              {tCommon("cancel")}
             </button>
           </div>
         </form>
@@ -376,9 +362,7 @@ function StaffDocumentUpload({
       {removing && (
         <div className="staff-policy-upload">
           <p>
-            {en
-              ? "Remove this document? Earlier policy acceptances are retained."
-              : "Remover este documento? Aceites anteriores das políticas serão mantidos."}
+            {t("removeDocumentConfirmation")}
           </p>
 
           <div className="staff-policy-actions">
@@ -388,7 +372,7 @@ function StaffDocumentUpload({
               disabled={pending}
               onClick={() => void changeDocument("remove")}
             >
-              {en ? "Confirm removal" : "Confirmar remoção"}
+              {t("confirmRemoval")}
             </button>
 
             <button
@@ -400,7 +384,7 @@ function StaffDocumentUpload({
                 removeToggle.current?.focus();
               }}
             >
-              {en ? "Cancel" : "Cancelar"}
+              {tCommon("cancel")}
             </button>
           </div>
         </div>
@@ -408,14 +392,12 @@ function StaffDocumentUpload({
 
       {managementError && (
         <p role="alert">
-          {en
-            ? "Could not change the document. Try again."
-            : "Não foi possível alterar o documento. Tente novamente."}
+          {t("couldNotChangeDocument")}
         </p>
       )}
 
       {manage.isPending && !open && (
-        <p role="status">{en ? "Saving document..." : "Salvando documento..."}</p>
+        <p role="status">{t("savingDocument")}</p>
       )}
 
       <div id={`${inputId}-form`} hidden={!open}>
@@ -424,7 +406,7 @@ function StaffDocumentUpload({
             {needsTitle && (
               <>
                 <label htmlFor={`${inputId}-document-title`}>
-                  {en ? "Document title" : "Título do documento"}
+                  {t("documentTitle")}
                 </label>
 
                 <input
@@ -440,7 +422,7 @@ function StaffDocumentUpload({
               </>
             )}
 
-            <label htmlFor={inputId}>{en ? "File" : "Arquivo"}</label>
+            <label htmlFor={inputId}>{tCommon("file")}</label>
 
             <input
               id={inputId}
@@ -456,15 +438,15 @@ function StaffDocumentUpload({
             />
 
             <p id={`${inputId}-hint`}>
-              {requiredMime ? mimeLabel : en ? "PDF, JPEG or PNG" : "PDF, JPEG ou PNG"}
-              {" · "}{en ? "up to" : "até"} 10 MiB
+              {requiredMime ? mimeLabel : t("pdfJpegOrPng")}
+              {" · "}{t("upTo")} 10 MiB
             </p>
 
             {error && <p role="alert">{errors[error]}</p>}
 
             {pending && (
               <p role="status">
-                {en ? "Publishing document..." : "Publicando documento..."}
+                {t("publishingDocument")}
               </p>
             )}
 
@@ -475,12 +457,12 @@ function StaffDocumentUpload({
                 disabled={!file || pending || (needsTitle && !title.trim())}
               >
                 {purpose || document
-                  ? en ? "Publish document" : "Publicar documento"
-                  : en ? "Add file" : "Adicionar arquivo"}
+                  ? t("publishDocument")
+                  : t("addFile")}
               </button>
 
               <button type="button" onClick={closeForm} disabled={pending}>
-                {en ? "Cancel" : "Cancelar"}
+                {tCommon("cancel")}
               </button>
             </div>
           </form>
@@ -493,8 +475,9 @@ function StaffDocumentUpload({
 }
 
 export function StaffTournamentDocuments(props: Props) {
-  const { userId, tournamentId, language } = props;
-  const en = language === "en";
+  const { userId, tournamentId } = props;
+  const { t } = useTranslation("staffTournament");
+  const { t: tCommon } = useTranslation("common");
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const [removedAdditional, setRemovedAdditional] = useState(false);
@@ -510,33 +493,31 @@ export function StaffTournamentDocuments(props: Props) {
       aria-labelledby={titleId}
     >
       <h2 id={titleId} ref={heading} tabIndex={-1}>
-        {en ? "Tournament documents" : "Documentos do torneio"}
+        {tCommon("tournamentDocuments")}
       </h2>
 
       {removedAdditional && (
-        <p role="status">{en ? "Document removed." : "Documento removido."}</p>
+        <p role="status">{t("documentRemoved")}</p>
       )}
 
       <h3 className="staff-registration-documents-title">
-        {en ? "Registration documents" : "Documentos da inscrição"}
+        {t("registrationDocuments")}
       </h3>
 
       <p>
-        {en
-          ? "Athletes review these files before accepting the terms. Earlier acceptances keep their recorded versions."
-          : "Atletas consultam estes arquivos antes do aceite. Aceites anteriores mantêm as versões registradas."}
+        {t("registrationDocumentsHelp")}
       </p>
 
       {query.isPending && (
-        <p role="status">{en ? "Loading documents..." : "Carregando documentos..."}</p>
+        <p role="status">{t("loadingDocuments")}</p>
       )}
 
       {query.isError && (
         <p role="alert">
-          {en ? "Could not load documents." : "Não foi possível carregar os documentos."}
+          {t("couldNotLoadDocuments")}
           {" "}
           <button type="button" onClick={() => void query.refetch()}>
-            {i18n.t("retry", { lng: language, ns: "common" })}
+            {tCommon("retry")}
           </button>
         </p>
       )}
@@ -546,33 +527,31 @@ export function StaffTournamentDocuments(props: Props) {
           key={purpose}
           {...props}
           purpose={purpose}
-          label={i18n.t(key, { lng: language, ns: "common" })}
+          label={tCommon(key)}
           document={policyDocuments[purpose]}
         />
       ))}
 
       {additional.isPending && (
-        <p role="status">{en ? "Loading documents..." : "Carregando documentos..."}</p>
+        <p role="status">{t("loadingDocuments")}</p>
       )}
 
       {additional.isError && (
         <p role="alert">
-          {en
-            ? "Could not load additional documents."
-            : "Não foi possível carregar os documentos adicionais."}
+          {tCommon("couldNotLoadAdditionalDocuments")}
           {" "}
           <button type="button" onClick={() => void additional.refetch()}>
-            {i18n.t("retry", { lng: language, ns: "common" })}
+            {tCommon("retry")}
           </button>
         </p>
       )}
 
       <StaffDocumentUpload
         {...props}
-        label={en ? "Additional documents" : "Documentos adicionais"}
+        label={t("additionalDocuments")}
       >
         {additional.isSuccess && additionalDocuments.length === 0 && (
-          <p>{en ? "No documents added." : "Nenhum documento adicionado."}</p>
+          <p>{t("noDocumentsAdded")}</p>
         )}
 
         {additionalDocuments.length > 0 && (

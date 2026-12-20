@@ -3,6 +3,7 @@ import { endSessionScope } from "@/lib/session-scope";
 vi.mock("@/lib/supabase-client", () => ({ supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: { access_token: "test-access-token", user: { id: "athlete-uuid" } } }, error: null })) } } }));
 import { renderWithQuery as render } from "@/testing/render-with-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setTestLanguage } from "@/testing/set-test-language";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { Session } from "@supabase/supabase-js";
 import PaymentPanel from "@/features/tournament/components/tournament-payment-panel";
@@ -290,12 +291,14 @@ it("lets a confirmed participant submit an additional proof while retaining revi
 });
 it("does not offer resubmission for a cancelled registration with a rejected proof", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...paymentInstructions, current_review: { document_id: 1, decision: "rejected", rejection_reason: "Unreadable proof", reviewed_at: "2026-11-05T12:00:00Z" } }) }));
-  render(<TournamentPaymentPanel tournament={tournament} user={session.user} registrationNumber={paymentInstructions.registration_number} initialStatus="cancelled" language="en" />);
+  await setTestLanguage("en");
+  render(<TournamentPaymentPanel tournament={tournament} user={session.user} registrationNumber={paymentInstructions.registration_number} initialStatus="cancelled" />);
   await screen.findByText(/registration is cancelled/);
   expect(screen.queryByRole("form", { name: "Payment proof" })).not.toBeInTheDocument();
   expect(screen.queryByText("Unreadable proof")).not.toBeInTheDocument();
 });
 it.each(["pt", "en"] as const)("shows a rejected proof reason and resubmits only new evidence in %s", async language => {
+  await setTestLanguage(language);
   let uploaded = false;
   const request = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith("/payment")) return { ok: true, json: async () => ({ ...paymentInstructions,
@@ -309,7 +312,7 @@ it.each(["pt", "en"] as const)("shows a rejected proof reason and resubmits only
     throw new Error("unexpected request");
   });
   vi.stubGlobal("fetch", request);
-  render(<TournamentPaymentPanel tournament={tournament} user={session.user} registrationNumber={paymentInstructions.registration_number} language={language} />);
+  render(<TournamentPaymentPanel tournament={tournament} user={session.user} registrationNumber={paymentInstructions.registration_number} />);
   await screen.findByText("Unreadable beneficiary fixture");
   expect(screen.queryByText(/Faça o Pix|Complete the Pix transfer/)).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText(language === "pt" ? "Comprovante de pagamento" : "Payment proof", { selector: "input" }), { target: { files: [mockPdfFile("replacement.pdf")] } });

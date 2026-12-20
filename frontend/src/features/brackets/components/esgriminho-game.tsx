@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { EditDialog } from "@/components/edit-dialog";
-import "../styles/esgriminho-game.css";
+import "@/features/brackets/styles/esgriminho-game.css";
 
 const gameSeconds = 20;
 const mascot = "/images/esgriminho_dancing.gif";
@@ -16,7 +17,8 @@ function nextPosition(previous: Position): Position {
   return alternatives[Math.floor(Math.random() * alternatives.length)];
 }
 
-export function EsgriminhoGame({ en, onClose }: { en: boolean; onClose: () => void }) {
+export function EsgriminhoGame({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation("competition");
   const [phase, setPhase] = useState<Phase>("ready");
   const [seconds, setSeconds] = useState(gameSeconds);
   const [score, setScore] = useState(0);
@@ -70,30 +72,30 @@ export function EsgriminhoGame({ en, onClose }: { en: boolean; onClose: () => vo
   }
 
   return (
-    <EditDialog title={en ? "Esgriminho challenge" : "Desafio do Esgriminho"} closeLabel={en ? "Close game" : "Fechar jogo"} onClose={onClose}>
-      <section className="esgriminho-game" aria-label={en ? "Secret minigame" : "Minigame secreto"}>
-        <p className="eg-kicker">{en ? "Secret unlocked!" : "Segredo desbloqueado!"}</p>
-        <p>{en ? "Catch Esgriminho as many times as you can in 20 seconds." : "Capture o Esgriminho o máximo de vezes que conseguir em 20 segundos."}</p>
+    <EditDialog title={t("esgriminhoChallenge")} closeLabel={t("closeGame")} onClose={onClose}>
+      <section className="esgriminho-game" aria-label={t("secretMinigame")}>
+        <p className="eg-kicker">{t("secretUnlocked")}</p>
+        <p>{t("catchEsgriminhoHelp")}</p>
         <div className="eg-stats">
-          <div><span>{en ? "Score" : "Pontos"}</span><strong>{score}</strong></div>
-          <div><span>{en ? "Time" : "Tempo"}</span><strong>{seconds}s</strong></div>
-          <div><span>{en ? "Best" : "Recorde"}</span><strong>{Math.max(score, best)}</strong></div>
+          <div><span>{t("score")}</span><strong>{score}</strong></div>
+          <div><span>{t("time")}</span><strong>{seconds}s</strong></div>
+          <div><span>{t("best")}</span><strong>{Math.max(score, best)}</strong></div>
         </div>
-        <progress value={seconds} max={gameSeconds} aria-label={en ? "Time remaining" : "Tempo restante"} />
+        <progress value={seconds} max={gameSeconds} aria-label={t("timeRemaining")} />
         <div className="eg-arena">
           {phase === "playing" ? (
-            <button ref={target} type="button" className="eg-target" style={{ left: `${position.x}%`, top: `${position.y}%` }} onClick={hit} aria-label={en ? "Catch Esgriminho" : "Capturar Esgriminho"}>
+            <button ref={target} type="button" className="eg-target" style={{ left: `${position.x}%`, top: `${position.y}%` }} onClick={hit} aria-label={t("catchEsgriminho")}>
               <picture><source media="(prefers-reduced-motion: reduce)" srcSet={stillMascot} /><img src={mascot} alt="" draggable={false} /></picture>
             </button>
           ) : (
             <div className="eg-message">
               <picture><source media="(prefers-reduced-motion: reduce)" srcSet={stillMascot} /><img src={mascot} alt="" draggable={false} /></picture>
-              <strong role="status">{phase === "finished" ? (en ? `Time's up! ${score} points.` : `Tempo esgotado! ${score} pontos.`) : (en ? "Ready to play?" : "Pronto para jogar?")}</strong>
-              <button ref={restart} type="button" className="eg-primary" onClick={start}>{phase === "finished" ? (en ? "Play again" : "Jogar novamente") : (en ? "Start" : "Começar")}</button>
+              <strong role="status">{phase === "finished" ? t("timesUp", { score }) : t("readyToPlay")}</strong>
+              <button ref={restart} type="button" className="eg-primary" onClick={start}>{phase === "finished" ? t("playAgain") : t("start")}</button>
             </div>
           )}
         </div>
-        <p className="eg-hint">{en ? "Click or tap the mascot. Keyboard: Tab, then Enter or Space." : "Clique ou toque no mascote. Teclado: Tab, depois Enter ou Espaço."}</p>
+        <p className="eg-hint">{t("esgriminhoControls")}</p>
       </section>
     </EditDialog>
   );

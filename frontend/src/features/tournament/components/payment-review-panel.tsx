@@ -1,42 +1,45 @@
 import { useTranslation } from "react-i18next";
-import { type TranslationKey, type AppLanguage } from "@/lib/i18n";
+import { type TranslationKey } from "@/lib/i18n";
+import { useLanguage } from "@/hooks/use-language";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { decidePaymentReview, getReviewDocument, PaymentReviewRequestError, usePaymentReview, type ReviewDetail, type ReviewDecision } from "@/features/tournament/api/payment-reviews";
 
-function ReviewDocument({ userId, number, document, language }: {
-  userId: string; number: string; document: ReviewDetail["documents"][number]; language: AppLanguage;
+function ReviewDocument({ userId, number, document }: {
+  userId: string; number: string; document: ReviewDetail["documents"][number];
 }) {
-  const { t } = useTranslation("common", { lng: language });
+  const { t } = useTranslation("common");
+  const { locale } = useLanguage();
   const link = useMutation({ mutationFn: () => getReviewDocument(userId, number, document.id) });
   return <li>
     <strong>{document.original_file_name}</strong> · #{document.id}
-    <p>{document.content_type} · {Math.ceil(document.size_bytes / 1024)} KB · {new Date(document.submitted_at).toLocaleString(language)}</p>
+    <p>{document.content_type} · {Math.ceil(document.size_bytes / 1024)} KB · {new Date(document.submitted_at).toLocaleString(locale)}</p>
     <button disabled={link.isPending} onClick={() => link.mutate()}>{t(link.isPending ? "preparingLink" : link.data ? "renewLink" : "openDocument")}</button>
     {link.isError && <p role="alert">{t(link.error instanceof PaymentReviewRequestError && link.error.status === 403 ? "staffAccessRequired" : "couldNotOpenDocument")}</p>}
     {link.data && !link.isError && !link.isPending && <a data-sentry-block href={link.data.download_url} target="_blank" rel="noopener noreferrer">{t("viewDocument")} · {document.original_file_name}</a>}
   </li>;
 }
 
-export function PaymentReviewPanel({ userId, number, language, documentId }: {
-  userId: string; number: string; language: AppLanguage; documentId?: number;
+export function PaymentReviewPanel({ userId, number, documentId }: {
+  userId: string; number: string; documentId?: number;
 }) {
   const query = usePaymentReview(userId, number, documentId);
-  const { t } = useTranslation("common", { lng: language });
+  const { t } = useTranslation("common");
   if (query.isPending) return <p role="status">{t("loadingReviews")}</p>;
   if (query.isError && (!query.data || (query.error instanceof PaymentReviewRequestError && [403, 404].includes(query.error.status)))) return <>
     <p role="alert">{t(query.error instanceof PaymentReviewRequestError && query.error.status === 403 ? "staffAccessRequired" : query.error instanceof PaymentReviewRequestError && query.error.status === 404 ? "reviewNotFound" : "couldNotLoadPaymentReviews")}</p>
     <button onClick={() => void query.refetch()}>{t("retry")}</button>
   </>;
   if (!query.data) return null;
-  return <>{query.isError && <p role="alert">{t("couldNotLoadPaymentReviews")}</p>}<ReviewForm key={`${number}-${documentId ?? "latest"}`} detail={query.data} userId={userId} language={language} reload={async () => { const result = await query.refetch(); return result.isError ? undefined : result.data; }} /></>;
+  return <>{query.isError && <p role="alert">{t("couldNotLoadPaymentReviews")}</p>}<ReviewForm key={`${number}-${documentId ?? "latest"}`} detail={query.data} userId={userId} reload={async () => { const result = await query.refetch(); return result.isError ? undefined : result.data; }} /></>;
 }
 
-function ReviewForm({ detail, userId, language, reload }: {
-  detail: ReviewDetail; userId: string; language: AppLanguage; reload: () => Promise<ReviewDetail | undefined>;
+function ReviewForm({ detail, userId, reload }: {
+  detail: ReviewDetail; userId: string; reload: () => Promise<ReviewDetail | undefined>;
 }) {
-  const { t } = useTranslation("common", { lng: language });
+  const { t } = useTranslation("common");
+  const { locale } = useLanguage();
   const client = useQueryClient();
   const [documentId, setDocumentId] = useState(detail.latest_document_id);
   const [amount, setAmount] = useState("");
@@ -72,7 +75,7 @@ function ReviewForm({ detail, userId, language, reload }: {
   const busy = mutation.isPending || refreshing;
   const yes = (value: boolean) => t(value ? "yes" : "no");
   const fact = (label: TranslationKey, value: string | number | null) => <div><dt>{t(label)}</dt><dd>{value ?? t("notProvided")}</dd></div>;
-  const money = (value: string | number | null) => value === null ? t("toBeConfirmed") : new Intl.NumberFormat(language, { style: "currency", currency: "BRL" }).format(Number(value));
+  const money = (value: string | number | null) => value === null ? t("toBeConfirmed") : new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(Number(value));
   async function refresh() {
     setRefreshing(true);
     const current = await reload();
@@ -99,17 +102,17 @@ function ReviewForm({ detail, userId, language, reload }: {
     <h2>{r.full_name}</h2><p>{r.registration_number} · {detail.tournament_name}</p>
     {mutation.data && <section role="status" className="review-notice">
       <h2>{t("reviewRecorded")}</h2>
-      <p>{additional ? (language === "en" ? "The registration status remains unchanged." : "A situação da inscrição permanece inalterada.") : t(mutation.data.registration_status === "cancelled" ? "registrationRemainsCancelled" : mutation.data.registration_status === "confirmed" ? "participationConfirmed" : mutation.data.registration_status === "waitlist" ? "paymentApprovedWaitlisted" : "proofRejectedAwaitingNewSubmission")}</p>
+      <p>{additional ? t("registrationStatusRemainsUnchanged") : t(mutation.data.registration_status === "cancelled" ? "registrationRemainsCancelled" : mutation.data.registration_status === "confirmed" ? "participationConfirmed" : mutation.data.registration_status === "waitlist" ? "paymentApprovedWaitlisted" : "proofRejectedAwaitingNewSubmission")}</p>
       {mutation.data.notification_result === "sent" && <p>{t("emailSent")}</p>}
       {!["sent", "not_required"].includes(mutation.data.notification_result) && <p>{t("reviewRecordedEmailFailed")}</p>}
     </section>}
     <div className="review-columns"><div>
-      <section className="review-card"><h2>{language === "en" ? "Selected proof" : "Comprovante selecionado"}</h2>
-        <ul className="review-documents">{detail.documents.filter(doc => doc.id === detail.latest_document_id).map(doc => <ReviewDocument key={doc.id} userId={userId} number={r.registration_number} document={doc} language={language} />)}</ul>
+      <section className="review-card"><h2>{t("selectedProof")}</h2>
+        <ul className="review-documents">{detail.documents.filter(doc => doc.id === detail.latest_document_id).map(doc => <ReviewDocument key={doc.id} userId={userId} number={r.registration_number} document={doc} />)}</ul>
         {!detail.latest_document_id && <p>{t("noDocumentAvailable")}</p>}
         <h3>{t("parentalConsentForm")}</h3>
-        <ul className="review-documents">{detail.documents.filter(doc => doc.document_type === "parental_consent_form").map(doc => <ReviewDocument key={doc.id} userId={userId} number={r.registration_number} document={doc} language={language} />)}</ul>
-        <details><summary>{t("documentHistory")}</summary><ul className="review-documents">{detail.documents.filter(doc => doc.document_type === "payment_proof" && doc.id !== detail.latest_document_id).map(doc => <ReviewDocument key={doc.id} userId={userId} number={r.registration_number} document={doc} language={language} />)}</ul></details>
+        <ul className="review-documents">{detail.documents.filter(doc => doc.document_type === "parental_consent_form").map(doc => <ReviewDocument key={doc.id} userId={userId} number={r.registration_number} document={doc} />)}</ul>
+        <details><summary>{t("documentHistory")}</summary><ul className="review-documents">{detail.documents.filter(doc => doc.document_type === "payment_proof" && doc.id !== detail.latest_document_id).map(doc => <ReviewDocument key={doc.id} userId={userId} number={r.registration_number} document={doc} />)}</ul></details>
       </section>
       <section className="review-card"><h2>{t("detailsEligibility")}</h2><dl>
         {fact("fullName", r.full_name)}{fact("dateOfBirth", r.birth_date)}{fact("team", r.school_or_team_name)}{fact("responsibleInstructorOptional", r.instructor_name)}
@@ -119,13 +122,13 @@ function ReviewForm({ detail, userId, language, reload }: {
         <details><summary>{t("restrictedDetails")}</summary><dl>{fact("identityDocument", `${r.identity_document_type}: ${r.identity_document_number}`)}{fact("safetyNote", r.staff_safety_note)}</dl></details>
       </section>
       <section className="review-card"><h2>{t("proofReviewHistory")}</h2><ul>{detail.reviews.map(review => <li key={review.id}>
-        {t(review.decision === "approved" ? "approved" : "rejected")} · {t("reviewedDocument")} #{review.document_id} · {new Date(review.reviewed_at).toLocaleString(language)}
+        {t(review.decision === "approved" ? "approved" : "rejected")} · {t("reviewedDocument")} #{review.document_id} · {new Date(review.reviewed_at).toLocaleString(locale)}
         <p>{t("reviewer")}: {review.reviewed_by_user_id}</p>{review.rejection_reason && <p>{review.rejection_reason}</p>}
       </li>)}</ul></section>
     </div><aside className="review-card"><h2>{t("paymentReview")}</h2><dl>
-      {fact("registrationFee", money(detail.registration_fee_amount))}{fact("paymentDeadline", detail.payment_due_at ? new Date(detail.payment_due_at).toLocaleString(language) : null)}
+      {fact("registrationFee", money(detail.registration_fee_amount))}{fact("paymentDeadline", detail.payment_due_at ? new Date(detail.payment_due_at).toLocaleString(locale) : null)}
       {fact("occupiedSeats", detail.confirmed_count)}{fact("capacity", detail.competitor_capacity ?? t("unlimited"))}
-    </dl>{additional ? <p>{language === "en" ? "This review does not change participation or assign a seat." : "Esta análise não altera a participação nem atribui vaga."}</p> : cancelled ? <p>{t("cancelledAfterReview")}</p> : <p>{t("capacityWillCheckedWhenSaving")}</p>}
+    </dl>{additional ? <p>{t("reviewDoesNotChangeParticipation")}</p> : cancelled ? <p>{t("cancelledAfterReview")}</p> : <p>{t("capacityWillCheckedWhenSaving")}</p>}
       {!additional && !cancelled && detail.consumes_capacity !== false && detail.competitor_capacity !== null && detail.confirmed_count >= detail.competitor_capacity && <p className="review-notice">{t("noPlaceAvailableApprovalAddsWaitlist")}</p>}
       {detail.payment_due_at && Date.parse(detail.payment_due_at) < openedAt && <p>{t("deadlinePassedStaffCanStillReview")}</p>}
       {changed && !mutation.data && <p role="alert">{t("paymentReviewStaleNotice")}</p>}

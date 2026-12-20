@@ -1,16 +1,17 @@
 import { useTranslation } from "react-i18next";
-import { type AppLanguage } from "@/lib/i18n";
 import { useState } from "react";
 import { usePaymentReviewQueue, PaymentReviewRequestError } from "@/features/tournament/api/payment-reviews";
+import { useLanguage } from "@/hooks/use-language";
 
-export function PaymentReviewQueue({ userId, language, onReview }: {
-  userId: string; language: AppLanguage; onReview: (number: string, documentId: number) => void;
+export function PaymentReviewQueue({ userId, onReview }: {
+  userId: string; onReview: (number: string, documentId: number) => void;
 }) {
+  const { locale } = useLanguage();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const [offset, setOffset] = useState(0);
   const query = usePaymentReviewQueue(userId, filter, offset);
-  const { t } = useTranslation("common", { lng: language });
+  const { t } = useTranslation("common");
   if (query.error instanceof PaymentReviewRequestError && query.error.status === 403) return <p role="alert">{t("staffAccessRequired")}</p>;
   return <>
     <p>{t("allTournamentsStaffAccess")}</p>
@@ -28,10 +29,10 @@ export function PaymentReviewQueue({ userId, language, onReview }: {
           <table className="review-table">
             <thead>
               <tr>
-                <th scope="col">{language === "en" ? "Athlete" : "Atleta"}</th>
-                <th scope="col">{language === "en" ? "Registration" : "Inscrição"}</th>
+                <th scope="col">{t("athlete")}</th>
+                <th scope="col">{t("registration")}</th>
                 <th scope="col">{t("submittedOn")}</th>
-                <th scope="col">{language === "en" ? "Action" : "Ação"}</th>
+                <th scope="col">{t("action")}</th>
               </tr>
             </thead>
             <tbody>
@@ -39,7 +40,7 @@ export function PaymentReviewQueue({ userId, language, onReview }: {
                 <tr key={item.document_id}>
                   <th scope="row">{item.full_name}</th>
                   <td><strong>{item.registration_number}</strong><small>{item.tournament_name}</small></td>
-                  <td>{new Date(item.submitted_at).toLocaleString(language)}</td>
+                  <td>{new Date(item.submitted_at).toLocaleString(locale)}</td>
                   <td><button onClick={() => onReview(item.registration_number, item.document_id)} aria-label={`${t("review")} ${item.registration_number}${query.data.items.filter(row => row.registration_number === item.registration_number).length > 1 ? ` #${item.document_id}` : ""}`}>{t("review")}</button></td>
                 </tr>
               ))}

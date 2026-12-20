@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { type AppLanguage } from "@/lib/i18n";
 import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -7,16 +6,15 @@ import { Link } from "react-router-dom";
 import { accountRoutes } from "@/config/account-routes";
 import { getPasswordRecoveryRedirectUrl } from "@/features/auth/utils/account-navigation";
 import { resetPasswordForEmail } from "@/features/auth/api/auth";
-import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
+import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorCopyKey, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
 
 type Props = {
   returnTo: string;
-  language: AppLanguage;
 };
 
-export default function PasswordRecoveryForm({ returnTo, language }: Props) {
-  const { t } = useTranslation("common", { lng: language });
+export default function PasswordRecoveryForm({ returnTo }: Props) {
+  const { t } = useTranslation("common");
   const [email, setEmail] = useState("");
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -36,7 +34,7 @@ export default function PasswordRecoveryForm({ returnTo, language }: Props) {
         if (isSupabaseAuthServiceUnavailable(error)) {
           setServiceUnavailable(true);
         } else {
-          setFormError(supabaseAuthErrorMessage(error, language, "recover"), supabaseAuthErrorField(error, "recover"));
+          setFormError(t(supabaseAuthErrorCopyKey(error, "recover")), supabaseAuthErrorField(error, "recover"));
         }
         return;
       }
@@ -50,7 +48,7 @@ export default function PasswordRecoveryForm({ returnTo, language }: Props) {
 
   return (
     <>
-      {serviceUnavailable && <AuthStatusNotice language={language} kind="unavailable" />}
+      {serviceUnavailable && <AuthStatusNotice kind="unavailable" />}
       {sent ? (
         <div className="account-auth-notice success" role="status">
           <strong>{t("sentVerificationInstructions")}</strong>

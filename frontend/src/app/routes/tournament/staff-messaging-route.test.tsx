@@ -9,7 +9,7 @@ import { StaffMessagingRoute } from "@/app/routes/tournament/staff-messaging-rou
 
 const { loadRecipients, loadSender } = vi.hoisted(() => ({ loadRecipients: vi.fn(), loadSender: vi.fn() }));
 vi.mock("@/features/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { user: { id: "staff" } } }) }));
-vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "pt" }) }));
+vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "pt", locale: "pt-BR" }) }));
 vi.mock("@/features/tournament/api/messaging-recipients", () => ({ getTournamentMessageRecipients: loadRecipients }));
 vi.mock("@/features/messaging/api/messages", () => ({ getDefaultSender: loadSender }));
 vi.mock("@/features/messaging/components/message-composer", () => ({ MessageComposer: ({ senderEmail }: { senderEmail: string }) => <p>Composer ready: {senderEmail}</p> }));

@@ -1,5 +1,3 @@
-import { i18n } from "@/lib/i18n";
-
 /** BRL amounts as staff type them: up to ten integer digits and two decimals, with a dot or comma. */
 export function isValidBrlAmount(text: string): boolean {
   return /^\d{1,10}(?:[.,]\d{1,2})?$/.test(text.trim());
@@ -10,7 +8,7 @@ export function normalizeBrlAmount(text: string): string {
   return text.trim().replace(",", ".");
 }
 
-export function formatBrlAmount(amount: string | number | null, language: string): string {
-  return amount == null ? i18n.t("priceUnavailable", { ns: "common", lng: language })
-    : new Intl.NumberFormat(language === "en" ? "en-US" : "pt-BR", { style: "currency", currency: "BRL" }).format(Number(amount));
+export function formatBrlAmount(amount: string | number | null, locale: string, unavailableLabel: string): string {
+  return amount == null ? unavailableLabel
+    : new Intl.NumberFormat(locale === "en" || locale === "en-US" ? "en-US" : "pt-BR", { style: "currency", currency: "BRL" }).format(Number(amount));
 }
