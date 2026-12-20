@@ -13,6 +13,13 @@ import {
   saveStaffTournament,
   publishTournamentFile,
 } from "@/features/tournament/api/staff-tournaments";
+import {
+  normalizedDraft,
+  useStaffProducts,
+  validProductDraft,
+  type OfferingSelection,
+} from "@/features/tournament/api/staff-products";
+import { TournamentProductSelection } from "@/features/tournament/components/tournament-product-selection";
 
 import { useAuthSession } from
   "@/features/auth/hooks/use-auth-session";
@@ -36,6 +43,11 @@ export default function BracketsCreateRoute() {
 
   const [partialSave, setPartialSave] =
     useState<number | null>(null);
+  const [selection, setSelection] = useState<OfferingSelection>({
+    existing_product_ids: [],
+    new_products: [],
+  });
+  const products = useStaffProducts(session?.user.id ?? "", undefined, Boolean(session));
 
   const admin =
     authReady &&
@@ -49,6 +61,10 @@ export default function BracketsCreateRoute() {
 
     if (!isScoringSupported(draft.scoring)) {
       throw new Error("unsupported_scoring_method");
+    }
+
+    if (selection.new_products.some(product => !validProductDraft(product))) {
+      throw new Error("invalid_products");
     }
 
     const userId = session.user.id;
@@ -83,9 +99,13 @@ export default function BracketsCreateRoute() {
 
         competitor_capacity: draft.competitor_capacity,
 
-        is_internal: false,
-        is_registration_closed: true,
+        is_internal: draft.is_internal,
+        is_registration_closed: draft.is_registration_closed,
         refunds_allowed: false,
+        registration_opens_on: draft.registration_opens_on || null,
+        registration_closes_on: draft.registration_closes_on || null,
+        existing_product_ids: selection.existing_product_ids,
+        new_products: selection.new_products.map(normalizedDraft),
 
         bracket_settings: {
           modalities: draft.modalities,
@@ -96,8 +116,12 @@ export default function BracketsCreateRoute() {
         },
       }
     ).catch((error: unknown) => {
-      if (error instanceof StaffTournamentError) {
+        if (error instanceof StaffTournamentError) {
         if (error.status === 401 || error.status === 403) throw new Error("access_denied");
+        if (
+          error.status === 404
+          || (error.status === 409 && ["Product is inactive", "Product already offered", "Duplicate product"].includes(String(error.detail)))
+        ) throw new Error("product_unavailable");
         if (Array.isArray(error.detail)) {
           const types = error.detail.flatMap((item: unknown) =>
             item && typeof item === "object" && "type" in item && typeof item.type === "string" ? [item.type] : []);
@@ -114,27 +138,16 @@ export default function BracketsCreateRoute() {
     const documents = draft.documents;
 
     try {
-        // Tournament cover
         if (documents.cover) {
             await publishTournamentFile(
             userId,
             id,
             documents.cover,
-            "Capa do torneio"
+            "Capa do torneio",
+            "cover"
             );
         }
 
-        // Cronograma
-        if (documents.schedule) {
-            await publishTournamentFile(
-            userId,
-            id,
-            documents.schedule,
-            "Cronograma"
-            );
-        }
-
-        // Technical rules
         if (documents.ruleset) {
             await publishTournamentFile(
             userId,
@@ -142,36 +155,6 @@ export default function BracketsCreateRoute() {
             documents.ruleset,
             "Regulamento técnico",
             "rules"
-            );
-        }
-
-        // Equipment requirements
-        if (documents.gear_requirements) {
-            await publishTournamentFile(
-            userId,
-            id,
-            documents.gear_requirements,
-            "Requisitos de equipamento"
-            );
-        }
-
-        // Terms and conditions
-        if (documents.tournament_terms) {
-            await publishTournamentFile(
-            userId,
-            id,
-            documents.tournament_terms,
-            "Termos e condições do torneio"
-            );
-        }
-
-        // City visitor guide (optional additional document)
-        if (documents.visitor_manual) {
-            await publishTournamentFile(
-            userId,
-            id,
-            documents.visitor_manual,
-            "Manual do visitante da cidade"
             );
         }
 
@@ -206,7 +189,7 @@ export default function BracketsCreateRoute() {
     }
 
     if (scope.isCurrent()) {
-      navigate("/staff/tournaments");
+      navigate(`/staff/tournaments/${id}`);
     }
   }
 
@@ -227,7 +210,27 @@ export default function BracketsCreateRoute() {
         <TournamentCreateForm
           onSubmit={handleCreate}
           onCancel={() => navigate("/staff/tournaments")}
-        />
+        >
+          <section className="tc-panel" aria-label={en ? "Registration products" : "Produtos de inscrição"}>
+            {products.isLoading && (
+              <p role="status">{en ? "Loading products..." : "Carregando produtos..."}</p>
+            )}
+            {products.isError && (
+              <p role="alert">
+                {en ? "Could not load products." : "Não foi possível carregar os produtos."}{" "}
+                <button type="button" onClick={() => void products.refetch()}>
+                  {en ? "Try again" : "Tentar novamente"}
+                </button>
+              </p>
+            )}
+            <TournamentProductSelection
+              products={products.data ?? []}
+              selection={selection}
+              onChange={setSelection}
+              language={en ? "en" : "pt"}
+            />
+          </section>
+        </TournamentCreateForm>
       ) : (
         <main className="tournament-create">
           <div className="tc-container">

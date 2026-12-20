@@ -1,13 +1,13 @@
 import { i18n, type AppLanguage } from "@/lib/i18n";
 import { useState, type ReactNode } from "react";
-import { downloadTournamentDocument, type PolicyPurpose } from "@/features/tournament/api/tournaments";
+import { downloadTournamentDocument, type DocumentPurpose } from "@/features/tournament/api/tournaments";
 
 export function TournamentDocumentButton({ label, children, className, tournamentId, purpose, versionId, userId, language }: {
   label: string;
   children?: ReactNode;
   className?: string;
   tournamentId: number;
-  purpose?: PolicyPurpose;
+  purpose?: DocumentPurpose;
   versionId: number;
   userId: string;
   language: AppLanguage;

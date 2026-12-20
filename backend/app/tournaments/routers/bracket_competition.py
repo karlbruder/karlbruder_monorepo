@@ -150,10 +150,16 @@ def competition_cover(tournament_id: int, session: DB, user: Viewer,
     load_visible_tournament(session, tournament_id, user)
     documents = session.scalars(select(TournamentDocument).where(
         TournamentDocument.tournament_id == tournament_id,
-        TournamentDocument.purpose.is_(None),
         TournamentDocument.is_current.is_(True),
-        TournamentDocument.title == "Capa do torneio",
+        TournamentDocument.purpose == "cover",
     )).all()
+    if not documents:
+        documents = session.scalars(select(TournamentDocument).where(
+            TournamentDocument.tournament_id == tournament_id,
+            TournamentDocument.purpose.is_(None),
+            TournamentDocument.is_current.is_(True),
+            TournamentDocument.title == "Capa do torneio",
+        )).all()
     if len(documents) != 1 or documents[0].current_version is None:
         return {"url": None}
     file = documents[0].current_version.archive.file

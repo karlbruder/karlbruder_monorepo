@@ -23,6 +23,8 @@ beforeEach(() => {
   fetchMock.mockReset().mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.endsWith("/policy-documents")) return json({});
     if (url.endsWith("/documents")) return json([]);
+    if (url.endsWith("/tags")) return json([]);
+    if (url.includes("/products")) return json([]);
     if (init?.method === "DELETE") return json({ detail: "Tournament with registrations cannot be deleted" }, 409);
     if (init?.method === "PUT" || init?.method === "POST") return json(event);
     if (url.includes("?")) return json({ items: [event, { ...event, id: 2, name: "Second event" }], total: 2 });
@@ -71,7 +73,7 @@ it("lists multiple tournaments and saves tournament settings independently of do
   render(tree("/staff/tournaments"));
   fireEvent.click(await screen.findByRole("link", { name: "First event" }));
   await screen.findByDisplayValue("fixture");
-  fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Updated event" } });
+  fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Updated event" } });
   const refunds = screen.getByRole("checkbox", { name: "Permitir reembolsos conforme a política de cancelamento" });
   expect(refunds).not.toBeChecked();
   fireEvent.click(refunds);
@@ -85,19 +87,20 @@ it("lists multiple tournaments and saves tournament settings independently of do
   }
   expect(JSON.parse(init.body)).not.toHaveProperty("registration_fee_amount");
   expect(init.headers.get("Authorization")).toBe("Bearer staff-token");
-  await screen.findByRole("link", { name: "Second event" });
+  expect(await screen.findByRole("status")).toHaveTextContent("Alterações do torneio salvas.");
+  expect(screen.getByRole("heading", { name: "Gerenciar torneio" })).toBeInTheDocument();
 });
 it("opens the saved tournament for document uploads after creating it", async () => {
   render(tree("/staff/tournaments/new"));
   expect(screen.getByText("Salve o torneio para enviar os documentos.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Enviar arquivo" })).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "New event" } });
-  fireEvent.change(screen.getByLabelText("Início"), { target: { value: "2027-01-17" } });
+  fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "New event" } });
+  fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
   await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true));
   const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "POST")!;
   expect(JSON.parse(init.body)).toMatchObject({ name: "New event", pix_key: null, competitor_capacity: null, is_internal: false, refunds_allowed: false });
-  expect(await screen.findAllByRole("button", { name: "Enviar arquivo" })).toHaveLength(2);
+  expect(await screen.findAllByRole("button", { name: "Enviar arquivo" })).toHaveLength(3);
 });
 it("publishes both policies independently and keeps the current file on a failed replacement", async () => {
   let previousRules = { id: 2, document_id: 42, title: "Regulamento", original_file_name: "regras-anteriores.pdf" };
@@ -218,11 +221,11 @@ it("keeps drafts after validation errors and supports English", async () => {
   render(tree("/staff/tournaments/new"));
   fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
   fireEvent.click(screen.getByRole("button", { name: "English" }));
-  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Draft" } });
-  fireEvent.change(screen.getByLabelText("Start"), { target: { value: "2027-01-17" } });
+  fireEvent.change(screen.getByLabelText("Tournament name"), { target: { value: "Draft" } });
+  fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2027-01-17" } });
   fireEvent.click(screen.getByRole("button", { name: "Save tournament" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Check the fields");
-  expect(screen.getByLabelText("Name")).toHaveValue("Draft");
+  expect(screen.getByLabelText("Tournament name")).toHaveValue("Draft");
 });
 it("denies non-admins without requests and waits for session restoration", () => {
   const view = render(tree("/staff/tournaments", null, false));
@@ -293,9 +296,9 @@ it("preserves all untouched timestamp instants including fractional seconds", as
 
 it("sends start and end dates at their day boundaries in the browser time zone", async () => {
   render(tree("/staff/tournaments/1"));
-  await screen.findByLabelText("Início");
-  fireEvent.change(screen.getByLabelText("Início"), { target: { value: "2028-01-17" } });
-  fireEvent.change(screen.getByLabelText("Término"), { target: { value: "2028-01-18" } });
+  await screen.findByLabelText("Data de início");
+  fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2028-01-17" } });
+  fireEvent.change(screen.getByLabelText("Data de término"), { target: { value: "2028-01-18" } });
   fireEvent.change(screen.getByLabelText("Prazo de pagamento"), { target: { value: "2028-01-15" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
   await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
@@ -311,11 +314,11 @@ it.each([
 ])("reports actionable failures for response %s and preserves the draft", async (status, detail, message) => {
   fetchMock.mockImplementation(async () => json({ detail }, status));
   render(tree("/staff/tournaments/new"));
-  fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Draft" } });
-  fireEvent.change(screen.getByLabelText("Início"), { target: { value: "2027-01-17" } });
+  fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Draft" } });
+  fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(message);
-  expect(screen.getByLabelText("Nome")).toHaveValue("Draft");
+  expect(screen.getByLabelText("Nome do torneio")).toHaveValue("Draft");
 });
 
 it("localizes validation and server errors in English", async () => {
@@ -324,14 +327,14 @@ it("localizes validation and server errors in English", async () => {
   render(tree("/staff/tournaments/new"));
   fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
   fireEvent.click(screen.getByRole("button", { name: "English" }));
-  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Draft" } });
-  fireEvent.change(screen.getByLabelText("Start"), { target: { value: "2027-01-17" } });
+  fireEvent.change(screen.getByLabelText("Tournament name"), { target: { value: "Draft" } });
+  fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2027-01-17" } });
   fireEvent.click(screen.getByRole("button", { name: "Save tournament" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Slug (use lowercase words separated by single hyphens)");
   detail = "Unrecognized server error";
   fireEvent.click(screen.getByRole("button", { name: "Save tournament" }));
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Could not save"));
-  expect(screen.getByLabelText("Name")).toHaveValue("Draft");
+  expect(screen.getByLabelText("Tournament name")).toHaveValue("Draft");
 });
 
 it.each(["edit", "create", "delete"])("does not redirect a later draft when a pending %s finishes", async operation => {
@@ -343,8 +346,8 @@ it.each(["edit", "create", "delete"])("does not redirect a later draft when a pe
   });
   render(tree(operation === "create" ? "/staff/tournaments/new" : "/staff/tournaments/1"));
   if (operation === "create") {
-    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "First" } });
-    fireEvent.change(screen.getByLabelText("Início"), { target: { value: "2027-01-17" } });
+    fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "First" } });
+    fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
   } else if (operation === "edit") {
     fireEvent.click(await screen.findByRole("button", { name: "Salvar torneio" }));
@@ -355,9 +358,9 @@ it.each(["edit", "create", "delete"])("does not redirect a later draft when a pe
   await waitFor(() => expect(finish).toBeDefined());
   fireEvent.click(screen.getByRole("link", { name: /^Torneios$/ }));
   fireEvent.click(await screen.findByRole("link", { name: "Criar torneio" }));
-  fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Second draft" } });
+  fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Second draft" } });
   await act(async () => { finish(operation === "delete" ? new Response(null, { status: 204 }) : json(event)); });
-  expect(screen.getByLabelText("Nome")).toHaveValue("Second draft");
+  expect(screen.getByLabelText("Nome do torneio")).toHaveValue("Second draft");
 });
 
 it("does not finalize a staff document upload after the session changes", async () => {
@@ -458,4 +461,81 @@ it.each([
   fireEvent.click(screen.getByRole("button", { name: "English" }));
   expect(screen.getByRole("alert")).toHaveTextContent(en);
   expect(screen.queryByText("internal server identifier")).not.toBeInTheDocument();
+});
+
+it("shows staff operations, products, tags, and administrative fields on tournament detail", async () => {
+  render(tree("/staff/tournaments/1"));
+  expect(await screen.findByRole("link", { name: "Gerenciar confrontos" })).toHaveAttribute("href", "/staff/tournaments/1/competition");
+  expect(screen.getByRole("link", { name: "Gerenciar atletas" })).toHaveAttribute("href", "/staff/tournaments/1/athletes");
+  expect(screen.getByRole("link", { name: "Comunicação" })).toHaveAttribute("href", "/staff/tournaments/1/messaging");
+  expect(screen.getByRole("link", { name: "Lista de espera" })).toHaveAttribute("href", "/staff/tournaments/1/waitlist");
+  expect(screen.getAllByRole("link", { name: "Conferência de pagamentos" }).some(link => link.getAttribute("href") === "/staff/payment-reviews")).toBe(true);
+  expect(screen.getByLabelText("Chave Pix")).toHaveValue("fixture");
+  expect(screen.getByLabelText("Abertura das inscrições")).toBeInTheDocument();
+  expect(screen.getByLabelText("Encerramento das inscrições")).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: "Torneio interno" })).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: "Inscrições encerradas" })).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: "Permitir reembolsos conforme a política de cancelamento" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Tags do torneio" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Produtos de inscrição" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Política de cancelamento" })).toBeInTheDocument();
+  expect(await screen.findByRole("region", { name: "Documentos adicionais" })).toBeInTheDocument();
+});
+
+it("saves an administrative change without rewriting unchanged unsupported bracket settings", async () => {
+  const unsupported = {
+    modalities: [{ modality: "longsword", points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 180 }],
+    pool_format: "single_elimination",
+    elimination_format: "round_robin",
+  };
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (init?.method === "PUT") return json({ ...event, name: "Updated event", bracket_settings: unsupported });
+    if (url.endsWith("/policy-documents")) return json({});
+    if (url.endsWith("/documents")) return json([]);
+    if (url.endsWith("/tags")) return json([]);
+    return json({ ...event, bracket_settings: unsupported });
+  });
+  render(tree("/staff/tournaments/1"));
+  fireEvent.change(await screen.findByLabelText("Nome do torneio"), { target: { value: "Updated event" } });
+  expect(screen.getByRole("button", { name: "Salvar torneio" })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
+  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
+  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PUT")!;
+  expect(JSON.parse(init.body)).toMatchObject({ name: "Updated event", pix_key: "fixture" });
+  expect(JSON.parse(init.body)).not.toHaveProperty("bracket_settings");
+});
+
+it("keeps custom, renamed, and duplicate documents manageable by identifier", async () => {
+  const documents = [
+    { id: 11, document_id: 11, title: "Guia customizado", original_file_name: "guia.pdf", content_type: "application/pdf" },
+    { id: 12, document_id: 12, title: "cronograma", original_file_name: "cronograma-minusculo.png", content_type: "image/png" },
+    { id: 13, document_id: 13, title: "Cronograma", original_file_name: "cronograma-a.png", content_type: "image/png" },
+    { id: 14, document_id: 14, title: "Cronograma", original_file_name: "cronograma-b.png", content_type: "image/png" },
+    { id: 15, document_id: 15, title: "Capa do torneio", original_file_name: "capa.png", content_type: "image/png" },
+  ];
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.endsWith("/documents") && init?.method !== "PATCH") return json(documents);
+    if (url.endsWith("/policy-documents")) return json({
+      cancellation_policy: { id: 21, document_id: 21, title: "Política vigente", original_file_name: "cancelamento.pdf" },
+    });
+    if (url.endsWith("/tags")) return json([]);
+    if (url === "/api/staff/tournaments/1/documents/13" && init?.method === "PATCH") {
+      documents[2] = { ...documents[2], title: JSON.parse(String(init.body)).title };
+      return json(documents[2]);
+    }
+    return json(event);
+  });
+  render(tree("/staff/tournaments/1"));
+  expect(await screen.findByRole("button", { name: /cancelamento.pdf/ })).toBeInTheDocument();
+  expect(screen.getAllByRole("heading", { name: "Capa do torneio" })).toHaveLength(2);
+  const additional = within(screen.getByRole("region", { name: "Documentos adicionais" }));
+  expect(additional.getByRole("region", { name: "Guia customizado" })).toBeInTheDocument();
+  expect(additional.getByRole("region", { name: "cronograma" })).toBeInTheDocument();
+  expect(additional.getAllByRole("region", { name: "Cronograma" })).toHaveLength(2);
+  expect(additional.getByRole("region", { name: "Capa do torneio" })).toBeInTheDocument();
+  const duplicate = within(additional.getAllByRole("region", { name: "Cronograma" })[0]);
+  fireEvent.click(duplicate.getByRole("button", { name: "Editar título" }));
+  fireEvent.change(duplicate.getByLabelText("Título do documento"), { target: { value: "Cronograma reserva" } });
+  fireEvent.click(duplicate.getByRole("button", { name: "Salvar" }));
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => url === "/api/staff/tournaments/1/documents/13" && init?.method === "PATCH")).toBe(true));
 });

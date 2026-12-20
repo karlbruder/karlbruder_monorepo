@@ -709,3 +709,39 @@ def test_staff_document_changes_preserve_history_and_acceptance_tokens(client):
     assert restored.status_code == 201
     assert restored.json()["document_id"] == first["document_id"]
     assert restored.json()["title"] == "New title"
+
+
+def test_cover_is_a_dedicated_document_and_not_a_registration_policy(client):
+    """A published cover is served by purpose and does not change acceptance terms."""
+
+    test_client, signing_key = client
+    admin = _headers(signing_key, "admin")
+    storage = karlbruder_app.dependency_overrides[get_file_storage]()
+    objects = {}
+    storage.create_presigned_put_url.side_effect = lambda key, **kw: f"https://upload.test/{key}"
+    storage.head_object.side_effect = lambda key: (len(objects[key]), None)
+    storage.read_object_bytes.side_effect = lambda key, **kw: objects[key]
+    storage.store_file.side_effect = lambda key, body, content_type: objects.update({key: body})
+    storage.delete_file.side_effect = lambda key: objects.pop(key, None)
+    storage.create_presigned_get_url.side_effect = lambda key, **kw: f"https://archive.example.test/{key}"
+    tournament = test_client.post("/api/staff/tournaments", json=_event(), headers=admin).json()["id"]
+    tokens = test_client.get(f"/api/tournaments/{tournament}").json()["acceptance_tokens"]
+    cover = f"/api/staff/tournaments/{tournament}/policy-documents/cover"
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 8
+
+    staged = test_client.post(cover + "/upload-url", headers=admin).json()["storage_key"]
+    objects[staged] = b"%PDF-1.4 not-a-cover"
+    assert test_client.post(cover, headers=admin, json={"storage_key": staged, "original_file_name": "cover.pdf"}).status_code == 415
+
+    staged = test_client.post(cover + "/upload-url", headers=admin).json()["storage_key"]
+    objects[staged] = png
+    published = test_client.post(cover, headers=admin, json={"storage_key": staged, "original_file_name": "capa.png"})
+    assert published.status_code == 201, published.text
+    assert published.json()["purpose"] == "cover"
+    current = test_client.get(f"/api/tournaments/{tournament}/policy-documents").json()
+    assert current["cover"]["id"] == published.json()["id"]
+    assert "cover" not in test_client.get(f"/api/tournaments/{tournament}").json()["acceptance_content"]["pt"]["policies"]
+    assert test_client.get(f"/api/tournaments/{tournament}").json()["acceptance_tokens"] == tokens
+    cover_url = test_client.get(f"/api/tournaments/{tournament}/competition-cover").json()["url"]
+    assert cover_url is not None
+    assert objects[cover_url.removeprefix("https://archive.example.test/")] == png

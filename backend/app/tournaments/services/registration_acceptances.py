@@ -55,7 +55,7 @@ def current_policy_versions(
             select(TournamentDocument)
             .where(
                 TournamentDocument.tournament_id.in_(tournament_ids),
-                TournamentDocument.purpose.is_not(None),
+                TournamentDocument.purpose.in_(("rules", "cancellation_policy")),
             )
             .options(
                 joinedload(TournamentDocument.versions)

@@ -4,6 +4,7 @@ import { captureSessionScope } from "@/lib/session-scope";
 import { apiBaseUrl } from "@/config/environment";
 
 export type PolicyPurpose = "rules" | "cancellation_policy";
+export type DocumentPurpose = PolicyPurpose | "cover";
 
 export type AdditionalTournamentDocument = {
   id: number;
@@ -237,7 +238,7 @@ function isAcceptanceEvidence(event: Partial<Tournament>): boolean {
 }
 
 export async function downloadTournamentDocument(
-  tournamentId: number, purpose: PolicyPurpose | undefined, versionId: number, userId: string,
+  tournamentId: number, purpose: DocumentPurpose | undefined, versionId: number, userId: string,
 ): Promise<Blob> {
   const scope = captureSessionScope();
   const collection = purpose ? `policy-documents/${purpose}` : "documents";

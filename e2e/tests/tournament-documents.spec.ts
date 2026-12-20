@@ -14,7 +14,7 @@ async function signIn(page: Page, account: string) {
   await page.getByLabel('E-mail', { exact: true }).fill(`${account}@example.test`)
   await page.getByLabel('Senha', { exact: true }).fill(fixturePassword)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Minhas inscrições' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Início' })).toBeVisible()
 }
 
 async function openFile(page: Page, button: Locator, name: string) {

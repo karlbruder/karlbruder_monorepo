@@ -20,8 +20,8 @@ function dateOffset(days: number) {
 
 async function createTournamentOffering(staff: Page, productName: string) {
   await staff.goto('/staff/tournaments/new')
-  await staff.getByLabel('Nome', { exact: true }).fill(tournamentName)
-  await staff.getByLabel('Início', { exact: true }).fill(dateOffset(30))
+  await staff.getByLabel('Nome do torneio', { exact: true }).fill(tournamentName)
+  await staff.getByLabel('Data de início', { exact: true }).fill(dateOffset(30))
   await staff.getByLabel('Abertura das inscrições').fill(dateOffset(-2))
   await staff.getByLabel('Encerramento das inscrições').fill(dateOffset(10))
   await staff.getByLabel('Capacidade de participantes').fill('5')

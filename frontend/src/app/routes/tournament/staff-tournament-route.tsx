@@ -13,9 +13,9 @@ import {
 import { TournamentCover } from "@/features/brackets/components/tournament-cover";
 import "@/app/routes/tournament/staff-tournament-list.css";
 import { StaffTournamentForm } from "@/features/tournament/components/staff-tournament-form";
-// import { TournamentProducts } from "@/features/tournament/components/tournament-products";
+import { TournamentProducts } from "@/features/tournament/components/tournament-products";
 import { StaffTournamentDocuments } from "@/features/tournament/components/staff-tournament-documents";
-// import { StaffTagConfiguration } from "@/features/tournament/components/tournament-tags";
+import { StaffTagConfiguration } from "@/features/tournament/components/tournament-tags";
 
 function useActiveVisit() {
   const { key } = useLocation();
@@ -391,7 +391,9 @@ export function StaffTournamentDetailRoute() {
 
               <StaffListIcon name="arrow" />
             </Link>
-            {/* {" · "}
+          </p>
+
+          <p className="st-operations-links">
             <Link to={`/staff/tournaments/${tournamentId}/athletes`}>
               {en ? "Manage athletes" : "Gerenciar atletas"}
             </Link>
@@ -406,7 +408,7 @@ export function StaffTournamentDetailRoute() {
             {" · "}
             <Link to="/staff/payment-reviews">
               {en ? "Payment review" : "Conferência de pagamentos"}
-            </Link> */}
+            </Link>
           </p>
 
           <StaffTournamentForm
@@ -432,7 +434,7 @@ export function StaffTournamentDetailRoute() {
             language={language}
           />
 
-          {/*
+
           <TournamentProducts
             userId={session!.user.id}
             tournamentId={tournamentId}
@@ -443,7 +445,7 @@ export function StaffTournamentDetailRoute() {
             tournamentId={tournamentId}
             language={language}
           />
-          */}
+
 
           <div className="review-card staff-delete-panel">
             {!confirming ? (

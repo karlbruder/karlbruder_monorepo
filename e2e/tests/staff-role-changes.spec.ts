@@ -95,7 +95,7 @@ test('staff role changes persist and fresh sessions enforce access', async ({ br
       if (role === 'admin') {
         for (const [kind, id] of [['public', data.public_id], ['internal', data.internal_id]] as const) {
           await target.goto(`/staff/tournaments/${id}`)
-          await expect(target.getByLabel('Nome', { exact: true })).toHaveValue(`E2E Staff Roles ${kind}`)
+          await expect(target.getByLabel('Nome do torneio', { exact: true })).toHaveValue(`E2E Staff Roles ${kind}`)
           await capture(target, testInfo, `${kind === "public" ? "05" : "06"}-admin-${kind}-tournament`)
         }
       } else {

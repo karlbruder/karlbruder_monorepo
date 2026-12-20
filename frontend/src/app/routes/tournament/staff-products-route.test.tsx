@@ -20,8 +20,8 @@ it("creates a tournament with reused and new products before navigating to its d
     return json({});
   });
   renderWithQuery(<MemoryRouter initialEntries={["/staff/tournaments/new"]}><Routes><Route path="/staff/tournaments/new" element={<StaffTournamentCreateRoute />} /><Route path="/staff/tournaments/:id" element={<p>Torneio criado</p>} /></Routes></MemoryRouter>);
-  fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Novo torneio" } });
-  fireEvent.change(screen.getByLabelText("Início"), { target: { value: "2027-01-17" } });
+  fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Novo torneio" } });
+  fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
   fireEvent.click(await screen.findByRole("checkbox", { name: /Plena/ }));
   fireEvent.click(screen.getByRole("button", { name: "Adicionar novo produto" }));
   const draft = within(screen.getByRole("group", { name: "Novo produto 1" }));

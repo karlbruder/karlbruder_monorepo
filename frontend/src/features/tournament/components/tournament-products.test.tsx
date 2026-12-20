@@ -18,8 +18,8 @@ it("submits existing selections and multiple new drafts with the tournament and 
     return json([]);
   });
   renderWithQuery(<StaffTournamentForm userId="staff" language="pt" onSaved={vi.fn()} />);
-  fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Torneio" } });
-  fireEvent.change(screen.getByLabelText("Início"), { target: { value: "2027-01-17" } });
+  fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Torneio" } });
+  fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
   fireEvent.click(await screen.findByRole("checkbox", { name: /Plena/ }));
   fireEvent.click(screen.getByRole("button", { name: "Adicionar novo produto" }));
   const draft = within(screen.getByRole("group", { name: "Novo produto 1" }));
@@ -36,7 +36,7 @@ it("submits existing selections and multiple new drafts with the tournament and 
   expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível salvar");
   const [, request] = fetchMock.mock.calls.find(([url, init]) => url === "/api/staff/tournaments" && init?.method === "POST")!;
   expect(JSON.parse(request.body)).toMatchObject({ existing_product_ids: [7], new_products: [{ name: "Social", description: "Entrada", amount: "25.50" }, { name: "Plus", description: "Brinde", amount: "75" }] });
-  expect(screen.getByLabelText("Nome")).toHaveValue("Torneio");
+  expect(screen.getByLabelText("Nome do torneio")).toHaveValue("Torneio");
   expect(screen.getByRole("checkbox", { name: /Plena/ })).toBeChecked();
   expect(draft.getByLabelText("Nome do produto")).toHaveValue(" Social ");
 });
@@ -135,8 +135,8 @@ it("refreshes a conflicting attachment and saves the remaining selection and ret
 it("blocks invalid draft prices without sending a tournament request", async () => {
   fetchMock.mockResolvedValue(json([]));
   renderWithQuery(<StaffTournamentForm userId="staff" language="pt" onSaved={vi.fn()} />);
-  fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Torneio" } });
-  fireEvent.change(screen.getByLabelText("Início"), { target: { value: "2027-01-17" } });
+  fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Torneio" } });
+  fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
   fireEvent.click(screen.getByRole("button", { name: "Adicionar novo produto" }));
   fireEvent.change(screen.getByLabelText("Nome do produto"), { target: { value: "Social" } });
   fireEvent.change(screen.getByLabelText("Descrição dos benefícios"), { target: { value: "Entrada" } });
@@ -183,8 +183,8 @@ it("lets staff remove a product that became inactive while creating a tournament
     return json([]);
   });
   renderWithQuery(<StaffTournamentForm userId="staff" language="pt" onSaved={vi.fn()} />);
-  fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Torneio" } });
-  fireEvent.change(screen.getByLabelText("Início"), { target: { value: "2027-01-17" } });
+  fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Torneio" } });
+  fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
   fireEvent.click(await screen.findByRole("checkbox", { name: /Plena/ }));
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("produto selecionado não está mais disponível");
@@ -193,7 +193,7 @@ it("lets staff remove a product that became inactive while creating a tournament
   expect(unavailable).toBeChecked();
   fireEvent.click(unavailable);
   expect(screen.queryByRole("checkbox", { name: /Plena/ })).not.toBeInTheDocument();
-  expect(screen.getByLabelText("Nome")).toHaveValue("Torneio");
+  expect(screen.getByLabelText("Nome do torneio")).toHaveValue("Torneio");
 });
 
 it("shows an access error after a shared product save is denied", async () => {
@@ -215,8 +215,8 @@ it("does not finish a tournament creation after the staff session changes", asyn
   });
   const onSaved = vi.fn();
   renderWithQuery(<StaffTournamentForm userId="staff" language="pt" onSaved={onSaved} />);
-  fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Torneio" } });
-  fireEvent.change(screen.getByLabelText("Início"), { target: { value: "2027-01-17" } });
+  fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Torneio" } });
+  fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
   await waitFor(() => expect(finish).toBeTypeOf("function"));
   endSessionScope();

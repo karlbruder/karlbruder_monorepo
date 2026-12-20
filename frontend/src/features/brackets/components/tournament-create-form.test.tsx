@@ -14,3 +14,27 @@ it("shows creation and scoring controls in English", () => {
   expect(screen.getByLabelText("Specific control point value")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 });
+
+it("collects registration windows and administrative flags with the competition draft", async () => {
+  const onSubmit = vi.fn(async () => undefined);
+  render(<LanguageProvider><TournamentCreateForm onSubmit={onSubmit} onCancel={vi.fn()} /></LanguageProvider>);
+  fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Copa" } });
+  fireEvent.change(screen.getByLabelText("Descrição"), { target: { value: "Evento" } });
+  fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
+  fireEvent.change(screen.getByLabelText("Data de término"), { target: { value: "2027-01-18" } });
+  fireEvent.change(screen.getByLabelText("Capacidade máxima de participantes"), { target: { value: "16" } });
+  fireEvent.change(screen.getByLabelText("Abertura das inscrições"), { target: { value: "2026-11-01" } });
+  fireEvent.change(screen.getByLabelText("Encerramento das inscrições"), { target: { value: "2027-01-10" } });
+  fireEvent.click(screen.getByLabelText("Torneio interno"));
+  fireEvent.click(screen.getByText(/Selecionar modalidades/));
+  fireEvent.click(screen.getByLabelText("Espada longa"));
+  fireEvent.click(screen.getByRole("button", { name: "Criar torneio" }));
+  await vi.waitFor(() => expect(onSubmit).toHaveBeenCalled());
+  expect(onSubmit.mock.calls[0][0]).toMatchObject({
+    name: "Copa",
+    registration_opens_on: "2026-11-01",
+    registration_closes_on: "2027-01-10",
+    is_internal: true,
+    is_registration_closed: false,
+  });
+});

@@ -1,7 +1,7 @@
 import { captureSessionScope } from "@/lib/session-scope";
 import { apiFetch } from "@/lib/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { uploadFileToPresignedUrl, type AdditionalTournamentDocument, type ParentalConsentFormUploadUrl, type PolicyPurpose } from "@/features/tournament/api/tournaments";
+import { uploadFileToPresignedUrl, type AdditionalTournamentDocument, type DocumentPurpose, type ParentalConsentFormUploadUrl } from "@/features/tournament/api/tournaments";
 import { additionalTournamentDocumentsKey } from "@/features/tournament/api/use-additional-tournament-documents";
 
 export type StaffTournament = {
@@ -58,7 +58,7 @@ type StaffPolicyDocument = {
   original_file_name: string;
 };
 
-type StaffPolicyDocuments = Partial<Record<PolicyPurpose, StaffPolicyDocument>>;
+type StaffPolicyDocuments = Partial<Record<DocumentPurpose, StaffPolicyDocument>>;
 
 function policyDocumentsKey(userId: string, tournamentId: number) {
   return ["staff-policy-documents", userId, tournamentId];
@@ -75,7 +75,7 @@ export function useStaffPolicyDocuments(userId: string, tournamentId: number) {
   });
 }
 
-export function usePublishTournamentDocument(userId: string, tournamentId: number, purpose?: PolicyPurpose) {
+export function usePublishTournamentDocument(userId: string, tournamentId: number, purpose?: DocumentPurpose) {
   const client = useQueryClient();
   return useMutation({
     onMutate: () => captureSessionScope(),
@@ -103,6 +103,7 @@ export function usePublishTournamentDocument(userId: string, tournamentId: numbe
         const purpose = result.purpose;
         client.setQueryData<StaffPolicyDocuments>(queryKey, (current) => ({ ...current, [purpose]: result.document }));
         void client.invalidateQueries({ queryKey: ["tournaments"], refetchType: "none" });
+        void client.invalidateQueries({ queryKey: ["competition-cover"] });
       } else {
         const queryKey = additionalTournamentDocumentsKey(userId, tournamentId);
         await client.cancelQueries({ queryKey });
@@ -119,7 +120,7 @@ export function usePublishTournamentDocument(userId: string, tournamentId: numbe
 type ManageDocumentAction =
   | { action: "rename"; title: string }
   | { action: "remove" }
-  | { action: "replace"; file: File; purpose?: PolicyPurpose };
+  | { action: "replace"; file: File; purpose?: DocumentPurpose };
 
 export function useManageTournamentDocument(userId: string, tournamentId: number, documentId: number) {
   const client = useQueryClient();
@@ -148,6 +149,7 @@ export function useManageTournamentDocument(userId: string, tournamentId: number
         client.invalidateQueries({ queryKey: policyDocumentsKey(userId, tournamentId) }),
         client.invalidateQueries({ queryKey: additionalTournamentDocumentsKey(userId, tournamentId) }),
         client.invalidateQueries({ queryKey: ["tournaments"] }),
+        client.invalidateQueries({ queryKey: ["competition-cover"] }),
       ]);
     },
   });
@@ -158,7 +160,7 @@ export async function publishTournamentFile(
   tournamentId: number,
   file: File,
   title: string,
-  purpose?: PolicyPurpose
+  purpose?: DocumentPurpose
 ) {
   const scope = captureSessionScope();
 

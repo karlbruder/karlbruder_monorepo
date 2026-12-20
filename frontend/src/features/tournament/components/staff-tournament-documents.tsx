@@ -15,7 +15,7 @@ import {
   useStaffPolicyDocuments,
 } from "@/features/tournament/api/staff-tournaments";
 import { useAdditionalTournamentDocuments } from "@/features/tournament/api/use-additional-tournament-documents";
-import type { PolicyPurpose } from "@/features/tournament/api/tournaments";
+import type { DocumentPurpose } from "@/features/tournament/api/tournaments";
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
 import { tournamentPolicies } from "@/features/tournament/utils/tournament-policies";
 
@@ -28,7 +28,7 @@ type Props = {
 };
 
 type DocumentUploadProps = Props & {
-  purpose?: PolicyPurpose;
+  purpose?: DocumentPurpose;
   label: string;
   document?: {
     id: number;
@@ -39,7 +39,7 @@ type DocumentUploadProps = Props & {
   children?: ReactNode;
   onRemoved?: () => void;
   fixedTitle?: string;
-  requiredMime?: "image/png" | "application/pdf";
+  requiredMime?: "image" | "application/pdf";
 };
 
 const maxBytes = 10 * 1024 * 1024;
@@ -87,10 +87,12 @@ function StaffDocumentUpload({
   const pending = publish.isPending || manage.isPending;
   const en = language === "en";
   const needsTitle = !purpose && !document && !fixedTitle;
-  const mimeLabel = requiredMime === "image/png" ? "PNG" : "PDF";
+  const mimeLabel = requiredMime === "image"
+    ? (language === "en" ? "PNG or JPEG" : "PNG ou JPEG")
+    : "PDF";
   const acceptedFiles =
-    requiredMime === "image/png"
-      ? ".png,image/png"
+    requiredMime === "image"
+      ? ".png,.jpg,.jpeg,image/png,image/jpeg"
       : requiredMime === "application/pdf"
         ? ".pdf,application/pdf"
         : ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
@@ -155,7 +157,14 @@ function StaffDocumentUpload({
 
     if (pending || !file || (needsTitle && !title.trim())) return;
     if (!file.size) return setError("empty");
-    if (requiredMime && file.type !== requiredMime) return setError("type");
+    if (
+      requiredMime
+      && !(
+        requiredMime === "image"
+          ? file.type === "image/png" || file.type === "image/jpeg"
+          : file.type === requiredMime
+      )
+    ) return setError("type");
     if (file.size > maxBytes) return setError("large");
     if ([...file.name].length > 255) return setError("name");
 
@@ -226,11 +235,7 @@ function StaffDocumentUpload({
           {document ? (
             <>
               {purpose && (
-                <p>
-                  {purpose === "rules"
-                    ? en ? "Ruleset" : "Regulamento técnico"
-                    : document.title}
-                </p>
+                <p>{document.title}</p>
               )}
 
               <TournamentDocumentButton
@@ -260,21 +265,19 @@ function StaffDocumentUpload({
         <div className="staff-policy-actions">
           {document && (
             <>
-              {/* {!fixedTitle && (
-                <button
-                  ref={editToggle}
-                  type="button"
-                  disabled={pending || open || removing}
-                  onClick={() => {
-                    setTitle(document.title);
-                    setSaved(null);
-                    setManagementError(false);
-                    setEditing(true);
-                  }}
-                >
-                  {en ? "Edit title" : "Editar título"}
-                </button>
-              )} */}
+              <button
+                ref={editToggle}
+                type="button"
+                disabled={pending || open || removing}
+                onClick={() => {
+                  setTitle(document.title);
+                  setSaved(null);
+                  setManagementError(false);
+                  setEditing(true);
+                }}
+              >
+                {en ? "Edit title" : "Editar título"}
+              </button>
 
               <button
                 className="staff-document-danger"
@@ -498,44 +501,8 @@ export function StaffTournamentDocuments(props: Props) {
   const query = useStaffPolicyDocuments(userId, tournamentId);
   const additional = useAdditionalTournamentDocuments(userId, tournamentId);
 
-  const slots = [
-    {
-      title: "Capa do torneio",
-      label: en ? "Tournament cover" : "Capa do torneio",
-      mime: "image/png",
-    },
-    {
-      title: "Cronograma",
-      label: en ? "Schedule" : "Cronograma",
-      mime: "image/png",
-    },
-    {
-      title: "Requisitos de equipamento",
-      label: en ? "Gear requirements" : "Requisitos de equipamento",
-      mime: "application/pdf",
-    },
-    {
-      title: "Termos e condições do torneio",
-      label: en ? "Tournament terms" : "Termos e condições do torneio",
-      mime: "application/pdf",
-    },
-    {
-      title: "Manual do visitante da cidade",
-      label: en ? "City visitor guide" : "Manual do visitante da cidade",
-      mime: "application/pdf",
-    },
-  ] as const;
-
-  const matches = (title: string) =>
-    (additional.data ?? []).filter((doc) => doc.title === title);
-
-  const otherDocuments = (additional.data ?? []).filter(
-    (doc) => !slots.some(
-      (slot) => slot.title === doc.title && matches(slot.title).length === 1,
-    ),
-  );
-
   const policyDocuments = query.data;
+  const additionalDocuments = additional.data ?? [];
 
   return (
     <section
@@ -543,7 +510,7 @@ export function StaffTournamentDocuments(props: Props) {
       aria-labelledby={titleId}
     >
       <h2 id={titleId} ref={heading} tabIndex={-1}>
-        {en ? "Visual identity and documents" : "Identidade visual e documentação"}
+        {en ? "Tournament documents" : "Documentos do torneio"}
       </h2>
 
       {removedAdditional && (
@@ -574,23 +541,25 @@ export function StaffTournamentDocuments(props: Props) {
         </p>
       )}
 
-      {/* Hide only the cancellation policy upload in this form. */}
-      {policyDocuments && tournamentPolicies
-        .filter(([purpose]) => purpose !== "cancellation_policy")
-        .map(([purpose, key]) => (
-          <StaffDocumentUpload
-            key={purpose}
-            {...props}
-            purpose={purpose}
-            label={
-              purpose === "rules"
-                ? en ? "Ruleset" : "Regulamento técnico"
-                : i18n.t(key, { lng: language, ns: "common" })
-            }
-            requiredMime={purpose === "rules" ? "application/pdf" : undefined}
-            document={policyDocuments[purpose]}
-          />
-        ))}
+      {policyDocuments && tournamentPolicies.map(([purpose, key]) => (
+        <StaffDocumentUpload
+          key={purpose}
+          {...props}
+          purpose={purpose}
+          label={i18n.t(key, { lng: language, ns: "common" })}
+          document={policyDocuments[purpose]}
+        />
+      ))}
+
+      {policyDocuments && (
+        <StaffDocumentUpload
+          {...props}
+          purpose="cover"
+          label={en ? "Tournament cover" : "Capa do torneio"}
+          requiredMime="image"
+          document={policyDocuments.cover}
+        />
+      )}
 
       {additional.isPending && (
         <p role="status">{en ? "Loading documents..." : "Carregando documentos..."}</p>
@@ -608,42 +577,17 @@ export function StaffTournamentDocuments(props: Props) {
         </p>
       )}
 
-      {additional.isSuccess && slots.map((slot) => {
-        const found = matches(slot.title);
-
-        if (found.length > 1) {
-          return (
-            <p key={slot.title} role="alert">
-              {slot.label}: {en
-                ? "Duplicate titles. Rename or remove duplicates below before adding another file."
-                : "Há documentos com títulos duplicados. Renomeie ou remova as duplicatas abaixo antes de enviar outro arquivo."}
-            </p>
-          );
-        }
-
-        return (
-          <StaffDocumentUpload
-            key={slot.title}
-            {...props}
-            label={slot.label}
-            fixedTitle={slot.title}
-            requiredMime={slot.mime}
-            document={found[0]}
-          />
-        );
-      })}
-
-      {/* <StaffDocumentUpload
+      <StaffDocumentUpload
         {...props}
         label={en ? "Additional documents" : "Documentos adicionais"}
       >
-        {additional.isSuccess && otherDocuments.length === 0 && (
-          <p>{en ? "No other documents added." : "Nenhum outro documento adicionado."}</p>
+        {additional.isSuccess && additionalDocuments.length === 0 && (
+          <p>{en ? "No documents added." : "Nenhum documento adicionado."}</p>
         )}
 
-        {otherDocuments.length > 0 && (
+        {additionalDocuments.length > 0 && (
           <ul className="staff-additional-documents">
-            {otherDocuments.map((document) => (
+            {additionalDocuments.map((document) => (
               <li key={document.document_id}>
                 <StaffDocumentUpload
                   {...props}
@@ -658,7 +602,7 @@ export function StaffTournamentDocuments(props: Props) {
             ))}
           </ul>
         )}
-      </StaffDocumentUpload> */}
+      </StaffDocumentUpload>
     </section>
   );
 }

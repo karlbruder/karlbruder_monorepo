@@ -555,6 +555,7 @@
   content: ''; flex: 0 0 5px; width: 5px; align-self: stretch; border-radius: 4px; background: #c48a53;
 }
 .tournament-create .tc-panel > .tc-hint { margin: 0; }
+.tournament-create .tournament-product-selection { display: grid; gap: 12px; }
 .tournament-create .tc-panel label:not(.tc-option):not(.scoring-option) { font-size: .94rem; font-weight: 650; }
 .tournament-create .tc-panel :is(input:not([type=radio]):not([type=checkbox]),select,textarea) {
   border-color: var(--tc-border); border-radius: 9px;

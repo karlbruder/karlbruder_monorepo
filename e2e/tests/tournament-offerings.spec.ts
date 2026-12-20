@@ -7,7 +7,7 @@ async function signIn(page: Page, account: string) {
   await page.getByLabel('E-mail', { exact: true }).fill(`${account}@example.test`)
   await page.getByLabel('Senha', { exact: true }).fill(fixturePassword)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Minhas inscrições' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Início' })).toBeVisible()
 }
 
 function dateOffset(days: number) {
@@ -16,8 +16,8 @@ function dateOffset(days: number) {
 
 async function createTournament(staff: Page, name: string, existing?: string) {
   await staff.goto('/staff/tournaments/new')
-  await staff.getByLabel('Nome', { exact: true }).fill(name)
-  await staff.getByLabel('Início', { exact: true }).fill(dateOffset(30))
+  await staff.getByLabel('Nome do torneio', { exact: true }).fill(name)
+  await staff.getByLabel('Data de início', { exact: true }).fill(dateOffset(30))
   await staff.getByLabel('Abertura das inscrições').fill(dateOffset(-2))
   await staff.getByLabel('Encerramento das inscrições').fill(dateOffset(10))
   await staff.getByLabel('Capacidade de participantes').fill('5')
@@ -38,7 +38,7 @@ async function createTournament(staff: Page, name: string, existing?: string) {
   }
   await staff.getByRole('button', { name: 'Salvar torneio' }).click()
   await expect(staff).toHaveURL(/\/staff\/tournaments\/\d+$/)
-  await expect(staff.getByRole('heading', { name, exact: true })).toBeVisible()
+  await expect(staff.getByLabel('Nome do torneio', { exact: true })).toHaveValue(name)
   return Number(new URL(staff.url()).pathname.split('/').pop())
 }
 

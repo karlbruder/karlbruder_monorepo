@@ -15,15 +15,16 @@ function tournamentPage(page: Page, offset: number) {
 // Matching every name proves the list rendered this response and not cached rows from an earlier fetch.
 async function showTournamentPage(page: Page, response: Promise<Response>) {
   const result: { items: { name: string }[] } = await (await response).json()
-  await expect(page.locator('.staff-tournament-list li strong')).toHaveText(result.items.map(item => item.name))
+  await expect(page.locator('.st-card h3')).toHaveText(result.items.map(item => item.name))
 }
 
 // Start waiting for the first page before opening the list. The list shows cached rows while it refetches.
 // Searching those rows can miss a renamed tournament and page past it.
 async function findTournament(page: Page, name: string, firstPage: Promise<Response>) {
   const link = page.getByRole('link', { name, exact: true })
-  const next = page.getByRole('button', { name: 'Próxima', exact: true })
+  const next = page.getByRole('button', { name: /Próxima/ })
   await showTournamentPage(page, firstPage)
+  if (await link.count() > 0) return link
   await expect(next).toBeVisible()
   let offset = 0
   while (await link.count() === 0 && await next.isEnabled()) {
@@ -44,17 +45,24 @@ test('staff persist tournament edits without changing another tournament and del
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
   await page.getByRole('link', { name: 'Administração', exact: true }).click()
   await page.getByRole('link', { name: 'Criar torneio' }).click()
-  await page.getByLabel('Nome', { exact: true }).fill('E2E Administration Original')
-  await page.getByLabel('Início', { exact: true }).fill(dateOffset(30))
+  await page.getByLabel('Nome do torneio', { exact: true }).fill('E2E Administration Original')
+  await page.getByLabel('Descrição').fill('Original description')
+  await page.getByLabel('Data de início', { exact: true }).fill(dateOffset(30))
+  await page.getByLabel('Data de término', { exact: true }).fill(dateOffset(31))
+  await page.getByLabel('Capacidade máxima de participantes').fill('8')
   await page.getByLabel('Abertura das inscrições').fill(dateOffset(-2))
   await page.getByLabel('Encerramento das inscrições').fill(dateOffset(10))
-  await page.getByLabel('Chave Pix').fill('administration-original@example.test')
+  await page.getByText(/^Selecionar modalidades\s*\(0\)$/).click()
+  await page.getByLabel('Espada longa', { exact: true }).check()
   const create = page.waitForResponse(response => response.url().endsWith('/staff/tournaments') && response.request().method() === 'POST')
-  await page.getByRole('button', { name: 'Salvar torneio' }).click()
+  await page.getByRole('button', { name: 'Criar torneio' }).click()
   const created = await create
   expect(created.ok()).toBeTruthy()
   const id = (await created.json()).id
   await expect(page).toHaveURL(new RegExp(`/staff/tournaments/${id}$`))
+  await page.getByLabel('Chave Pix').fill('administration-original@example.test')
+  await page.getByRole('button', { name: 'Salvar torneio' }).click()
+  await expect(page.getByText('Alterações do torneio salvas.')).toBeVisible()
   await page.getByRole('link', { name: 'Torneios', exact: true }).last().click()
   await page.getByRole('link', { name: 'E2E Administration Original' }).click()
   await expect(page).toHaveURL(new RegExp(`/staff/tournaments/${id}$`))
@@ -63,26 +71,25 @@ test('staff persist tournament edits without changing another tournament and del
   const opens = dateOffset(-1)
   const closes = dateOffset(12)
   for (const [label, value] of [
-    ['Nome', 'E2E Administration Updated'], ['Local', 'Updated venue'],
-    ['Descrição', 'Updated description'], ['Início', start], ['Término', end],
+    ['Nome do torneio', 'E2E Administration Updated'], ['Local', 'Updated venue'],
+    ['Descrição', 'Updated description'], ['Data de início', start], ['Data de término', end],
     ['Abertura das inscrições', opens], ['Encerramento das inscrições', closes],
     ['Chave Pix', 'administration-updated@example.test'],
-  ]) await page.getByLabel(label, { exact: true }).fill(value)
+  ]) await (label === 'Descrição' ? page.getByRole('textbox', { name: label, exact: true }) : page.getByLabel(label, { exact: true })).fill(value)
   const update = page.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PUT')
-  let firstPage = tournamentPage(page, 0)
   await page.getByRole('button', { name: 'Salvar torneio' }).click()
   expect((await update).ok()).toBeTruthy()
-  await expect(page).toHaveURL(/\/staff\/tournaments$/)
-  await (await findTournament(page, 'E2E Administration Updated', firstPage)).click()
+  await expect(page).toHaveURL(new RegExp(`/staff/tournaments/${id}$`))
+  await expect(page.getByText('Alterações do torneio salvas.')).toBeVisible()
   await page.reload()
   for (const [label, value] of [
-    ['Nome', 'E2E Administration Updated'], ['Local', 'Updated venue'],
-    ['Descrição', 'Updated description'], ['Início', start], ['Término', end],
+    ['Nome do torneio', 'E2E Administration Updated'], ['Local', 'Updated venue'],
+    ['Descrição', 'Updated description'], ['Data de início', start], ['Data de término', end],
     ['Abertura das inscrições', opens], ['Encerramento das inscrições', closes],
     ['Chave Pix', 'administration-updated@example.test'],
   ]) await expect((label === 'Descrição' ? page.getByRole('textbox', { name: label, exact: true }) : page.getByLabel(label, { exact: true }))).toHaveValue(value)
   await capture(page, testInfo, '01-tournament-edits-reloaded')
-  firstPage = tournamentPage(page, 0)
+  let firstPage = tournamentPage(page, 0)
   await page.getByRole('link', { name: 'Torneios', exact: true }).last().click()
   await (await findTournament(page, 'E2E Administration Sentinel', firstPage)).click()
   await expect(page).toHaveURL(new RegExp(`/staff/tournaments/${sentinelId}$`))
@@ -123,7 +130,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     await page.getByLabel('E-mail', { exact: true }).fill(`${account}@example.test`)
     await page.getByLabel('Senha', { exact: true }).fill(fixturePassword)
     await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-    await expect(page.getByRole('link', { name: 'Minhas inscrições' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Início' })).toBeVisible()
   }
   try {
     await signIn(applicant, 'capacity-applicant')

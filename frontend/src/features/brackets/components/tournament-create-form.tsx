@@ -1,4 +1,4 @@
-import { useContext, useState, type FormEvent } from "react";
+import { useContext, useState, type FormEvent, type ReactNode } from "react";
 import "@/features/brackets/styles/tournament-create.css";
 import { LanguageContext } from "@/hooks/use-language";
 import {
@@ -54,11 +54,7 @@ type Points = Record<Region, number>;
 
 type DocumentKey =
   | "cover"
-  | "schedule"
-  | "ruleset"
-  | "gear_requirements"
-  | "tournament_terms"
-  | "visitor_manual";
+  | "ruleset";
 
 
 const regions: [Region, string][] = [
@@ -70,19 +66,7 @@ const regions: [Region, string][] = [
 
 const documents: [DocumentKey, string, string][] = [
   ["cover", "Capa do torneio", "image/png"],
-  ["schedule", "Cronograma", "image/png"],
   ["ruleset", "Regulamento técnico", "application/pdf"],
-  [
-    "gear_requirements",
-    "Requisitos de equipamento",
-    "application/pdf",
-  ],
-  [
-    "tournament_terms",
-    "Termos e condições do torneio",
-    "application/pdf",
-  ],
-  ["visitor_manual", "Manual do visitante da cidade", "application/pdf"],
 ];
 
 
@@ -107,12 +91,18 @@ export type TournamentDraft = {
   documents: Partial<Record<DocumentKey, File>>;
   scoring: ScoringConfig;
   arenas: ArenaDefinition[];
+
+  registration_opens_on: string;
+  registration_closes_on: string;
+  is_internal: boolean;
+  is_registration_closed: boolean;
 };
 
 
 type Props = {
   onSubmit: (draft: TournamentDraft) => Promise<void>;
   onCancel: () => void;
+  children?: ReactNode;
 };
 
 
@@ -123,6 +113,7 @@ type Props = {
 export function TournamentCreateForm({
   onSubmit,
   onCancel,
+  children,
 }: Props) {
   const en = useContext(LanguageContext)?.language === "en";
   const translations: Record<string, string> = {
@@ -150,6 +141,10 @@ const unsupportedScoring =
 
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
+  const [registrationOpens, setRegistrationOpens] = useState("");
+  const [registrationCloses, setRegistrationCloses] = useState("");
+  const [internal, setInternal] = useState(false);
+  const [registrationClosed, setRegistrationClosed] = useState(false);
 
   const [capacity, setCapacity] = useState("");
 
@@ -289,6 +284,19 @@ const unsupportedScoring =
     }
 
     if (
+      registrationOpens
+      && registrationCloses
+      && registrationCloses < registrationOpens
+    ) {
+      setError(
+        en
+          ? "Registration cannot close before it opens."
+          : "O encerramento das inscrições não pode ser anterior à abertura."
+      );
+      return;
+    }
+
+    if (
       !Number.isSafeInteger(participantCapacity) ||
       participantCapacity < 1
     ) {
@@ -346,6 +354,11 @@ const unsupportedScoring =
         elimination_format: elim,
 
         documents: files,
+
+        registration_opens_on: registrationOpens,
+        registration_closes_on: registrationCloses,
+        is_internal: internal,
+        is_registration_closed: registrationClosed,
       });
 
     } catch (error) {
@@ -353,6 +366,8 @@ const unsupportedScoring =
         access_denied: ["Access denied. Sign in with a staff account.", "Acesso negado. Entre com uma conta da equipe."],
         invalid_file_size: ["Each file must be nonempty and at most 10 MiB.", "Cada arquivo deve ter conteúdo e possuir até 10 MiB."],
         invalid_file_name: ["File names must have at most 255 characters.", "O nome do arquivo deve ter até 255 caracteres."],
+        invalid_products: ["Enter a name, description and valid BRL price for each product.", "Informe nome, descrição e preço em BRL válido para cada produto."],
+        product_unavailable: ["A selected product is no longer available. Refresh the products and revise your selection.", "Um produto selecionado não está mais disponível. Atualize os produtos e revise sua seleção."],
         unsupported_competition_format: ["Choose Swiss qualification and round-robin finals.", "Selecione Sistema suíço na fase classificatória e Todos contra todos na fase final."],
         unsupported_scoring_method: ["Only clean scoring without doubles is available.", "Apenas Ponto limpo, sem Double, está disponível."],
         unsupported_control_points: ["Select a specific control point value of 3.", "Selecione o valor específico de 3 pontos de controle."],
@@ -478,6 +493,45 @@ const unsupportedScoring =
                     setCapacity(e.target.value)
                   }
                 />
+              </label>
+
+              <div className="tc-grid">
+                <label>
+                  {en ? "Registration opens" : "Abertura das inscrições"}
+                  <input
+                    type="date"
+                    value={registrationOpens}
+                    onChange={(e) => setRegistrationOpens(e.target.value)}
+                  />
+                </label>
+
+                <label>
+                  {en ? "Registration closes" : "Encerramento das inscrições"}
+                  <input
+                    type="date"
+                    min={registrationOpens || undefined}
+                    value={registrationCloses}
+                    onChange={(e) => setRegistrationCloses(e.target.value)}
+                  />
+                </label>
+              </div>
+
+              <label className="tc-option">
+                <input
+                  type="checkbox"
+                  checked={internal}
+                  onChange={(e) => setInternal(e.target.checked)}
+                />
+                <span>{en ? "Internal tournament" : "Torneio interno"}</span>
+              </label>
+
+              <label className="tc-option">
+                <input
+                  type="checkbox"
+                  checked={registrationClosed}
+                  onChange={(e) => setRegistrationClosed(e.target.checked)}
+                />
+                <span>{en ? "Registration closed" : "Inscrições encerradas"}</span>
               </label>
 
             </section>
@@ -611,7 +665,7 @@ const unsupportedScoring =
 
             <section className="tc-panel">
 
-              <h2>{en ? "Visual identity, schedule and documents" : "Identidade visual, Cronograma, e documentação"}</h2>
+              <h2>{en ? "Cover and rules" : "Capa e regulamento"}</h2>
 
               {documents.map(([key, label, mime]) => (
 
@@ -804,6 +858,7 @@ const unsupportedScoring =
 
             </section>
 
+            {children}
 
             {/* ERRORS */}
 

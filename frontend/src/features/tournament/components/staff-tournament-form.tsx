@@ -27,14 +27,6 @@ import {
   UNSUPPORTED_SCORING_MESSAGE,
 } from "@/features/brackets/components/scoring-settings";
 
-const generalKeys = new Set([
-  "name",
-  "description",
-  "starts_at",
-  "ends_at",
-  "competitor_capacity",
-]);
-
 type Field = {
   key: string;
   pt: string;
@@ -216,9 +208,17 @@ export function StaffTournamentForm({
   language: AppLanguage;
   onSaved: (saved: StaffTournament) => void;
 }) {
-  const [bracketSettings, setBracketSettings] = useState<BracketSettings | null>(
+  const [originalBracketSettings] = useState<BracketSettings | null>(
     () => (event?.bracket_settings as BracketSettings | null | undefined) ?? null,
   );
+  const [bracketSettings, setBracketSettings] = useState<BracketSettings | null>(
+    originalBracketSettings,
+  );
+  const competitionSettingsChanged =
+    JSON.stringify(bracketSettings) !== JSON.stringify(originalBracketSettings);
+  const validateCompetitionSettings = event
+    ? competitionSettingsChanged
+    : bracketSettings != null;
   const unsupportedScoring = !isScoringSupported(
     bracketSettings?.scoring ?? DEFAULT_SCORING,
   );
@@ -243,10 +243,10 @@ export function StaffTournamentForm({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (inFlight.current || bracketError) return;
+    if (inFlight.current) return;
     setSaved(false);
-    // Scoring system validation
-    if (unsupportedScoring) {
+    if (validateCompetitionSettings && bracketError) return;
+    if (validateCompetitionSettings && unsupportedScoring) {
       setError(UNSUPPORTED_SCORING_MESSAGE);
       return;
     }
@@ -281,7 +281,9 @@ export function StaffTournamentForm({
               ? Number(value)
               : value;
       }
-      if (bracketSettings) payload.bracket_settings = bracketSettings;
+      if (bracketSettings && (!event || competitionSettingsChanged)) {
+        payload.bracket_settings = bracketSettings;
+      }
       if (!event) {
         payload.existing_product_ids = selection.existing_product_ids;
         payload.new_products = selection.new_products.map(normalizedDraft);
@@ -354,8 +356,39 @@ export function StaffTournamentForm({
       {event ? (
         <>
           <section className="staff-bracket-panel">
-            <h2>{en ? "General information" : "Informações gerais"}</h2>
-            {renderFields(fields.filter(field => generalKeys.has(field.key)))}
+            <h2>{en ? "Administrative settings" : "Configurações administrativas"}</h2>
+            {renderFields(fields)}
+            <div className="staff-tournament-options">
+              <label className="review-check">
+                <input
+                  type="checkbox"
+                  checked={internal}
+                  onChange={e => setInternal(e.target.checked)}
+                />{" "}
+                {en ? "Internal tournament" : "Torneio interno"}
+              </label>
+
+              <label className="review-check">
+                <input
+                  type="checkbox"
+                  checked={closed}
+                  onChange={e => setClosed(e.target.checked)}
+                />{" "}
+                {en ? "Registration closed" : "Inscrições encerradas"}
+              </label>
+
+              <label className="review-check">
+                <input
+                  type="checkbox"
+                  checked={refundsAllowed}
+                  disabled={!event}
+                  onChange={e => setRefundsAllowed(e.target.checked)}
+                />{" "}
+                {en
+                  ? "Allow refunds under the cancellation policy"
+                  : "Permitir reembolsos conforme a política de cancelamento"}
+              </label>
+            </div>
           </section>
 
           <StaffBracketSettings
@@ -364,48 +397,6 @@ export function StaffTournamentForm({
             language={language}
             disabled={pending}
           />
-
-          {/* <details className="staff-bracket-advanced">
-            <summary>
-              {en
-                ? "Additional administrative settings"
-                : "Configurações administrativas adicionais"}
-            </summary>
-            <div>
-              {renderFields(fields.filter(field => !generalKeys.has(field.key)))}
-              <div className="staff-tournament-options">
-                <label className="review-check">
-                  <input
-                    type="checkbox"
-                    checked={internal}
-                    onChange={e => setInternal(e.target.checked)}
-                  />{" "}
-                  {en ? "Internal tournament" : "Torneio interno"}
-                </label>
-
-                <label className="review-check">
-                  <input
-                    type="checkbox"
-                    checked={closed}
-                    onChange={e => setClosed(e.target.checked)}
-                  />{" "}
-                  {en ? "Registration closed" : "Inscrições encerradas"}
-                </label>
-
-                <label className="review-check">
-                  <input
-                    type="checkbox"
-                    checked={refundsAllowed}
-                    disabled={!event}
-                    onChange={e => setRefundsAllowed(e.target.checked)}
-                  />{" "}
-                  {en
-                    ? "Allow refunds under the cancellation policy"
-                    : "Permitir reembolsos conforme a política de cancelamento"}
-                </label>
-              </div>
-            </div>
-          </details> */}
         </>
       ) : (
         <>
@@ -516,8 +507,15 @@ export function StaffTournamentForm({
       <p>
         <button
           className="staff-primary-button"
-          disabled={pending || Boolean(bracketError) || unsupportedScoring}
-          title={unsupportedScoring ? UNSUPPORTED_SCORING_MESSAGE : undefined}
+          disabled={
+            pending
+            || (validateCompetitionSettings && (Boolean(bracketError) || unsupportedScoring))
+          }
+          title={
+            validateCompetitionSettings && unsupportedScoring
+              ? UNSUPPORTED_SCORING_MESSAGE
+              : undefined
+          }
         >
           {pending
             ? (en ? "Saving..." : "Salvando...")
