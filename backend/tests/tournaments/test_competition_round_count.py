@@ -1,8 +1,12 @@
 """Swiss qualification round count can be configured before the first round."""
 
+from copy import deepcopy
+
 import pytest
+from sqlalchemy import select
 
 from app.tournaments.models import Tournament
+from app.tournaments.models.bracket_competition import BracketCompetition
 from tests.tournaments.test_tournament_registrations import (
     _create_event, _headers, setup as registration_setup,
 )
@@ -52,3 +56,44 @@ def test_staff_can_configure_reset_and_lock_round_count(setup):
     })
     assert locked.status_code == 409
     assert client.get(path, headers=admin).json()["state"]["round_count"] == 1
+    open_round = client.post(path + "/actions", headers=admin, json={
+        "action": "finish_qualification_early", "revision": 8, "confirm_early_finish": True,
+    })
+    assert open_round.status_code == 409
+
+    competition = session.scalar(select(BracketCompetition).where(BracketCompetition.tournament_id == tournament_id))
+    state = deepcopy(competition.state)
+    state["rounds"][0]["closed"] = True
+    for match in state["rounds"][0]["matches"]:
+        match.update(confirmed=True, score_a=3, score_b=0)
+    competition.state = state
+    session.commit()
+    for invalid in (1, None):
+        rejected = client.post(path + "/actions", headers=admin, json={
+            "action": "set_round_count", "revision": 8, "round_count": invalid,
+        })
+        assert rejected.status_code == 409
+    changed = client.post(path + "/actions", headers=admin, json={
+        "action": "set_round_count", "revision": 8, "round_count": 3,
+    })
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["state"]["round_count"] == 3
+    assert changed.json()["state"]["rounds"][0]["matches"][0]["score_a"] == 3
+    unconfirmed = client.post(path + "/actions", headers=admin, json={
+        "action": "finish_qualification_early", "revision": 9,
+    })
+    assert unconfirmed.status_code == 409
+    finished = client.post(path + "/actions", headers=admin, json={
+        "action": "finish_qualification_early", "revision": 9, "confirm_early_finish": True,
+    })
+    assert finished.status_code == 200, finished.text
+    assert finished.json()["state"]["round_count"] == 3
+    assert finished.json()["state"]["qualification_early_finish"]["completed_rounds"] == 1
+    assert finished.json()["state"]["qualification_early_finish"]["planned_rounds"] == 3
+    public_state = client.get(f"/api/tournaments/{tournament_id}/competition/longsword").json()["state"]
+    assert "actor" not in public_state["qualification_early_finish"]
+    assert not finished.json()["state"]["completed"]
+    assert client.post(path + "/actions", headers=admin, json={"action": "generate_round", "revision": 10}).status_code == 409
+    finals = client.post(path + "/actions", headers=admin, json={"action": "generate_finals", "revision": 10})
+    assert finals.status_code == 200, finals.text
+    assert len(finals.json()["state"]["finals"]) == 3

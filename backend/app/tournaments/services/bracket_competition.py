@@ -118,7 +118,7 @@ def choose_pairing(ctx, allow_rematches, actor, manual=None, reserve=None):
 
 
 def generate_round(state, *, allow_rematches=False, actor=None, seed=None, arenas=None):
-    if state["completed"] or state["finals"] or state.get("qualification_ties"):
+    if state["completed"] or state["finals"] or state.get("qualification_ties") or state.get("qualification_early_finish"):
         fail("A classificatória já terminou.")
     rounds = state["rounds"]
     if rounds and not rounds[-1]["closed"]:
@@ -138,6 +138,30 @@ def generate_round(state, *, allow_rematches=False, actor=None, seed=None, arena
         state["qualification_field_size"] = len(ctx["ids"])
     state["round_count"] = working["round_count"]
     state["swiss_plan"] = plan
+
+
+def finish_qualification_early(state, *, confirmed, actor):
+    if not confirmed:
+        fail("Confirme o encerramento antecipado da classificatória.")
+    if state["completed"] or state["finals"] or state.get("qualification_ties") or state.get("qualification_early_finish"):
+        fail("A classificatória já terminou.")
+    rounds = state["rounds"]
+    if not rounds or not all(round_["closed"] for round_ in rounds):
+        fail("Encerre a rodada atual antes de encerrar a classificatória.")
+    update_round_target(state)
+    if not state["round_count"] or len(rounds) >= state["round_count"]:
+        fail("A classificatória já completou as rodadas previstas.")
+    state["qualification_early_finish"] = {
+        "actor": actor, "at": datetime.now(timezone.utc).isoformat(),
+        "completed_rounds": len(rounds), "planned_rounds": state["round_count"],
+    }
+    state.pop("swiss_plan", None)
+
+
+def qualification_complete(state):
+    return bool(state["rounds"]) and all(round_["closed"] for round_ in state["rounds"]) and (
+        bool(state.get("qualification_early_finish")) or len(state["rounds"]) == state["round_count"]
+    )
 
 
 def edit_pairing(state, round_number, pairs, bye, *, allow_rematches=False, actor=None):
@@ -203,7 +227,7 @@ def generate_ties(state, phase, *, arenas=None):
     if not state[phase] or not all(r["closed"] for r in state[phase]): fail("Encerre os combates regulares primeiro.")
     if phase=="rounds":
         update_round_target(state)
-        if len(state[phase]) != state["round_count"]: fail("Conclua todas as rodadas classificatórias.")
+        if not qualification_complete(state): fail("Conclua todas as rodadas classificatórias.")
     groups=tie_groups(state,phase)
     if not groups: fail("Não há empate decisivo nesta fase.")
     rounds=[]
@@ -240,7 +264,7 @@ def resolved_order(state,phase):
 def generate_finals(state, *, arenas=None):
     if state["finals"]: fail("A fase final já foi gerada.")
     update_round_target(state)
-    if not state["round_count"] or len(state["rounds"]) != state["round_count"] or not all(r["closed"] for r in state["rounds"]): fail("Conclua todas as rodadas classificatórias.")
+    if not qualification_complete(state): fail("Conclua todas as rodadas classificatórias.")
     rows = resolved_order(state,"rounds")
     if len(rows)<4: fail("O regulamento exige quatro finalistas ativos.")
     a,b,c,d = [r["id"] for r in rows[:4]]

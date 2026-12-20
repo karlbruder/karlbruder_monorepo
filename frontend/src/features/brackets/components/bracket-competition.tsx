@@ -183,7 +183,7 @@ type GenerationRequest = {
   batch?: boolean;
 };
 
-function Manage({
+export function Manage({
   id, admin, data, act, busy, openMatch,
 }: {
   id: number;
@@ -200,6 +200,7 @@ function Manage({
   const [participantFilter, setParticipantFilter] = useState("");
   const [generation, setGeneration] = useState<GenerationRequest | null>(null);
   const [preferredCount, setPreferredCount] = useState<number | null>(null);
+  const [roundCountDirty, setRoundCountDirty] = useState(false);
   const arenas = data.available_arenas ?? [];
   const names = Object.fromEntries(state.participants.map(p => [p.id, p.name]));
   const clubs = Object.fromEntries(state.participants.map(p => [p.id, p.club]));
@@ -255,7 +256,7 @@ function Manage({
   }
 
   const qualifyingClosed = !!state.round_count &&
-    state.rounds.length === state.round_count &&
+    (state.rounds.length === state.round_count || !!state.qualification_early_finish) &&
     state.rounds.every(r => r.closed);
   const finalsClosed = !!state.finals.length && state.finals.every(r => r.closed);
 
@@ -300,12 +301,14 @@ function Manage({
 
       <section className="bc-panel">
         <h3>Rodadas e publicação</h3>
-        {!state.rounds.length && (
-          <RoundCountSettings roundCount={state.round_count} configuredRoundCount={state.configured_round_count} busy={busy} act={act} />
+        {!state.finals.length && !state.qualification_ties.length && !state.qualification_early_finish && (
+          <RoundCountSettings roundCount={state.round_count} configuredRoundCount={state.configured_round_count} busy={busy || !!last && !last.closed} act={act} completedRounds={state.rounds.length} onDraftChange={setRoundCountDirty} />
         )}
+        {last && !last.closed && <p className="bc-muted">Encerre a rodada atual para alterar a quantidade de rodadas ou encerrar a classificatória.</p>}
+        {roundCountDirty && <p className="bc-muted">Salve ou descarte a alteração antes de gerar outra rodada.</p>}
         <p className="bc-muted">
           Classificatória: {state.rounds.length} de {state.round_count ?? "—"} rodadas.
-          A quantidade é definida antes da primeira rodada.
+          {state.qualification_early_finish ? " Classificatória encerrada antecipadamente." : " A quantidade pode ser alterada entre rodadas."}
           Final: quatro atletas, três rodadas e seis lutas.
         </p>
         <div className="bc-arena-operation">
@@ -319,15 +322,23 @@ function Manage({
         </div>
         <div className="bc-actions">
           <button className="bc-primary"
-            disabled={busy || state.completed || !!last && !last.closed ||
+            disabled={busy || roundCountDirty || state.completed || !!state.qualification_early_finish || !!last && !last.closed ||
               !!state.round_count && state.rounds.length >= state.round_count ||
               activeCount < (state.rounds.length ? 2 : 4)}
             onClick={() => generate()}>Gerar próxima rodada</button>
-          <button disabled={busy || !!state.finals.length || !qualifyingClosed}
+          {!!state.rounds.length && !qualifyingClosed && !state.finals.length && !state.qualification_ties.length && !state.qualification_early_finish && (
+            <button type="button" disabled={busy || roundCountDirty || !last?.closed}
+              onClick={() => {
+                if (window.confirm("Encerrar a classificatória antes das rodadas previstas? Os resultados já confirmados serão mantidos e o desempate ou a fase final poderão ser gerados.")) {
+                  run({ action: "finish_qualification_early", confirm_early_finish: true });
+                }
+              }}>Encerrar classificatória antecipadamente</button>
+          )}
+          <button disabled={busy || roundCountDirty || !!state.finals.length || !qualifyingClosed}
             onClick={() => requestGeneration({
               title: "Gerar fase final", body: { action: "generate_finals" }, matchCount: 2, batch: true,
             })}>Gerar fase final</button>
-          <button disabled={busy || !!state.qualification_ties.length || !!state.finals.length || !qualifyingClosed}
+          <button disabled={busy || roundCountDirty || !!state.qualification_ties.length || !!state.finals.length || !qualifyingClosed}
             onClick={() => requestGeneration({
               title: "Gerar desempate classificatório", body: { action: "generate_ties", phase: "rounds" }, batch: true,
             })}>Gerar desempate classificatório</button>

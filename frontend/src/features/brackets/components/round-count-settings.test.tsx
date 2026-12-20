@@ -7,10 +7,13 @@ afterEach(cleanup);
 it("saves a positive round count and can restore the calculated default", async () => {
   const act = vi.fn(async () => {});
   const view = render(<RoundCountSettings roundCount={3} configuredRoundCount={null} busy={false} act={act} />);
-  const input = screen.getByRole("spinbutton", { name: "Quantidade de rodadas classificatórias" });
-  expect(input).toHaveValue(3);
+  const input = screen.getByRole("textbox", { name: "Quantidade de rodadas classificatórias" });
+  expect(input).toHaveValue("3");
   fireEvent.change(input, { target: { value: "0" } });
   expect(screen.getByRole("button", { name: "Salvar quantidade" })).toBeDisabled();
+  expect(screen.getByRole("alert")).toHaveTextContent("número inteiro maior que zero");
+  fireEvent.change(input, { target: { value: "1.5" } });
+  expect(screen.getByRole("alert")).toHaveTextContent("número inteiro maior que zero");
   fireEvent.change(input, { target: { value: "9" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar quantidade" }));
   await waitFor(() => expect(act).toHaveBeenCalledWith({ action: "set_round_count", round_count: 9 }));
@@ -23,10 +26,24 @@ it("saves a positive round count and can restore the calculated default", async 
 it("keeps the entered value when saving fails", async () => {
   const act = vi.fn(async () => { throw new Error("Falha"); });
   render(<RoundCountSettings roundCount={3} configuredRoundCount={null} busy={false} act={act} />);
-  const input = screen.getByRole("spinbutton", { name: "Quantidade de rodadas classificatórias" });
+  const input = screen.getByRole("textbox", { name: "Quantidade de rodadas classificatórias" });
   fireEvent.change(input, { target: { value: "7" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar quantidade" }));
   await waitFor(() => expect(act).toHaveBeenCalled());
-  expect(input).toHaveValue(7);
+  expect(input).toHaveValue("7");
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+it("notifies the parent of unsaved edits and validates against already generated rounds", async () => {
+  const act = vi.fn(async () => {});
+  const onDraftChange = vi.fn();
+  render(<RoundCountSettings roundCount={2} configuredRoundCount={null} completedRounds={1} busy={false} act={act} onDraftChange={onDraftChange} />);
+  const input = screen.getByRole("textbox", { name: "Quantidade de rodadas classificatórias" });
+  fireEvent.change(input, { target: { value: "1" } });
+  expect(onDraftChange).toHaveBeenLastCalledWith(true);
+  expect(screen.getByRole("alert")).toHaveTextContent("maior que 1");
+  fireEvent.change(input, { target: { value: "3" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar quantidade" }));
+  await waitFor(() => expect(onDraftChange).toHaveBeenLastCalledWith(false));
+  expect(act).toHaveBeenCalledWith({ action: "set_round_count", round_count: 3 });
 });

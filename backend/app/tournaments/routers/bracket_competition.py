@@ -44,8 +44,9 @@ class ManualParticipant(StrictModel):
 
 class Action(StrictModel):
     revision: int = Field(ge=0)
-    action: Literal["add", "import", "import_csv", "active", "set_round_count", "generate_round", "edit_pairing", "generate_finals", "generate_ties", "publish_round", "close_round", "save_match", "video", "publish_results"]
+    action: Literal["add", "import", "import_csv", "active", "set_round_count", "finish_qualification_early", "generate_round", "edit_pairing", "generate_finals", "generate_ties", "publish_round", "close_round", "save_match", "video", "publish_results"]
     round_count: int | None = Field(default=None, gt=0, strict=True)
+    confirm_early_finish: bool = Field(default=False, strict=True)
     name: str = Field(default="", max_length=200)
     club: str = Field(default="", max_length=200)
     experience: int | None = Field(default=None, ge=0, le=100, strict=True)
@@ -100,6 +101,8 @@ def projection(tournament, row, state, staff=False):
         engine.update_round_target(safe)
     for phase in ("qualification_ties", "final_ties"): safe.setdefault(phase, [])
     if not staff:
+        if safe.get("qualification_early_finish"):
+            safe["qualification_early_finish"].pop("actor", None)
         safe["participants"] = [{"id": p["id"], "name": p["name"], "club": p["club"], "active": p["active"]} for p in safe["participants"]] if safe["published"] else []
         for phase in ("rounds", "finals", "qualification_ties", "final_ties"):
             safe[phase] = [r for r in safe[phase] if r["published"]]
@@ -199,10 +202,19 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
             except ValueError as error:
                 engine.fail(str(error))
         if action == "set_round_count":
-            if state["rounds"]:
-                engine.fail("A quantidade de rodadas não pode ser alterada após a primeira rodada.")
+            if state["finals"] or state.get("qualification_ties") or state.get("qualification_early_finish"):
+                engine.fail("A classificatória já terminou.")
+            if state["rounds"] and not state["rounds"][-1]["closed"]:
+                engine.fail("Encerre a rodada atual antes de alterar a quantidade de rodadas.")
+            if state["rounds"] and (p.round_count is None or p.round_count <= len(state["rounds"])):
+                engine.fail("Informe uma quantidade maior que as rodadas já geradas. Para encerrar agora, use o encerramento antecipado.")
             state["configured_round_count"] = p.round_count
+            if state["rounds"]:
+                state["round_count"] = p.round_count
+                state.pop("swiss_plan", None)
             engine.update_round_target(state)
+        elif action == "finish_qualification_early":
+            engine.finish_qualification_early(state, confirmed=p.confirm_early_finish, actor=str(admin.id))
         elif action in ("add", "import", "import_csv"):
             if state["rounds"]:
                 engine.fail("A lista de atletas está bloqueada após gerar a primeira rodada.")
