@@ -33,8 +33,8 @@ type Region = typeof regions[number];
 type Points = Record<Region, number>;
 export type BracketSettings = {
   modalities: { modality: Modality; points: Points; match_time_limit_seconds?: number }[];
-  pool_format: Format | "none";
-  elimination_format: Format;
+  qualification_format: Format | "none";
+  finals_format: Format;
   scoring?: ScoringConfig;
   arenas?: ArenaDefinition[];
 };
@@ -57,11 +57,11 @@ const formatLabelKeys = {
 } as const;
 
 export function emptyBracketSettings(): BracketSettings {
-  return { modalities: [], pool_format: "swiss", elimination_format: "round_robin", scoring: { ...DEFAULT_SCORING }, arenas: [] };
+  return { modalities: [], qualification_format: "swiss", finals_format: "round_robin", scoring: { ...DEFAULT_SCORING }, arenas: [] };
 }
 export function bracketSettingsError(settings: BracketSettings | null, t: TFunction<"staffTournament">): string {
   if (!settings) return "";
-  if (settings.pool_format !== "swiss" || settings.elimination_format !== "round_robin") {
+  if (settings.qualification_format !== "swiss" || settings.finals_format !== "round_robin") {
     return t("competitionFormatNotImplemented");
   }
   if (!settings.modalities.length) return t("selectAtLeastOneDiscipline");
@@ -150,13 +150,13 @@ export function StaffBracketSettings({ value, onChange, disabled }: {
       <h2>{t("competitionFormat")}</h2>
       <div className="staff-bracket-format-grid">
         <fieldset disabled={disabled}>
-          <legend>{t("poolPhase")}</legend>
-          <label className="staff-bracket-option"><input type="radio" name="staff-pool-format" checked={value.pool_format === "none"} onChange={() => onChange({ ...value, pool_format: "none" })} /><span>{t("noPools")}</span></label>
-          {formats.map((id) => <label key={id} className="staff-bracket-option"><input type="radio" name="staff-pool-format" checked={value.pool_format === id} onChange={() => onChange({ ...value, pool_format: id })} /><span>{t(formatLabelKeys[id])}</span></label>)}
+          <legend>{t("qualificationPhase")}</legend>
+          <label className="staff-bracket-option"><input type="radio" name="staff-qualification-format" checked={value.qualification_format === "none"} onChange={() => onChange({ ...value, qualification_format: "none" })} /><span>{t("noQualification")}</span></label>
+          {formats.map((id) => <label key={id} className="staff-bracket-option"><input type="radio" name="staff-qualification-format" checked={value.qualification_format === id} onChange={() => onChange({ ...value, qualification_format: id })} /><span>{t(formatLabelKeys[id])}</span></label>)}
         </fieldset>
         <fieldset disabled={disabled}>
           <legend>{t("finalPhase")}</legend>
-          {formats.map((id) => <label key={id} className="staff-bracket-option"><input type="radio" name="staff-final-format" checked={value.elimination_format === id} onChange={() => onChange({ ...value, elimination_format: id })} /><span>{t(formatLabelKeys[id])}</span></label>)}
+          {formats.map((id) => <label key={id} className="staff-bracket-option"><input type="radio" name="staff-final-format" checked={value.finals_format === id} onChange={() => onChange({ ...value, finals_format: id })} /><span>{t(formatLabelKeys[id])}</span></label>)}
         </fieldset>
       </div>
       {error && <p className="staff-bracket-warning" role="alert">{error}</p>}

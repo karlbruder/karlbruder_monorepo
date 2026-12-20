@@ -3,11 +3,15 @@
 from copy import deepcopy
 
 import pytest
-from sqlalchemy import select
 
 from app.tournaments.models import Tournament
-from app.tournaments.models.bracket_competition import BracketCompetition
 from app.tournaments.services import bracket_competition as engine
+from app.tournaments.services.bracket_settings import replace_bracket_settings
+from app.tournaments.services.competition_store import (
+    ensure_bracket,
+    load_competition_state,
+    save_competition_state,
+)
 from tests.tournaments.test_tournament_registrations import (
     _create_event, _headers, setup as registration_setup,
 )
@@ -22,18 +26,20 @@ def test_final_generation_uses_only_the_selected_arena(setup):
     client, key, session, _ = setup
     tournament_id = _create_event(client, key)
     arenas = [{"number": n, "school": f"School {n}", "judge_name": f"Judge {n}"} for n in (1, 2, 3)]
-    session.get(Tournament, tournament_id).bracket_settings = {
-        "pool_format": "swiss", "elimination_format": "round_robin", "arenas": arenas,
+    tournament = session.get(Tournament, tournament_id)
+    replace_bracket_settings(session, tournament, {
+        "qualification_format": "swiss", "finals_format": "round_robin", "arenas": arenas,
         "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
-    }
+    })
     state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [{"id": str(n), "name": f"Athlete {n}", "club": f"Club {n}", "active": True} for n in range(4)]
     first = engine.match("0", "1")
     second = engine.match("2", "3")
     first.update(confirmed=True, score_a=3, score_b=0)
     second.update(confirmed=True, score_a=1, score_b=0)
-    state.update(round_count=1, rounds=[{"number": 1, "closed": True, "published": True, "bye": None, "matches": [first, second]}])
-    session.add(BracketCompetition(tournament_id=tournament_id, modality="longsword", revision=0, state=state))
+    state.update(round_count=1, qualification=[{"number": 1, "closed": True, "published": True, "bye": None, "matches": [first, second]}])
+    bracket = ensure_bracket(session, tournament, "longsword")
+    save_competition_state(session, bracket, state)
     session.commit()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword/actions"
     admin = _headers(key, role="admin")
@@ -51,10 +57,10 @@ def test_final_generation_uses_only_the_selected_arena(setup):
 def test_staff_can_configure_reset_and_lock_round_count(setup):
     client, key, session, _ = setup
     tournament_id = _create_event(client, key)
-    session.get(Tournament, tournament_id).bracket_settings = {
-        "pool_format": "swiss", "elimination_format": "round_robin",
+    replace_bracket_settings(session, session.get(Tournament, tournament_id), {
+        "qualification_format": "swiss", "finals_format": "round_robin",
         "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
-    }
+    })
     session.flush()
     admin = _headers(key, role="admin")
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
@@ -92,12 +98,13 @@ def test_staff_can_configure_reset_and_lock_round_count(setup):
     })
     assert open_round.status_code == 409
 
-    competition = session.scalar(select(BracketCompetition).where(BracketCompetition.tournament_id == tournament_id))
-    state = deepcopy(competition.state)
-    state["rounds"][0]["closed"] = True
-    for match in state["rounds"][0]["matches"]:
+    tournament = session.get(Tournament, tournament_id)
+    bracket, state = load_competition_state(session, tournament, "longsword", {"limbs": 1, "torso": 3, "head": 3})
+    state = deepcopy(state)
+    state["qualification"][0]["closed"] = True
+    for match in state["qualification"][0]["matches"]:
         match.update(confirmed=True, score_a=3, score_b=0)
-    competition.state = state
+    save_competition_state(session, bracket, state)
     session.commit()
     for invalid in (1, None):
         rejected = client.post(path + "/actions", headers=admin, json={
@@ -109,7 +116,7 @@ def test_staff_can_configure_reset_and_lock_round_count(setup):
     })
     assert changed.status_code == 200, changed.text
     assert changed.json()["state"]["round_count"] == 3
-    assert changed.json()["state"]["rounds"][0]["matches"][0]["score_a"] == 3
+    assert changed.json()["state"]["qualification"][0]["matches"][0]["score_a"] == 3
     unconfirmed = client.post(path + "/actions", headers=admin, json={
         "action": "finish_qualification_early", "revision": 9,
     })

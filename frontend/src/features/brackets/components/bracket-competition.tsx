@@ -20,10 +20,10 @@ const PUBLIC_COMPETITION_REFRESH_INTERVAL_MS = 10_000;
 
 const labels:Record<string,string>={longsword:"longsword",sabre:"sabre",rapier:"rapier",rapier_dagger:"rapierAndDagger",singlestick:"singlestick",sword_buckler:"swordAndBuckler",sidesword:"sidesword"};
 const kinds:Record<Assault["kind"],string>={limbs:"limbs",torso:"torso",head:"head",control:"controlHit",none:"noScore",inconclusive:"inconclusiveRestart"};
-type Tab="rounds"|"finals"|"results"|"manage";
+type Tab="qualification"|"finals"|"results"|"manage";
 type Selection={phase:Phase;round:number;match:string};
 type Act=(body:Record<string,unknown>)=>Promise<unknown>;
-const phaseLabel=(p:Phase)=>({rounds:"qualificationLabel",finals:"final",qualification_ties:"qualificationTieBreak",final_ties:"finalTieBreak"}[p]);
+const phaseLabel=(p:Phase)=>({qualification:"qualificationLabel",finals:"final",qualification_ties:"qualificationTieBreak",final_ties:"finalTieBreak"}[p]);
 const format=(units:number,language?:string)=>(units/42).toLocaleString(localeFor(language === "en" ? "en" : "pt"),{maximumFractionDigits:2});
 
 function Ranking({rows,title}:{rows:Standing[];title:string}){
@@ -202,7 +202,7 @@ export function MatchDetail({m,round,phase,names,clubs,admin,act,busy,close,poin
           <span className="bc-log-number">{i+1}</span>
           <span className={`bc-log-side bc-log-${a.side}`}>{a.side==="none"?tr("noOne"):names[m[a.side]]}</span>
           <span>{tr(kinds[a.kind])}</span><strong className={`bc-points-${a.side}`}>+{pts(a)}</strong>
-          <label className="bc-time-field"><span>{tr("timeS")}</span><input aria-label={tr("boundTimeAria", { number: i+1 })} type="number" min={0} max={phase === "rounds" || phase === "finals" ? timeLimit : undefined} step={1} placeholder="—" value={a.seconds??""} onChange={e=>update(i,{seconds:e.target.value===""?null:Number(e.target.value)})}/></label>
+          <label className="bc-time-field"><span>{tr("timeS")}</span><input aria-label={tr("boundTimeAria", { number: i+1 })} type="number" min={0} max={phase === "qualification" || phase === "finals" ? timeLimit : undefined} step={1} placeholder="—" value={a.seconds??""} onChange={e=>update(i,{seconds:e.target.value===""?null:Number(e.target.value)})}/></label>
           <button type="button" className="bc-remove" aria-label={tr("removeBoundAria", { number: i+1 })} onClick={()=>{setFeedback(null);setAssaults(old=>old.filter((_,j)=>j!==i));}}>{tr("remove")}</button>
         </div>))}{!assaults.length&&<p className="bc-empty">{tr("noBoundsRecorded")}</p>}</div>
         <details className="bc-absences"><summary>{tr("absences")}</summary>
@@ -249,7 +249,7 @@ export function Manage({
   const arenas = data.available_arenas ?? [];
   const names = Object.fromEntries(state.participants.map(p => [p.id, p.name]));
   const clubs = Object.fromEntries(state.participants.map(p => [p.id, p.club]));
-  const last = state.rounds.at(-1);
+  const last = state.qualification.at(-1);
   const activeCount = state.participants.filter(p => p.active).length;
 
   const people = [...state.participants]
@@ -293,15 +293,15 @@ export function Manage({
 
   function generate(allowRematches = false) {
     requestGeneration({
-      title: tr("generateRound", { number: state.rounds.length + 1 }),
+      title: tr("generateRound", { number: state.qualification.length + 1 }),
       body: { action: "generate_round", allow_rematches: allowRematches },
       matchCount: Math.floor(activeCount / 2),
     });
   }
 
   const qualifyingClosed = !!state.round_count &&
-    (state.rounds.length === state.round_count || !!state.qualification_early_finish) &&
-    state.rounds.every(r => r.closed);
+    (state.qualification.length === state.round_count || !!state.qualification_early_finish) &&
+    state.qualification.every(r => r.closed);
   const finalsClosed = !!state.finals.length && state.finals.every(r => r.closed);
 
   return (
@@ -314,9 +314,9 @@ export function Manage({
       <section className="bc-panel">
         <div className="bc-row">
           <h3>{tr("participants")} · {state.participants.length}</h3>
-          <span className="bc-chip">{state.rounds.length ? tr("rosterStarted") : tr("preparation")}</span>
+          <span className="bc-chip">{state.qualification.length ? tr("rosterStarted") : tr("preparation")}</span>
         </div>
-        {!state.rounds.length && (
+        {!state.qualification.length && (
           <CompetitorImport id={id} admin={admin} participants={state.participants} busy={busy} act={act} />
         )}
         <details className="bc-participant-list">
@@ -346,12 +346,12 @@ export function Manage({
       <section className="bc-panel">
         <h3>{tr("roundsAndPublication")}</h3>
         {!state.finals.length && !state.qualification_ties.length && !state.qualification_early_finish && (
-          <RoundCountSettings roundCount={state.round_count} configuredRoundCount={state.configured_round_count} busy={busy || !!last && !last.closed} act={act} completedRounds={state.rounds.length} onDraftChange={setRoundCountDirty} />
+          <RoundCountSettings roundCount={state.round_count} configuredRoundCount={state.configured_round_count} busy={busy || !!last && !last.closed} act={act} completedRounds={state.qualification.length} onDraftChange={setRoundCountDirty} />
         )}
         {last && !last.closed && <p className="bc-muted">{tr("roundMustCloseBeforeChanges")}</p>}
         {roundCountDirty && <p className="bc-muted">{tr("unsavedChangesBlockGeneration")}</p>}
         <p className="bc-muted">
-          {tr("qualificationProgress", { done: state.rounds.length, total: state.round_count ?? "—" })}
+          {tr("qualificationProgress", { done: state.qualification.length, total: state.round_count ?? "—" })}
           {state.qualification_early_finish ? tr("qualificationEndedEarly") : tr("theCountCanBeChangedBetweenRounds")}
           {tr("finalFormatDescription")}
         </p>
@@ -367,10 +367,10 @@ export function Manage({
         <div className="bc-actions">
           <button className="bc-primary"
             disabled={busy || roundCountDirty || state.completed || !!state.qualification_early_finish || !!last && !last.closed ||
-              !!state.round_count && state.rounds.length >= state.round_count ||
-              activeCount < (state.rounds.length ? 2 : 4)}
+              !!state.round_count && state.qualification.length >= state.round_count ||
+              activeCount < (state.qualification.length ? 2 : 4)}
             onClick={() => generate()}>{tr("generateNextRound")}</button>
-          {!!state.rounds.length && !qualifyingClosed && !state.finals.length && !state.qualification_ties.length && !state.qualification_early_finish && (
+          {!!state.qualification.length && !qualifyingClosed && !state.finals.length && !state.qualification_ties.length && !state.qualification_early_finish && (
             <button type="button" disabled={busy || roundCountDirty || !last?.closed}
               onClick={() => {
                 if (window.confirm(tr("confirmEarlyQualificationEnd"))) {
@@ -384,7 +384,7 @@ export function Manage({
             })}>{tr("generateFinals")}</button>
           <button disabled={busy || roundCountDirty || !!state.qualification_ties.length || !!state.finals.length || !qualifyingClosed}
             onClick={() => requestGeneration({
-              title: tr("generateQualificationTieBreak"), body: { action: "generate_ties", phase: "rounds" }, batch: true,
+              title: tr("generateQualificationTieBreak"), body: { action: "generate_ties", phase: "qualification" }, batch: true,
             })}>{tr("generateQualificationTieBreak")}</button>
           <button disabled={busy || !!state.final_ties.length || !finalsClosed}
             onClick={() => requestGeneration({
@@ -407,9 +407,9 @@ export function Manage({
           </div>
         )}
 
-        {(["rounds", "qualification_ties", "finals", "final_ties"] as Phase[]).map(phase =>
+        {(["qualification", "qualification_ties", "finals", "final_ties"] as Phase[]).map(phase =>
           state[phase].map(r => {
-            const prior = phase === "rounds" ? undefined : state[phase].filter(previous => previous.number < r.number && !previous.closed).sort((a, b) => a.number - b.number)[0];
+            const prior = phase === "qualification" ? undefined : state[phase].filter(previous => previous.number < r.number && !previous.closed).sort((a, b) => a.number - b.number)[0];
             const reason = prior ? tr("closePriorRound", { number: prior.number }) : undefined;
             const roundKey = `${phase}-${r.number}`;
             return (
@@ -423,11 +423,11 @@ export function Manage({
                 <MatchCard key={m.id} match={m} names={names} clubs={clubs}
                   onClick={() => openMatch({ phase, round: r.number, match: m.id })} />
               )} />
-              {phase === "rounds" && <>
+              {phase === "qualification" && <>
                 <PairingAudit round={r} />
                 {!r.published && !r.closed && (
                   <SwissPairingEditor key={`${r.number}-${data.revision}`} round={r}
-                    participants={state.participants} prior={state.rounds.filter(previous => previous.number < r.number)}
+                    participants={state.participants} prior={state.qualification.filter(previous => previous.number < r.number)}
                     busy={busy} act={act} onDirtyChange={dirty => setDirtyRevision(dirty ? data.revision : null)} />
                 )}
               </>}
@@ -435,7 +435,7 @@ export function Manage({
                 {!r.published && (
                   <div className="bc-publish-control">
                     <span title={reason} tabIndex={reason ? 0 : undefined}>
-                      <button disabled={busy || !!reason || phase === "rounds" && dirtyRevision === data.revision}
+                      <button disabled={busy || !!reason || phase === "qualification" && dirtyRevision === data.revision}
                         aria-describedby={reason ? `publish-reason-${roundKey}` : undefined}
                         onClick={async () => {
                           if (!window.confirm(tr("confirmNamesAndMatchesPublication"))) return;
@@ -479,14 +479,14 @@ function CompetitionPanel({id,modality,admin,viewerKey,tab}:{id:number;modality:
  const mutation=useMutation({onMutate:async()=>{await client.cancelQueries({queryKey:key,exact:true});},mutationFn:(body:Record<string,unknown>)=>{const current=client.getQueryData<Competition>(key);if(!admin||!current)throw new Error("unauthorizedOrUnavailable");return mutateCompetition(id,modality,admin,{...body,revision:current.revision});},onSuccess:data=>{client.setQueryData(key,data);void client.invalidateQueries({queryKey:["competition",id,modality],predicate:q=>q.queryKey[3]!==viewerKey||q.queryKey[4]!=="staff"});}});
  if(query.isLoading)return <p role="status">{tr("loadingCompetition")}</p>;
  if(query.isError||!query.data)return <div role="alert" className="bc-panel"><p>{tErrors(competitionErrorKey(query.error))}</p><button onClick={()=>void query.refetch()}>{tr("tryAgain")}</button></div>;
- const data=query.data;const {state}=data;const names=Object.fromEntries(state.participants.map(p=>[p.id,p.name]));const clubs=Object.fromEntries(state.participants.map(p=>[p.id,p.club]));const phase:Phase=tab==="finals"?"finals":"rounds";const tiePhase:Phase=phase==="rounds"?"qualification_ties":"final_ties";const selected=state[phase].find(r=>r.number===round);const detailRound=detail?state[detail.phase].find(r=>r.number===detail.round):undefined;const detailMatch=detailRound?.matches.find(m=>m.id===detail?.match);
+ const data=query.data;const {state}=data;const names=Object.fromEntries(state.participants.map(p=>[p.id,p.name]));const clubs=Object.fromEntries(state.participants.map(p=>[p.id,p.club]));const phase:Phase=tab==="finals"?"finals":"qualification";const tiePhase:Phase=phase==="qualification"?"qualification_ties":"final_ties";const selected=state[phase].find(r=>r.number===round);const detailRound=detail?state[detail.phase].find(r=>r.number===detail.round):undefined;const detailMatch=detailRound?.matches.find(m=>m.id===detail?.match);
  // Admin preview uses staff data; guests only receive published rounds.
- const rows=phase==="rounds"?data.standings:data.final_standings;
+ const rows=phase==="qualification"?data.standings:data.final_standings;
  const filtered=selected?(data.round_standings[`${phase}-${selected.number}`]??[]):rows;
- return <>{mutation.isError&&!detail&&<p role="alert" className="bc-error">{tErrors(competitionErrorKey(mutation.error))}</p>}{tab==="manage"&&admin?<Manage key={`${id}-${modality}-${admin}`} id={id} admin={admin} data={data} act={mutation.mutateAsync} busy={mutation.isPending} openMatch={setDetail}/>:tab==="results"?<section className="bc-panel bc-results"><div className="bc-heading-group"><span className="bc-kicker">{tr("podiumOfficialResults")}</span><h2>{tr("finalStandings")}</h2></div>{state.completed?<><div className="bc-podium">{[1,0,2].map(i=>{const r=data.final_standings[i];return r?<div key={r.id} className={`bc-place place-${i+1}`}><span className="bc-podium-medal" aria-hidden="true">{i+1===1?"♛":i+1===2?"Ⅱ":"Ⅲ"}</span><span className="bc-place-label">{tr("placeLabel", { place: i+1 })}</span><strong>{r.name}</strong><small className="bc-podium-club">{r.club}</small></div>:null;})}</div><Ranking rows={data.final_standings} title={tr("officialResults")}/></>:<p className="bc-empty">{tr("podiumUnavailableNotice")}</p>}</section>:<div className="bc-columns"><Ranking rows={filtered} title={selected?tr("roundAthletes", { number: selected.number }):phase==="rounds"?tr("overallStandings"):tr("finalPhaseStandings")}/><section className="bc-panel bc-confrontations"><div className="bc-row"><h2>{selected?`${tr("round")} ${selected.number}`:phase==="rounds"?tr("qualificationRounds"):tr("finalMatches")}</h2>{selected&&<button onClick={()=>setRound(null)}>{tr("backToRounds")}</button>}</div>{selected?<><p className="bc-muted">{tr("statisticsForThisRound")}</p>{selected.bye&&<p>{tr("bye")}: {names[selected.bye]}</p>}<RoundArenaMatches key={`${phase}-${selected.number}`} round={selected} staff={!!admin} renderMatch={m=><MatchCard key={m.id} match={m} names={names} clubs={clubs} onClick={()=>setDetail({phase,round:selected.number,match:m.id})}/>}/></>:phase==="finals"?<div className={`bc-final-grid${state.finals.some(r=>r.arenas?.length)?" bc-final-arenas":""}`}>{state.finals.map(r=><div key={r.number} className="bc-final-round"><RoundCard round={r} onClick={()=>setRound(r.number)}/><RoundArenaMatches round={r} staff={!!admin} renderMatch={m=><MatchCard key={m.id} match={m} names={names} clubs={clubs} onClick={()=>setDetail({phase,round:r.number,match:m.id})}/>}/></div>)}</div>:<div className="bc-round-grid">{state.rounds.map(r=><RoundCard key={r.number} round={r} onClick={()=>setRound(r.number)}/>)}</div>}{!!state[tiePhase].length&&<><h3>{tr("tieBreakMatches")}</h3>{state[tiePhase].map(r=><div key={r.number}><p>{tr("extraRound")} {r.number}</p><RoundArenaMatches round={r} staff={!!admin} renderMatch={m=><MatchCard key={m.id} match={m} names={names} clubs={clubs} onClick={()=>setDetail({phase:tiePhase,round:r.number,match:m.id})}/>}/></div>)}</>}{!state[phase].length&&<p className="bc-empty">{tr("noMatchesAvailableYet")}</p>}</section></div>}{detail&&detailRound&&detailMatch&&<MatchDetail key={detail.match} m={detailMatch} round={detailRound} phase={detail.phase} names={names} clubs={clubs} admin={tab==="manage"&&!!admin} act={mutation.mutateAsync} busy={mutation.isPending} close={()=>setDetail(null)} points={state.points} timeLimit={data.modalities.find(item=>item.modality===modality)?.match_time_limit_seconds ?? 180}/>}</>;
+ return <>{mutation.isError&&!detail&&<p role="alert" className="bc-error">{tErrors(competitionErrorKey(mutation.error))}</p>}{tab==="manage"&&admin?<Manage key={`${id}-${modality}-${admin}`} id={id} admin={admin} data={data} act={mutation.mutateAsync} busy={mutation.isPending} openMatch={setDetail}/>:tab==="results"?<section className="bc-panel bc-results"><div className="bc-heading-group"><span className="bc-kicker">{tr("podiumOfficialResults")}</span><h2>{tr("finalStandings")}</h2></div>{state.completed?<><div className="bc-podium">{[1,0,2].map(i=>{const r=data.final_standings[i];return r?<div key={r.id} className={`bc-place place-${i+1}`}><span className="bc-podium-medal" aria-hidden="true">{i+1===1?"♛":i+1===2?"Ⅱ":"Ⅲ"}</span><span className="bc-place-label">{tr("placeLabel", { place: i+1 })}</span><strong>{r.name}</strong><small className="bc-podium-club">{r.club}</small></div>:null;})}</div><Ranking rows={data.final_standings} title={tr("officialResults")}/></>:<p className="bc-empty">{tr("podiumUnavailableNotice")}</p>}</section>:<div className="bc-columns"><Ranking rows={filtered} title={selected?tr("roundAthletes", { number: selected.number }):phase==="qualification"?tr("overallStandings"):tr("finalPhaseStandings")}/><section className="bc-panel bc-confrontations"><div className="bc-row"><h2>{selected?`${tr("round")} ${selected.number}`:phase==="qualification"?tr("qualificationRounds"):tr("finalMatches")}</h2>{selected&&<button onClick={()=>setRound(null)}>{tr("backToRounds")}</button>}</div>{selected?<><p className="bc-muted">{tr("statisticsForThisRound")}</p>{selected.bye&&<p>{tr("bye")}: {names[selected.bye]}</p>}<RoundArenaMatches key={`${phase}-${selected.number}`} round={selected} staff={!!admin} renderMatch={m=><MatchCard key={m.id} match={m} names={names} clubs={clubs} onClick={()=>setDetail({phase,round:selected.number,match:m.id})}/>}/></>:phase==="finals"?<div className={`bc-final-grid${state.finals.some(r=>r.arenas?.length)?" bc-final-arenas":""}`}>{state.finals.map(r=><div key={r.number} className="bc-final-round"><RoundCard round={r} onClick={()=>setRound(r.number)}/><RoundArenaMatches round={r} staff={!!admin} renderMatch={m=><MatchCard key={m.id} match={m} names={names} clubs={clubs} onClick={()=>setDetail({phase,round:r.number,match:m.id})}/>}/></div>)}</div>:<div className="bc-round-grid">{state.qualification.map(r=><RoundCard key={r.number} round={r} onClick={()=>setRound(r.number)}/>)}</div>}{!!state[tiePhase].length&&<><h3>{tr("tieBreakMatches")}</h3>{state[tiePhase].map(r=><div key={r.number}><p>{tr("extraRound")} {r.number}</p><RoundArenaMatches round={r} staff={!!admin} renderMatch={m=><MatchCard key={m.id} match={m} names={names} clubs={clubs} onClick={()=>setDetail({phase:tiePhase,round:r.number,match:m.id})}/>}/></div>)}</>}{!state[phase].length&&<p className="bc-empty">{tr("noMatchesAvailableYet")}</p>}</section></div>}{detail&&detailRound&&detailMatch&&<MatchDetail key={detail.match} m={detailMatch} round={detailRound} phase={detail.phase} names={names} clubs={clubs} admin={tab==="manage"&&!!admin} act={mutation.mutateAsync} busy={mutation.isPending} close={()=>setDetail(null)} points={state.points} timeLimit={data.modalities.find(item=>item.modality===modality)?.match_time_limit_seconds ?? 180}/>}</>;
 }
 const areas: {id:Tab;title:string;description:string;symbol:string}[] = [
- {id:"rounds",title:"qualificationPhase",description:"standingsRoundsAndMatches",symbol:"☷"},
+ {id:"qualification",title:"qualificationPhase",description:"standingsRoundsAndMatches",symbol:"☷"},
  {id:"finals",title:"finalPhase",description:"matchesBetweenQualifiedAthletes",symbol:"⚔"},
  {id:"results",title:"finalStandings",description:"podiumAndOfficialResults",symbol:"♛"},
  {id:"manage",title:"manage",description:"participantsPairingsAndResults",symbol:"⚙"},

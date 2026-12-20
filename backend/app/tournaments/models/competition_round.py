@@ -1,0 +1,27 @@
+"""A numbered group of matches and an optional bye inside a phase."""
+
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.db.base import BaseModel
+
+
+class CompetitionRound(BaseModel):
+    __tablename__ = "competition_rounds"
+    __table_args__ = (
+        UniqueConstraint("phase_id", "number", name="uq_competition_round_number"),
+        CheckConstraint("number >= 1", name="ck_competition_round_number"),
+        {"schema": "public"},
+    )
+
+    phase_id: Mapped[int] = mapped_column(
+        ForeignKey("public.phases.id", ondelete="CASCADE"), nullable=False
+    )
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    bye_competitor_id: Mapped[int | None] = mapped_column(
+        ForeignKey("public.competitors.id", ondelete="RESTRICT")
+    )
+    closed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    published: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    pairing: Mapped[dict | None] = mapped_column(JSONB)

@@ -1,7 +1,7 @@
 # Taxonomy
 
 **Created**: 2026-11-01
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-20
 
 These names are the shared vocabulary for the rest of the specifications.
 
@@ -12,9 +12,12 @@ These names are the shared vocabulary for the rest of the specifications.
 | Account sign-up | Create a Supabase Auth account. Keep provider identifiers such as `signUp` and the `/account/sign-up` route |
 | Guild | The organization is the guild. Its administrative area is the guild panel. Staff refers to people with administrative access |
 | Tournament registration | Participate in an event through `TournamentRegistration`, `registration_number`, and `/api/tournaments/{tournament_id}/registrations`. The frontend entry is `/tournaments/registration` |
-| Discipline | The tournament's sporting discipline, such as `longsword`. Keep the `discipline` field |
-| Phase / round / match | Conduction organizes a tournament into phases, each with rounds containing matches and any byes. A match has two distinct participants from the same phase |
-| Bound | One assault occurrence within a match. A confirmed inconclusive occurrence remains in history without consuming Monomachia's valid-bound limit |
+| Discipline | The contested activity, such as `longsword`. Catalog rows use stable slugs. A tournament selects one or more disciplines. The catalog text field `discipline` remains for event labeling and slug generation |
+| Competitor | A snapshot of a person entered in one bracket. Display name, school, and experience belong to that entry. `user_id` and the registration link are optional. A later public profile lives on the account |
+| Phase / round / match | A bracket organizes a tournament discipline into qualification and finals phases, plus optional qualification and final tie-breaks. Each phase has rounds containing matches and any byes. A match has two distinct competitors from the same phase |
+| Exchange | One recorded sporting action within a match. A confirmed inconclusive exchange remains in history without consuming Monomachia's valid-exchange limit |
+| Ruleset | Scoring, duration, and ending conditions for matches in a tournament discipline |
+| Bracket | The arrangement of phases, rounds, pairing, standings, and advancement for one tournament discipline |
 | Arena | A competition area with a required number and optional name. Use Arena in product copy. Ordered matches are distributed cyclically across Arenas under [TC-008/009](tournaments/conduction.md#arenas-organization-and-calls) |
 | Check-in | The organizer marks presence on the participant list. This does not change registration status or replace existing participation requirements |
 | Organizer / match staff | Operational functions of guild staff (admins). They do not introduce authorization roles or event-specific or match-specific grants |

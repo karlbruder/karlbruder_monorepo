@@ -9,8 +9,8 @@ def settings(**kwargs):
         "modalities": [
             {"modality": "sabre", "points": {"limbs": 1, "torso": 2, "head": 3}}
         ],
-        "pool_format": "swiss",
-        "elimination_format": "round_robin",
+        "qualification_format": "swiss",
+        "finals_format": "round_robin",
         **kwargs,
     })
 
@@ -52,7 +52,7 @@ def test_arena_settings_are_in_staff_schema_only():
 
 
 @pytest.mark.parametrize(("overrides", "code", "message"), [
-    ({"pool_format": "round_robin"}, "unsupported_competition_format", "Unsupported competition format"),
+    ({"qualification_format": "round_robin"}, "unsupported_competition_format", "Unsupported competition format"),
     ({"scoring": {"method": "afterblow"}}, "unsupported_scoring_method", "Unsupported scoring method"),
     ({"scoring": {"control_points": {"mode": "specific", "value": 2}}}, "unsupported_control_points", "Unsupported control points"),
 ])

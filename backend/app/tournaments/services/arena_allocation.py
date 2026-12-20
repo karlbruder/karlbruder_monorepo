@@ -83,7 +83,7 @@ def allocate_round(round_data, participants, arenas):
         j, _ = slots[slot]
         m = matches[i]
         m["arena_number"] = snapshot[j]["number"]
-        m["arena_conflicts"] = conflicts[i][j]
-        m["arena_school_unknown"] = not judges[j] or any(
+        m["judge_school_conflict_count"] = conflicts[i][j]
+        m["judge_or_competitor_school_missing"] = not judges[j] or any(
             not schools.get(m[side], "") for side in ("a", "b")
         )

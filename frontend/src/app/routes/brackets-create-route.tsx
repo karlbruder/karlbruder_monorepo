@@ -111,8 +111,8 @@ export default function BracketsCreateRoute() {
 
         bracket_settings: {
           modalities: draft.modalities,
-          pool_format: draft.pool_format,
-          elimination_format: draft.elimination_format,
+          qualification_format: draft.qualification_format,
+          finals_format: draft.finals_format,
           scoring: draft.scoring,
           arenas: draft.arenas,
         },

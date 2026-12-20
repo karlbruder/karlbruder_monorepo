@@ -4,9 +4,10 @@ import pytest
 from pydantic import ValidationError
 
 from app.tournaments.models import Tournament
-from app.tournaments.models.bracket_competition import BracketCompetition
 from app.tournaments.schemas import TournamentModality
 from app.tournaments.services import bracket_competition as engine
+from app.tournaments.services.bracket_settings import replace_bracket_settings
+from app.tournaments.services.competition_store import ensure_bracket, save_competition_state
 from tests.tournaments.test_tournament_registrations import _create_event, _headers, setup as registration_setup
 
 
@@ -22,24 +23,26 @@ def test_match_duration_requires_a_positive_integer(value):
 
 
 @pytest.mark.parametrize("limit,phase,seconds,expected", [
-    (180, "rounds", 120, 200), (180, "rounds", 150, 200),
-    (180, "rounds", 180, 200), (180, "rounds", 181, 409),
+    (180, "qualification", 120, 200), (180, "qualification", 150, 200),
+    (180, "qualification", 180, 200), (180, "qualification", 181, 409),
     (240, "finals", 240, 200), (240, "finals", 241, 409),
     (180, "qualification_ties", 181, 200),
 ])
 def test_recorded_time_respects_modality_limit_for_regular_matches(setup, limit, phase, seconds, expected):
     client, key, session, _ = setup
     tournament_id = _create_event(client, key)
-    session.get(Tournament, tournament_id).bracket_settings = {
-        "pool_format": "swiss", "elimination_format": "round_robin",
+    tournament = session.get(Tournament, tournament_id)
+    replace_bracket_settings(session, tournament, {
+        "qualification_format": "swiss", "finals_format": "round_robin",
         "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}, "match_time_limit_seconds": limit}],
-    }
+    })
     state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [{"id": name, "name": name, "club": name, "active": True} for name in ("a", "b")]
     match = engine.match("a", "b")
     state[phase] = [{"number": 1, "matches": [match], "bye": None, "closed": False, "published": True}]
     state["published"] = True
-    session.add(BracketCompetition(tournament_id=tournament_id, modality="longsword", revision=0, state=state))
+    bracket = ensure_bracket(session, tournament, "longsword")
+    save_competition_state(session, bracket, state)
     session.commit()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
     headers = _headers(key, role="admin")

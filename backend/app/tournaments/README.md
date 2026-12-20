@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-08
+**Last updated**: 2026-12-20
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -379,6 +379,30 @@ Complimentary decisions include `expected_price_amount` and `expected_received` 
 the reviewed preview. A changed price or verified total rejects the decision.
 See [decision 0012](../../../specs/decisions/0012-registration-upgrades-and-no-downgrades.md)
 for target and financial rules.
+
+## Sporting persistence
+
+Staff still send and receive `bracket_settings` on the tournament API. The
+backend stores that configuration as catalog `disciplines`, tournament
+discipline rows, and arenas. Each tournament discipline stores
+`qualification_format` and `finals_format` plus scoring. `none` means that
+phase is skipped. The API uses the same names.
+Monomachia-only rules such as the top-four cut live in `services/monomachia.py`.
+The public competition routes keep the existing `/competition/{modality}` paths
+and the nested JSON projection used by the frontend.
+
+Each configured discipline has one bracket. A competitor is a snapshot of a
+person entered in that bracket. The competitor `id` is the identifier used by
+matches, byes, and first blood. The snapshot stores the event-local name,
+school, experience, optional registration link, optional account `user_id`,
+and active flag. Catalog discipline slugs are inserted by seed scripts.
+Phases, rounds, matches, and exchanges are separate rows. Pairing certificates
+and Swiss plans remain JSON artifacts. Standings are calculated from confirmed
+results.
+
+Sporting configuration and competitor entry stay editable until the tournament
+is finished. Confirmed match results stay locked. The earlier conduction
+configuration API is removed.
 
 ## Code and persistence boundaries
 

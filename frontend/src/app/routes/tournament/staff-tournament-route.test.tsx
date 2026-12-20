@@ -486,8 +486,8 @@ it("shows staff operations, products, tags, and administrative fields on tournam
 it("saves an administrative change without rewriting unchanged unsupported bracket settings", async () => {
   const unsupported = {
     modalities: [{ modality: "longsword", points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 180 }],
-    pool_format: "single_elimination",
-    elimination_format: "round_robin",
+    qualification_format: "single_elimination",
+    finals_format: "round_robin",
   };
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
     if (init?.method === "PUT") return json({ ...event, name: "Updated event", bracket_settings: unsupported });

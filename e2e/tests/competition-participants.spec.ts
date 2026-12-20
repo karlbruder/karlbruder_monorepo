@@ -18,7 +18,7 @@ test('staff import external homonyms without registrations and retain them after
       name: 'E2E External Homonyms', slug: 'e2e-external-homonyms', starts_at: '2027-01-17T12:00:00Z',
       is_internal: false, registration_opens_on: '2026-10-01', registration_closes_on: '2026-10-31',
       bracket_settings: {
-        pool_format: 'swiss', elimination_format: 'round_robin',
+        qualification_format: 'swiss', finals_format: 'round_robin',
         modalities: [{ modality: 'longsword', points: { limbs: 1, torso: 3, head: 3 }, match_time_limit_seconds: 120 }],
       },
     },

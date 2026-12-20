@@ -5,7 +5,8 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
-from app.tournaments.models import Tournament, TournamentRegistration
+from app.tournaments.models import Competitor, Tournament, TournamentRegistration
+from app.tournaments.services.bracket_settings import replace_bracket_settings
 from tests.tournaments.test_tournament_registrations import (
     _create_event, _headers, _post_registration, _registration, setup as registration_setup,
 )
@@ -21,10 +22,10 @@ def test_confirmed_roster_is_tournament_scoped_and_revalidated_on_import(setup):
     event_id = _create_event(client, key)
     other_id = _create_event(client, key)
     event = session.get(Tournament, event_id)
-    event.bracket_settings = {
-        "pool_format": "swiss", "elimination_format": "round_robin",
+    replace_bracket_settings(session, event, {
+        "qualification_format": "swiss", "finals_format": "round_robin",
         "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
-    }
+    })
     records = []
     for index, (tournament_id, status) in enumerate([
         (event_id, "confirmed"), (event_id, "awaiting_payment"),
@@ -62,6 +63,9 @@ def test_confirmed_roster_is_tournament_scoped_and_revalidated_on_import(setup):
     imported = client.post(action_path, headers=admin, json=payload)
     assert imported.status_code == 200, imported.text
     assert [person["registration_id"] for person in imported.json()["state"]["participants"]] == [records[0].id]
+    snapshot = session.scalar(select(Competitor).where(Competitor.registration_id == records[0].id))
+    assert snapshot is not None
+    assert snapshot.user_id == records[0].user_id
     payload["revision"] = 1
     repeated = client.post(action_path, headers=admin, json=payload)
     assert repeated.status_code == 200

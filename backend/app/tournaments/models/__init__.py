@@ -14,10 +14,16 @@ from .payment_proof_review import PaymentProofReview
 from .payment_proof_payment import PaymentProofPayment
 from .registration_upgrade_request import RegistrationUpgradeRequest
 from .registration_upgrade_event import RegistrationUpgradeEvent
-from .tournament_conduction import TournamentConduction
-from .conduction_config_version import ConductionConfigVersion
-from .conduction_mutation_receipt import ConductionMutationReceipt
-from .bracket_competition import BracketCompetition
+from .discipline import Discipline
+from .tournament_discipline import TournamentDiscipline
+from .tournament_arena import TournamentArena
+from .competitor import Competitor
+from .bracket import Bracket
+from .phase import Phase
+from .competition_round import CompetitionRound
+from .round_arena import RoundArena
+from .match import Match
+from .match_exchange import MatchExchange
 
 __all__ = [
     "Tournament",
@@ -34,8 +40,14 @@ __all__ = [
     "PaymentProofPayment",
     "RegistrationUpgradeRequest",
     "RegistrationUpgradeEvent",
-    "TournamentConduction",
-    "ConductionConfigVersion",
-    "ConductionMutationReceipt",
-    "BracketCompetition",
+    "Discipline",
+    "TournamentDiscipline",
+    "TournamentArena",
+    "Competitor",
+    "Bracket",
+    "Phase",
+    "CompetitionRound",
+    "RoundArena",
+    "Match",
+    "MatchExchange",
 ]

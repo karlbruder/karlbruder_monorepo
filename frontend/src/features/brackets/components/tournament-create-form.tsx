@@ -74,8 +74,8 @@ export type TournamentDraft = {
     match_time_limit_seconds: number;
   }[];
 
-  pool_format: Format | "none";
-  elimination_format: Format;
+  qualification_format: Format | "none";
+  finals_format: Format;
 
   documents: Partial<Record<DocumentKey, File>>;
   scoring: ScoringConfig;
@@ -300,8 +300,8 @@ const unsupportedScoring =
         scoring,
         arenas,
 
-        pool_format: pool,
-        elimination_format: elim,
+        qualification_format: pool,
+        finals_format: elim,
 
         documents: files,
 
@@ -672,7 +672,7 @@ const unsupportedScoring =
 
                 <fieldset className="tc-formats">
 
-                  <legend>{t("groupStage")}</legend>
+                  <legend>{t("qualificationPhase")}</legend>
 
                   <label className="tc-option">
 
@@ -684,7 +684,7 @@ const unsupportedScoring =
                       onChange={() => setPool("none")}
                     />
 
-                    <span>{t("noGroupStage")}</span>
+                    <span>{t("noQualification")}</span>
 
                   </label>
 

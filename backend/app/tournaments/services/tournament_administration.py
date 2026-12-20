@@ -19,8 +19,9 @@ from app.tournaments.models import (
     TournamentProduct,
     TournamentRegistration,
     TournamentTag,
-    TournamentConduction,
 )
+from app.tournaments.services.bracket_settings import load_bracket_settings, replace_bracket_settings
+from app.tournaments.services.competition_store import tournament_is_finished
 from app.tournaments.schemas import (
     StaffTournamentList,
     StaffTournamentRead,
@@ -42,10 +43,10 @@ def _require_admin(actor: User) -> None:
 
 
 def _staff_projection(
-    tournament: Tournament, pix_key: str | None, versions: PolicyVersions
+    session: Session, tournament: Tournament, pix_key: str | None, versions: PolicyVersions
 ) -> StaffTournamentRead:
     values = build_tournament_read(tournament, versions).model_dump()
-    values["bracket_settings"] = tournament.bracket_settings
+    values["bracket_settings"] = load_bracket_settings(session, tournament)
     cover = tournament.cover_archive.file if tournament.cover_archive is not None else None
     return StaffTournamentRead(
         **values,
@@ -72,7 +73,7 @@ def list_staff_tournaments(
     ).all()
     snapshots = current_policy_versions(session, [event.id for event, _ in rows])
     return StaffTournamentList(
-        items=[_staff_projection(event, pix_key, snapshots[event.id]) for event, pix_key in rows],
+        items=[_staff_projection(session, event, pix_key, snapshots[event.id]) for event, pix_key in rows],
         total=total,
         limit=limit,
         offset=offset,
@@ -96,7 +97,7 @@ def read_staff_tournament(
         raise RegistrationResourceNotFoundError("Tournament not found")
     tournament, pix_key = row
     versions = current_policy_versions(session, [tournament_id])[tournament_id]
-    return _staff_projection(tournament, pix_key, versions)
+    return _staff_projection(session, tournament, pix_key, versions)
 
 
 def update_tournament(
@@ -112,9 +113,7 @@ def update_tournament(
     ):
         raise RegistrationResourceNotFoundError("Tournament not found")
 
-    values = payload.model_dump(exclude={"pix_key"})
-    if "bracket_settings" not in payload.model_fields_set:
-        values.pop("bracket_settings", None)
+    values = payload.model_dump(exclude={"pix_key", "bracket_settings"})
     values["slug"] = resolve_tournament_slug(
         payload.name, payload.discipline, payload.starts_at, payload.slug
     )
@@ -127,6 +126,8 @@ def update_tournament(
         )
         if tournament is None:
             raise RegistrationResourceNotFoundError("Tournament not found")
+        if tournament_is_finished(session, tournament_id):
+            raise RegistrationConflictError("Tournament is finished and cannot be edited")
         payment = session.scalar(
             select(TournamentPaymentSettings)
             .where(TournamentPaymentSettings.tournament_id == tournament_id)
@@ -152,6 +153,8 @@ def update_tournament(
             raise ValueError("Refunds require a cancellation policy")
         for name, value in values.items():
             setattr(tournament, name, value)
+        if "bracket_settings" in payload.model_fields_set:
+            replace_bracket_settings(session, tournament, payload.bracket_settings)
         pix_key = (payload.pix_key or "").strip() or None
         if payment is None and pix_key is not None:
             session.add(
@@ -160,7 +163,7 @@ def update_tournament(
         elif payment is not None:
             payment.pix_key = pix_key
         session.flush()
-        result = _staff_projection(tournament, pix_key, versions)
+        result = _staff_projection(session, tournament, pix_key, versions)
         session.commit()
         return result
     except Exception as error:
@@ -195,10 +198,6 @@ def delete_tournament(session: Session, actor: User, tournament_id: int) -> None
             raise RegistrationConflictError(
                 "Tournament with registrations cannot be deleted"
             )
-        if session.scalar(select(TournamentConduction.id).where(
-            TournamentConduction.tournament_id == tournament_id
-        )) is not None:
-            raise RegistrationConflictError("Tournament with conduction history cannot be deleted")
         session.execute(delete(TournamentTag).where(TournamentTag.tournament_id == tournament_id))
         session.execute(delete(TournamentProduct).where(TournamentProduct.tournament_id == tournament_id))
         session.delete(tournament)
@@ -221,10 +220,12 @@ def create_tournament_configuration(
     )
     if session.scalar(select(Tournament.id).where(Tournament.slug == slug)) is not None:
         raise RegistrationConflictError("Tournament slug already exists")
-    tournament = Tournament(**{**payload.model_dump(exclude={"pix_key", "existing_product_ids", "new_products"}), "slug": slug})
+    tournament = Tournament(**{**payload.model_dump(exclude={"pix_key", "existing_product_ids", "new_products", "bracket_settings"}), "slug": slug})
     try:
         session.add(tournament)
         session.flush()
+        if payload.bracket_settings is not None:
+            replace_bracket_settings(session, tournament, payload.bracket_settings)
         create_tournament_payment_settings(session, tournament.id, payload.pix_key)
         add_offerings(session, actor, tournament, OfferingInput(
             existing_product_ids=payload.existing_product_ids, new_products=payload.new_products

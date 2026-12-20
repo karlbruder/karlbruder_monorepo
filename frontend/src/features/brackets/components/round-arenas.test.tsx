@@ -12,9 +12,9 @@ const arenas = [
 
 function match(id: string, arena: number, conflicts = 0): Match {
   return {
-    id, a: "a", b: "b", assaults: [], score_a: 0, score_b: 0,
+    id, a: 1, b: 2, assaults: [], score_a: 0, score_b: 0,
     confirmed: false, video: "", outcome: "normal", yellow_a: 0,
-    yellow_b: 0, red_a: 0, red_b: 0, arena_number: arena, arena_conflicts: conflicts,
+    yellow_b: 0, red_a: 0, red_b: 0, arena_number: arena, judge_school_conflict_count: conflicts,
   };
 }
 

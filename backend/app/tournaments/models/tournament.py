@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from typing import TYPE_CHECKING
-from sqlalchemy.dialects.postgresql import JSONB
 
 from sqlalchemy import (
     Boolean,
@@ -49,11 +48,6 @@ class Tournament(BaseModel):
             name="ck_tournaments_next_serial_range",
         ),
         {"schema": "public"},
-    )
-
-    bracket_settings: Mapped[dict | None] = mapped_column(
-        JSONB,
-        nullable=True,
     )
 
     name: Mapped[str] = mapped_column(String(200), nullable=False)

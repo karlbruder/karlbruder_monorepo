@@ -30,7 +30,6 @@ from app.messaging.exceptions import (
     MessagingFileTypeError,
 )
 from app.tournaments.exceptions import (
-    ConductionConflictError,
     ParentalConsentFormNotAllowedError,
     ParentalConsentFormRequiredError,
     RegistrationConflictError,
@@ -69,13 +68,6 @@ _ERROR_STATUS = {
 
 
 def register_api_exception_handlers(app: FastAPI) -> None:
-    @app.exception_handler(ConductionConflictError)
-    def handle_conduction_conflict(_request: Request, error: ConductionConflictError) -> JSONResponse:
-        detail = {"code": error.code}
-        if error.current_revision is not None:
-            detail.update(current_revision=error.current_revision, message="Refresh the conduction state and retry.")
-        return JSONResponse(status_code=409, content={"detail": detail})
-
     @app.exception_handler(500)
     async def handle_unexpected_error(request: Request, _error: Exception):
         # FastAPI produces this response outside the request logging middleware.

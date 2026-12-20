@@ -36,13 +36,14 @@ Modality = Literal[
 ]
 
 CompetitionFormat = Literal[
+    "none",
     "round_robin",
     "double_elimination",
     "single_elimination",
     "swiss",
 ]
 
-PoolFormat = Literal[
+QualificationFormat = Literal[
     "none",
     "round_robin",
     "double_elimination",
@@ -126,8 +127,8 @@ class BracketSettings(BaseModel):
         max_length=7,
     )
 
-    pool_format: PoolFormat
-    elimination_format: CompetitionFormat
+    qualification_format: QualificationFormat
+    finals_format: CompetitionFormat
     arenas: list[ArenaDefinition] = Field(default_factory=list, max_length=60)
 
     @model_validator(mode="after")
@@ -175,10 +176,15 @@ class TournamentCreate(BaseModel):
         settings = self.bracket_settings
 
         if settings is not None:
-            if (
-                settings.pool_format != "swiss"
-                or settings.elimination_format != "round_robin"
-            ):
+            if settings.qualification_format == "none" and settings.finals_format == "none":
+                raise PydanticCustomError(
+                    "unsupported_competition_format", "Unsupported competition format"
+                )
+            if settings.qualification_format not in ("none", "swiss"):
+                raise PydanticCustomError(
+                    "unsupported_competition_format", "Unsupported competition format"
+                )
+            if settings.finals_format not in ("none", "round_robin"):
                 raise PydanticCustomError(
                     "unsupported_competition_format", "Unsupported competition format"
                 )

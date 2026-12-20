@@ -137,8 +137,8 @@ export function RoundArenaMatches({
 
   const assigned = new Set(arenas.map(arena => arena.number));
   const unassigned = round.matches.filter(m => !assigned.has(m.arena_number ?? -1));
-  const conflicts = round.matches.filter(m => (m.arena_conflicts ?? 0) > 0).length;
-  const unknown = round.matches.filter(m => m.arena_school_unknown).length;
+  const conflicts = round.matches.filter(m => (m.judge_school_conflict_count ?? 0) > 0).length;
+  const unknown = round.matches.filter(m => m.judge_or_competitor_school_missing).length;
   const completed = round.matches.filter(m => m.confirmed).length;
   const filterAvailable = (filter === "unassigned" && unassigned.length > 0) ||
     arenas.some(arena => filter === String(arena.number));
@@ -204,9 +204,9 @@ export function RoundArenaMatches({
                   <div key={match.id} className="bc-arena-queue-item">
                     <div className="bc-arena-match-meta">
                       <small>{t("matchLabel")} {index + 1}</small>
-                      {staff && (match.arena_conflicts ?? 0) > 0
+                      {staff && (match.judge_school_conflict_count ?? 0) > 0
                         ? <span className="bc-arena-conflict">{t("schoolConflict")}</span>
-                        : staff && match.arena_school_unknown
+                        : staff && match.judge_or_competitor_school_missing
                           ? <span className="bc-arena-unverified">{t("schoolNotSpecifiedArena")}</span>
                           : null}
                     </div>

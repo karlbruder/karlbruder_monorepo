@@ -23,7 +23,7 @@ def test_victory_bonus_floors_negative_scores_and_is_capped(score_a, score_b, wi
     ]
     match = bracket_competition.match("a", "b")
     match.update(confirmed=True, score_a=score_a, score_b=score_b)
-    state["rounds"] = [{"matches": [match], "bye": None}]
+    state["qualification"] = [{"matches": [match], "bye": None}]
 
     rows = {row["id"]: row for row in bracket_competition.standings(state)}
 
@@ -45,7 +45,7 @@ def test_draw_credit_distinguishes_zero_from_other_equal_scores(score, units):
     ]
     match = bracket_competition.match("a", "b")
     match.update(confirmed=True, score_a=score, score_b=score)
-    state["rounds"] = [{"matches": [match], "bye": None}]
+    state["qualification"] = [{"matches": [match], "bye": None}]
     for row in bracket_competition.standings(state):
         assert row["units"] == units
         assert row["draws"] == 1

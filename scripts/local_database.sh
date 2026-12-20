@@ -52,6 +52,24 @@ seed_local_data() {
   docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
 BEGIN;
 
+INSERT INTO public.disciplines (slug, created_at, updated_at)
+SELECT catalog.slug, now(), now()
+FROM (
+    VALUES
+        ('longsword'),
+        ('sabre'),
+        ('rapier'),
+        ('rapier_dagger'),
+        ('singlestick'),
+        ('sword_buckler'),
+        ('sidesword')
+) AS catalog(slug)
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM public.disciplines existing
+    WHERE existing.slug = catalog.slug
+);
+
 INSERT INTO public.tournaments (
     name,
     slug,

@@ -27,7 +27,7 @@ def finish_round(s,r):
 def test_swiss_round_count_follows_field_size(n,round_count):
     s=state(n); seen=set()
     for _ in range(round_count):
-        generate(s); r=s["rounds"][-1]
+        generate(s); r=s["qualification"][-1]
         assert len(r["matches"])==n//2
         ids=[i for m in r["matches"] for i in (m["a"],m["b"])]
         assert len(set(ids))==len(ids)
@@ -44,7 +44,7 @@ def test_swiss_round_count_follows_field_size(n,round_count):
 
 
 def test_exact_win_credit_and_bye():
-    s=state(5);generate(s);r=s["rounds"][0];finish_round(s,r)
+    s=state(5);generate(s);r=s["qualification"][0];finish_round(s,r)
     rows={row["id"]:row for row in e.standings(s)}
     assert rows[r["matches"][0]["a"]]["units"]==54
     assert rows[r["bye"]]["units"]==42
@@ -54,7 +54,7 @@ def test_exact_win_credit_and_bye():
 def test_final_is_round_robin_with_fresh_ranking():
     s=state(4)
     for _ in range(2):
-        generate(s);finish_round(s,s["rounds"][-1])
+        generate(s);finish_round(s,s["qualification"][-1])
     e.generate_finals(s)
     assert len(s["finals"])==3
     pairs=[frozenset((m["a"],m["b"])) for r in s["finals"] for m in r["matches"]]
@@ -72,13 +72,13 @@ def test_cut_tie_requires_extra_match():
     s=state(5)
     for _ in range(3):
         generate(s)
-        r=s["rounds"][-1]
+        r=s["qualification"][-1]
         for m in r["matches"]: m.update(confirmed=True,score_a=0,score_b=0)
         r.update(closed=True,published=True)
-    groups=e.tie_groups(s,"rounds")
+    groups=e.tie_groups(s,"qualification")
     if groups:
         with pytest.raises(e.CompetitionError): e.generate_finals(s)
-        e.generate_ties(s,"rounds")
+        e.generate_ties(s,"qualification")
         assert s["qualification_ties"]
 
 
@@ -86,7 +86,7 @@ def test_provisional_score_updates_and_confirmed_result_is_locked():
     from copy import deepcopy
     s = state(4)
     generate(s)
-    m = s["rounds"][0]["matches"][0]
+    m = s["qualification"][0]["matches"][0]
     draft = {"assaults": [{"side": "a", "kind": "torso", "seconds": None},
                           {"side": "a", "kind": "torso", "seconds": None},
                           {"side": "b", "kind": "limbs", "seconds": None}],
@@ -107,7 +107,7 @@ def test_provisional_score_updates_and_confirmed_result_is_locked():
 
 
 def test_absence_and_bye_do_not_count_for_absent_athlete():
-    s=state(5); generate(s); r=s["rounds"][0]; finish_round(s,r)
+    s=state(5); generate(s); r=s["qualification"][0]; finish_round(s,r)
     m=r["matches"][0]; m["outcome"]="a_absent"; m["score_a"]=m["score_b"]=0
     rows={x["id"]:x for x in e.standings(s)}
     assert rows[m["a"]]["fights"]==0
@@ -118,7 +118,7 @@ def test_absence_and_bye_do_not_count_for_absent_athlete():
 
 def test_field_size_is_fixed_when_qualification_begins():
     s=state(9)
-    generate(s);finish_round(s,s["rounds"][-1])
+    generate(s);finish_round(s,s["qualification"][-1])
     s["participants"][0]["active"] = False
     e.update_round_target(s)
     assert s["qualification_field_size"] == 9
@@ -127,7 +127,7 @@ def test_field_size_is_fixed_when_qualification_begins():
 
 def test_existing_rounds_are_not_discarded_when_new_target_is_lower():
     s = state(4)
-    s["rounds"] = [{"number": number, "closed": True, "matches": [], "bye": None} for number in range(1, 4)]
+    s["qualification"] = [{"number": number, "closed": True, "matches": [], "bye": None} for number in range(1, 4)]
     e.update_round_target(s)
     assert s["round_count"] == 3
 
@@ -142,7 +142,7 @@ def test_configured_round_count_overrides_default(configured):
 
 def test_started_legacy_competition_keeps_its_existing_target():
     s = state(4)
-    s["rounds"] = [{"number": 1, "closed": True, "matches": [], "bye": None}]
+    s["qualification"] = [{"number": 1, "closed": True, "matches": [], "bye": None}]
     s["round_count"] = 7
     e.update_round_target(s)
     assert s["round_count"] == 7
@@ -150,10 +150,10 @@ def test_started_legacy_competition_keeps_its_existing_target():
 
 def test_same_club_is_allowed_after_first_round():
     s=state(4)
-    generate(s);finish_round(s,s["rounds"][-1])
+    generate(s);finish_round(s,s["qualification"][-1])
     for p in s["participants"]: p["club"]="Mesmo clube"
     for _ in range(1):
-        generate(s);finish_round(s,s["rounds"][-1])
+        generate(s);finish_round(s,s["qualification"][-1])
     assert all(r["fights"]==2 for r in e.standings(s))
 
 
@@ -165,14 +165,14 @@ def test_arena_allocation_changes_per_round_without_rewriting_history():
         {"number": 3, "school": "2", "judge_name": "Juiz 3"},
     ]
     e.generate_round(s, seed="arena-round-1", arenas=arenas)
-    first = s["rounds"][0]
+    first = s["qualification"][0]
     assert sorted({m["arena_number"] for m in first["matches"]}) == [1, 2, 3]
     finish_round(s, first)
     from copy import deepcopy
     saved = deepcopy(first)
     e.generate_round(s, seed="arena-round-2", arenas=arenas[:2])
-    assert s["rounds"][0] == saved
-    second = s["rounds"][1]
+    assert s["qualification"][0] == saved
+    second = s["qualification"][1]
     assert len(second["arenas"]) == 2
     assert [sum(m["arena_number"] == a for m in second["matches"]) for a in (1, 2)] == [2, 2]
     pairs = [(m["a"], m["b"]) for m in second["matches"]]
@@ -184,12 +184,12 @@ def test_arena_allocation_changes_per_round_without_rewriting_history():
 def test_finals_and_tiebreaks_receive_arena_assignments(monkeypatch):
     s = state(4)
     s["round_count"] = 1
-    s["rounds"] = [{"number": 1, "closed": True, "matches": [], "bye": None}]
+    s["qualification"] = [{"number": 1, "closed": True, "matches": [], "bye": None}]
     monkeypatch.setattr(e, "update_round_target", lambda _: None)
     monkeypatch.setattr(e, "resolved_order", lambda *_: s["participants"])
     arenas = [{"number": i, "school": str(i), "judge_name": ""} for i in (1, 2)]
     e.generate_finals(s, arenas=arenas)
     assert all({m["arena_number"] for m in r["matches"]} == {1, 2} for r in s["finals"])
     monkeypatch.setattr(e, "tie_groups", lambda *_: [[(i, str(i)) for i in range(4)]])
-    e.generate_ties(s, "rounds", arenas=arenas)
+    e.generate_ties(s, "qualification", arenas=arenas)
     assert all({m["arena_number"] for m in r["matches"]} == {1, 2} for r in s["qualification_ties"])

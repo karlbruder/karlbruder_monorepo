@@ -70,7 +70,7 @@ def test_avoids_school_aliases_and_preserves_judge_snapshot():
     ])
     arenas = arenas_for("Karlbrüder", "Stahlfechter", "Compagnia Di Marte")
     allocate_round(round_data, participants, arenas)
-    assert [m["arena_conflicts"] for m in round_data["matches"]] == [0, 0, 0]
+    assert [m["judge_school_conflict_count"] for m in round_data["matches"]] == [0, 0, 0]
     assert len({m["arena_number"] for m in round_data["matches"]}) == 3
     arenas[0]["judge_name"] = "Outro juiz"
     assert round_data["arenas"][0]["judge_name"] == "Juiz 1"
@@ -80,13 +80,13 @@ def test_reports_unavoidable_conflicts_and_missing_schools():
     round_data, participants = example(["Grifo de Fogo Bauru", "Grifo de fogo", "", "Gladius"])
     allocate_round(round_data, participants, arenas_for("Grifo de Fogo"))
     first, second = round_data["matches"]
-    assert first["arena_conflicts"] == 2
-    assert not first["arena_school_unknown"]
-    assert second["arena_conflicts"] == 0
-    assert second["arena_school_unknown"]
+    assert first["judge_school_conflict_count"] == 2
+    assert not first["judge_or_competitor_school_missing"]
+    assert second["judge_school_conflict_count"] == 0
+    assert second["judge_or_competitor_school_missing"]
     allocate_round(round_data, participants, arenas_for(""))
-    assert all(m["arena_school_unknown"] for m in round_data["matches"])
-    assert all(m["arena_conflicts"] == 0 for m in round_data["matches"])
+    assert all(m["judge_or_competitor_school_missing"] for m in round_data["matches"])
+    assert all(m["judge_school_conflict_count"] == 0 for m in round_data["matches"])
 
 
 def test_assignment_is_globally_minimal_among_balanced_solutions():
