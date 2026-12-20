@@ -134,7 +134,7 @@ it("keeps the public results visible during a background refresh and displays ne
   const pendingRefresh = new Promise<Competition>(resolve => { resolveRefresh = resolve; });
   vi.spyOn(competitionApi, "getCompetition").mockResolvedValueOnce(data).mockReturnValueOnce(pendingRefresh);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/chaves/1?view=rounds&modality=longsword"]}><BracketCompetition id={1} viewerKey="guest" /></MemoryRouter></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/tournaments/1?view=rounds&modality=longsword"]}><BracketCompetition id={1} viewerKey="guest" /></MemoryRouter></QueryClientProvider>);
   expect(await screen.findByText("Nenhum confronto disponibilizado ainda.")).toBeInTheDocument();
   let refresh!: Promise<void>;
   act(() => { refresh = client.refetchQueries({ queryKey: ["competition", 1, "longsword"] }); });

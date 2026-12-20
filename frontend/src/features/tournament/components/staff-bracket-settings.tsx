@@ -106,7 +106,7 @@ export function StaffBracketSettings({ value, onChange, language, disabled }: {
       </details>
       <p>{en ? "0 means no points for that region." : "0 indica que a região não concede pontos."}</p>
     </section>
-    {/* CÁLCULO DE PONTUAÇÃO */}
+    {/* SCORING CALCULATION */}
 
     <section className="staff-bracket-panel">
       <ScoringSettings

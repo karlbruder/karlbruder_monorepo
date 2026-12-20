@@ -13,7 +13,7 @@ import {
 } from "@/features/brackets/components/scoring-settings";
 
 /* =====================================================
-   MODALIDADES
+   DISCIPLINES
    ===================================================== */
 
 const modalities = [
@@ -28,7 +28,7 @@ const modalities = [
 
 
 /* =====================================================
-   FORMATOS DA COMPETIÇÃO
+   COMPETITION FORMATS
    ===================================================== */
 
 const formats = [
@@ -163,7 +163,7 @@ const unsupportedScoring =
 
 
   /* ===================================================
-     SELEÇÃO DE MODALIDADES
+     DISCIPLINE SELECTION
      =================================================== */
 
   function toggle(id: Modality, checked: boolean) {
@@ -207,7 +207,7 @@ const unsupportedScoring =
 
 
   /* ===================================================
-     SELEÇÃO DE ARQUIVOS
+     FILE SELECTION
      =================================================== */
 
   function updateFile(
@@ -229,7 +229,7 @@ const unsupportedScoring =
 
 
   /* ===================================================
-     SALVAMENTO
+     SAVING
      =================================================== */
 
   async function submit(
@@ -381,7 +381,7 @@ const unsupportedScoring =
             className="tc-body"
           >
 
-            {/* INFORMAÇÕES GERAIS */}
+            {/* GENERAL INFORMATION */}
 
             <section className="tc-panel">
 
@@ -469,7 +469,7 @@ const unsupportedScoring =
             </section>
 
 
-            {/* MODALIDADES E PONTUAÇÃO */}
+            {/* DISCIPLINES AND SCORING */}
 
             <section className="tc-panel">
 
@@ -572,7 +572,7 @@ const unsupportedScoring =
 
             </section>
 
-            {/* CÁLCULO DE PONTUAÇÃO */}
+            {/* SCORING CALCULATION */}
 
             <section className="tc-panel">
             <ScoringSettings
@@ -592,7 +592,7 @@ const unsupportedScoring =
               />
             </section>
 
-            {/* CRONOGRAMA E DOCUMENTOS */}
+            {/* SCHEDULE AND DOCUMENTS */}
 
             <section className="tc-panel">
 
@@ -681,7 +681,7 @@ const unsupportedScoring =
             </section>
 
 
-            {/* FORMATO DA COMPETIÇÃO */}
+            {/* COMPETITION FORMAT */}
 
             <section className="tc-panel">
 
@@ -693,7 +693,7 @@ const unsupportedScoring =
 
               <div className="tc-grid tc-competition-grid">
 
-                {/* FASE DE GRUPOS */}
+                {/* GROUP STAGE */}
 
                 <fieldset className="tc-formats">
 
@@ -737,7 +737,7 @@ const unsupportedScoring =
                 </fieldset>
 
 
-                {/* FASE ELIMINATÓRIA */}
+                {/* ELIMINATION STAGE */}
 
                 <fieldset className="tc-formats">
 
@@ -769,7 +769,7 @@ const unsupportedScoring =
               </div>
 
 
-              {/* AVISO DE FORMATO NÃO IMPLEMENTADO */}
+              {/* UNSUPPORTED FORMAT WARNING */}
 
              {unsupportedFormat && (
                 <div className="tc-format-warning" role="alert">
@@ -793,7 +793,7 @@ const unsupportedScoring =
             </section>
 
 
-            {/* ERROS */}
+            {/* ERRORS */}
 
             {error && (
 
@@ -807,7 +807,7 @@ const unsupportedScoring =
             )}
 
 
-            {/* BOTÕES */}
+            {/* BUTTONS */}
 
             <div className="tc-actions">
 

@@ -3,7 +3,7 @@
 [data-theme=dark] .bc-page,.dark .bc-page{--bc-bg:#191c1e;--bc-surface:#24282b;--bc-ink:#f4f2ed;--bc-muted:#c1beb8;--bc-line:#45494b;--bc-accent:#c48a53;--bc-button-text:#191c1e}
 @media(max-width:1050px){.bc-columns{grid-template-columns:1fr}.bc-final-grid{grid-template-columns:repeat(3,minmax(180px,1fr))}}@media(max-width:600px){.bc-page{padding:20px 12px 40px}.bc-panel{padding:14px}.bc-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-assault{grid-template-columns:1fr 1fr}.bc-score{padding:10px}.bc-page label.bc-inline{flex-wrap:wrap}.bc-podium{gap:4px}.bc-place{padding:10px 4px}.bc-place.place-1{min-height:150px}}
 
-/* Ajustes da condução: seletores, placar e lista de atletas. */
+/* Competition controls, scoreboard and athlete list. */
 .bc-page .bc-modality label {
   display: flex;
   flex: 0 1 auto;
@@ -95,7 +95,7 @@
   .bc-page .bc-participant-scroll { max-height: 260px; }
 }
 
-/* Página inicial: informações e resultados à esquerda, navegação à direita. */
+/* Home page: information and results on the left, navigation on the right. */
 .bc-page .bc-home-grid {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
 .bc-page .bc-home-actions {gap:12px;position:sticky;top:20px}
 .bc-page .bc-home-actions h2 {font-size:1.15rem;margin-bottom:4px}
@@ -115,7 +115,7 @@
 .bc-page .bc-medal-1 {background:#e7cf86}.bc-page .bc-medal-2 {background:#d5dce0}.bc-page .bc-medal-3 {background:#d8b093}
 .bc-page .bc-hero-compact {padding:22px 28px}.bc-page .bc-hero-compact h1 {font-size:clamp(1.5rem,3vw,2.2rem)}
 .bc-page .bc-section-heading h2 {font-size:1.3rem}
-/* Modal nativo do projeto: foco, Escape e bloqueio de rolagem. */
+/* Project modal: focus, Escape and scroll locking. */
 .bc-page .edit-dialog:has(.bc-detail) {width:min(860px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border-radius:16px;padding:clamp(16px,3vw,28px);box-shadow:0 20px 80px #0005;overflow-y:auto;overscroll-behavior:contain}
 .bc-page .edit-dialog:has(.bc-detail)::backdrop {background:#15171999}
 .bc-page .edit-dialog-header {position:sticky;top:-1px;background:var(--bc-surface);z-index:2;padding:6px 0 12px;margin:0 0 8px;border-bottom:1px solid var(--bc-line);align-items:center}
@@ -145,8 +145,8 @@
 .bc-page .edit-dialog:has(.bc-detail) {background:var(--bc-surface);color:var(--bc-ink)}
 
 /* =============================================================
-   MONOMACHIA — identidade visual da competição
-   Camada visual; não altera classificação, API nem permissões.
+   MONOMACHIA — competition visual identity
+   Visual layer. It does not change standings, API behavior or permissions.
    ============================================================= */
 .bc-page {
   --bc-gold: #c48a53;

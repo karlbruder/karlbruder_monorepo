@@ -1,5 +1,5 @@
 /* ========================================
-   CÁLCULO DE PONTUAÇÃO
+   SCORING CALCULATION
    ======================================== */
 
 .scoring-settings {
@@ -43,7 +43,7 @@
 
 
 /* ========================================
-   INTEGRAÇÃO COM OS FORMULÁRIOS
+   FORM INTEGRATION
    ======================================== */
 
 .tournament-create .scoring-settings,
@@ -69,7 +69,7 @@
 
 
 /* ========================================
-   OPÇÕES DE PONTUAÇÃO
+   SCORING OPTIONS
    ======================================== */
 
 .scoring-settings .scoring-options {
@@ -139,7 +139,7 @@
 
 
 /* ========================================
-   RADIO E CHECKBOX
+   RADIO AND CHECKBOX
    ======================================== */
 
 .scoring-settings .scoring-option input[type="radio"],
@@ -166,7 +166,7 @@
 
 
 /* ========================================
-   DIVISORES
+   DIVIDERS
    ======================================== */
 
 .scoring-settings .scoring-divider {
@@ -197,7 +197,7 @@
 
 
 /* ========================================
-   PONTOS DE CONTROLE
+   CONTROL POINTS
    ======================================== */
 
 .scoring-settings .scoring-control {
@@ -231,19 +231,19 @@
   box-sizing: border-box;
 }
 
-/* Reutiliza o mesmo retângulo das opções de pontuação. */
+/* Reuse the scoring option rectangle. */
 
 .scoring-settings .scoring-control-card > label.scoring-option {
   flex: 1;
 }
 
-/* Reserva espaço para o campo de valor específico. */
+/* Reserve space for the specific value field. */
 
 .scoring-settings .scoring-control-card > label.scoring-has-value {
   padding-right: 84px;
 }
 
-/* Campo numérico integrado ao card. */
+/* Numeric field integrated into the card. */
 
 .scoring-settings .scoring-control-card > input.scoring-control-number {
   position: absolute;
@@ -296,7 +296,7 @@
 
 
 /* ========================================
-   CONFIGURAÇÃO NÃO IMPLEMENTADA
+   UNSUPPORTED CONFIGURATION
    ======================================== */
 
 .scoring-settings .scoring-warning {
@@ -333,7 +333,7 @@
 
 
 /* ========================================
-   ESTADO DESABILITADO
+   DISABLED STATE
    ======================================== */
 
 .scoring-settings:disabled {
@@ -383,7 +383,7 @@
 
 
 /* ========================================
-   RESPONSIVIDADE
+   RESPONSIVE LAYOUT
    ======================================== */
 
 @media (max-width: 700px) {

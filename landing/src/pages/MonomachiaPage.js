@@ -7,7 +7,7 @@ const MonomachiaPage = () => {
   const { lang, changeLang, t } = useTranslation();
   const copy = t.monomachia;
   const applicationBaseUrl = process.env.REACT_APP_APPLICATION_URL?.trim() || 'https://app.karlbruder.com';
-  const bracketsUrl = new URL('/chaves', applicationBaseUrl);
+  const bracketsUrl = new URL('/tournaments', applicationBaseUrl);
   bracketsUrl.searchParams.set('lang', lang);
   const registrationTarget = new URL('/tournaments/registration', applicationBaseUrl);
   if (lang === 'en' || lang === 'pt') registrationTarget.searchParams.set('lang', lang);

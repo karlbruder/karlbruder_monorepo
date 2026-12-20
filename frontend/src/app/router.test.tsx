@@ -92,6 +92,32 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+describe('Public tournament routes', () => {
+  it('opens the tournament catalog and links to tournament details', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [{ ...tournament, starts_at: '2099-01-17T12:00:00Z', ends_at: null }], total: 1 }),
+    }))
+    render(<MemoryRouter initialEntries={['/tournaments']}><App /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: 'Chaves de torneio' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Monomachia Karlbrüder/ })).toHaveAttribute('href', '/tournaments/42')
+  })
+
+  it('opens tournament details for a tournament ID', async () => {
+    render(<MemoryRouter initialEntries={['/tournaments/0']}><App /></MemoryRouter>)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Torneio inválido.')
+  })
+
+  it('keeps registration distinct from tournament details', async () => {
+    render(<MemoryRouter initialEntries={['/tournaments/registration']}><App /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: 'Inscrição pessoal' })).toBeInTheDocument()
+    expect(screen.queryByText('Torneio inválido.')).not.toBeInTheDocument()
+  })
+})
+
 describe('Public legal documents', () => {
   it.each([
     ['/terms-of-service', 'Termos de Uso', '8 de novembro de 2026', '2026-11-08'],

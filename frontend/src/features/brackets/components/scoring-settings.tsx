@@ -199,7 +199,7 @@ export function ScoringSettings({
 
       <div className="scoring-divider" />
 
-      {/* Pontos de Controle */}
+      {/* Control points */}
 
       <div
         className="scoring-control"

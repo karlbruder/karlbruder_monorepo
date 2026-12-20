@@ -574,7 +574,7 @@ export function StaffTournamentDocuments(props: Props) {
         </p>
       )}
 
-      {/* Oculta apenas o upload da política de cancelamento neste formulário. */}
+      {/* Hide only the cancellation policy upload in this form. */}
       {policyDocuments && tournamentPolicies
         .filter(([purpose]) => purpose !== "cancellation_policy")
         .map(([purpose, key]) => (

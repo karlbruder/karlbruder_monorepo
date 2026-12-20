@@ -29,7 +29,7 @@
   transition: color 180ms ease;
 }
 
-/* Hover e interação */
+/* Hover and interaction */
 .nav-dropdown > button.nav-dropdown-trigger:hover,
 .nav-dropdown > button.nav-dropdown-trigger:active,
 .nav-dropdown:hover > button.nav-dropdown-trigger {
@@ -41,7 +41,7 @@
   color: #ffffff;
 }
 
-/* Foco por clique */
+/* Click focus */
 .nav-dropdown > button.nav-dropdown-trigger:focus {
   background: transparent;
   border: none;
@@ -49,14 +49,14 @@
   box-shadow: none;
 }
 
-/* Foco por teclado */
+/* Keyboard focus */
 .nav-dropdown > button.nav-dropdown-trigger:focus-visible {
   color: #ffffff;
   outline: 2px solid #c48a53;
   outline-offset: 4px;
 }
 
-/* Seta do dropdown */
+/* Dropdown arrow */
 .nav-dropdown-arrow {
   color: inherit;
   font-size: 12px;
@@ -64,7 +64,7 @@
   transition: transform 180ms ease;
 }
 
-/* Menu suspenso */
+/* Dropdown menu */
 .nav-dropdown-menu {
   position: absolute;
   top: 100%;
@@ -85,7 +85,7 @@
   z-index: 1000;
 }
 
-/* Links do menu suspenso */
+/* Dropdown menu links */
 .nav-dropdown-menu a {
   display: block;
 
@@ -102,20 +102,20 @@
     color 180ms ease;
 }
 
-/* Links selecionados ou em hover */
+/* Selected and hovered links */
 .nav-dropdown-menu a:hover,
 .nav-dropdown-menu a.active {
   background: #34393c;
   color: #ffffff;
 }
 
-/* Exibição do menu */
+/* Menu display */
 .nav-dropdown:hover .nav-dropdown-menu,
 .nav-dropdown:focus-within .nav-dropdown-menu {
   display: flex;
 }
 
-/* Rotação da seta */
+/* Arrow rotation */
 .nav-dropdown:hover .nav-dropdown-arrow,
 .nav-dropdown:focus-within .nav-dropdown-arrow {
   transform: rotate(180deg);

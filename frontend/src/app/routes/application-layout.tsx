@@ -48,7 +48,7 @@ export function ApplicationLayout() {
             </div>
           </div>
 
-          <NavLink to="/chaves">
+          <NavLink to="/tournaments">
             {en ? "Tournament brackets" : "Chaves de torneio"}
           </NavLink>
           {user?.app_metadata?.karlbruder_role === "admin" && (

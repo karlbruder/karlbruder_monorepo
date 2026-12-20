@@ -46,12 +46,12 @@ export default function AppRouter() {
         {/* Public routes */}
 
         <Route
-          path="/chaves"
+          path="/tournaments"
           element={<BracketsRoute />}
         />
 
         <Route
-          path="/chaves/:tournamentId"
+          path="/tournaments/:tournamentId"
           element={<BracketCompetitionRoute />}
         />
 
@@ -125,10 +125,6 @@ export default function AppRouter() {
             <Route
               path="/staff/tournaments/create-competition"
               element={<BracketsCreateRoute />}
-            />
-            <Route
-              path="/chaves/novo"
-              element={<Navigate to="/staff/tournaments/create-competition" replace />}
             />
 
             {/* Tournament administration */}

@@ -29,7 +29,7 @@ export const getCompetition=(id:number,modality:string,signal?:AbortSignal,accou
 export const getRegistrations=(id:number,account:string,signal?:AbortSignal)=>request<Registration[]>(`/staff/tournaments/${id}/competition-registrations`,signal,account);
 export const mutateCompetition=(id:number,modality:string,account:string,body:object)=>request<Competition>(`${path(id,modality,true)}/actions`,undefined,account,body);
 
-// Reutiliza os endpoints e as permissões de documentos já existentes.
+// Reuse existing document endpoints and permissions.
 export const getPolicyDocuments=(id:number,signal?:AbortSignal)=>request<Record<string,TournamentDocument>>(`/tournaments/${id}/policy-documents`,signal);
 export const getAdditionalDocuments=(id:number,account:string,signal?:AbortSignal)=>request<TournamentDocument[]>(`/tournaments/${id}/documents`,signal,account);
 export async function getDocumentBlob(id:number,doc:TournamentDocument,signal?:AbortSignal,account?:string):Promise<Blob>{

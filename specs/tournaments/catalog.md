@@ -1,7 +1,7 @@
 # Tournament catalog
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-11
+**Last updated**: 2026-12-20
 
 | Field | Value |
 | --- | --- |
@@ -52,7 +52,7 @@ Registration records the policy versions displayed at acceptance. Staff can enab
 
 ## User flow
 
-The user selects a tournament, reads its available details, and enters registration at `/tournaments/registration`. Signing in is required to register, and a user registers only themselves. In the later results capability, non-internal results may be public; internal results require guild membership, including the inherited access of guild staff.
+The catalog opens at `/tournaments`. Selecting an event opens `/tournaments/:tournamentId` for its details and results. The user enters registration at `/tournaments/registration`. Signing in is required to register, and a user registers only themselves. In the later results capability, non-internal results may be public; internal results require guild membership, including the inherited access of guild staff.
 
 Guild staff (admins) can create and manage all tournaments. API naming and display ordering are implementation choices. Staff can delete a tournament only when it has no registrations. This applies even after registrations close. A future tournament with match results must also be protected from deletion. This specification does not introduce a draft/published/archived lifecycle absent from the agreed Tournament model.
 

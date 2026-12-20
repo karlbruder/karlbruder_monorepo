@@ -245,7 +245,7 @@ export function BracketsHome() {
             {tournaments.map((event) => (
               <Link
                 key={event.id}
-                to={`/chaves/${event.id}`}
+                to={`/tournaments/${event.id}`}
                 className="brackets-tournament-card"
               >
                 <TournamentCover id={event.id} name={event.name} startsAt={event.starts_at} viewerKey={`${session?.user.id ?? "guest"}:${session?.user.app_metadata?.karlbruder_role ?? "public"}`} />

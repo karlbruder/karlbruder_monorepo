@@ -243,7 +243,7 @@ export function StaffTournamentForm({
     e.preventDefault();
     if (inFlight.current || bracketError) return;
     setSaved(false);
-    // Validação do sistema de pontuação
+    // Scoring system validation
     if (unsupportedScoring) {
       setError(UNSUPPORTED_SCORING_MESSAGE);
       return;

@@ -1,4 +1,4 @@
-/* Dashboard de torneios — escopo local, sem alterar as demais rotas staff. */
+/* Tournament dashboard styles are scoped locally to avoid affecting other staff routes. */
 .st-dashboard {
   --st-wine: #722d2a;
   --st-gold: #c48a53;
@@ -9,7 +9,7 @@
   color: var(--ink, #202427);
 }
 .st-dashboard *, .st-dashboard *::before, .st-dashboard *::after { box-sizing: border-box; }
-/* A navegação compartilhada recebe o acabamento apenas nesta página. */
+/* Apply these shared navigation styles only on this page. */
 .payment-reviews:has(> .st-dashboard) .staff-nav {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
   padding: 7px; margin: 0 0 24px;

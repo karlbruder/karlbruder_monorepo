@@ -52,7 +52,7 @@ export default function BracketsCreateRoute() {
     const userId = session.user.id;
     const scope = captureSessionScope();
 
-    // Verifica os arquivos antes de criar o torneio.
+    // Validate files before creating the tournament.
     for (const file of Object.values(draft.documents)) {
       if (!file) continue;
 
@@ -69,7 +69,7 @@ export default function BracketsCreateRoute() {
       }
     }
 
-    // Cria o torneio utilizando a API existente.
+    // Create the tournament using the existing API.
     const tournament = await saveStaffTournament(
       userId,
       {
@@ -101,7 +101,7 @@ export default function BracketsCreateRoute() {
     const documents = draft.documents;
 
     try {
-        // Capa do torneio
+        // Tournament cover
         if (documents.cover) {
             await publishTournamentFile(
             userId,
@@ -121,7 +121,7 @@ export default function BracketsCreateRoute() {
             );
         }
 
-        // Regulamento técnico
+        // Technical rules
         if (documents.ruleset) {
             await publishTournamentFile(
             userId,
@@ -132,7 +132,7 @@ export default function BracketsCreateRoute() {
             );
         }
 
-        // Requisitos de equipamento
+        // Equipment requirements
         if (documents.gear_requirements) {
             await publishTournamentFile(
             userId,
@@ -142,7 +142,7 @@ export default function BracketsCreateRoute() {
             );
         }
 
-        // Termos e condições
+        // Terms and conditions
         if (documents.tournament_terms) {
             await publishTournamentFile(
             userId,
@@ -152,7 +152,7 @@ export default function BracketsCreateRoute() {
             );
         }
 
-        // Manual do visitante da cidade (documento adicional opcional)
+        // City visitor guide (optional additional document)
         if (documents.visitor_manual) {
             await publishTournamentFile(
             userId,
@@ -165,8 +165,8 @@ export default function BracketsCreateRoute() {
         scope.throwIfChanged();
 
         } catch (error) {
-        // O torneio já existe. Evita criar uma duplicata
-        // caso um dos uploads falhe.
+        // The tournament already exists. Avoid creating a duplicate
+        // if an upload fails.
 
         console.error("Erro ao enviar documentos:", error);
 

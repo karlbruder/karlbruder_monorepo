@@ -526,7 +526,7 @@ export function BracketCompetition({
   const requested = params.get("view");
   const tab = admin ? "manage" : areas.find(a => a.id === requested && a.id !== "manage")?.id;
   const Container = admin ? "section" : "main";
-  const backPath = admin ? `/staff/tournaments/${id}` : "/chaves";
+  const backPath = admin ? `/staff/tournaments/${id}` : "/tournaments";
   const choose = (view?:Tab, modality?:string) => {
     const next = new URLSearchParams(params);
     if (view && !admin) next.set("view", view);
@@ -582,7 +582,7 @@ export function BracketCompetition({
               <span className="bc-kicker">Competição</span>
               <h2>{admin ? "Gerenciar confrontos" : areas.find(a => a.id === tab)?.title}</h2>
             </div>
-            {admin ? <Link to={`/chaves/${id}`}>Ver página pública →</Link> : <button type="button" onClick={() => choose(undefined,current)}>← Visão geral do torneio</button>}
+            {admin ? <Link to={`/tournaments/${id}`}>Ver página pública →</Link> : <button type="button" onClick={() => choose(undefined,current)}>← Visão geral do torneio</button>}
           </div>
           {!current ? (
             <section className="bc-panel">

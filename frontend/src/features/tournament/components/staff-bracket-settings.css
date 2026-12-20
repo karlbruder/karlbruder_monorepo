@@ -32,8 +32,8 @@
   .staff-bracket-points { gap: 6px; }
 }
 
-/* === Karlbrüder | gerenciamento de torneios === */
-/* Paleta semântica de ações: neutra, primária e destrutiva. */
+/* === Karlbrüder | tournament management === */
+/* Semantic action colors: neutral, primary and destructive. */
 .payment-reviews {
   --staff-action-neutral: var(--surface, #ffffff);
   --staff-action-neutral-text: var(--ink, #202427);
@@ -110,12 +110,12 @@
   background: var(--surface-inset); border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px;
   min-height: 46px; font-size: 1rem; transition: border-color .15s,box-shadow .15s;
 }
-/* Altura padrão dos campos de texto. */
+/* Default text field height. */
 .payment-reviews .staff-tournament-form textarea {
   min-height: 132px;
 }
 
-/* Campos de texto multilinha no gerenciamento de torneios. */
+/* Multiline text fields in tournament management. */
 .payment-reviews .staff-bracket-edit .staff-form-grid textarea {
   width: 100%;
   min-height: 300px;
@@ -157,7 +157,7 @@
   display: flex; justify-content: flex-end; padding: 15px 20px; background: var(--surface);
   border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 -4px 18px #39241a12;
 }
-/* Padrão de botões: neutro por padrão; cor definida pela ação. */
+/* Buttons are neutral by default. The action determines their color. */
 .payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel) button:not(.staff-policy-file) {
   display: inline-flex;
   align-items: center;
@@ -181,7 +181,7 @@
   background: var(--staff-action-neutral-hover);
   border-color: var(--muted, #a5a29d);
 }
-/* Ações primárias: salvar e publicar. */
+/* Primary actions: save and publish. */
 .payment-reviews :is(.staff-tournament-form,.staff-bracket-documents) button.staff-primary-button:not(.staff-policy-file) {
   background: var(--staff-action-primary);
   border-color: var(--staff-action-primary);
@@ -193,7 +193,7 @@
   border-color: var(--staff-action-primary-hover);
   color: #fff;
 }
-/* Ações destrutivas: somente remover/excluir e suas confirmações. */
+/* Destructive actions: remove or delete and their confirmations. */
 .payment-reviews :is(.staff-bracket-documents,.staff-delete-panel) button:is(.staff-document-danger,.staff-danger-button):not(.staff-policy-file) {
   background: var(--staff-action-danger);
   border-color: var(--staff-action-danger-line);
@@ -213,7 +213,7 @@
   cursor: not-allowed;
   box-shadow: none;
 }
-/* O painel de exclusão é neutro, inclusive durante a confirmação. */
+/* The deletion panel remains neutral during confirmation. */
 .payment-reviews > section:has(> .staff-bracket-edit) .staff-delete-panel {
   background: var(--staff-action-neutral);
   color: var(--staff-action-neutral-text);

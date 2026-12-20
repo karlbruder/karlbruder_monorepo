@@ -511,7 +511,7 @@
   }
 }
 
-/* === Karlbrüder | formulário de criação === */
+/* === Karlbrüder | creation form === */
 .tournament-create {
   --tc-bg: var(--paper, #f4f2ed);
   --tc-surface: var(--surface, #fff);

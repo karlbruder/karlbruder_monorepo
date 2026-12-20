@@ -1,4 +1,4 @@
-/* Cadastro de competidores — reutiliza a paleta da competição. */
+/* Competitor registration uses the competition color palette. */
 .bc-page .bc-roster-import,
 .bc-page .bc-import-body {
   display: grid;
@@ -112,7 +112,7 @@
   .bc-page .bc-import-actions button { width: 100%; }
 }
 
-/* Situação da inscrição: informativa, sem alterar pagamentos. */
+/* Registration status is informational and does not change payments. */
 .bc-page .bc-import-person {
   flex-wrap: wrap;
 }
