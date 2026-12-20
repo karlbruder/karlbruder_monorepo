@@ -177,15 +177,17 @@ function saveErrorMessage(error: unknown, en: boolean): string {
     : "Publique uma política de cancelamento antes de permitir reembolsos.";
   if (Array.isArray(error.detail)) {
     const validationMessages: [string, string, string][] = [
-      ["Formato de competição ainda não implementado", "Choose Swiss for qualification and round robin for the final.", "Selecione Sistema suíço na fase classificatória e Todos contra todos na fase final."],
-      ["Sistema de pontuação ainda não implementado", "Only clean scoring without doubles is available.", "Apenas Ponto limpo, sem Double, está disponível."],
-      ["Pontos de Controle ainda não implementados", "Select a specific control point value of 3.", "Selecione o valor específico de 3 pontos de controle."],
+      ["unsupported_competition_format", "Choose Swiss for qualification and round robin for the final.", "Selecione Sistema suíço na fase classificatória e Todos contra todos na fase final."],
+      ["unsupported_scoring_method", "Only clean scoring without doubles is available.", "Apenas Ponto limpo, sem Double, está disponível."],
+      ["unsupported_control_points", "Select a specific control point value of 3.", "Selecione o valor específico de 3 pontos de controle."],
       ["ends_at must not precede starts_at", "The end date cannot be before the start date.", "A data de término não pode ser anterior à data de início."],
       ["registration_closes_on must not precede registration_opens_on", "Registration cannot close before it opens.", "O encerramento das inscrições não pode ser anterior à abertura."],
     ];
     for (const item of error.detail) {
-      if (!item || typeof item !== "object" || !("msg" in item) || typeof item.msg !== "string") continue;
-      const message = validationMessages.find(([detail]) => (item.msg as string).includes(detail));
+      if (!item || typeof item !== "object") continue;
+      const type = "type" in item && typeof item.type === "string" ? item.type : "";
+      const text = "msg" in item && typeof item.msg === "string" ? item.msg : "";
+      const message = validationMessages.find(([detail]) => type === detail || text.includes(detail));
       if (message) return en ? message[1] : message[2];
     }
     const names = error.detail.flatMap((item: unknown) => {

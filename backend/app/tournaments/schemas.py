@@ -8,6 +8,8 @@ from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
+from pydantic_core import PydanticCustomError
+
 from pydantic import (
     AwareDatetime,
     BaseModel,
@@ -177,10 +179,8 @@ class TournamentCreate(BaseModel):
                 settings.pool_format != "swiss"
                 or settings.elimination_format != "round_robin"
             ):
-                raise ValueError(
-                    "Formato de competição ainda não implementado. "
-                    "Selecione Sistema suíço na fase classificatória "
-                    "e Todos contra todos na fase final."
+                raise PydanticCustomError(
+                    "unsupported_competition_format", "Unsupported competition format"
                 )
 
         return self
@@ -199,19 +199,16 @@ class TournamentCreate(BaseModel):
             scoring.method != "clean"
             or scoring.double_enabled
         ):
-            raise ValueError(
-                "Sistema de pontuação ainda não implementado. "
-                "Atualmente, apenas Ponto limpo, "
-                "sem Double, está disponível."
+            raise PydanticCustomError(
+                "unsupported_scoring_method", "Unsupported scoring method"
             )
 
         if (
             scoring.control_points.mode != "specific"
             or scoring.control_points.value != 3
         ):
-            raise ValueError(
-                "Pontos de Controle ainda não implementados. "
-                "Selecione Valor específico e informe 3."
+            raise PydanticCustomError(
+                "unsupported_control_points", "Unsupported control points"
             )
 
         return self

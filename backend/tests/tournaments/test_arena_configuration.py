@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.tournaments.schemas import BracketSettings, StaffTournamentRead, TournamentRead
+from app.tournaments.schemas import BracketSettings, StaffTournamentRead, TournamentCreate, TournamentRead
 
 
 def settings(**kwargs):
@@ -49,3 +49,18 @@ def test_invalid_arena_configuration(arenas):
 def test_arena_settings_are_in_staff_schema_only():
     assert "bracket_settings" in StaffTournamentRead.model_fields
     assert "bracket_settings" not in TournamentRead.model_fields
+
+
+@pytest.mark.parametrize(("overrides", "code", "message"), [
+    ({"pool_format": "round_robin"}, "unsupported_competition_format", "Unsupported competition format"),
+    ({"scoring": {"method": "afterblow"}}, "unsupported_scoring_method", "Unsupported scoring method"),
+    ({"scoring": {"control_points": {"mode": "specific", "value": 2}}}, "unsupported_control_points", "Unsupported control points"),
+])
+def test_unsupported_bracket_settings_return_stable_english_error_type(overrides, code, message):
+    with pytest.raises(ValidationError) as exc:
+        TournamentCreate.model_validate({
+            "name": "Event", "starts_at": "2027-01-17T12:00:00Z", "is_internal": False,
+            "bracket_settings": settings(**overrides).model_dump(),
+        })
+    assert exc.value.errors()[0]["type"] == code
+    assert exc.value.errors()[0]["msg"] == message

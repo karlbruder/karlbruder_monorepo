@@ -38,6 +38,8 @@ When refreshing an existing tournament's offerings after an attachment conflict,
 exclude products already linked to that tournament from the pending selection.
 Preserve other selected products and new product drafts so staff can retry.
 
+Unsupported competition formats, scoring methods and control point settings return stable validation identifiers. The application translates these identifiers into Portuguese or English without displaying backend diagnostic text.
+
 ## Tournament documents
 
 In staff settings, place documents in a separate section after tournament details and tags. Once a tournament has been saved, staff can upload or replace the rules and cancellation policy independently. Each is optional. Show the current file and reveal the uploader when staff choose to publish or replace a file. Accept PDF, JPEG, or PNG up to 10 MiB per policy. Publishing makes the staff-selected file current. Show progress, success, or failure on the affected document, and keep the current file available until its replacement succeeds. Preserve earlier versions and their acceptance references. See [WF-12](../design/app-wireframes/index.html#WF-12/edit).

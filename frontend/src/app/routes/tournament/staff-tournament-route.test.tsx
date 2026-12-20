@@ -438,3 +438,24 @@ it("removes a policy only after confirmation and leaves its upload action availa
   expect(row.getByRole("button", { name: "Enviar arquivo" })).toBeInTheDocument();
   expect(row.queryByRole("button", { name: /rules.pdf/ })).not.toBeInTheDocument();
 });
+
+it.each([
+  ["unsupported_competition_format", "Selecione Sistema suíço", "Choose Swiss"],
+  ["unsupported_scoring_method", "Apenas Ponto limpo", "Only clean scoring"],
+  ["unsupported_control_points", "Selecione o valor específico", "Select a specific control point"],
+])("translates the %s validation code without displaying the server message", async (code, pt, en) => {
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (init?.method === "PUT") return json({ detail: [{ type: code, msg: "internal server identifier", loc: ["body"] }] }, 422);
+    if (url.endsWith("/policy-documents")) return json({});
+    if (url.endsWith("/documents")) return json([]);
+    return json(event);
+  });
+  render(tree("/staff/tournaments/1"));
+  await screen.findByLabelText("Nome do torneio");
+  fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(pt);
+  fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
+  fireEvent.click(screen.getByRole("button", { name: "English" }));
+  expect(screen.getByRole("alert")).toHaveTextContent(en);
+  expect(screen.queryByText("internal server identifier")).not.toBeInTheDocument();
+});
