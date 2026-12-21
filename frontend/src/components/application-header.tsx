@@ -86,7 +86,7 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
   return (
     <header className="application-header" ref={header}>
       <div className="application-header-inner">
-        <NavLink className="application-brand" to={account ? "/" : "/tournaments/registration"} aria-label="Karlbrüder" end>
+        <NavLink className="application-brand" to={account ? "/" : "/tournaments"} aria-label="Karlbrüder" end>
           <img src={guildLogo} alt="" width="174" />
         </NavLink>
         <div className="application-navigation" data-panel="navigation">

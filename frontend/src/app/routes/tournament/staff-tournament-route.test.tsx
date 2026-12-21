@@ -237,6 +237,29 @@ it("keeps drafts after validation errors and supports English", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Could not create the tournament");
   expect(screen.getByLabelText("Tournament name")).toHaveValue("Draft");
 });
+it("shows future on the staff list when the start is more than three months away", async () => {
+  const startsAt = new Date();
+  startsAt.setMonth(startsAt.getMonth() + 6);
+  fetchMock.mockImplementation(async (url: string) => {
+    if (url.includes("?")) {
+      return json({
+        items: [{
+          ...event,
+          starts_at: startsAt.toISOString(),
+          ends_at: startsAt.toISOString(),
+          registration_opens_on: null,
+          registration_closes_on: null,
+          is_registration_closed: false,
+        }],
+        total: 1,
+      });
+    }
+    return json(event);
+  });
+  render(tree("/staff/tournaments"));
+  expect(await screen.findByText("Futuro")).toBeInTheDocument();
+  expect(screen.queryByText("Inscrições abertas")).not.toBeInTheDocument();
+});
 it("denies non-admins without requests and waits for session restoration", () => {
   const view = render(tree("/staff/tournaments", null, false));
   expect(screen.getByRole("status")).toHaveTextContent("Carregando sua sessão");
@@ -364,7 +387,7 @@ it.each(["edit", "create", "delete"])("does not redirect a later draft when a pe
     fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
   }
   await waitFor(() => expect(finish).toBeDefined());
-  fireEvent.click(screen.getByRole("link", { name: /^Torneios$/ }));
+  fireEvent.click(within(screen.getByRole("navigation", { name: "Painel da Guilda" })).getByRole("link", { name: "Torneios" }));
   fireEvent.click(await screen.findByRole("link", { name: "Criar torneio" }));
   fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Second draft" } });
   await act(async () => { finish(operation === "delete" ? new Response(null, { status: 204 }) : json(event)); });

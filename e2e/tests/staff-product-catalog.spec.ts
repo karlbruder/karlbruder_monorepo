@@ -43,7 +43,7 @@ async function participant(browser: Browser, contexts: BrowserContext[], account
   contexts.push(context)
   const page = await context.newPage()
   await signIn(page, account)
-  await page.goto(`/tournaments/registration?tournament_id=${tournamentId}`)
+  await page.goto(`/tournaments/${tournamentId}/registration`)
   await expect(page.getByRole('form', { name: 'Formulário de inscrição' })).toBeVisible()
   return page
 }

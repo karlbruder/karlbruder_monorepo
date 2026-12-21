@@ -14,7 +14,7 @@ async function participant(browser: Browser, account: string, tournamentId: numb
   const context = await browser.newContext({ baseURL: 'http://localhost:5174' })
   const page = await context.newPage()
   await signIn(page, account)
-  await page.goto(`/tournaments/registration?tournament_id=${tournamentId}`)
+  await page.goto(`/tournaments/${tournamentId}/registration`)
   const form = page.getByRole('form', { name: 'Formulário de inscrição' })
   await form.getByRole('radio', { name: /E2E entry.*R\$ 100,00/ }).check()
   await form.getByLabel('Nome completo *', { exact: true }).fill(`Fixture ${account}`)

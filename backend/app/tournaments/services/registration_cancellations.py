@@ -215,8 +215,8 @@ def record_registration_refund_completion(
         return "unavailable"
 
     try:
-        query = urlencode({"tournament_id": tournament_id, "registration_number": number})
-        link = f"{application_base_url.rstrip('/')}/tournaments/registration?{query}"
+        query = urlencode({"registration_number": number})
+        link = f"{application_base_url.rstrip('/')}/tournaments/{tournament_id}/registration?{query}"
         subject, body = render_tournament_email(
             "refund_completed", registration_number=number, link=link
         )

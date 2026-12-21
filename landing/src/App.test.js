@@ -34,7 +34,7 @@ test('shows the championship page and links registration to the app, with no for
     .toHaveAttribute('href', 'https://www.instagram.com/_golpedeestado_');
   expect(screen.queryByRole('link', { name: /faits d'armes/i })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Inscreva-se no Monomachia' }))
-    .toHaveAttribute('href', 'https://app.karlbruder.com/tournaments/registration?lang=pt');
+    .toHaveAttribute('href', 'https://app.karlbruder.com/tournaments?lang=pt');
   expect(screen.getByText(/Social: R\$ 50 · Plena: R\$ 100 · Plus: R\$ 200/)).toBeInTheDocument();
   expect(screen.queryByRole('form')).not.toBeInTheDocument();
 
@@ -43,11 +43,11 @@ test('shows the championship page and links registration to the app, with no for
   expect(screen.getByText(/Social: R\$ 50 · Full: R\$ 100 · Plus: R\$ 200/)).toBeInTheDocument();
   expect(screen.getByText(/term has echoed through history/i)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Register for Monomachia' }))
-    .toHaveAttribute('href', 'https://app.karlbruder.com/tournaments/registration?lang=en');
+    .toHaveAttribute('href', 'https://app.karlbruder.com/tournaments?lang=en');
 
   fireEvent.click(screen.getByRole('button', { name: /português/i }));
   expect(screen.getByRole('link', { name: 'Inscreva-se no Monomachia' }))
-    .toHaveAttribute('href', 'https://app.karlbruder.com/tournaments/registration?lang=pt');
+    .toHaveAttribute('href', 'https://app.karlbruder.com/tournaments?lang=pt');
   expect(screen.queryByRole('form')).not.toBeInTheDocument();
 });
 
@@ -66,6 +66,6 @@ test('forwards registration to a locally configured application URL', () => {
   render(<App />);
 
   expect(screen.getByRole('link', { name: 'Inscreva-se no Monomachia' }))
-    .toHaveAttribute('href', 'http://localhost:5173/tournaments/registration?lang=pt');
+    .toHaveAttribute('href', 'http://localhost:5173/tournaments?lang=pt');
   expect(screen.queryByRole('form')).not.toBeInTheDocument();
 });

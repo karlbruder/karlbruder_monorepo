@@ -1,7 +1,7 @@
 # Karlbrüder public website
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-04
+**Last updated**: 2026-12-21
 
 Public React website for `karlbruder.com`, built with Create React App
 (`react-scripts`). It introduces the group and presents Monomachia. Sign-in and
@@ -37,7 +37,7 @@ Use `http://localhost:5173` locally and the environment's HTTPS application orig
 for deployment. Unset or blank values fall back to `https://app.karlbruder.com`.
 A trailing slash is accepted.
 
-The link targets `/tournaments/registration` and passes the selected language as
+The link targets `/tournaments` and passes the selected language as
 `?lang=pt` or `?lang=en`. The site submits no registration data and needs no backend,
 database, or Supabase credentials to display its pages.
 

@@ -65,8 +65,13 @@
 .st-dashboard .st-status-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .st-dashboard .st-status, .st-dashboard .st-internal { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; font-size: .74rem; font-weight: 650; padding: 4px 9px; }
 .st-dashboard .st-status > span { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.st-dashboard .st-open { color: #236449; background: #e2f1e7; }
-.st-dashboard .st-closed { color: #81551e; background: #f8ecd5; }
+.st-dashboard .st-status-future { color: #3d5a73; background: #e4eef4; }
+.st-dashboard .st-status-upcoming { color: #722d2a; background: #f4e6df; }
+.st-dashboard .st-status-comingSoon { color: #81551e; background: #f8ecd5; }
+.st-dashboard .st-status-live { color: #236449; background: #e2f1e7; }
+.st-dashboard .st-status-concluded { color: #4d4d4d; background: #eceae6; }
+.st-dashboard .st-status-registrationOpen { color: #1d5f6a; background: #e3f0f2; }
+.st-dashboard .st-status-registrationClosed { color: #6b4636; background: #f3e8e2; }
 .st-dashboard .st-internal { color: var(--muted,#696762); background: var(--surface-inset,#f4f2ed); }
 .st-dashboard .st-card h3 { color: var(--ink,#202427); margin: 0; font-size: 1.3rem; line-height: 1.3; overflow-wrap: anywhere; }
 .st-dashboard .st-date, .st-dashboard .st-location { display: flex; align-items: center; gap: 8px; color: var(--muted,#696762); font-size: .9rem; margin: 0; }
@@ -83,8 +88,13 @@
 .st-dashboard .st-pagination button, .st-dashboard .st-error button { padding: 10px 16px; min-height: 42px; border: 1px solid var(--control-line,#dedbd4); border-radius: 8px; color: var(--ink,#202427); background: var(--surface,#fff); cursor: pointer; }
 .st-dashboard .st-pagination button:disabled { opacity: .45; cursor: not-allowed; }
 .st-dashboard a:focus-visible { outline: 2px solid var(--st-gold); outline-offset: -4px; }
-:root[data-theme="dark"] .st-dashboard .st-open { color: #b3e3c6; background: #1e4336; }
-:root[data-theme="dark"] .st-dashboard .st-closed { color: #f4d299; background: #483820; }
+:root[data-theme="dark"] .st-dashboard .st-status-future { color: #b7c9d6; background: #243844; }
+:root[data-theme="dark"] .st-dashboard .st-status-upcoming { color: #f0c7b8; background: #4a2c28; }
+:root[data-theme="dark"] .st-dashboard .st-status-comingSoon { color: #f4d299; background: #483820; }
+:root[data-theme="dark"] .st-dashboard .st-status-live { color: #b3e3c6; background: #1e4336; }
+:root[data-theme="dark"] .st-dashboard .st-status-concluded { color: #d0cec9; background: #3a3d40; }
+:root[data-theme="dark"] .st-dashboard .st-status-registrationOpen { color: #9fd4dc; background: #1d3d44; }
+:root[data-theme="dark"] .st-dashboard .st-status-registrationClosed { color: #e0c2b4; background: #4a342c; }
 :root[data-theme="dark"] .st-dashboard .st-card-action, :root[data-theme="dark"] .st-dashboard .st-section-kicker { color: #e6bd8d; }
 @media (max-width: 660px) {
   .st-dashboard { gap: 19px; }

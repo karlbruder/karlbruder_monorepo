@@ -7,7 +7,10 @@ export type StaffTournament = {
   name: string;
   slug: string;
   starts_at: string;
+  ends_at: string | null;
   is_internal: boolean;
+  registration_opens_on: string | null;
+  registration_closes_on: string | null;
   is_registration_closed: boolean;
   refunds_allowed?: boolean;
   [key: string]: unknown;

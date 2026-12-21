@@ -1,7 +1,7 @@
 # Karlbrüder application wireframes
 
 **Created**: 2026-10-18
-**Last updated**: 2026-12-13
+**Last updated**: 2026-12-21
 
 | Field | Value |
 | --- | --- |
@@ -113,7 +113,7 @@ Use the relevant screens as the visual baseline for authorized frontend work. Fo
 | [WF-15 · Association](index.html#WF-15/concept) | Member · future concept | [MEM-001–004/006](../../membership/overview.md): reserves space for own membership and dues without inventing financial policy. MEM-AC-001/004. |
 | [WF-16 · Inventory](index.html#WF-16/list) | Staff only · future concept | [INV-001/003–007](../../inventory/overview.md): list/edit/retire, aggregate quantity and descriptive condition. INV-AC-001/003/004/005. |
 
-Navigation and layout in the artifact are proposals. Every screen carries a banner identifying a existing actions in a proposed layout, a partly implemented journey, or a proposed concept. Links between screens simulate review journeys and are not evidence of application navigation. The UI route `/tournaments/registration` is established by REG-001; `#WF-xx/state` links are artifact anchors, not proposed production routes. Other route names and menu organization remain implementation/design choices.
+Navigation and layout in the artifact are proposals. Every screen carries a banner identifying a existing actions in a proposed layout, a partly implemented journey, or a proposed concept. Links between screens simulate review journeys and are not evidence of application navigation. The UI route `/tournaments/:tournamentId/registration` is established by REG-001. `#WF-xx/state` links are artifact anchors, not proposed production routes. Other route names and menu organization remain implementation/design choices.
 
 The current home links to password change, Monomachia registration, sign-out and, for admins, payment review. Compare [current home](index.html#WF-17/current) with the proposed [populated](index.html#WF-17/list), [empty](index.html#WF-17/empty), [loading](index.html#WF-17/loading), [error](index.html#WF-17/error) and [admin](index.html#WF-17/admin) states. The proposed admin panel is planned in [#75](https://github.com/karlbruder/karlbruder_monorepo/issues/75).
 

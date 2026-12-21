@@ -31,6 +31,14 @@ type FixtureData = {
   tournament_documents: { tournament_id: number }
   minor_consent: { tournament_id: number; owner_id: string }
   messaging: { tournament_id: number }
+  tournament_list_status: {
+    future_tournament_id: number
+    upcoming_tournament_id: number
+    registration_open_tournament_id: number
+    coming_soon_tournament_id: number
+    live_tournament_id: number
+    concluded_tournament_id: number
+  }
 }
 
 export function fixtureData(): FixtureData {

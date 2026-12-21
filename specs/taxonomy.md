@@ -1,7 +1,7 @@
 # Taxonomy
 
 **Created**: 2026-11-01
-**Last updated**: 2026-12-20
+**Last updated**: 2026-12-21
 
 These names are the shared vocabulary for the rest of the specifications.
 
@@ -11,7 +11,7 @@ These names are the shared vocabulary for the rest of the specifications.
 | --- | --- |
 | Account sign-up | Create a Supabase Auth account. Keep provider identifiers such as `signUp` and the `/account/sign-up` route |
 | Guild | The organization is the guild. Its administrative area is the guild panel. Staff refers to people with administrative access |
-| Tournament registration | Participate in an event through `TournamentRegistration`, `registration_number`, and `/api/tournaments/{tournament_id}/registrations`. The frontend entry is `/tournaments/registration` |
+| Tournament registration | Participate in an event through `TournamentRegistration`, `registration_number`, and `/api/tournaments/{tournament_id}/registrations`. The frontend entry is `/tournaments/:tournamentId/registration` |
 | Discipline | The contested activity, such as `longsword`. Catalog rows use stable slugs. A tournament selects one or more disciplines |
 | Competitor | A snapshot of a person entered in one bracket. Display name, club, and experience belong to that entry. `user_id` and the registration link are optional. A later public profile lives on the account |
 | Club | The athlete's sporting group, such as a school, club, or team. Registration, competitor snapshots, CSV import, Swiss pairing, and Arena judges use `club` |

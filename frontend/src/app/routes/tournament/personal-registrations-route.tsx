@@ -6,6 +6,7 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { listPersonalRegistrations } from "@/features/tournament/api/tournaments";
 import { useLanguage } from "@/hooks/use-language";
 import { RegistrationStatus } from "@/features/tournament/components/registration-status";
+import { tournamentRegistrationPath } from "@/features/tournament/utils/tournament-registration-path";
 import "@/features/tournament/components/tournament-registration.css";
 
 function nextStepKey(status: string) {
@@ -43,7 +44,7 @@ export function PersonalRegistrationsRoute() {
         {query.data?.length === 0 && <section className="operational-empty">
           <h2>{t("emptyTitle")}</h2>
           <p>{t("emptyDescription")}</p>
-          <Link className="secondary-link" to="/tournaments/registration">{t("exploreTournaments")}</Link>
+          <Link className="secondary-link" to="/tournaments">{t("exploreTournaments")}</Link>
         </section>}
         {query.data && query.data.length > 0 && (
           <ul className="home-registrations">
@@ -56,7 +57,7 @@ export function PersonalRegistrationsRoute() {
                   </div>
                   <h2>{item.tournament_name}</h2>
                   <p className="home-next">{t(nextStepKey(item.registration_status))}</p>
-                  <Link className="screen-link" to={`/tournaments/registration?tournament_id=${item.tournament_id}&registration_number=${encodeURIComponent(item.registration_number)}`}>
+                  <Link className="screen-link" to={tournamentRegistrationPath(item.tournament_id, item.registration_number)}>
                     {t("viewRegistration")} <span aria-hidden="true">→</span>
                   </Link>
                 </article>

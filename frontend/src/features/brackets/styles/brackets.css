@@ -399,6 +399,15 @@
    TOURNAMENT STATUS
    ========================================================= */
 
+.brackets-status-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .brackets-status {
   display: inline-flex;
   align-items: center;
@@ -415,6 +424,41 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.8px;
+}
+
+.brackets-status-future {
+  background: rgba(61, 90, 115, 0.12);
+  color: #3d5a73;
+}
+
+.brackets-status-upcoming {
+  background: rgba(114, 45, 42, 0.12);
+  color: #722d2a;
+}
+
+.brackets-status-comingSoon {
+  background: rgba(196, 138, 83, 0.22);
+  color: #8a5a22;
+}
+
+.brackets-status-live {
+  background: rgba(46, 110, 74, 0.14);
+  color: #1f6a45;
+}
+
+.brackets-status-concluded {
+  background: rgba(90, 90, 90, 0.12);
+  color: #4d4d4d;
+}
+
+.brackets-status-registrationOpen {
+  background: rgba(29, 95, 106, 0.14);
+  color: #1d5f6a;
+}
+
+.brackets-status-registrationClosed {
+  background: rgba(107, 70, 54, 0.14);
+  color: #6b4636;
 }
 
 
@@ -566,6 +610,48 @@
 .dark .brackets-tabs button.active,
 .dark .brackets-empty button {
   color: #191c1e;
+}
+
+[data-theme="dark"] .brackets-status-future,
+.dark .brackets-status-future {
+  background: #243844;
+  color: #b7c9d6;
+}
+
+[data-theme="dark"] .brackets-status-upcoming,
+.dark .brackets-status-upcoming {
+  background: #4a2c28;
+  color: #f0c7b8;
+}
+
+[data-theme="dark"] .brackets-status-comingSoon,
+.dark .brackets-status-comingSoon {
+  background: #483820;
+  color: #f4d299;
+}
+
+[data-theme="dark"] .brackets-status-live,
+.dark .brackets-status-live {
+  background: #1e4336;
+  color: #b3e3c6;
+}
+
+[data-theme="dark"] .brackets-status-concluded,
+.dark .brackets-status-concluded {
+  background: #3a3d40;
+  color: #d0cec9;
+}
+
+[data-theme="dark"] .brackets-status-registrationOpen,
+.dark .brackets-status-registrationOpen {
+  background: #1d3d44;
+  color: #9fd4dc;
+}
+
+[data-theme="dark"] .brackets-status-registrationClosed,
+.dark .brackets-status-registrationClosed {
+  background: #4a342c;
+  color: #e0c2b4;
 }
 
 

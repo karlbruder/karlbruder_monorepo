@@ -88,7 +88,7 @@ test('staff role changes persist and fresh sessions enforce access', async ({ br
       }
       expect((await get(`/tournaments/${data.internal_id}`)).status()).toBe(role === 'regular_user' ? 404 : 200)
       if (role === 'guild_member') {
-        await target.goto(`/tournaments/registration?tournament_id=${data.internal_id}`)
+        await target.goto(`/tournaments/${data.internal_id}/registration`)
         await expect(target.locator('body')).toContainText('E2E Staff Roles internal')
         await capture(target, testInfo, '02-member-internal-registration')
       }

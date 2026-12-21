@@ -23,9 +23,8 @@ export function ApplicationLayout() {
         account={user ? { ...accountProfile(user), onSignOut: signOut } : undefined}
         navigation={<>
           {user && <NavLink to="/" end>{t("home")}</NavLink>}
-          <NavLink to="/tournaments/registration">Monomachia</NavLink>
           {user && <NavLink to="/registrations">{t("myRegistrations")}</NavLink>}
-          <NavLink to="/tournaments">{t("tournamentBrackets")}</NavLink>
+          <NavLink to="/tournaments">{t("tournaments")}</NavLink>
           {user?.app_metadata?.karlbruder_role === "admin" && (
             <NavLink to="/staff/tournaments" className={location.pathname.startsWith("/staff/") ? "current-section" : undefined}>
               {t("administration")}

@@ -1,7 +1,7 @@
 # Karlbrüder frontend
 
 **Created**: 2026-01-11
-**Last updated**: 2026-12-20
+**Last updated**: 2026-12-21
 
 React and TypeScript application built with Vite. Supabase owns authentication.
 FastAPI owns domain rules and data. The public website lives in `landing/`.
@@ -59,7 +59,7 @@ Use a publishable key beginning with `sb_publishable_`. All `VITE_*` values ente
 | `/account/password` | Change password while already signed in |
 
 Allow these three redirect paths on every applicable origin:
-`/account/sign-in`, `/account/new-password`, and `/tournaments/registration`.
+`/account/sign-in`, `/account/new-password`, and `/tournaments/*/registration`.
 
 | Environment | Origins |
 | --- | --- |
@@ -68,8 +68,8 @@ Allow these three redirect paths on every applicable origin:
 | Prod | `https://app.karlbruder.com`, `https://app-prod.karlbruder.com` |
 
 Use the Supabase project matching that environment's `VITE_SUPABASE_URL`.
-Configure shared projects once. Keep the Google redirect to
-`/tournaments/registration`. Email sign-up sends a one-time code entered on
+Configure shared projects once. Keep the Google redirect able to return to
+`/tournaments/:tournamentId/registration`. Email sign-up sends a one-time code entered on
 `/account/check-email`, so it needs no redirect. Keep `/account/sign-in` allowed
 while older confirmation links may still be in inboxes. Recovery uses
 `redirectTo` with `/account/new-password`, optionally carrying a validated `returnTo` for a deep link.
@@ -229,10 +229,10 @@ See the [administration specification](../specs/tournaments/administration.md#st
 
 ## Participant payment outcomes and notification links
 
-`/tournaments/registration?tournament_id=77&registration_number=EXAMPLE` opens the
+`/tournaments/77/registration?registration_number=EXAMPLE` opens the
 specified owned registration after sign-in. The IDs are examples. Missing or
-inaccessible records do not fall back to another registration. The default route
-still selects Monomachia. Sign-in retains the complete destination.
+inaccessible records do not fall back to another registration. Sign-in retains
+the complete destination.
 
 Participants see the current rejection reason and can submit a new proof.
 Confirmed and waitlist outcomes suppress payment prompts and proof uploads.

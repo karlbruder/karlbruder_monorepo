@@ -114,7 +114,7 @@ test('Browser guards and sign-out prevent private data from reaching another ses
   const data = fixtureData().authorization
   const context = await browser.newContext({ baseURL: 'http://localhost:5174' })
   const page = await context.newPage()
-  const registrationUrl = `/tournaments/registration?tournament_id=${data.owner_tournament_id}&registration_number=${data.owner_registration_number}`
+  const registrationUrl = `/tournaments/${data.owner_tournament_id}/registration?registration_number=${data.owner_registration_number}`
   try {
     for (const path of ['/staff/payment-reviews', `/staff/payment-reviews/${data.owner_registration_number}`]) {
       await page.goto(path)

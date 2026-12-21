@@ -10,8 +10,7 @@ import { getTournaments } from "@/features/brackets/api/brackets";
 import "@/features/brackets/styles/brackets.css";
 import { EsgriminhoGame } from "@/features/brackets/components/esgriminho-game";
 import { TournamentCover, tournamentDisplayName } from "@/features/brackets/components/tournament-cover";
-
-type TournamentTab = "future" | "past";
+import { listTournamentStatuses, tournamentStatusRank } from "@/features/brackets/utils/list-tournament-statuses";
 
 const mascotSrc = "/images/esgriminho_dancing.gif";
 
@@ -105,7 +104,6 @@ export function BracketsHome() {
   const { locale } = useLanguage();
   const { t } = useTranslation("competition");
 
-  const [tab, setTab] = useState<TournamentTab>("future");
   const [search, setSearch] = useState("");
 
   const query = useQuery({
@@ -118,36 +116,19 @@ export function BracketsHome() {
     enabled: authReady,
   });
 
-  const localDay = (value: Date) =>
-    value.toLocaleDateString("sv-SE", {
-      timeZone: "America/Sao_Paulo",
-    });
-
-  const today = localDay(new Date());
-
   const tournaments = (query.data ?? [])
-    .filter((event) => {
-      const end = localDay(
-        new Date(event.ends_at ?? event.starts_at)
-      );
-
-      const past = end < today;
-
-      return tab === "past" ? past : !past;
-    })
     .filter((event) =>
       tournamentDisplayName(event.name, event.starts_at).toLowerCase().includes(
         search.trim().toLowerCase()
       )
     )
-    .sort((a, b) => {
-      const difference =
-        new Date(a.starts_at).getTime() -
-        new Date(b.starts_at).getTime();
-
-      return tab === "future"
-        ? difference
-        : -difference;
+    .sort((left, right) => {
+      const leftStatuses = listTournamentStatuses(left);
+      const rightStatuses = listTournamentStatuses(right);
+      const rankDifference = tournamentStatusRank(leftStatuses) - tournamentStatusRank(rightStatuses);
+      if (rankDifference !== 0) return rankDifference;
+      const difference = new Date(left.starts_at).getTime() - new Date(right.starts_at).getTime();
+      return leftStatuses.includes("concluded") ? -difference : difference;
     });
 
   const formatDate = (date: string) =>
@@ -165,43 +146,7 @@ export function BracketsHome() {
     <main className="brackets-page">
       <div className="brackets-container">
 
-        {/* HEADER */}
-
-        <header className="brackets-header">
-          <div>
-            <h1>{t("brackets")}</h1>
-
-            <p>
-              {t("tournamentsAndResults")}
-            </p>
-          </div>
-
-        </header>
-
-        {/* TABS */}
-
-        <nav
-          className="brackets-tabs"
-          aria-label={t("tournamentPeriod")}
-        >
-          <button
-            type="button"
-            aria-pressed={tab === "future"}
-            className={tab === "future" ? "active" : ""}
-            onClick={() => setTab("future")}
-          >
-            {t("upcomingTournaments")}
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={tab === "past"}
-            className={tab === "past" ? "active" : ""}
-            onClick={() => setTab("past")}
-          >
-            {t("pastTournaments")}
-          </button>
-        </nav>
+        <h1 className="visually-hidden">{t("tournaments")}</h1>
 
         {/* SEARCH */}
 
@@ -246,13 +191,13 @@ export function BracketsHome() {
                 <TournamentCover id={event.id} name={event.name} startsAt={event.starts_at} viewerKey={`${session?.user.id ?? "guest"}:${session?.user.app_metadata?.karlbruder_role ?? "public"}`} />
 
                 <div className="brackets-card-content">
-                  <span className="brackets-status">
-                    {tab === "past"
-                      ? t("pastEvent")
-                      : localDay(new Date(event.starts_at)) <= today
-                        ? t("inProgress")
-                        : t("upcoming")}
-                  </span>
+                  <ul className="brackets-status-list">
+                    {listTournamentStatuses(event).map((status) => (
+                      <li key={status} className={`brackets-status brackets-status-${status}`}>
+                        {t(status)}
+                      </li>
+                    ))}
+                  </ul>
 
                   <h2>{tournamentDisplayName(event.name, event.starts_at)}</h2>
 

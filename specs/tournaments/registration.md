@@ -1,7 +1,7 @@
 # Tournament registration
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-20
+**Last updated**: 2026-12-21
 
 | Field | Value |
 | --- | --- |
@@ -18,7 +18,7 @@ Allow an authenticated user to register for a tournament, retain a registration 
 
 Seat allocation and full-event waitlisting below apply only to capacity-consuming offerings under [CAP-011](capacity-and-waitlist.md#rules). A capacity-exempt offering can be confirmed after the ordinary payment and eligibility checks even when competitor capacity is full.
 
-- **REG-001:** Users register only themselves through the frontend route `/tournaments/registration`, which submits a POST request to `/api/tournaments/{tournament_id}/registrations`. The backend derives ownership from verified identity rather than trusting a caller-supplied owner identifier. Public/internal tournament access follows the [product rules](../product.md).
+- **REG-001:** Users register only themselves through the frontend route `/tournaments/:tournamentId/registration`, which submits a POST request to `/api/tournaments/{tournament_id}/registrations`. The backend derives ownership from verified identity rather than trusting a caller-supplied owner identifier. Public/internal tournament access follows the [product rules](../product.md).
 - **REG-002:** The backend validates required fields, required declarations including a separate truthful-information choice, the registration window, duplicate rules, and the applicable capacity policy.
 - **REG-003:** Each accepted registration receives a unique, human-friendly `registration_number` for participant/staff reference, not an access credential. The developer may choose its exact format and sequence semantics. A tournament slug, year, and sequential number, such as `MONO2027001`, is an acceptable example rather than a mandatory format.
 - **REG-004:** Within a tournament, a non-cancelled registration blocks another registration for the same user UUID, normalized email, or normalized identity document. Duplicates return HTTP 409, including concurrent submissions. Cancelled registrations do not block a new registration, including while their refund is awaiting processing. Participation cancellation and refund progress must remain distinguishable so a refund does not reactivate a registration.
@@ -162,13 +162,15 @@ Historical context: the 17 October inspection predated the tournament routes, mo
 
 ## Implementation decisions
 
-The participant page accepts `tournament_id` and `registration_number` query
-parameters from application email links. The named registration is loaded through
-the owner-only payment endpoint after sign-in. Missing or foreign records show an
-access-safe unavailable result. They never select another active registration or
-open a creation form. Cancelled records remain read-only. Malformed identifiers
-fail without falling back to the default tournament. Without these parameters,
-the existing Monomachia entry remains unchanged.
+The participant page takes the tournament from the path and accepts an optional
+`registration_number` query parameter from application email links. The named
+registration is loaded through the owner-only payment endpoint after sign-in.
+Missing or foreign records show an access-safe unavailable result. They never
+select another active registration or open a creation form. Cancelled records
+remain read-only. Malformed identifiers fail without opening another tournament.
+Older links to `/tournaments/registration` with a `tournament_id` redirect to the
+path form. A visit to `/tournaments/registration` without a tournament opens the
+tournament list.
 
 The participant sees the purchased registration option and its saved description in the registration view. Show the saved option after submission and in later status views. Do not substitute the current catalog description for the purchased snapshot.
 

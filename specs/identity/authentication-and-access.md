@@ -1,7 +1,7 @@
 # Authentication and access
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-13
+**Last updated**: 2026-12-21
 
 | Field | Value |
 | --- | --- |
@@ -48,7 +48,7 @@ The initial `/api/users/me` verification endpoint does not need a local users ta
 - **AUTH-AC-006:** Verified guild staff can administer every tournament without an event-specific grant, while a signed-in user without the admin role cannot perform administrative actions.
 - **AUTH-AC-007:** Configured Supabase Auth emails for the sign-up verification code, password recovery, and enabled security notifications are sent in Portuguese.
 - **AUTH-AC-008:** Signing out or changing accounts clears cached application data. Refreshing the same account retains it. A current authenticated API response of HTTP 401 signs the user out once. An obsolete or guest 401 and an HTTP 403 do not sign out the current user.
-- **AUTH-AC-009:** After email sign-up, a valid code entered on `/account/check-email` leaves the person signed in on the preserved return path. That includes `/tournaments/registration` with its query string. The person never enters the password on `/account/sign-in`. A wrong or expired code and a rate-limited resend show mapped Portuguese or English copy.
+- **AUTH-AC-009:** After email sign-up, a valid code entered on `/account/check-email` leaves the person signed in on the preserved return path. That includes `/tournaments/:tournamentId/registration` with its query string. The person never enters the password on `/account/sign-in`. A wrong or expired code and a rate-limited resend show mapped Portuguese or English copy.
 - **AUTH-AC-010:** Unsafe return paths fall back to `/`. A field-specific account error is announced, describes its input and returns focus to it. Form-level failures receive focus without falsely marking a field invalid. Resending a sign-up code delivers another message through Auth. Verifying the code in that message starts a session and preserves the registration destination.
 
 ## Implementation baseline

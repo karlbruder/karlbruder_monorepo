@@ -17,13 +17,14 @@ it("lists personal registrations with their status and individual destination", 
   expect(await screen.findByText("Event")).toBeInTheDocument();
   expect(screen.getByText("Awaiting payment")).toBeInTheDocument();
   expect(screen.getByText(/Your place is not reserved yet/)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /View registration/ })).toHaveAttribute("href", "/tournaments/registration?tournament_id=7&registration_number=R1");
+  expect(screen.getByRole("link", { name: /View registration/ })).toHaveAttribute("href", "/tournaments/7/registration?registration_number=R1");
 });
 
 it("shows an empty state when there are no registrations", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => [] })));
   renderWithQuery(<MemoryRouter><PersonalRegistrationsRoute /></MemoryRouter>);
   expect(await screen.findByText("No registrations yet.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Explore tournaments" })).toHaveAttribute("href", "/tournaments");
 });
 
 it("shows an error when registrations cannot be loaded", async () => {

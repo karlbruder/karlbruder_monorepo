@@ -1,7 +1,7 @@
 # Karlbrüder backend
 
 **Created**: 2026-01-09
-**Last updated**: 2026-12-11
+**Last updated**: 2026-12-21
 
 FastAPI service for the Karlbrüder application, using PostgreSQL for persistence and Poetry for dependency management.
 
@@ -185,7 +185,7 @@ verification. Set `SMTP_ENABLED=true`, `SMTP_HOST`, `SMTP_PORT` (normally 587),
 `SMTP_USERNAME`, `SMTP_PASSWORD`, and `APP_BASE_URL`. Credentials belong in backend
 environment configuration or Secrets Manager. Do not put them in browser settings.
 `APP_BASE_URL` is the browser application origin without a path, credentials, query,
-or fragment. Links open `/tournaments/registration` with `tournament_id` and
+or fragment. Links open `/tournaments/{tournament_id}/registration` with
 `registration_number`. The application still enforces ownership after sign-in.
 
 `SMTP_TIMEOUT_SECONDS` defaults to 5 and must be greater than 0 and at most 30.

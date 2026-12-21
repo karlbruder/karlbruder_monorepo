@@ -19,7 +19,7 @@ import BracketsRoute from "@/app/routes/tournament/brackets-route";
 import { PaymentReviewRoute } from "@/app/routes/tournament/payment-review-route";
 import { PersonalRegistrationsRoute } from "@/app/routes/tournament/personal-registrations-route";
 import { RegistrationRefundRoute } from "@/app/routes/tournament/registration-refund-route";
-import RegistrationRoute from "@/app/routes/tournament/registration-route";
+import RegistrationRoute, { LegacyRegistrationRedirect } from "@/app/routes/tournament/registration-route";
 import { RegistrationUpgradeQueueRoute } from "@/app/routes/tournament/registration-upgrade-queue-route";
 import { StaffAthletesRoute } from "@/app/routes/tournament/staff-athletes-route";
 import { StaffLayout } from "@/app/routes/tournament/staff-layout";
@@ -66,6 +66,11 @@ export default function AppRouter() {
 
         <Route
           path="/tournaments/registration"
+          element={<LegacyRegistrationRedirect />}
+        />
+
+        <Route
+          path="/tournaments/:tournamentId/registration"
           element={<RegistrationRoute />}
         />
 

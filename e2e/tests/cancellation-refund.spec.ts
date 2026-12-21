@@ -13,7 +13,7 @@ async function signIn(page: Page, account: string) {
 }
 
 function registrationUrl(id: number, number: string) {
-  return `/tournaments/registration?tournament_id=${id}&registration_number=${number}`
+  return `/tournaments/${id}/registration?registration_number=${number}`
 }
 
 async function seats(page: Page, id: number, count: number) {
@@ -63,7 +63,7 @@ async function pendingRefund(page: Page, id: number, number: string) {
 }
 
 async function replacement(page: Page, id: number) {
-  await page.goto(`/tournaments/registration?tournament_id=${id}`)
+  await page.goto(`/tournaments/${id}/registration`)
   const form = page.getByRole('form', { name: 'Formulário de inscrição' })
   await form.getByRole('radio', { name: /E2E entry.*R\$ 100,00/ }).check()
   await form.getByLabel('Nome completo *', { exact: true }).fill('Fixture replacement')

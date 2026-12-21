@@ -1,7 +1,6 @@
 import type { TournamentTag } from "@/features/tournament/api/tournament-tags";
 import { apiFetch } from "@/lib/api-client";
 import { captureSessionScope } from "@/lib/session-scope";
-import { apiBaseUrl } from "@/config/environment";
 
 export type PolicyPurpose = "rules" | "cancellation_policy";
 export type DocumentPurpose = PolicyPurpose;
@@ -198,12 +197,6 @@ export class PaymentProofRequestError extends Error {
   }
 }
 
-export const MONOMACHIA_NAME = "Monomachia";
-export const MONOMACHIA_STARTS_FROM = "2027-01-01";
-export const MONOMACHIA_STARTS_TO = "2027-12-31";
-
-
-
 function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === "string";
 }
@@ -287,32 +280,6 @@ function isTournament(value: unknown): value is Tournament {
     isNullableString(event.registration_closes_on) &&
     isNullableString(event.equipment_requirements)
   );
-}
-
-export function monomachiaListQuery(): string {
-  const params = new URLSearchParams({
-    name: MONOMACHIA_NAME,
-    starts_from: MONOMACHIA_STARTS_FROM,
-    starts_to: MONOMACHIA_STARTS_TO,
-    limit: "2",
-  });
-  return `${apiBaseUrl()}/tournaments?${params}`;
-}
-
-export async function getMonomachiaTournament(signal: AbortSignal): Promise<Tournament | null> {
-  const response = await apiFetch(monomachiaListQuery().slice(apiBaseUrl().length), { signal }, { authentication: "optional" });
-  if (!response.ok) {
-    throw new Error(`http-${response.status}`);
-  }
-  const body: unknown = await response.json().catch(() => null);
-  if (body === null || typeof body !== "object" || !("items" in body) || !Array.isArray(body.items)) {
-    throw new Error("invalid-tournament-list");
-  }
-  if (body.items.length === 0) return null;
-  if (body.items.length !== 1 || !isTournament(body.items[0])) {
-    throw new Error("invalid-tournament-list");
-  }
-  return body.items[0];
 }
 
 export async function requestParentalConsentFormUploadUrl(

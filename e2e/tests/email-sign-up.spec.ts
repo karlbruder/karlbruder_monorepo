@@ -14,7 +14,7 @@ test('A new account resends its code and continues registration signed in with t
   const { registration_tournament_id: tournamentId } = fixtureData()
   const email = `sign-up-code-${Date.now()}@example.test`
 
-  await page.goto(`/tournaments/registration?tournament_id=${tournamentId}`)
+  await page.goto(`/tournaments/${tournamentId}/registration`)
   await expect(page.getByRole('heading', { name: 'E2E Registration' })).toBeVisible()
   await page.getByRole('link', { name: 'Criar conta' }).click()
   await page.getByLabel('E-mail', { exact: true }).fill(email)
@@ -73,7 +73,7 @@ test('A new account resends its code and continues registration signed in with t
   await codeField.fill(replacementCode!)
   await page.getByRole('button', { name: 'Verificar e-mail' }).click()
 
-  await expect(page).toHaveURL(new RegExp(`/tournaments/registration\\?tournament_id=${tournamentId}$`))
+  await expect(page).toHaveURL(new RegExp(`/tournaments/${tournamentId}/registration$`))
   await expect(page.getByRole('heading', { name: 'E2E Registration' })).toBeVisible()
   await expect(page.getByRole('form', { name: 'Formulário de inscrição' })).toBeVisible()
   expect(visited.filter(url => url.includes('/account/sign-in'))).toEqual([])

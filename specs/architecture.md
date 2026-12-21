@@ -1,7 +1,7 @@
 # Architecture
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-04
+**Last updated**: 2026-12-21
 
 | Field | Value |
 | --- | --- |
@@ -92,7 +92,7 @@ The backend checks a trusted admin role. Choosing its storage representation is 
 ## Application request routing
 
 - Requests to the application origin at `/api` or under `/api/` go to the backend. The `/api` prefix is preserved, matching backend routes such as `/api/users/me`.
-- Other application-origin requests go to the frontend container. Frontend routes such as `/tournaments/registration` must work on direct navigation and refresh.
+- Other application-origin requests go to the frontend container. Frontend routes such as `/tournaments/:tournamentId/registration` must work on direct navigation and refresh.
 - An unknown API route stays a backend response; it must not fall through to frontend SPA HTML.
 - Supabase SDK requests go to the configured Supabase Auth service. The application-origin routing rule does not proxy all external authentication traffic through Nginx.
 - In local development, forwarding from the development server must preserve the same browser-facing `/api` contract. A separate local Nginx container is not required by this decision.

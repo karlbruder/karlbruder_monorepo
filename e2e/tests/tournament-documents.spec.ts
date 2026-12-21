@@ -115,7 +115,7 @@ test('published documents retain accepted versions after rules are replaced', as
     await capture(staff, testInfo, '01-staff-published-documents')
 
     await signIn(a, 'document-owner-a')
-    await a.goto(`/tournaments/registration?tournament_id=${id}`)
+    await a.goto(`/tournaments/${id}/registration`)
     const form = await fillForm(a, 'Owner A')
     const formValues = await form.evaluate(node => Array.from(new FormData(node as HTMLFormElement).entries()))
     const assertFormPreserved = async () => {
@@ -176,7 +176,7 @@ test('published documents retain accepted versions after rules are replaced', as
     await capture(staff, testInfo, '04-staff-managed-documents')
 
     await signIn(b, 'document-owner-b')
-    await b.goto(`/tournaments/registration?tournament_id=${id}`)
+    await b.goto(`/tournaments/${id}/registration`)
     const formB = await fillForm(b, 'Owner B')
     const cardB = b.getByRole('region', { name: 'Documentos do torneio' })
     await openFile(b, cardB.getByRole('button', { name: /Regras especiais/ }), 'rules-b')
@@ -201,7 +201,7 @@ test('published documents retain accepted versions after rules are replaced', as
     expect(after.cancellation_policy_version_id).toBe(before.cancellation_policy_version_id)
 
     await signIn(observer, 'authorization-other')
-    await observer.goto(`/tournaments/registration?tournament_id=${id}`)
+    await observer.goto(`/tournaments/${id}/registration`)
     await expect(observer.getByRole('region', { name: 'Documentos do torneio' }).getByRole('button', { name: /Regras especiais/ })).toBeVisible()
     await rulesRow.getByRole('button', { name: 'Remover', exact: true }).click()
     await rulesRow.getByRole('button', { name: 'Confirmar remoção' }).click()

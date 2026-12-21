@@ -39,8 +39,8 @@ def send_payment_review_notice(
         return "unavailable"
 
     try:
-        query = urlencode({"tournament_id": notice.tournament_id, "registration_number": notice.registration_number})
-        link = f"{application_base_url.rstrip('/')}/tournaments/registration?{query}"
+        query = urlencode({"registration_number": notice.registration_number})
+        link = f"{application_base_url.rstrip('/')}/tournaments/{notice.tournament_id}/registration?{query}"
         if notice.outcome in ("rejected", "additional_rejected") and (
             not notice.rejection_reason or not notice.rejection_reason.strip()
         ):

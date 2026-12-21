@@ -1,7 +1,7 @@
 # Karlbrüder institutional website experience
 
 **Created**: 2026-11-04
-**Last updated**: 2026-11-11
+**Last updated**: 2026-12-21
 
 | Field | Value |
 | --- | --- |
@@ -61,7 +61,7 @@ The redesigned public website should be visually distinctive without becoming a 
 ### Events and application handoff
 
 - **KBWEB-022:** Public event pages may have distinctive event art, mark and palette (e.g., Monomachia), while retaining readable site navigation, an identifiable KB affiliation and accessible primary actions.
-- **KBWEB-023:** Public registration calls to action must follow the existing `WEB-003` handoff to `/tournaments/registration` on the **environment-specific application origin**, preserving the existing division of responsibilities.
+- **KBWEB-023:** Public registration calls to action must follow the existing `WEB-003` handoff to `/tournaments` on the **environment-specific application origin**, preserving the existing division of responsibilities.
 - **KBWEB-024:** Public event facts must be maintained in the public site in accordance with `WEB-004`, not silently fetched from or invented on the basis of assumed backend state. Unknown venue, fees, schedule or registration values must be handled without manufactured certainty.
 - **KBWEB-025:** Public pages and publicly served assets must not expose private registration records, proof documents, restricted identity materials or internal safety information, consistent with `WEB-005`.
 

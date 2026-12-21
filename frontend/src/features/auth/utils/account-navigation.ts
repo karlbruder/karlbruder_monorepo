@@ -16,7 +16,8 @@ export function getReturnToPath(searchParams: URLSearchParams): string | null {
 }
 
 export function isTournamentRegistrationPath(returnTo: string): boolean {
-  return returnTo.split("?")[0] === "/tournaments/registration";
+  const path = returnTo.split("?")[0];
+  return path === "/tournaments/registration" || /^\/tournaments\/[1-9]\d*\/registration$/.test(path);
 }
 
 export const SESSION_EXPIRED_QUERY_PARAM = "sessionExpired";

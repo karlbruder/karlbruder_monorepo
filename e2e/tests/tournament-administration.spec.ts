@@ -133,7 +133,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
   }
   try {
     await signIn(applicant, 'capacity-applicant')
-    await applicant.goto(`/tournaments/registration?tournament_id=${id}`)
+    await applicant.goto(`/tournaments/${id}/registration`)
     const form = applicant.getByRole('form', { name: 'Formulário de inscrição' })
     await expect(form).toBeVisible()
     await form.getByRole('radio', { name: /Capacity entry/ }).check()
@@ -198,7 +198,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     await capture(staff, testInfo, '03-capacity-increased-existing-statuses-retained')
 
     await signIn(owner, 'capacity-unpaid')
-    await owner.goto(`/tournaments/registration?tournament_id=${id}&registration_number=${data.unpaid_registration_number}`)
+    await owner.goto(`/tournaments/${id}/registration?registration_number=${data.unpaid_registration_number}`)
     await expect(owner.getByRole('region', { name: 'Pagamento da inscrição' })).toContainText('capacity-updated@example.test')
     await owner.reload()
     await expect(owner.getByRole('region', { name: 'Pagamento da inscrição' })).toContainText('capacity-updated@example.test')

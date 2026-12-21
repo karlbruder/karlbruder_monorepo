@@ -1,19 +1,38 @@
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
-import { useLocation } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 import TournamentRegistration from "@/features/tournament/components/tournament-registration";
 import RegistrationSignInPrompt from "@/features/auth/components/registration-sign-in-prompt";
+import { parseTournamentId, tournamentRegistrationPath } from "@/features/tournament/utils/tournament-registration-path";
+
+export function LegacyRegistrationRedirect() {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const tournamentId = parseTournamentId(params.get("tournament_id"));
+  if (!tournamentId) {
+    params.delete("tournament_id");
+    const search = params.toString();
+    return <Navigate to={`/tournaments${search ? `?${search}` : ""}`} replace />;
+  }
+  params.delete("tournament_id");
+  const registrationNumber = params.get("registration_number") ?? undefined;
+  params.delete("registration_number");
+  const path = tournamentRegistrationPath(tournamentId, registrationNumber);
+  const search = params.toString();
+  if (!search) return <Navigate to={path} replace />;
+  return <Navigate to={`${path}${path.includes("?") ? "&" : "?"}${search}`} replace />;
+}
 
 export default function RegistrationRoute() {
   const auth = useAuthSession();
   const location = useLocation();
+  const { tournamentId: tournamentIdParam } = useParams();
   const returnTo = `${location.pathname}${location.search}`;
   const params = new URLSearchParams(location.search);
-  const id = params.get("tournament_id");
   const registrationNumber = params.get("registration_number") ?? undefined;
-  const tournamentId = id !== null && /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id)) ? Number(id) : undefined;
-  const invalidLink = (id !== null && tournamentId === undefined)
-    || (registrationNumber !== undefined && (!tournamentId || !registrationNumber.trim()))
-    || params.getAll("tournament_id").length > 1 || params.getAll("registration_number").length > 1;
+  const tournamentId = parseTournamentId(tournamentIdParam);
+  const invalidLink = tournamentId === undefined
+    || (registrationNumber !== undefined && !registrationNumber.trim())
+    || params.getAll("registration_number").length > 1;
   return (
     <TournamentRegistration
       tournamentId={tournamentId}

@@ -9,7 +9,7 @@ const MonomachiaPage = () => {
   const applicationBaseUrl = process.env.REACT_APP_APPLICATION_URL?.trim() || 'https://app.karlbruder.com';
   const bracketsUrl = new URL('/tournaments', applicationBaseUrl);
   bracketsUrl.searchParams.set('lang', lang);
-  const registrationTarget = new URL('/tournaments/registration', applicationBaseUrl);
+  const registrationTarget = new URL('/tournaments', applicationBaseUrl);
   if (lang === 'en' || lang === 'pt') registrationTarget.searchParams.set('lang', lang);
   const registrationUrl = registrationTarget.href;
 

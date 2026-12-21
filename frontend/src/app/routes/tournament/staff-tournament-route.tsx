@@ -12,6 +12,7 @@ import {
 } from "@/features/tournament/api/staff-tournaments";
 import { useStaffTournament, useStaffTournaments } from "@/features/tournament/hooks/use-staff-tournaments";
 import { TournamentCover } from "@/features/brackets/components/tournament-cover";
+import { listTournamentStatuses } from "@/features/brackets/utils/list-tournament-statuses";
 import "@/app/routes/tournament/staff-tournament-list.css";
 import { StaffTournamentForm, STAFF_TOURNAMENT_SAVE_SLOT_ID } from "@/features/tournament/components/staff-tournament-form";
 import { TournamentProducts } from "@/features/tournament/components/tournament-products";
@@ -61,6 +62,7 @@ export function StaffTournamentListRoute() {
   const { session } = useAuthSession();
   const { locale } = useLanguage();
   const { t } = useTranslation("staffTournaments");
+  const { t: tStatus } = useTranslation("competition");
   const { t: tCommon } = useTranslation("common");
   const { t: tStaffNavigation } = useTranslation("staffNavigation");
   const [offset, setOffset] = useState(0);
@@ -146,6 +148,7 @@ export function StaffTournamentListRoute() {
                   typeof event.location === "string"
                     ? event.location.trim()
                     : "";
+                const statuses = listTournamentStatuses(event);
 
                 return (
                   <li className="st-card" key={event.id}>
@@ -165,14 +168,12 @@ export function StaffTournamentListRoute() {
 
                       <div className="st-card-body">
                         <div className="st-status-line">
-                          <span
-                            className={`st-status ${event.is_registration_closed ? "st-closed" : "st-open"}`}
-                          >
-                            <span aria-hidden="true" />
-                            {event.is_registration_closed
-                              ? t("registrationClosed")
-                              : t("registrationEnabled")}
-                          </span>
+                          {statuses.map((status) => (
+                            <span key={status} className={`st-status st-status-${status}`}>
+                              <span aria-hidden="true" />
+                              {tStatus(status)}
+                            </span>
+                          ))}
 
                           {event.is_internal && (
                             <span className="st-internal">

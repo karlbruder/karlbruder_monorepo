@@ -38,8 +38,8 @@ def test_notice_uses_current_account_and_outcome_with_authorized_resubmission_li
         assert "enviar um novo comprovante" in values["body"]
     link = values["body"].split("https://", 1)[1].strip()
     parsed = urlsplit("https://" + link)
-    assert parsed.path == "/tournaments/registration"
-    assert parse_qs(parsed.query) == {"tournament_id": ["7"], "registration_number": [notice.registration_number]}
+    assert parsed.path == "/tournaments/7/registration"
+    assert parse_qs(parsed.query) == {"registration_number": [notice.registration_number]}
     assert "changed@example.test" not in caplog.text
     assert "Arquivo ilegível" not in caplog.text
     assert caplog.records[-1].review_id == 42

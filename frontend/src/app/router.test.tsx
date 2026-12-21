@@ -73,11 +73,13 @@ beforeEach(() => {
     error: null,
   })
   vi.mocked(supabase.auth.signInWithPassword).mockImplementation(async () => {
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null })
     authStateListener?.('SIGNED_IN', signedInSession)
     return { data: { session: signedInSession, user: signedInSession.user }, error: null }
   })
   vi.mocked(supabase.auth.resetPasswordForEmail).mockResolvedValue({ data: {}, error: null })
   vi.mocked(supabase.auth.verifyOtp).mockImplementation(async () => {
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null })
     authStateListener?.('SIGNED_IN', signedInSession)
     return { data: { session: signedInSession, user: signedInSession.user }, error: null }
   })
@@ -99,7 +101,9 @@ describe('Public tournament routes', () => {
     }))
     render(<MemoryRouter initialEntries={['/tournaments']}><App /></MemoryRouter>)
 
-    expect(await screen.findByRole('heading', { name: 'Chaves de torneio' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Torneios' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Chaves de torneio' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Torneios futuros' })).not.toBeInTheDocument()
     expect(await screen.findByRole('link', { name: /Monomachia Karlbrüder/ })).toHaveAttribute('href', '/tournaments/42')
   })
 
@@ -110,10 +114,36 @@ describe('Public tournament routes', () => {
   })
 
   it('keeps registration distinct from tournament details', async () => {
-    render(<MemoryRouter initialEntries={['/tournaments/registration']}><App /></MemoryRouter>)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => tournament,
+    }))
+    render(<MemoryRouter initialEntries={['/tournaments/42/registration']}><App /></MemoryRouter>)
 
     expect(await screen.findByRole('heading', { name: 'Inscrição pessoal' })).toBeInTheDocument()
     expect(screen.queryByText('Torneio inválido.')).not.toBeInTheDocument()
+  })
+
+  it('opens Monomachia registration from the signed-in home shortcut', async () => {
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [{ ...tournament, id: 1, name: 'Monomachia 2027', starts_at: '2027-01-16T03:00:00Z' }], total: 1 }),
+    }))
+    render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
+
+    expect(await screen.findByRole('link', { name: /Inscrição Monomachia/ })).toHaveAttribute('href', '/tournaments/1/registration')
+  })
+
+  it('sends the old registration entry to the tournament list', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [{ ...tournament, starts_at: '2099-01-17T12:00:00Z', ends_at: null }], total: 1 }),
+    }))
+    render(<MemoryRouter initialEntries={['/tournaments/registration']}><App /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: 'Torneios' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Inscrição pessoal' })).not.toBeInTheDocument()
   })
 })
 
@@ -159,7 +189,7 @@ describe('Account email auth flows', () => {
       const view = renderRoute('/staff/tournaments')
       expect(screen.queryByText('Você está continuando sua inscrição no torneio.')).not.toBeInTheDocument()
       view.unmount()
-      renderRoute('/tournaments/registration?tournament_id=42')
+      renderRoute('/tournaments/42/registration')
       expect(screen.getByText('Você está continuando sua inscrição no torneio.')).toBeInTheDocument()
       expect(screen.queryByText('Monomachia Karlbrüder 2027')).not.toBeInTheDocument()
     },
@@ -239,9 +269,9 @@ describe('Account email auth flows', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: async () => ({ items: [tournament], total: 1, limit: 2, offset: 0 }),
+      json: async () => tournament,
     }))
-    const field = await signUpToVerification('/tournaments/registration?source=landing')
+    const field = await signUpToVerification('/tournaments/42/registration?source=landing')
 
     fireEvent.change(field, { target: { value: ' 123 456 ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Verificar e-mail' }))
@@ -252,7 +282,7 @@ describe('Account email auth flows', () => {
       type: 'email',
     }))
     expect(await screen.findByRole('heading', { name: 'Inscrição pessoal' })).toBeInTheDocument()
-    expect(screen.getByTestId('current-location')).toHaveTextContent('/tournaments/registration?source=landing')
+    expect(screen.getByTestId('current-location')).toHaveTextContent('/tournaments/42/registration?source=landing')
     expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled()
   })
 
@@ -343,7 +373,7 @@ describe('Account email auth flows', () => {
   })
 
   it('shows sign-in and password recovery links that keep the return path on the code screen', async () => {
-    const returnTo = '/tournaments/registration?source=landing'
+    const returnTo = '/tournaments/42/registration?source=landing'
     await signUpToVerification(returnTo)
 
     const hrefs = (name: string) => screen.getAllByRole('link', { name }).map((link) => link.getAttribute('href'))
@@ -433,13 +463,13 @@ describe('Account email auth flows', () => {
   })
 
   it('calls signInWithPassword from registration and returns to that route and query string', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({
       ok: true,
       status: 200,
-      json: async () => ({ items: [tournament], total: 1, limit: 2, offset: 0 }),
-    }))
+      json: async () => url.endsWith('/registrations') || url.endsWith('/documents') || url.endsWith('/products') ? [] : tournament,
+    })))
     render(
-      <MemoryRouter initialEntries={['/tournaments/registration?source=landing']}>
+      <MemoryRouter initialEntries={['/tournaments/42/registration?source=landing']}>
         <App />
         <CurrentLocation />
       </MemoryRouter>,
@@ -458,7 +488,7 @@ describe('Account email auth flows', () => {
     }))
     expect(await screen.findByText(/Você está conectado como athlete@example.test/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Inscrição pessoal' })).toBeInTheDocument()
-    expect(screen.getByTestId('current-location')).toHaveTextContent('/tournaments/registration?source=landing')
+    expect(screen.getByTestId('current-location')).toHaveTextContent('/tournaments/42/registration?source=landing')
   })
 
   it('shows WF-03 unavailable when sign-in receives a retryable network error from Supabase', async () => {
@@ -521,7 +551,7 @@ describe('Account email auth flows', () => {
     render(
       <MemoryRouter
         initialEntries={[
-          `${accountRoutes.recover}?returnTo=${encodeURIComponent('/tournaments/registration?source=landing')}`,
+          `${accountRoutes.recover}?returnTo=${encodeURIComponent('/tournaments/42/registration?source=landing')}`,
         ]}
       >
         <App />
@@ -534,7 +564,7 @@ describe('Account email auth flows', () => {
     await waitFor(() => expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalled())
     const redirectTo = vi.mocked(supabase.auth.resetPasswordForEmail).mock.calls[0][1]?.redirectTo ?? ''
     expect(redirectTo).toContain('returnTo=')
-    expect(redirectTo).toContain(encodeURIComponent('/tournaments/registration?source=landing'))
+    expect(redirectTo).toContain(encodeURIComponent('/tournaments/42/registration?source=landing'))
   })
 
   it('calls resetPasswordForEmail from the recovery screen', async () => {
@@ -599,6 +629,10 @@ describe('Account password updates', () => {
       authStateListener?.('SIGNED_OUT', null)
       return { error: null }
     })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [], total: 0 }),
+    }))
     render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
 
     const menu = await screen.findByRole('button', { name: 'Minha conta' })
@@ -664,7 +698,7 @@ describe('Account password updates', () => {
   })
 
   it('returns to registration with its query string after a successful password reset', async () => {
-    const destination = '/tournaments/registration?tournament_id=42&source=landing'
+    const destination = '/tournaments/42/registration?source=landing'
     render(
       <MemoryRouter initialEntries={[`${accountRoutes.newPassword}?returnTo=${encodeURIComponent(destination)}`]}>
         <App />

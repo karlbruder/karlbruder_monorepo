@@ -15,6 +15,7 @@ import type { OwnerRegistration, RegistrationCreated, Tournament } from "@/featu
 import TournamentRegistrationPanel from "@/features/tournament/components/tournament-registration-panel";
 import TournamentRegistrationForm from "@/features/tournament/components/tournament-registration-form";
 import { TournamentDocuments } from "@/features/tournament/components/tournament-documents";
+import { tournamentRegistrationPath } from "@/features/tournament/utils/tournament-registration-path";
 import "@/features/tournament/components/tournament-registration.css";
 
 type Props = {
@@ -73,7 +74,7 @@ function SignedInRegistration({
   );
 
   const selectedRegistrationNumber = registrationNumber ?? cancelledNumber ?? activeRegistration?.registration_number;
-  const personalRegistrationUrl = `/tournaments/registration?tournament_id=${tournament.id}`;
+  const personalRegistrationUrl = tournamentRegistrationPath(tournament.id);
   const unavailable = tournament.is_registration_closed || !tournament.registration_opens_on || !tournament.registration_closes_on;
 
   const handleRegistrationCreated = (registration: RegistrationCreated) => {
@@ -123,7 +124,7 @@ function SignedInRegistration({
         <section className="registration-card">
           <h2>{t("cancelledRegistrations")}</h2>
           <ul>{cancelledRegistrations?.map(({ registration_number: number }) => (
-            <li key={number}><a href={`${personalRegistrationUrl}&registration_number=${encodeURIComponent(number)}`}>{number}</a></li>
+            <li key={number}><a href={tournamentRegistrationPath(tournament.id, number)}>{number}</a></li>
           ))}</ul>
         </section>
       )}
@@ -151,7 +152,7 @@ export default function TournamentRegistration({
         <a className="registration-back" href="/">← {t("tournamentStart")}</a>
         <div className={showEventCover ? "registration-cover" : "registration-intro"}>
           <div>
-            {!showEventCover && <p className="registration-eyebrow">{tournamentId ? tournament?.name ?? "Karlbrüder" : "Monomachia · Karlbrüder"}</p>}
+            {!showEventCover && <p className="registration-eyebrow">{tournament?.name ?? "Karlbrüder"}</p>}
             <h1 className={showEventCover ? "registration-eyebrow" : undefined}>{t("personalRegistration")}</h1>
             {showEventCover && <h2>{tournament.name}</h2>}
             <p>{t(registrationNumber ? "followPaymentRegistrationStatus" : "tournamentDetailsIntro")}</p>
