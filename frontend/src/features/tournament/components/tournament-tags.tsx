@@ -87,7 +87,7 @@ export function StaffTagConfiguration({ userId, tournamentId }: Common) {
   }
   async function remove(id: number) { if (pending) return; setPending(true); setMessage(""); try { await deleteTag(userId, tournamentId, id); await client.invalidateQueries({ queryKey: tagsKey(userId, tournamentId) }); setConfirmDelete(null); setMessage("tagDeleted"); } catch (error) { setMessage(error instanceof TagRequestError && error.status === 409 ? "tagInUseCannotDelete" : "couldNotDeleteTag"); } finally { setPending(false); } }
   const messageIsError = message === "couldNotSaveTag" || message === "tagInUseCannotDelete" || message === "couldNotDeleteTag";
-  return <section className="review-card tag-panel"><h2>{t("tournamentTags")}</h2><p>{t("configureTags")}</p>
+  return <section className="review-card tag-panel staff-bracket-documents staff-tag-configuration"><h2>{t("tournamentTags")}</h2><p>{t("configureTags")}</p>
     <button type="button" onClick={() => edit()}>{t("addTag")}</button>
     {tags.isPending && <p role="status">{tCommon("loadingTags")}</p>}{tags.isError && <p role="alert">{tCommon("couldNotLoadTags")} <button type="button" onClick={() => void tags.refetch()}>{tCommon("retry")}</button></p>}
     {tags.data?.length === 0 && <p>{t("noTagsConfiguredShort")}</p>}

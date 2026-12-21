@@ -479,6 +479,9 @@ it("shows staff operations, products, tags, and administrative fields on tournam
   expect(screen.getByRole("checkbox", { name: "Permitir reembolsos conforme a política de cancelamento" })).toBeInTheDocument();
   expect(await screen.findByRole("heading", { name: "Tags do torneio" })).toBeInTheDocument();
   expect(await screen.findByRole("heading", { name: "Produtos de inscrição" })).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: "Espada longa" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Configurar chaveamento" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Salvar torneio" })).toBeInTheDocument();
   expect(await screen.findByRole("heading", { name: "Política de cancelamento" })).toBeInTheDocument();
   expect(await screen.findByRole("region", { name: "Documentos adicionais" })).toBeInTheDocument();
 });

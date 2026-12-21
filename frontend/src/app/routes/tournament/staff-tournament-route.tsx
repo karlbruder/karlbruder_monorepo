@@ -13,7 +13,7 @@ import {
 } from "@/features/tournament/api/staff-tournaments";
 import { TournamentCover } from "@/features/brackets/components/tournament-cover";
 import "@/app/routes/tournament/staff-tournament-list.css";
-import { StaffTournamentForm } from "@/features/tournament/components/staff-tournament-form";
+import { StaffTournamentForm, STAFF_TOURNAMENT_SAVE_SLOT_ID } from "@/features/tournament/components/staff-tournament-form";
 import { TournamentProducts } from "@/features/tournament/components/tournament-products";
 import { StaffTournamentDocuments } from "@/features/tournament/components/staff-tournament-documents";
 import { StaffTournamentCover } from "@/features/tournament/components/staff-tournament-cover";
@@ -403,6 +403,7 @@ export function StaffTournamentDetailRoute() {
             key={query.data.id}
             userId={session!.user.id}
             event={query.data}
+            saveSlotId={STAFF_TOURNAMENT_SAVE_SLOT_ID}
             onSaved={() => {
               void client.invalidateQueries({ queryKey: ["brackets-tournaments"] });
               void client.invalidateQueries({ queryKey: ["tournaments"] });
@@ -470,6 +471,8 @@ export function StaffTournamentDetailRoute() {
           </div>
 
           {error && <p role="alert">{error}</p>}
+
+          <div id={STAFF_TOURNAMENT_SAVE_SLOT_ID} className="staff-tournament-save-slot" />
         </>
       )}
     </section>

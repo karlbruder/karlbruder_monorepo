@@ -152,13 +152,31 @@
 .payment-reviews .staff-bracket-edit .staff-tournament-options { margin-top: 20px; }
 .payment-reviews .staff-bracket-edit .review-check { align-items: center; padding: 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-inset); }
 .payment-reviews .staff-bracket-edit .review-check:has(input:checked) { background: var(--wine-tint); border-color: var(--accent); }
-.payment-reviews .staff-bracket-edit > p:last-child {
-  position: sticky; bottom: 0; z-index: 4; margin: 0; max-inline-size: none;
+.payment-reviews .staff-tournament-save-slot {
+  position: sticky; bottom: 0; z-index: 4;
+}
+.payment-reviews .staff-tournament-save {
+  position: sticky; bottom: 0; z-index: 4; margin: 20px 0 0; max-inline-size: none;
   display: flex; justify-content: flex-end; padding: 15px 20px; background: var(--surface);
   border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 -4px 18px #39241a12;
 }
+.payment-reviews .tournament-product,
+.payment-reviews .staff-tag-configuration .tag-definition {
+  border: 1px solid var(--line); background: var(--surface-inset); border-radius: 11px;
+  padding: 16px; margin: 12px 0 0;
+}
+.payment-reviews .tournament-products > button,
+.payment-reviews .staff-tag-configuration > button {
+  justify-self: start;
+  width: auto;
+}
+.payment-reviews .tournament-products :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+.payment-reviews .staff-tag-configuration :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+  background: var(--surface-inset); border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px;
+  min-height: 46px; font-size: 1rem; width: 100%; box-sizing: border-box;
+}
 /* Buttons are neutral by default. The action determines their color. */
-.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel) button:not(.staff-policy-file) {
+.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel,.staff-tournament-save) button:not(.staff-policy-file) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -177,18 +195,18 @@
   cursor: pointer;
   transition: background .15s, border-color .15s, box-shadow .15s;
 }
-.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel) button:not(.staff-policy-file):not(:disabled):not([aria-disabled="true"]):hover {
+.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel,.staff-tournament-save) button:not(.staff-policy-file):not(:disabled):not([aria-disabled="true"]):hover {
   background: var(--staff-action-neutral-hover);
   border-color: var(--muted, #a5a29d);
 }
 /* Primary actions: save and publish. */
-.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents) button.staff-primary-button:not(.staff-policy-file) {
+.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-tournament-save) button.staff-primary-button:not(.staff-policy-file) {
   background: var(--staff-action-primary);
   border-color: var(--staff-action-primary);
   color: #fff;
   padding-inline: 24px;
 }
-.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents) button.staff-primary-button:not(.staff-policy-file):not(:disabled):not([aria-disabled="true"]):hover {
+.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-tournament-save) button.staff-primary-button:not(.staff-policy-file):not(:disabled):not([aria-disabled="true"]):hover {
   background: var(--staff-action-primary-hover);
   border-color: var(--staff-action-primary-hover);
   color: #fff;
@@ -204,11 +222,11 @@
   border-color: var(--staff-action-danger-text);
   color: var(--staff-action-danger-text);
 }
-.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel) button:not(.staff-policy-file):focus-visible {
+.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel,.staff-tournament-save) button:not(.staff-policy-file):focus-visible {
   outline: 2px solid #c48a53;
   outline-offset: 3px;
 }
-.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel) button:not(.staff-policy-file):is(:disabled,[aria-disabled="true"]) {
+.payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel,.staff-tournament-save) button:not(.staff-policy-file):is(:disabled,[aria-disabled="true"]) {
   opacity: .5;
   cursor: not-allowed;
   box-shadow: none;
@@ -246,10 +264,10 @@
   .payment-reviews > section:has(> .staff-bracket-edit) > h1 { padding: 20px 18px 5px; }
   .payment-reviews > section:has(> .staff-bracket-edit) > h1 + p { padding: 5px 18px 20px; }
   .payment-reviews .staff-bracket-documents .staff-policy-actions { flex: 1 1 100%; justify-content: flex-start; }
-  .payment-reviews .staff-bracket-edit > p:last-child { padding: 12px; }
-  .payment-reviews .staff-bracket-edit > p:last-child button { width: 100%; }
+  .payment-reviews .staff-tournament-save { padding: 12px; }
+  .payment-reviews .staff-tournament-save button { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel) * { transition: none !important; }
+  .payment-reviews :is(.staff-tournament-form,.staff-bracket-documents,.staff-delete-panel,.staff-tournament-save) * { transition: none !important; }
 }
 

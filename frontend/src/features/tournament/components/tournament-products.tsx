@@ -48,7 +48,7 @@ export function TournamentProducts({ userId, tournamentId }: { userId: string; t
       await refresh();
     } catch (caught) { if (scope.isCurrent()) setError(caught); } finally { inFlight.current = false; setPending(false); }
   }
-  return <section className="review-card tournament-products" aria-labelledby="tournament-products-title">
+  return <section className="review-card tournament-products staff-bracket-documents" aria-labelledby="tournament-products-title">
     <h2 id="tournament-products-title">{t("registrationProducts")}</h2>
     {offered.isLoading && <p role="status">{t("loadingProducts")}</p>}
     {offered.isError && <p role="alert">{t("couldNotLoadProducts")} <button type="button" onClick={() => void offered.refetch()}>{tCommon("retry")}</button></p>}

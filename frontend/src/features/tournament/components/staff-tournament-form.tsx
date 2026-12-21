@@ -2,7 +2,8 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Toast } from "@/components/toast";
 import { captureSessionScope } from "@/lib/session-scope";
-import { useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
   normalizedDraft,
   useStaffProducts,
@@ -179,14 +180,19 @@ function saveErrorMessage(error: unknown, t: TFunction<"staffTournament">): stri
   return generic;
 }
 
+export const STAFF_TOURNAMENT_FORM_ID = "staff-tournament-form";
+export const STAFF_TOURNAMENT_SAVE_SLOT_ID = "staff-tournament-save-slot";
+
 export function StaffTournamentForm({
   userId,
   event,
   onSaved,
+  saveSlotId,
 }: {
   userId: string;
   event?: StaffTournament;
   onSaved: (saved: StaffTournament) => void;
+  saveSlotId?: string;
 }) {
   const { t } = useTranslation("staffTournament");
   const { t: tCommon } = useTranslation("common");
@@ -222,6 +228,31 @@ export function StaffTournamentForm({
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
   const bracketError = bracketSettingsError(bracketSettings, t);
+  const [saveSlot, setSaveSlot] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    setSaveSlot(saveSlotId ? document.getElementById(saveSlotId) : null);
+  }, [saveSlotId]);
+  const saveDisabled =
+    pending
+    || (validateCompetitionSettings && (Boolean(bracketError) || unsupportedScoring));
+  const saveTitle =
+    validateCompetitionSettings && unsupportedScoring
+      ? tCompetition("unsupportedScoringFull")
+      : undefined;
+  const saveBar = (
+    <p className="staff-tournament-save">
+      <button
+        className="staff-primary-button"
+        form={STAFF_TOURNAMENT_FORM_ID}
+        disabled={saveDisabled}
+        title={saveTitle}
+      >
+        {pending
+          ? t("saving")
+          : t("saveTournament")}
+      </button>
+    </p>
+  );
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -322,6 +353,7 @@ export function StaffTournamentForm({
 
   return (
     <form
+      id={STAFF_TOURNAMENT_FORM_ID}
       className={`staff-tournament-form review-card${event ? " staff-bracket-edit" : ""}`}
       onSubmit={submit}
       onChangeCapture={() => setSaved(false)}
@@ -419,7 +451,7 @@ export function StaffTournamentForm({
       )}
 
       {!event && (
-        <section aria-label={t("registrationProducts")}>
+        <section className="staff-bracket-panel" aria-label={t("registrationProducts")}>
           {products.isLoading && (
             <p role="status">
               {t("loadingProducts")}
@@ -472,24 +504,9 @@ export function StaffTournamentForm({
         />
       )}
 
-      <p>
-        <button
-          className="staff-primary-button"
-          disabled={
-            pending
-            || (validateCompetitionSettings && (Boolean(bracketError) || unsupportedScoring))
-          }
-          title={
-            validateCompetitionSettings && unsupportedScoring
-              ? tCompetition("unsupportedScoringFull")
-              : undefined
-          }
-        >
-          {pending
-            ? t("saving")
-            : t("saveTournament")}
-        </button>
-      </p>
+      {saveSlotId
+        ? (saveSlot ? createPortal(saveBar, saveSlot) : null)
+        : saveBar}
     </form>
   );
 }

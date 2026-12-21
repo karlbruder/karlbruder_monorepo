@@ -1,7 +1,7 @@
 # Tournament catalog
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-20
+**Last updated**: 2026-12-21
 
 | Field | Value |
 | --- | --- |
@@ -17,7 +17,7 @@ Let application users discover the tournaments Karlbrüder hosts, review partici
 ## Rules
 
 - **CAT-001:** The catalog supports multiple tournaments with stable identifiers. Each tournament has a required unique slug. When staff omit the slug, it is derived from the display name and the year of `starts_at`. The list is paginated and can be filtered by display name and by the event start date. `starts_at` and `ends_at` are the event dates. The registration window is separate. Selecting an event scopes its information, registration, and results to that event.
-- **CAT-002:** A tournament can describe name, description, start/end dates, location, schedule, registration window, payment deadline, capacity, rules, equipment requirements, and cancellation policy. Contested disciplines are configured separately for each tournament.
+- **CAT-002:** A tournament can describe name, description, start/end dates, location, schedule, registration window, payment deadline, capacity, rules, equipment requirements, and cancellation policy. Contested disciplines are configured separately for each tournament. Staff select those disciplines on the tournament settings screen. Bracket formats, scoring method, and arenas appear after at least one discipline is selected.
 - **CAT-010:** The initial date-only editor interprets event and payment dates in the staff member's browser time zone. Event starts use 00:00:00 and event ends and payment deadlines use 23:59:59 in that zone. This is an intentional simplification. Different staff time zones can produce different instants for the same selected date. The athlete interface displays event and registration boundaries in the browser time zone. Event-specific time zones and configurable times remain future work.
 - **CAT-003:** Event details communicate the registration date range and capacity status. When capacity is full, the registration page warns that approved payment will lead to the waitlist unless a seat becomes available. Being full does not itself prevent submission or proof upload. Staff may explicitly close new registrations; the backend enforces that closure. Submission never guarantees a seat.
 - **CAT-004:** Published information must distinguish confirmed facts from unknown details. Unknown prices, dates, policies, or locations are not presented as final values.

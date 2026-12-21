@@ -79,20 +79,20 @@ export function StaffBracketSettings({ value, onChange, disabled }: {
   value: BracketSettings | null; onChange: (value: BracketSettings) => void; disabled: boolean;
 }) {
   const { t } = useTranslation("staffTournament");
-  if (!value) return <section className="staff-bracket-panel">
-    <h2>{t("competitionSettings")}</h2>
-    <p>{t("noBracketConfiguration")}</p>
-    <button type="button" disabled={disabled} onClick={() => onChange(emptyBracketSettings())}>{t("configureBrackets")}</button>
-  </section>;
+  const settings = value ?? emptyBracketSettings();
+  const hasSelectedDisciplines = settings.modalities.length > 0;
+  function currentSettings() {
+    return value ?? emptyBracketSettings();
+  }
   function toggle(id: Modality, checked: boolean) {
-    if (!value) return;
-    onChange({ ...value, modalities: checked
-      ? [...value.modalities, { modality: id, points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 180 }]
-      : value.modalities.filter(item => item.modality !== id) });
+    const current = currentSettings();
+    onChange({ ...current, modalities: checked
+      ? [...current.modalities, { modality: id, points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 180 }]
+      : current.modalities.filter(item => item.modality !== id) });
   }
   function setPoints(id: Modality, region: Region, points: number) {
-    if (!value) return;
-    onChange({ ...value, modalities: value.modalities.map(item => item.modality === id
+    const current = currentSettings();
+    onChange({ ...current, modalities: current.modalities.map(item => item.modality === id
       ? { ...item, points: { ...item.points, [region]: points } } : item) });
   }
   const error = bracketSettingsError(value, t);
@@ -100,10 +100,11 @@ export function StaffBracketSettings({ value, onChange, disabled }: {
     <section className="staff-bracket-panel">
       <h2>{t("disciplinesAndScoring")}</h2>
       <p>{t("selectDisciplinesAndPoints")}</p>
+      {!hasSelectedDisciplines && <p>{t("noDisciplinesSelected")}</p>}
       <details className="staff-bracket-dropdown" open>
-        <summary>{t("selectDisciplines")} ({value.modalities.length})</summary>
+        <summary>{t("selectDisciplines")} ({settings.modalities.length})</summary>
         {modalities.map((id) => {
-          const selected = value.modalities.find(item => item.modality === id);
+          const selected = settings.modalities.find(item => item.modality === id);
           return <div className="staff-bracket-modality" key={id}>
             <label className="staff-bracket-option">
               <input type="checkbox" checked={!!selected} disabled={disabled} onChange={event => toggle(id, event.target.checked)} />
@@ -113,7 +114,7 @@ export function StaffBracketSettings({ value, onChange, disabled }: {
               <label>
                 {t("matchDurationSeconds")}
                 <input type="number" min={1} step={1} value={selected.match_time_limit_seconds ?? 180} disabled={disabled}
-                  onChange={event => onChange({ ...value, modalities: value.modalities.map(item => item.modality === id ? { ...item, match_time_limit_seconds: Number(event.target.value) } : item) })} />
+                  onChange={event => onChange({ ...settings, modalities: settings.modalities.map(item => item.modality === id ? { ...item, match_time_limit_seconds: Number(event.target.value) } : item) })} />
               </label>
               {regions.map((region) => <label key={region}>
                 {t(region)}
@@ -127,42 +128,42 @@ export function StaffBracketSettings({ value, onChange, disabled }: {
       </details>
       <p>{t("zeroMeansNoPoints")}</p>
     </section>
-    {/* SCORING CALCULATION */}
-
-    <section className="staff-bracket-panel">
-      <ScoringSettings
-        value={value.scoring ?? DEFAULT_SCORING}
-        onChange={(scoring) =>
-          onChange({
-            ...value,
-            scoring,
-          })
-        }
-        disabled={disabled}
-      />
-    </section>
-    <section className="staff-bracket-panel">
-      <ArenaSettings
-        value={value.arenas ?? []}
-        onChange={(arenas) => onChange({ ...value, arenas })}
-        disabled={disabled}
-      />
-    </section>
-    <section className="staff-bracket-panel">
-      <h2>{t("competitionFormat")}</h2>
-      <div className="staff-bracket-format-grid">
-        <fieldset disabled={disabled}>
-          <legend>{t("qualificationPhase")}</legend>
-          <label className="staff-bracket-option"><input type="radio" name="staff-qualification-format" checked={value.qualification_format === "none"} onChange={() => onChange({ ...value, qualification_format: "none" })} /><span>{t("noQualification")}</span></label>
-          {formats.map((id) => <label key={id} className="staff-bracket-option"><input type="radio" name="staff-qualification-format" checked={value.qualification_format === id} onChange={() => onChange({ ...value, qualification_format: id })} /><span>{t(formatLabelKeys[id])}</span></label>)}
-        </fieldset>
-        <fieldset disabled={disabled}>
-          <legend>{t("finalPhase")}</legend>
-          <label className="staff-bracket-option"><input type="radio" name="staff-final-format" checked={value.finals_format === "none"} onChange={() => onChange({ ...value, finals_format: "none" })} /><span>{t("noFinals")}</span></label>
-          {formats.map((id) => <label key={id} className="staff-bracket-option"><input type="radio" name="staff-final-format" checked={value.finals_format === id} onChange={() => onChange({ ...value, finals_format: id })} /><span>{t(formatLabelKeys[id])}</span></label>)}
-        </fieldset>
-      </div>
-      {error && <p className="staff-bracket-warning" role="alert">{error}</p>}
-    </section>
+    {hasSelectedDisciplines && <>
+      <section className="staff-bracket-panel">
+        <ScoringSettings
+          value={settings.scoring ?? DEFAULT_SCORING}
+          onChange={(scoring) =>
+            onChange({
+              ...settings,
+              scoring,
+            })
+          }
+          disabled={disabled}
+        />
+      </section>
+      <section className="staff-bracket-panel">
+        <ArenaSettings
+          value={settings.arenas ?? []}
+          onChange={(arenas) => onChange({ ...settings, arenas })}
+          disabled={disabled}
+        />
+      </section>
+      <section className="staff-bracket-panel">
+        <h2>{t("competitionFormat")}</h2>
+        <div className="staff-bracket-format-grid">
+          <fieldset disabled={disabled}>
+            <legend>{t("qualificationPhase")}</legend>
+            <label className="staff-bracket-option"><input type="radio" name="staff-qualification-format" checked={settings.qualification_format === "none"} onChange={() => onChange({ ...settings, qualification_format: "none" })} /><span>{t("noQualification")}</span></label>
+            {formats.map((id) => <label key={id} className="staff-bracket-option"><input type="radio" name="staff-qualification-format" checked={settings.qualification_format === id} onChange={() => onChange({ ...settings, qualification_format: id })} /><span>{t(formatLabelKeys[id])}</span></label>)}
+          </fieldset>
+          <fieldset disabled={disabled}>
+            <legend>{t("finalPhase")}</legend>
+            <label className="staff-bracket-option"><input type="radio" name="staff-final-format" checked={settings.finals_format === "none"} onChange={() => onChange({ ...settings, finals_format: "none" })} /><span>{t("noFinals")}</span></label>
+            {formats.map((id) => <label key={id} className="staff-bracket-option"><input type="radio" name="staff-final-format" checked={settings.finals_format === id} onChange={() => onChange({ ...settings, finals_format: id })} /><span>{t(formatLabelKeys[id])}</span></label>)}
+          </fieldset>
+        </div>
+        {error && <p className="staff-bracket-warning" role="alert">{error}</p>}
+      </section>
+    </>}
   </div>;
 }
