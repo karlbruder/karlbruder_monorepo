@@ -35,7 +35,9 @@ the selected locale. Run the catalog parity and relevant component tests.
 
 Organize by capability. Before editing, identify responsibility, callers, and state ownership. Check boundaries as well as file placement.
 
-Keep short helpers beside their only caller. Extract for distinct responsibility, demonstrated reuse, or focused testing. Do not split by line count or create a module per JSX section. Similar markup alone does not justify sharing. Prefer concrete components over generic ones with many mode flags.
+Keep one UI job in a component file. Extract a nested widget when it owns its own state, side effects, or a distinct responsibility. Extract also for demonstrated reuse or focused testing. Keep a short helper beside its only caller. Do not extract a JSX section only because the parent file is long. Do not create a module per JSX section. Similar markup alone does not justify sharing. Prefer concrete components over generic ones with many mode flags.
+
+Do not overload `components/` or `utils/`. A component file holds UI. A util file holds plain functions. Put hooks, types, stores, and request code in their own folders.
 
 Local state belongs with the component's job. Pass specific values and callbacks rather than a whole application context. Use `children` or slots for composition across features.
 
@@ -57,7 +59,19 @@ Local state belongs with the component's job. Pass specific values and callbacks
 
 New files follow this layout. When editing a file outside it, move the file and its tests into the layout. Leave untouched files where they are.
 
-Inside a feature, use only the needed `api/`, `components/`, `hooks/`, `stores/`, `types/`, `utils/`, and `assets/` folders. Create folders with their first file. Keep modules flat within those folders. `app/routes/auth/` is valid. `features/tournament/components/registration/form/fields/item.tsx` is too deeply nested.
+Inside a feature, use only the needed folders below. Create a folder with its first file. Keep modules flat within those folders. `app/routes/auth/` is valid. `features/tournament/components/registration/form/fields/item.tsx` is too deeply nested.
+
+| Feature folder | Owns |
+| --- | --- |
+| `api/` | Request functions, request errors, and the request or response types for those calls |
+| `hooks/` | React hooks, including query and mutation hooks that call `api/` |
+| `types/` | Feature types used by more than one module |
+| `stores/` | Zustand slices for client state read in distant places |
+| `utils/` | Plain functions only |
+| `components/` | UI only |
+| `assets/` | Images and other static feature files |
+
+Do not put hooks, stores, or request functions in `components/` or `utils/`. Keep a type beside its only caller until a second module needs it. Then move that type to `types/`, unless it is a request or response type that belongs in `api/`.
 
 - Use kebab-case folders and filenames, such as `sign-in-form.tsx` exporting `SignInForm`. Rename an edited or moved PascalCase file. Leave untouched filenames alone.
 - Use direct `@/` source imports, such as `@/features/auth/components/sign-in-form`. Do not add folder barrels or re-export-only `index.ts` files.
@@ -102,9 +116,9 @@ Mount providers at the lowest common ancestor of their consumers. Global mountin
 
 ## Feature requests and forms
 
-`features/<name>/api/` owns request functions and query or mutation hooks. It is the service layer. Do not add `services/` or a repository layer that only forwards arguments. Feature endpoints stay here, outside shared clients in `src/lib`.
+`features/<name>/api/` owns request functions and request errors. It is the service layer. Do not add `services/` or a repository layer that only forwards arguments. Feature endpoints stay here, outside shared clients in `src/lib`. Query and mutation hooks live in `hooks/` and call those request functions.
 
-Auth API modules adapt the configured Supabase client. Domain API modules call FastAPI through `apiFetch`. Private uploads use the backend-issued presigned URL and required headers. Routes own navigation. Keep request types beside their functions until a separate feature type module clarifies ownership.
+Auth API modules adapt the configured Supabase client. Domain API modules call FastAPI through `apiFetch`. Private uploads use the backend-issued presigned URL and required headers. Routes own navigation. Keep request types beside their functions. Move a type to `types/` when UI or another module also needs it.
 
 Keep controlled fields and submission feedback near the form. Separate meaningful notices, summaries, and panels when that improves readability. For large forms, extract payload parsing, validation, or request-error mapping into feature utilities before introducing a universal form framework. Preserve input values, duplicate-submit protection, errors, translations, and success behavior.
 
