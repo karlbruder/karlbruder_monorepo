@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { addTournamentProducts, normalizedDraft, validProductDraft, type OfferingSelection } from "@/features/tournament/api/staff-products";
 import { useStaffProducts } from "@/features/tournament/hooks/use-staff-products";
 import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
-import { TournamentProductChange } from "@/features/tournament/components/tournament-product-change";
+import { TournamentProductChange, type CatalogProductActions } from "@/features/tournament/components/tournament-product-change";
 import { TournamentProductSelection } from "@/features/tournament/components/tournament-product-selection";
 
 const emptySelection = (): OfferingSelection => ({ existing_product_ids: [], new_products: [] });
@@ -16,7 +16,7 @@ function message(error: unknown, t: TFunction<"staffTournament">) {
   return t("couldNotSaveKeepChanges");
 }
 
-export function TournamentProducts({ userId, tournamentId }: { userId: string; tournamentId: string }) {
+export function TournamentProducts({ userId, tournamentId, catalogActions }: { userId: string; tournamentId: string; catalogActions: CatalogProductActions }) {
   const { t } = useTranslation("staffTournament");
   const { t: tCommon } = useTranslation("common");
   const client = useQueryClient();
@@ -55,7 +55,7 @@ export function TournamentProducts({ userId, tournamentId }: { userId: string; t
     {offered.isError && <p role="alert">{t("couldNotLoadProducts")} <button type="button" onClick={() => void offered.refetch()}>{tCommon("retry")}</button></p>}
     {offered.data && <>
       {offered.data.length === 0 && <p>{t("noProductsOffered")}</p>}
-      {offered.data.map(product => <TournamentProductChange key={product.id} product={product} userId={userId} tournamentId={tournamentId} onSaved={refresh} />)}
+      {offered.data.map(product => <TournamentProductChange key={product.id} product={product} userId={userId} tournamentId={tournamentId} catalogActions={catalogActions} onSaved={refresh} />)}
       {!adding && <button type="button" onClick={() => { setAdding(true); setSaved(false); }}>{t("addProduct")}</button>}
       {saved && <p role="status">{t("productsAdded")}</p>}
       {adding && <form onSubmit={add}>

@@ -13,7 +13,7 @@ import type { StaffTournamentFieldValues } from "@/features/tournament/types/sta
 import { AdditionalDocumentDraftPanel } from "@/features/tournament/components/additional-document-draft";
 import { DraftCoverPicker } from "@/features/tournament/components/draft-cover-picker";
 import { DraftDocumentRow } from "@/features/tournament/components/draft-document-row";
-import { StaffTagDefinition } from "@/features/tournament/components/staff-tag-definition";
+import { DraftTagConfiguration } from "@/features/tournament/components/draft-tag-configuration";
 
 const maxFileBytes = 10 * 1024 * 1024;
 const coverTypes = ["image/png", "image/jpeg"];
@@ -274,26 +274,15 @@ export function TournamentCreateForm({
 
           {children}
 
-          <section className="review-card staff-bracket-documents staff-tag-configuration">
-            <h2>{tRegistration("tournamentTags")}</h2>
-            <p>{tRegistration("configureTags")}</p>
-            {tags.map(tag => (
-              <StaffTagDefinition key={tag.name} name={tag.name} description={tag.eligibility_description}>
-                <button type="button" onClick={() => setTags(current => current.filter(item => item !== tag))}>
-                  {tRegistration("deleteTag")}
-                </button>
-              </StaffTagDefinition>
-            ))}
-            <label>
-              {tRegistration("tagName")}
-              <input type="text" maxLength={200} value={tagName} onChange={event => setTagName(event.target.value)} />
-            </label>
-            <label>
-              {tRegistration("eligibilityDescription")}
-              <textarea value={tagDescription} onChange={event => setTagDescription(event.target.value)} />
-            </label>
-            <button type="button" onClick={addTag}>{tRegistration("addTag")}</button>
-          </section>
+          <DraftTagConfiguration
+            tags={tags}
+            tagName={tagName}
+            tagDescription={tagDescription}
+            onTagNameChange={setTagName}
+            onTagDescriptionChange={setTagDescription}
+            onAdd={addTag}
+            onRemove={tag => setTags(current => current.filter(item => item !== tag))}
+          />
 
           {error && <p className="staff-bracket-warning" role="alert">{error}</p>}
 

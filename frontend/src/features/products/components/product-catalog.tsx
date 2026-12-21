@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { catalogProductsKey, useCatalogProducts, type CatalogProduct } from "@/features/products/api/staff-catalog";
+import { catalogProductsKey, type CatalogProduct } from "@/features/products/api/staff-catalog";
+import { useCatalogProducts } from "@/features/products/hooks/use-catalog-products";
 import { ProductCard } from "@/features/products/components/product-card";
 import { ProductCreateForm } from "@/features/products/components/product-create-form";
 import type { KnownUsesSource } from "@/features/products/types/known-uses";

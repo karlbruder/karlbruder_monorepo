@@ -1,12 +1,11 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 import { useLanguage } from "@/hooks/use-language";
 
-import { getTournaments } from "@/features/brackets/api/brackets";
+import { useBracketsTournaments } from "@/features/brackets/hooks/use-brackets-tournaments";
 import "@/features/brackets/styles/brackets.css";
 import { EsgriminhoGame } from "@/features/brackets/components/esgriminho-game";
 import { TournamentCover } from "@/features/brackets/components/tournament-cover";
@@ -114,15 +113,7 @@ export function BracketsHome({
 
   const [search, setSearch] = useState("");
 
-  const query = useQuery({
-    queryKey: [
-      "brackets-tournaments",
-      viewerId,
-      viewerRole
-    ],
-    queryFn: ({ signal }) => getTournaments(signal),
-    enabled: authReady,
-  });
+  const query = useBracketsTournaments(viewerId, viewerRole, authReady);
 
   const tournaments = (query.data ?? [])
     .filter((event) =>

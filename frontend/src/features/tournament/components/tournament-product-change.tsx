@@ -3,18 +3,45 @@ import { useTranslation } from "react-i18next";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useLanguage } from "@/hooks/use-language";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { changeOfferingCapacity, changeProductPrice, deactivateProduct, editProduct, formatProductPrice, validProductDraft, type StaffProduct } from "@/features/tournament/api/staff-products";
+import { changeOfferingCapacity, formatProductPrice, validProductDraft, type StaffProduct } from "@/features/tournament/api/staff-products";
 import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
+import { normalizeBrlAmount } from "@/utils/brl-amount";
 
 type Change = "details" | "price" | "deactivate";
 
+export type CatalogProductActions = {
+  editProduct: (productId: number, details: { name: string; description: string }) => Promise<unknown>;
+  addProductPrice: (productId: number, amount: string) => Promise<unknown>;
+  deactivateProduct: (productId: number) => Promise<unknown>;
+};
+
+function requestStatus(error: unknown) {
+  return error && typeof error === "object" && "status" in error && typeof error.status === "number"
+    ? error.status
+    : null;
+}
+
 function message(error: unknown, t: TFunction<"staffTournament">) {
-  if (error instanceof StaffTournamentError && (error.status === 401 || error.status === 403)) return t("accessDeniedStaff");
+  const status = requestStatus(error);
+  if (status === 401 || status === 403) return t("accessDeniedStaff");
   if (error instanceof StaffTournamentError && error.status === 409) return t("productChangedOrAlreadyOffered");
+  if (status === 409) return t("productChangedOrAlreadyOffered");
   return t("couldNotSaveKeepChanges");
 }
 
-export function TournamentProductChange({ product, userId, tournamentId, onSaved }: { product: StaffProduct; userId: string; tournamentId: string; onSaved: () => Promise<void> }) {
+export function TournamentProductChange({
+  product,
+  userId,
+  tournamentId,
+  catalogActions,
+  onSaved,
+}: {
+  product: StaffProduct;
+  userId: string;
+  tournamentId: string;
+  catalogActions: CatalogProductActions;
+  onSaved: () => Promise<void>;
+}) {
   const { t } = useTranslation("staffTournament");
   const { t: tCommon } = useTranslation("common");
   const { t: tRegistration } = useTranslation("registration");
@@ -54,9 +81,9 @@ export function TournamentProductChange({ product, userId, tournamentId, onSaved
     const scope = captureSessionScope();
     inFlight.current = true; setPending(true); setError(null);
     try {
-      if (action === "details") await editProduct(userId, product.id, { name: name.trim(), description: description.trim() });
-      if (action === "price") await changeProductPrice(userId, product.id, amount.trim().replace(",", "."));
-      if (action === "deactivate") await deactivateProduct(userId, product.id);
+      if (action === "details") await catalogActions.editProduct(product.id, { name: name.trim(), description: description.trim() });
+      if (action === "price") await catalogActions.addProductPrice(product.id, normalizeBrlAmount(amount));
+      if (action === "deactivate") await catalogActions.deactivateProduct(product.id);
       if (!scope.isCurrent()) return;
       setAction(null); setConfirming(false); setSaved(true); await onSaved();
     } catch (caught) { if (scope.isCurrent()) setError(caught); } finally { inFlight.current = false; setPending(false); }

@@ -3,7 +3,7 @@ import { Navigate, useLocation, useParams } from "react-router-dom";
 import TournamentRegistration from "@/features/tournament/components/tournament-registration";
 import RegistrationSignInPrompt from "@/features/auth/components/registration-sign-in-prompt";
 import { parseTournamentId } from "@/features/tournament/utils/tournament-registration-path";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 export function LegacyRegistrationRedirect() {
   const location = useLocation();

@@ -1,4 +1,4 @@
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 export function getPasswordRecoveryRedirectUrl(returnTo?: string | null): string {
   const url = new URL(`${window.location.origin}${routes.newPassword}`);

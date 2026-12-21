@@ -1,18 +1,15 @@
 import { useTranslation } from "react-i18next";
 import { type TranslationKey } from "@/lib/i18n";
 import { useLanguage } from "@/hooks/use-language";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import {
-  createRegistration,
-  getTournament,
-  getTournamentProducts,
-  stageParentalConsentForm,
-  RegistrationRequestError,
-} from "@/features/tournament/api/tournaments";
-import type { AdditionalTournamentDocument, RegistrationCreated, Tournament } from "@/features/tournament/api/tournaments";
-import type { TournamentProduct } from "@/features/tournament/api/tournaments";
+import { createRegistration, RegistrationRequestError } from "@/features/tournament/api/registrations";
+import { getTournament } from "@/features/tournament/api/tournament-event";
+import { stageParentalConsentForm } from "@/features/tournament/api/parental-consent";
+import type { AdditionalTournamentDocument, Tournament } from "@/features/tournament/api/tournament-event";
+import type { RegistrationCreated } from "@/features/tournament/api/registrations";
+import { useTournamentProducts } from "@/features/tournament/hooks/use-tournament-products";
 import { isMinorAtTournamentStart } from "@/features/tournament/utils/is-minor-at-tournament-start";
 import { validateParentalConsentFormFile } from "@/features/tournament/utils/validate-parental-consent-form-file";
 import { readRegistration, requiredDeclarations, type RegistrationFormErrors } from "@/features/tournament/utils/read-registration";
@@ -25,7 +22,7 @@ import { RegistrationSuccess } from "@/features/tournament/components/registrati
 import { TagChoices } from "@/features/tournament/components/tag-choices";
 import { useTournamentTags } from "@/features/tournament/hooks/use-tournament-tags";
 import { captureSessionScope } from "@/lib/session-scope";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 type Props = {
   tournament: Tournament;
@@ -72,32 +69,16 @@ export default function TournamentRegistrationForm({
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<RegistrationCreated | null>(null);
   const [birthDateForDisplay, setBirthDateForDisplay] = useState("");
-  const [products, setProducts] = useState<TournamentProduct[]>([]);
-  const [productsState, setProductsState] = useState<"loading" | "ready" | "error">("loading");
   const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
   const [selectedTags, setSelectedTags] = useState<number[]>([]);
   const tags = useTournamentTags({ userId: user.id, tournamentId: tournament.id });
+  const productsQuery = useTournamentProducts(tournament.id, user.id);
+  const products = productsQuery.isError ? [] : (productsQuery.data ?? []);
+  const productsState = productsQuery.isError ? "error" : productsQuery.isPending ? "loading" : "ready";
   const requestPending = useRef(false);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setProductsState("loading");
-    getTournamentProducts(tournament.id, user.id, controller.signal)
-      .then(options => { setProducts(options); setProductsState("ready"); })
-      .catch(() => { if (!controller.signal.aborted) setProductsState("error"); });
-    return () => controller.abort();
-  }, [tournament.id, user.id]);
-
   const refreshProducts = async () => {
-    setProductsState("loading");
-    try {
-      const options = await getTournamentProducts(tournament.id, user.id);
-      setProducts(options);
-      setProductsState("ready");
-    } catch {
-      setProducts([]);
-      setProductsState("error");
-    }
+    await productsQuery.refetch();
   };
 
   const showParentalConsentFormField = Boolean(birthDateForDisplay)
@@ -161,7 +142,6 @@ export default function TournamentRegistrationForm({
       if (!scope.isCurrent()) return;
       if (error instanceof RegistrationRequestError && error.status === 400 && error.detail === "Registration option is unavailable") {
         setSelectedProductId(null);
-        setProducts([]);
         setRequestError("registrationOptionsChanged");
         await refreshProducts();
       } else if (error instanceof RegistrationRequestError && error.status === 409 && error.detail === "Registration terms changed; refresh before accepting") {

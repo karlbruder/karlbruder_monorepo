@@ -5,7 +5,7 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { getDefaultSender } from "@/features/messaging/api/messages";
 import { getTournamentMessageRecipients } from "@/features/tournament/api/messaging-recipients";
 import { useTranslation } from "react-i18next";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 const MessageComposer = lazy(async () => {
   const { MessageComposer } = await import("@/features/messaging/components/message-composer");

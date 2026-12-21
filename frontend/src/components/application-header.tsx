@@ -7,7 +7,7 @@ import { HeaderIcon } from "@/components/header-icon";
 import { useAppearance } from "@/hooks/use-appearance";
 import type { Appearance } from "@/hooks/use-appearance";
 import guildLogo from "@/components/assets/guild-logo.png";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 type Props = {
   language: AppLanguage;

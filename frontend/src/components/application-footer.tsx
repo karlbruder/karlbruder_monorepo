@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { localeFor } from "@/lib/i18n";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 export function ApplicationFooter() {
   const { t, i18n } = useTranslation("common");

@@ -3,7 +3,7 @@ import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 import { getPasswordRecoveryRedirectUrl } from "@/features/auth/utils/account-navigation";
 import { resetPasswordForEmail } from "@/features/auth/api/auth";

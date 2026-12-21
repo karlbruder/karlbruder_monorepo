@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { AuthPageFrame } from "@/features/auth/components/auth-page-frame";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 import EmailVerificationForm from "@/features/auth/components/email-verification-form";
 import { isTournamentRegistrationPath, getReturnToPath } from "@/features/auth/utils/account-navigation";

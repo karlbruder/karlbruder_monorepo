@@ -15,9 +15,10 @@ import { TournamentProducts } from "@/features/tournament/components/tournament-
 import { StaffTournamentDocuments } from "@/features/tournament/components/staff-tournament-documents";
 import { StaffTournamentCover } from "@/features/tournament/components/staff-tournament-cover";
 import { StaffTagConfiguration } from "@/features/tournament/components/staff-tag-configuration";
+import { addProductPrice, deactivateProduct, editProduct } from "@/features/products/api/staff-catalog";
 import { StaffListIcon } from "@/app/routes/tournament/staff-list-icon";
 import "@/app/routes/tournament/staff-tournament-list.css";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 export function StaffTournamentDetailRoute() {
   const { tournamentId = "" } = useParams();
@@ -159,6 +160,11 @@ export function StaffTournamentDetailRoute() {
           <TournamentProducts
             userId={session!.user.id}
             tournamentId={tournamentId}
+            catalogActions={{
+              editProduct: (productId, details) => editProduct(session!.user.id, productId, details),
+              addProductPrice: (productId, amount) => addProductPrice(session!.user.id, productId, amount),
+              deactivateProduct: (productId) => deactivateProduct(session!.user.id, productId),
+            }}
           />
           <StaffTagConfiguration
             userId={session!.user.id}

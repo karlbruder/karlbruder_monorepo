@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { ApplicationFooter } from "@/components/application-footer";
 import { useLanguage } from "@/hooks/use-language";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 const documentTitles = {
   terms: "Termos de Uso",

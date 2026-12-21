@@ -5,7 +5,7 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import PasswordResetPanel from "@/features/auth/components/password-reset-panel";
 import { getReturnToPath } from "@/features/auth/utils/account-navigation";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 export default function ResetPasswordRoute() {
   const auth = useAuthSession();

@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { listOwnRegistrations } from "@/features/tournament/api/tournaments";
-
+import { listOwnRegistrations } from "@/features/tournament/api/registrations";
 export function ownTournamentRegistrationsQueryKey(tournamentId: number) {
   return ["tournaments", tournamentId, "registrations", "own"] as const;
 }

@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { listPendingUpgradeRequests } from "@/features/tournament/api/registration-upgrades";
 import { formatRegistrationMoney } from "@/features/tournament/utils/format-registration-money";
 import { cents } from "@/features/tournament/utils/registration-payment-amounts";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 export function RegistrationUpgradeQueue({ userId }: { userId: string }) {
   const { t } = useTranslation("registration");

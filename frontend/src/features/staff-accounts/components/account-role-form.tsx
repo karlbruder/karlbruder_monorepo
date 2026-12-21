@@ -3,10 +3,10 @@ import { useState, type FormEvent } from "react";
 import {
   applicationRoles,
   StaffAccountError,
-  useUpdateStaffAccountRole,
   type ApplicationRole,
   type StaffAccount,
 } from "@/features/staff-accounts/api/staff-accounts";
+import { useUpdateStaffAccountRole } from "@/features/staff-accounts/hooks/use-staff-accounts";
 
 const roleLabelKeys = {
   regular_user: "regularUser",

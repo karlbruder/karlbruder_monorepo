@@ -1,4 +1,4 @@
-import type { AdditionalTournamentDocument } from "@/features/tournament/api/tournaments";
+import type { AdditionalTournamentDocument } from "@/features/tournament/api/tournament-event";
 import { apiFetch } from "@/lib/api-client";
 
 export async function listAdditionalTournamentDocuments(userId: string, tournamentId: number, signal?: AbortSignal): Promise<AdditionalTournamentDocument[]> {

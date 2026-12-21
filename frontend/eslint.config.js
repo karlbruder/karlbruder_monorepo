@@ -16,10 +16,10 @@ const sharedFolders = ['components', 'hooks', 'lib', 'config', 'utils']
 const zones = [
   ...sharedFolders.flatMap((folder) => [
     { target: `./${folder}`, from: './features' },
-    { target: `./${folder}`, from: './app', except: ['./routes.ts'] },
+    { target: `./${folder}`, from: './app' },
   ]),
   ...features.flatMap((feature) => [
-    { target: `./features/${feature}`, from: './app', except: ['./routes.ts'] },
+    { target: `./features/${feature}`, from: './app' },
     ...features.filter((other) => other !== feature).map((other) => ({
       target: `./features/${feature}`, from: `./features/${other}`,
     })),

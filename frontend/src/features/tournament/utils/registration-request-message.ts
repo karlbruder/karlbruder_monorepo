@@ -1,6 +1,5 @@
 import type { TranslationKey } from "@/lib/i18n";
-import { RegistrationRequestError } from "@/features/tournament/api/tournaments";
-
+import { RegistrationRequestError } from "@/features/tournament/api/registrations";
 export function registrationRequestMessage(error: unknown): TranslationKey {
   if (error instanceof RegistrationRequestError) {
     if (error.status === 401) return "sessionExpiredSignOutSignIn";

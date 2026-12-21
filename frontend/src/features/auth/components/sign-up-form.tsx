@@ -4,7 +4,7 @@ import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 import { signUp } from "@/features/auth/api/auth";
 import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorCopyKey, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";

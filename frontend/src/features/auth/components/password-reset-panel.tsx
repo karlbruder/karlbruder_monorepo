@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
 import { PasswordUpdateForm } from "@/features/auth/components/password-update-form";

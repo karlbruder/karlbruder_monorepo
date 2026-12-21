@@ -1,14 +1,15 @@
 import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { RegistrationRequestError, updateRegistrationDetails } from "@/features/tournament/api/tournaments";
+import { RegistrationRequestError, updateRegistrationDetails } from "@/features/tournament/api/registrations";
 import { cancelRegistration } from "@/features/tournament/api/registration-refunds";
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
 import { RegistrationTags } from "@/features/tournament/components/registration-tags";
 import { captureSessionScope } from "@/lib/session-scope";
-import type { OwnerRegistration, Tournament } from "@/features/tournament/api/tournaments";
+import type { OwnerRegistration } from "@/features/tournament/api/registrations";
+import type { Tournament } from "@/features/tournament/api/tournament-event";
 import type { registrationTranslations } from "@/locales/registration";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 type RegistrationKey = keyof typeof registrationTranslations.pt;
 type Field = { key: string; labelKey: RegistrationKey; type?: string; required?: boolean };

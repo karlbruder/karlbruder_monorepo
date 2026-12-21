@@ -1,19 +1,22 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "@supabase/supabase-js";
-import { downloadParentalConsentForm, getOwnRegistration, stageParentalConsentForm, submitParentalConsentForm } from "@/features/tournament/api/tournaments";
-import type { OwnerRegistration, Tournament } from "@/features/tournament/api/tournaments";
+import type { OwnerRegistration } from "@/features/tournament/api/registrations";
+import type { Tournament } from "@/features/tournament/api/tournament-event";
 import { ownTournamentRegistrationsQueryKey } from "@/features/tournament/hooks/use-own-tournament-registrations";
+import {
+  ownerRegistrationQueryKey,
+  useOwnerRegistration,
+} from "@/features/tournament/hooks/use-owner-registration";
 import TournamentPaymentPanel from "@/features/tournament/components/tournament-payment-panel";
-import { validateParentalConsentFormFile } from "@/features/tournament/utils/validate-parental-consent-form-file";
 import { RegistrationStatus } from "@/features/tournament/components/registration-status";
 import { RegistrationProgress } from "@/features/tournament/components/registration-progress";
-import { cancelRegistration } from "@/features/tournament/api/registration-refunds";
 import { RegistrationRefundStatus } from "@/features/tournament/components/registration-refund-status";
 import { RegistrationUpgrades } from "@/features/tournament/components/registration-upgrades";
 import { RegistrationEdit } from "@/features/tournament/components/registration-edit";
-import { captureSessionScope } from "@/lib/session-scope";
+import { RegistrationParentalConsent } from "@/features/tournament/components/registration-parental-consent";
+import { RegistrationCancellation } from "@/features/tournament/components/registration-cancellation";
 
 function isTransientRefreshError(error: unknown): boolean {
   if (error instanceof TypeError) return true;
@@ -30,49 +33,13 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
 }) {
   const { t } = useTranslation("common");
   const client = useQueryClient();
-  const registrationQueryKey = ["tournaments", tournament.id, "registrations", registrationNumber, "owner", user.id] as const;
-  const query = useQuery({
-    queryKey: registrationQueryKey,
-    queryFn: ({ signal }) => getOwnRegistration(tournament.id, registrationNumber, user.id, signal),
-  });
-  const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [openingConsent, setOpeningConsent] = useState(false);
-  const [openConsentFailed, setOpenConsentFailed] = useState(false);
-  const opening = useRef(false);
+  const registrationQueryKey = ownerRegistrationQueryKey(tournament.id, registrationNumber, user.id);
+  const query = useOwnerRegistration(tournament.id, registrationNumber, user.id);
   const [confirmCancellation, setConfirmCancellation] = useState(false);
   const [editing, setEditing] = useState(false);
   const confirmingCancellation = tournament.refunds_allowed === true && confirmCancellation;
-  const cancellationHeading = useRef<HTMLHeadingElement>(null);
-  const busy = useRef(false);
   const registration = query.data;
-  useEffect(() => {
-    if (confirmingCancellation) cancellationHeading.current?.focus();
-  }, [confirmingCancellation]);
 
-  const cancellation = useMutation({
-    onMutate: () => captureSessionScope(),
-    mutationFn: () => cancelRegistration(user.id, tournament.id, registrationNumber),
-    onSuccess: async (_result, _variables, scope) => {
-      if (!scope.isCurrent()) return;
-      onCancelled?.();
-      await client.cancelQueries({ queryKey: registrationQueryKey });
-      if (!scope?.isCurrent()) return;
-      client.setQueryData<typeof registration>(registrationQueryKey, current =>
-        current ? { ...current, registration_status: "cancelled" } : current,
-      );
-      await client.invalidateQueries({ queryKey: ownTournamentRegistrationsQueryKey(tournament.id) });
-    },
-    onError: async (_error, _variables, scope) => {
-      if (!scope?.isCurrent()) return;
-      const refreshed = await query.refetch();
-      if (!scope?.isCurrent()) return;
-      if (refreshed.data?.registration_status === "cancelled") {
-        onCancelled?.();
-        await client.invalidateQueries({ queryKey: ownTournamentRegistrationsQueryKey(tournament.id) });
-      }
-    },
-  });
   function updateSubmittedStatus(submitted: OwnerRegistration) {
     if (submitted.tournament_id !== tournament.id || submitted.registration_number !== registrationNumber ||
         (submitted.user_id && submitted.user_id !== user.id) || submitted.registration_status !== "awaiting_payment_confirmation") return;
@@ -84,50 +51,7 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
         : current,
     );
   }
-  async function submitConsent(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy.current || !registration?.parental_consent_required) return;
-    const form = event.currentTarget;
-    const input = form.elements.namedItem("parental_consent_form");
-    const file = input instanceof HTMLInputElement ? input.files?.[0] : undefined;
-    busy.current = true; setPending(true); setFailed(false);
-    const scope = captureSessionScope();
-    try {
-      if (!file || await validateParentalConsentFormFile(file)) throw new Error("invalid file");
-      scope.throwIfChanged();
-      const storageKey = await stageParentalConsentForm(tournament.id, user.id, file);
-      scope.throwIfChanged();
-      await submitParentalConsentForm(tournament.id, registrationNumber, user.id, { storage_key: storageKey, original_file_name: file.name });
-      form.reset();
-      await Promise.all([query.refetch(), client.invalidateQueries({ queryKey: ownTournamentRegistrationsQueryKey(tournament.id) })]);
-    } catch { if (scope.isCurrent()) setFailed(true); } finally { busy.current = false; setPending(false); }
-  }
-  async function openConsent() {
-    if (opening.current) return;
-    const tab = window.open("about:blank", "_blank");
-    if (!tab) { setOpenConsentFailed(true); return; }
-    tab.opener = null;
-    opening.current = true; setOpeningConsent(true); setOpenConsentFailed(false);
-    const scope = captureSessionScope();
-    let objectUrl: string | undefined;
-    try {
-      const file = await downloadParentalConsentForm(tournament.id, registrationNumber, user.id);
-      scope.throwIfChanged();
-      if (tab.closed) throw new Error("consent-tab-closed");
-      const url = URL.createObjectURL(file);
-      objectUrl = url;
-      tab.location.replace(url);
-      const release = window.setInterval(() => {
-        if (!tab.closed) return;
-        window.clearInterval(release);
-        URL.revokeObjectURL(url);
-      }, 1000);
-    } catch {
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      tab.close();
-      if (scope.isCurrent()) setOpenConsentFailed(true);
-    } finally { opening.current = false; setOpeningConsent(false); }
-  }
+
   if (query.isPending) return <p role="status">{t("loadingTournamentDetails")}</p>;
   const transientRefreshError = query.isError && Boolean(registration) && isTransientRefreshError(query.error);
   if ((query.isError && !transientRefreshError) || !registration || (registration.user_id && registration.user_id !== user.id)) return <section className="registration-card"><p role="alert">{t(query.error instanceof Error && query.error.message === "http-404" || registration?.user_id && registration.user_id !== user.id ? "registrationUnavailableForAccount" : "couldNotLoadRegistration")}</p><button onClick={() => void query.refetch()}>{t("retry")}</button></section>;
@@ -144,40 +68,33 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
       </dl>
       {registration.product_description && <p>{registration.product_description}</p>}
       {!cancelled && <button type="button" onClick={() => setEditing(true)}>{t("editRegistrationDetails")}</button>}
-      {registration.parental_consent_form_available && <div className="registration-consent-document">
-        <p>{t("signedParentalConsentFormSubmitted")}</p>
-        <button type="button" disabled={openingConsent} onClick={() => void openConsent()}>
-          {openingConsent ? t("openingForm") : t("openSignedParentalConsentForm")}
-        </button>
-        {openConsentFailed && <p role="alert">{t("couldNotOpenFormTryAgain")}</p>}
-      </div>}
-      {!cancelled && !confirmingCancellation && registration.parental_consent_required && <form onSubmit={submitConsent}>
-        <p role="status">{t("parentalConsentParticipationNotice")}</p>
-        <label htmlFor="parental_consent_form_existing">{t("signedParentalConsentForm")}</label>
-        <input id="parental_consent_form_existing" name="parental_consent_form" type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" disabled={pending} />
-        <p>{t("parentalConsentRequiredFile")}</p>
-        {failed && <p role="alert">{t("unableToUploadParentalConsentForm")}</p>}
-        <button type="submit" disabled={pending}>{t(pending ? "uploadingForm" : "uploadForm")}</button>
-      </form>}
+      <RegistrationParentalConsent
+        tournamentId={tournament.id}
+        registrationNumber={registrationNumber}
+        userId={user.id}
+        required={Boolean(registration.parental_consent_required)}
+        available={Boolean(registration.parental_consent_form_available)}
+        cancelled={cancelled || confirmingCancellation}
+        onUploaded={() => Promise.all([query.refetch(), client.invalidateQueries({ queryKey: ownTournamentRegistrationsQueryKey(tournament.id) })])}
+      />
       {registration.registration_status === "confirmed" && !registration.parental_consent_required && <p className="registration-notice registration-notice-success" role="status">{t("yourParticipationIsConfirmed")}</p>}
     </section>
     {cancelled ? <RegistrationRefundStatus userId={user.id} tournamentId={tournament.id} number={registrationNumber} /> : <>
       {!confirmingCancellation && <TournamentPaymentPanel tournament={tournament} user={user} registrationNumber={registrationNumber} registrationStatus={registration.registration_status} onProofSubmitted={updateSubmittedStatus} onRegistrationRefresh={() => query.refetch()} />}
     {!confirmingCancellation && <RegistrationUpgrades registration={registration} userId={user.id} onChanged={() => { void query.refetch(); }} />}
-      {tournament.refunds_allowed === true && <section className="registration-card">
-        {confirmingCancellation ? <>
-          <h2 ref={cancellationHeading} tabIndex={-1}>{t("cancelParticipation")}</h2>
-          <p className="registration-notice">{t("cancellationReleasesSeat")}</p>
-          <p>{t("verifiedPaymentRefundTimeline")}</p>
-          {(registration.registration_status === "awaiting_payment" || registration.registration_status === "awaiting_payment_confirmation") &&
-            <p>{t("unverifiedPixCancellationNotice")}</p>}
-          {cancellation.isError && <p role="alert">{t("cancellationConfirmationFailed")}</p>}
-          <div className="registration-refund-actions">
-            <button type="button" className="registration-danger" disabled={cancellation.isPending} onClick={() => cancellation.mutate()}>{t(cancellation.isPending ? "cancelling" : "confirmCancellation")}</button>
-            <button type="button" disabled={cancellation.isPending} onClick={() => { cancellation.reset(); setConfirmCancellation(false); }}>{t("keepMyRegistration")}</button>
-          </div>
-        </> : <button type="button" className="registration-danger" disabled={pending} onClick={() => setConfirmCancellation(true)}>{t("cancelParticipation")}</button>}
-      </section>}
+      {tournament.refunds_allowed === true && (
+        <RegistrationCancellation
+          tournamentId={tournament.id}
+          registrationNumber={registrationNumber}
+          userId={user.id}
+          registrationStatus={registration.registration_status}
+          confirming={confirmingCancellation}
+          pendingUpload={false}
+          onConfirmingChange={setConfirmCancellation}
+          onCancelled={onCancelled}
+          onRefresh={() => query.refetch()}
+        />
+      )}
     </>}
   </>;
 }

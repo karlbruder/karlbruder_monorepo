@@ -35,17 +35,9 @@ export function listStaffProducts(userId: string, tournamentId?: string, signal?
 export function addTournamentProducts(userId: string, tournamentId: string, selection: OfferingSelection) {
   return request<StaffProduct[]>(userId, `/staff/tournaments/${encodeURIComponent(tournamentId)}/products`, { method: "POST", body: JSON.stringify(selection) });
 }
-export function editProduct(userId: string, id: number, details: { name: string; description: string }) {
-  return request(userId, `/staff/products/${id}`, { method: "PATCH", body: JSON.stringify(details) });
-}
-export function changeProductPrice(userId: string, id: number, amount: string) {
-  return request(userId, `/staff/products/${id}/prices`, { method: "POST", body: JSON.stringify({ amount }) });
-}
+
 export function changeOfferingCapacity(userId: string, tournamentId: string, offeringId: number, consumesCapacity: boolean) {
   return request(userId, `/staff/tournaments/${encodeURIComponent(tournamentId)}/products/${offeringId}/capacity`, { method: "PATCH", body: JSON.stringify({ consumes_capacity: consumesCapacity }) });
-}
-export function deactivateProduct(userId: string, id: number) {
-  return request(userId, `/staff/products/${id}/deactivate`, { method: "POST" });
 }
 
 export function validProductDraft(draft: ProductDraft): boolean {

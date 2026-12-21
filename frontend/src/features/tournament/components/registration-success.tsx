@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import type { RegistrationCreated, Tournament } from "@/features/tournament/api/tournaments";
-
+import type { RegistrationCreated } from "@/features/tournament/api/registrations";
+import type { Tournament } from "@/features/tournament/api/tournament-event";
 export function RegistrationSuccess({ result, tournament }: { result: RegistrationCreated; tournament: Tournament }) {
   const { t } = useTranslation("common");
   const statusText = result.registration_status === "awaiting_payment" ? t("awaitingPayment") : result.registration_status;

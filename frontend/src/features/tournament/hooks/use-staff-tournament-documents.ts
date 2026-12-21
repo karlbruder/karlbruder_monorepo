@@ -8,8 +8,7 @@ import {
   type StaffPolicyDocument,
   type StaffPolicyDocuments,
 } from "@/features/tournament/api/staff-tournaments";
-import type { AdditionalTournamentDocument, DocumentPurpose } from "@/features/tournament/api/tournaments";
-
+import type { AdditionalTournamentDocument, DocumentPurpose } from "@/features/tournament/api/tournament-event";
 function policyDocumentsKey(userId: string, tournamentId: number) {
   return ["staff-policy-documents", userId, tournamentId];
 }

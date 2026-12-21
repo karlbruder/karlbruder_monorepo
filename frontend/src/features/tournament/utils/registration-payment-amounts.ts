@@ -1,5 +1,4 @@
-import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
-
+import type { OwnerRegistration } from "@/features/tournament/api/registrations";
 export const cents = (amount: string | number) => Math.round(Number(amount) * 100);
 
 export function registrationDiscount(registration: OwnerRegistration) {

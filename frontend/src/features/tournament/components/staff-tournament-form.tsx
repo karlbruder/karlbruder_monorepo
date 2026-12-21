@@ -1,4 +1,3 @@
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Toast } from "@/components/toast";
 import { captureSessionScope } from "@/lib/session-scope";
@@ -6,7 +5,6 @@ import { createPortal } from "react-dom";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
   saveStaffTournament,
-  StaffTournamentError,
   type StaffTournament,
 } from "@/features/tournament/api/staff-tournaments";
 import { StaffBracketSettings } from "@/features/tournament/components/staff-bracket-settings";
@@ -14,87 +12,8 @@ import type { BracketSettings } from "@/features/tournament/types/bracket-settin
 import { bracketSettingsError } from "@/features/tournament/utils/staff-bracket-settings";
 import { staffScoringIsSupported } from "@/features/tournament/utils/staff-bracket-scoring";
 import { StaffTournamentAdministrativeFields } from "@/features/tournament/components/staff-tournament-fields";
-import {
-  staffTournamentAdministrativeFields,
-  staffTournamentFieldValuesFromEvent,
-} from "@/features/tournament/utils/staff-tournament-field-model";
-import type {
-  StaffTournamentFieldLabelKey,
-  StaffTournamentFieldValues,
-} from "@/features/tournament/types/staff-tournament-fields";
-import {
-  isTournamentTimestampField,
-  tournamentInstantFromDateInput,
-} from "@/features/tournament/utils/staff-tournament-dates";
-
-function saveErrorMessage(error: unknown, t: TFunction<"staffTournament">): string {
-  const generic = t("couldNotSaveTournament");
-  if (!(error instanceof StaffTournamentError)) return generic;
-  if (error.status === 401 || error.status === 403)
-    return t("accessDeniedStaff");
-  if (error.status === 404 || (error.status === 409 && ["Product is inactive", "Product already offered", "Duplicate product"].includes(String(error.detail))))
-    return t("selectedProductUnavailable");
-  if (error.status === 409) {
-    if (error.detail === "Tournament slug already exists")
-      return t("slugInUse");
-    if (error.detail === "Capacity cannot be below confirmed participation")
-      return t("capacityBelowConfirmed");
-    return t("tournamentConflict");
-  }
-  if (error.status !== 422) return generic;
-  if (error.detail === "Refunds require a cancellation policy") return t("publishCancellationPolicyBeforeRefunds");
-  if (Array.isArray(error.detail)) {
-    const validationMessages: [string, StaffTournamentFieldLabelKey | "chooseSwissAndRoundRobin" | "onlyCleanScoring" | "selectControlPointsOfThree" | "endDateBeforeStart" | "registrationCloseBeforeOpen"][] = [
-      ["unsupported_competition_format", "chooseSwissAndRoundRobin"],
-      ["unsupported_scoring_method", "onlyCleanScoring"],
-      ["unsupported_control_points", "selectControlPointsOfThree"],
-      ["ends_at must not precede starts_at", "endDateBeforeStart"],
-      ["registration_closes_on must not precede registration_opens_on", "registrationCloseBeforeOpen"],
-    ];
-    for (const item of error.detail) {
-      if (!item || typeof item !== "object") continue;
-      const type = "type" in item && typeof item.type === "string" ? item.type : "";
-      const text = "msg" in item && typeof item.msg === "string" ? item.msg : "";
-      const message = validationMessages.find(([detail]) => type === detail || text.includes(detail));
-      if (message) return t(message[1]);
-    }
-    const names = error.detail.flatMap((item: unknown) => {
-      if (!item || typeof item !== "object" || !("loc" in item) || !Array.isArray(item.loc)) return [];
-      const location: unknown[] = item.loc;
-      const field = staffTournamentAdministrativeFields.find(entry => entry.payloadKey === location[location.length - 1]);
-      if (field?.payloadKey === "slug") return [t("slugHint")];
-      return field ? [t(field.labelKey)] : [];
-    });
-    if (names.length) return t("checkTheseFields", { fields: [...new Set(names)].join(", ") });
-    return t("checkFieldsAndDateOrder");
-  }
-  return generic;
-}
-
-function tournamentPayloadFromFields(
-  values: StaffTournamentFieldValues,
-  originalValues: StaffTournamentFieldValues,
-  event: StaffTournament,
-) {
-  const payload: Record<string, unknown> = {
-    is_internal: values.isInternal,
-    is_registration_closed: values.isRegistrationClosed,
-    refunds_allowed: values.refundsAllowed,
-  };
-  for (const field of staffTournamentAdministrativeFields) {
-    const value = values[field.key].trim();
-    payload[field.payloadKey] = !value
-      ? null
-      : isTournamentTimestampField(field.payloadKey)
-        ? value === originalValues[field.key]
-          ? event[field.payloadKey]
-          : tournamentInstantFromDateInput(value, field.payloadKey)
-        : field.payloadKey === "competitor_capacity"
-          ? Number(value)
-          : value;
-  }
-  return payload;
-}
+import { staffTournamentFieldValuesFromEvent } from "@/features/tournament/utils/staff-tournament-field-model";
+import { saveErrorMessage, tournamentPayloadFromFields } from "@/features/tournament/utils/staff-tournament-save";
 
 export const STAFF_TOURNAMENT_FORM_ID = "staff-tournament-form";
 export const STAFF_TOURNAMENT_SAVE_SLOT_ID = "staff-tournament-save-slot";

@@ -3,7 +3,7 @@ import { AuthPageFrame } from "@/features/auth/components/auth-page-frame";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import SignUpForm from "@/features/auth/components/sign-up-form";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 import { isTournamentRegistrationPath, getReturnToPath } from "@/features/auth/utils/account-navigation";
 

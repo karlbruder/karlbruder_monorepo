@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
-import { getRegistrations, type Participant } from "@/features/brackets/api/competition";
+import { type Participant } from "@/features/brackets/api/competition";
+import { useCompetitionRegistrations } from "@/features/brackets/hooks/use-competition-registrations";
 import { CompetitorImportCsv } from "@/features/brackets/components/competitor-import-csv";
 import { CompetitorImportManual } from "@/features/brackets/components/competitor-import-manual";
 import { CompetitorImportRegistrations } from "@/features/brackets/components/competitor-import-registrations";
@@ -35,11 +35,7 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
   const submitLock = useRef(false);
   const csvInput = useRef<HTMLInputElement>(null);
   const disabled = busy || submitting;
-  const registrations = useQuery({
-    queryKey: ["competition-registrations", id, admin],
-    queryFn: ({ signal }) => getRegistrations(id, admin, signal),
-    enabled: mode === "db",
-  });
+  const registrations = useCompetitionRegistrations(id, admin, mode === "db");
 
   const all = registrations.data ?? [];
   const ready = !disabled;

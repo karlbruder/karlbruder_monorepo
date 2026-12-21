@@ -1,5 +1,4 @@
 import { apiFetch } from "@/lib/api-client";
-import { useQuery } from "@tanstack/react-query";
 
 export type CatalogProduct = {
   id: number;
@@ -43,27 +42,12 @@ async function request<T>(userId: string, path: string, init: RequestInit = {}):
 
 export const catalogProductsKey = ["catalog-products"] as const;
 
-export function useCatalogProducts(userId: string) {
-  return useQuery({
-    queryKey: [...catalogProductsKey, userId],
-    queryFn: async ({ signal }) => {
-      const products = await request<CatalogProduct[]>(userId, "", { signal });
-      if (!Array.isArray(products)) throw new Error("Invalid product list");
-      return products;
-    },
-  });
+export function listCatalogProducts(userId: string, signal?: AbortSignal) {
+  return request<CatalogProduct[]>(userId, "", { signal });
 }
 
-export function useProductPriceHistory(userId: string, productId: number, enabled: boolean) {
-  return useQuery({
-    queryKey: [...catalogProductsKey, userId, productId, "prices"],
-    enabled,
-    queryFn: async ({ signal }) => {
-      const prices = await request<PriceRecord[]>(userId, `/${productId}/prices`, { signal });
-      if (!Array.isArray(prices)) throw new Error("Invalid price history");
-      return prices;
-    },
-  });
+export function listProductPriceHistory(userId: string, productId: number, signal?: AbortSignal) {
+  return request<PriceRecord[]>(userId, `/${productId}/prices`, { signal });
 }
 
 export function createProduct(userId: string, product: NewProduct) {

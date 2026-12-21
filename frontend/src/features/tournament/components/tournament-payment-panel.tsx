@@ -6,18 +6,16 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  PaymentProofRequestError,
-  downloadPaymentProof,
-  uploadPaymentProof,
-} from "@/features/tournament/api/tournaments";
-import type { OwnerRegistration, Tournament } from "@/features/tournament/api/tournaments";
+import { PaymentProofRequestError, downloadPaymentProof, uploadPaymentProof } from "@/features/tournament/api/payment-proofs";
+import type { OwnerRegistration } from "@/features/tournament/api/registrations";
+import type { Tournament } from "@/features/tournament/api/tournament-event";
 import { ownTournamentRegistrationsQueryKey } from "@/features/tournament/hooks/use-own-tournament-registrations";
 import {
   tournamentRegistrationPaymentQueryKey,
   useTournamentRegistrationPayment,
 } from "@/features/tournament/hooks/use-tournament-registration-payment";
 import { validateParentalConsentFormFile } from "@/features/tournament/utils/validate-parental-consent-form-file";
+import { useOpenFetchedBlob } from "@/hooks/use-open-fetched-blob";
 import { captureSessionScope } from "@/lib/session-scope";
 
 type Props = {
@@ -81,7 +79,7 @@ export default function TournamentPaymentPanel({
   const [requestError, setRequestError] = useState<TranslationKey | null>(null);
   const [pending, setPending] = useState(false);
   const [replaceMode, setReplaceMode] = useState(false);
-  const [openError, setOpenError] = useState(false);
+  const proofDocument = useOpenFetchedBlob();
 
   const { data: payment, dataUpdatedAt, error, isFetching, refetch } = useTournamentRegistrationPayment(
     tournament.id,
@@ -113,29 +111,7 @@ export default function TournamentPaymentPanel({
     await onRegistrationRefresh();
   };
 
-  const openProof = async (id: number) => {
-    const tab = window.open("", "_blank");
-    if (!tab) { setOpenError(true); return; }
-    const scope = captureSessionScope();
-    let objectUrl: string | null = null;
-    try {
-      const file = await downloadPaymentProof(tournament.id, registrationNumber, user.id, id);
-      scope.throwIfChanged();
-      objectUrl = URL.createObjectURL(file);
-      const url = objectUrl;
-      tab.location.replace(url);
-      const release = window.setInterval(() => {
-        if (!tab.closed) return;
-        window.clearInterval(release);
-        URL.revokeObjectURL(url);
-      }, 1000);
-      setOpenError(false);
-    } catch {
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      tab.close();
-      if (scope.isCurrent()) setOpenError(true);
-    }
-  };
+  const openProof = (id: number) => proofDocument.open(() => downloadPaymentProof(tournament.id, registrationNumber, user.id, id));
 
   const submitProof = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -229,7 +205,7 @@ export default function TournamentPaymentPanel({
 
       <div className="registration-payment-proof-summary">
         <h3>{t("proofSummary")}</h3>
-        {openError && <p role="alert">{t("couldNotOpenProof")}</p>}
+        {proofDocument.failed && <p role="alert">{t("couldNotOpenProof")}</p>}
         {payment.proof_history && payment.proof_history.length > 1 && <ul>{payment.proof_history.map(proof => <li key={proof.id}>{proof.original_file_name} · {proof.review ? (proof.review.decision === "approved" ? t("approved") : t("rejected")) : t("pendingReview")}{proof.review?.rejection_reason && ` · ${proof.review.rejection_reason}`} <button type="button" onClick={() => void openProof(proof.id)}>{t("openProof")}</button></li>)}</ul>}
         {payment.latest_payment_proof ? (
           <p>

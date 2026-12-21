@@ -1,9 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import {
-  StaffAccountError,
-  useStaffAccounts,
-} from "@/features/staff-accounts/api/staff-accounts";
+import { StaffAccountError } from "@/features/staff-accounts/api/staff-accounts";
+import { useStaffAccounts } from "@/features/staff-accounts/hooks/use-staff-accounts";
 import { AccountRoleForm } from "@/features/staff-accounts/components/account-role-form";
 import "@/features/staff-accounts/components/staff-accounts.css";
 

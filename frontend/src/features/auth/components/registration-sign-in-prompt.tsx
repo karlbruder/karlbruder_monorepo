@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 import { buildSignInPath } from "@/features/auth/utils/account-navigation";
 import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";

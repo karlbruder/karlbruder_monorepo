@@ -1,7 +1,8 @@
 import { captureSessionScope } from "@/lib/session-scope";
 import { apiFetch } from "@/lib/api-client";
-import { uploadFileToPresignedUrl, type AdditionalTournamentDocument, type DocumentPurpose, type ParentalConsentFormUploadUrl } from "@/features/tournament/api/tournaments";
-
+import { uploadFileToPresignedUrl } from "@/features/tournament/api/presigned-upload";
+import { type AdditionalTournamentDocument, type DocumentPurpose } from "@/features/tournament/api/tournament-event";
+import { type ParentalConsentFormUploadUrl } from "@/features/tournament/api/parental-consent";
 export type StaffTournament = {
   id: number;
   name: string;

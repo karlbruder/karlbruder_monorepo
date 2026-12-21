@@ -8,7 +8,7 @@ import { cancelRegistration, getRegistrationRefund } from "@/features/tournament
 import { TagPills } from "@/features/tournament/components/tag-pills";
 import "@/features/tournament/components/tournament-registration.css";
 import "@/features/tournament/components/waitlist.css";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 type Props = { userId: string; tournamentId: string };
 type Action = { number: string; name: string; type: "confirm" | "cancel" };

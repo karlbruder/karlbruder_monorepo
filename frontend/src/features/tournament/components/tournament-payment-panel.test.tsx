@@ -13,8 +13,8 @@ function TournamentPaymentPanel(props: Omit<ComponentProps<typeof PaymentPanel>,
   const [status, setStatus] = useState(props.initialStatus ?? "awaiting_payment");
   return <PaymentPanel {...props} registrationStatus={status} onProofSubmitted={() => {}} onRegistrationRefresh={async () => { setStatus("awaiting_payment_confirmation"); }} />;
 }
-import type { RegistrationPaymentInstructions, Tournament } from "@/features/tournament/api/tournaments";
-
+import type { RegistrationPaymentInstructions } from "@/features/tournament/api/payment-proofs";
+import type { Tournament } from "@/features/tournament/api/tournament-event";
 const tournament: Tournament = {
   id: 42,
   name: "Monomachia Karlbrüder 2027",

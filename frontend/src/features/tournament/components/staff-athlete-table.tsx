@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useId, useState, type ReactNode } from "react";
 import { useLanguage } from "@/hooks/use-language";
-import type { StaffRegistrationSummary } from "@/features/tournament/api/tournaments";
+import type { StaffRegistrationSummary } from "@/features/tournament/api/staff-registrations";
 import { RegistrationStatus } from "@/features/tournament/components/registration-status";
 import { TagPills } from "@/features/tournament/components/tag-pills";
 import "@/features/tournament/components/staff-athlete-table.css";

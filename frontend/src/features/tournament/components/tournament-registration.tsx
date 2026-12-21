@@ -7,12 +7,13 @@ import { ApplicationFooter } from "@/components/application-footer";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 import { useRegistrationTournament } from "@/features/tournament/hooks/use-registration-tournament";
 import { useOwnTournamentRegistrations } from "@/features/tournament/hooks/use-own-tournament-registrations";
 import { useAdditionalTournamentDocuments } from "@/features/tournament/hooks/use-additional-tournament-documents";
-import type { OwnerRegistration, RegistrationCreated, Tournament } from "@/features/tournament/api/tournaments";
+import type { OwnerRegistration, RegistrationCreated } from "@/features/tournament/api/registrations";
+import type { Tournament } from "@/features/tournament/api/tournament-event";
 import TournamentRegistrationPanel from "@/features/tournament/components/tournament-registration-panel";
 import TournamentRegistrationForm from "@/features/tournament/components/tournament-registration-form";
 import { TournamentDocuments } from "@/features/tournament/components/tournament-documents";

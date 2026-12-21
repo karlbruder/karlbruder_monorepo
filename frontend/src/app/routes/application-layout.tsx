@@ -4,7 +4,7 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { accountProfile } from "@/features/auth/utils/account-profile";
 import { useLanguage } from "@/hooks/use-language";
 import { useTranslation } from "react-i18next";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 export function ApplicationLayout() {
   const { authReady, session, signOut, authError } = useAuthSession();

@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { Session } from "@supabase/supabase-js";
 import { renderWithQuery } from "@/testing/render-with-query";
-import type { OwnerRegistration, Tournament } from "@/features/tournament/api/tournaments";
+import type { OwnerRegistration } from "@/features/tournament/api/registrations";
+import type { Tournament } from "@/features/tournament/api/tournament-event";
 import { RegistrationEdit } from "@/features/tournament/components/registration-edit";
 import { i18n } from "@/lib/i18n";
 

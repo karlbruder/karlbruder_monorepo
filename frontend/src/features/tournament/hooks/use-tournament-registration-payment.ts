@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getPaymentInstructions } from "@/features/tournament/api/tournaments";
-
+import { getPaymentInstructions } from "@/features/tournament/api/payment-proofs";
 export function tournamentRegistrationPaymentQueryKey(tournamentId: number, registrationNumber: string) {
   return ["tournaments", tournamentId, "registrations", registrationNumber, "payment"] as const;
 }

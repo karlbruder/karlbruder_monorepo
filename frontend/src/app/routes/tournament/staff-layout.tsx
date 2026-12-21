@@ -4,7 +4,7 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useLanguage } from "@/hooks/use-language";
 import { ApplicationFooter } from "@/components/application-footer";
 import "@/features/tournament/components/payment-reviews.css";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 export function StaffLayout() {
   const { session } = useAuthSession();

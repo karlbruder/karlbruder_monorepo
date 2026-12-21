@@ -27,7 +27,7 @@ import { StaffMessagingRoute } from "@/app/routes/tournament/staff-messaging-rou
 import { StaffTournamentDetailRoute } from "@/app/routes/tournament/staff-tournament-detail-route";
 import { StaffTournamentListRoute } from "@/app/routes/tournament/staff-tournament-list-route";
 import { StaffWaitlistRoute } from "@/app/routes/tournament/staff-waitlist-route";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 const AppRoutes = isInitialized()
   ? wrapReactRouterRouting(Routes)

@@ -8,7 +8,7 @@ import { TournamentCover } from "@/features/brackets/components/tournament-cover
 import { listTournamentStatuses } from "@/features/brackets/utils/list-tournament-statuses";
 import { StaffListIcon } from "@/app/routes/tournament/staff-list-icon";
 import "@/app/routes/tournament/staff-tournament-list.css";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 export function StaffTournamentListRoute() {
   const { session } = useAuthSession();

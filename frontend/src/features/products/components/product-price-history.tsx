@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useProductPriceHistory } from "@/features/products/api/staff-catalog";
+import { useProductPriceHistory } from "@/features/products/hooks/use-catalog-products";
 import { formatBrlAmount } from "@/utils/brl-amount";
 import { useLanguage } from "@/hooks/use-language";
 

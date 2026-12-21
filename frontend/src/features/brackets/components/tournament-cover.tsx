@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { getCompetitionCover } from "@/features/brackets/api/competition";
+import { useCompetitionCover } from "@/features/brackets/hooks/use-competition-cover";
 import { tournamentYear } from "@/features/brackets/utils/tournament-display-name";
 import "@/features/brackets/styles/tournament-cover.css";
 
 export function TournamentCover({ id, name, startsAt, viewerKey, overview = false }: { id: number; name: string; startsAt: string; viewerKey: string; overview?: boolean }) {
   const { t } = useTranslation("common");
-  const query = useQuery({ queryKey: ["competition-cover", id, viewerKey], queryFn: ({ signal }) => getCompetitionCover(id, signal), staleTime: 60_000, refetchInterval: 600_000 });
+  const query = useCompetitionCover(id, viewerKey);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const url = query.data?.url;
   const coverAlt = t("coverOfTournament", { name });

@@ -10,7 +10,7 @@ import { ArenaGenerationDialog } from "@/features/brackets/components/arena-gene
 import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
 import { MatchCard } from "@/features/brackets/components/match-card";
 import { phaseLabel, type Act, type Selection } from "@/features/brackets/utils/competition-view";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 type GenerationRequest = {
   title: string;

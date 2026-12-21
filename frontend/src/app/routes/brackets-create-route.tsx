@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 import { TournamentCreateForm } from "@/features/tournament/components/tournament-create-form";
 import type { TournamentDraft } from "@/features/tournament/types/tournament-draft";

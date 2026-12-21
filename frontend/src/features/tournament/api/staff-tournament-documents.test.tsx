@@ -5,10 +5,9 @@ import type { ReactNode } from "react";
 import { useManageTournamentDocument } from "@/features/tournament/hooks/use-staff-tournament-documents";
 import { apiFetch } from "@/lib/api-client";
 import { endSessionScope } from "@/lib/session-scope";
-import { uploadFileToPresignedUrl } from "@/features/tournament/api/tournaments";
-
+import { uploadFileToPresignedUrl } from "@/features/tournament/api/presigned-upload";
 vi.mock("@/lib/api-client", () => ({ apiFetch: vi.fn() }));
-vi.mock("@/features/tournament/api/tournaments", () => ({ uploadFileToPresignedUrl: vi.fn() }));
+vi.mock("@/features/tournament/api/presigned-upload", () => ({ uploadFileToPresignedUrl: vi.fn() }));
 
 function setup() {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });

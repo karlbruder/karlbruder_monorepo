@@ -4,11 +4,11 @@ import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EditDialog } from "@/components/edit-dialog";
 import { applyUpgrade, getUpgradeRequests, getUpgradeTargets } from "@/features/tournament/api/registration-upgrades";
-import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
+import type { OwnerRegistration } from "@/features/tournament/api/registrations";
 import { formatRegistrationMoney } from "@/features/tournament/utils/format-registration-money";
 import { cents, registrationDiscount } from "@/features/tournament/utils/registration-payment-amounts";
 import { useLanguage } from "@/hooks/use-language";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 type Mode = "paid" | "complimentary";
 type Props = { registration: OwnerRegistration; userId: string; onChanged: () => Promise<unknown> };

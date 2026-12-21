@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { getTournaments } from "@/features/brackets/api/brackets";
 import { findMonomachiaTournament } from "@/features/brackets/utils/find-monomachia-tournament";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 
 export default function HomeRoute() {

@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { completeRegistrationRefund, type StaffRegistrationRefund } from "@/features/tournament/api/registration-refunds";
 import { formatRefundAmount, formatRefundDeadline, formatRefundTime } from "@/features/tournament/utils/format-refund";
-import { routes } from "@/app/routes";
+import { routes } from "@/routes";
 
 export function RefundCompletionForm({ refund, userId, onRecorded, onClose }: {
   refund: StaffRegistrationRefund;

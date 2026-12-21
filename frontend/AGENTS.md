@@ -47,7 +47,7 @@ Local state belongs with the component's job. Pass specific values and callbacks
 | --- | --- |
 | `src/app/provider.tsx` | Application-wide provider composition |
 | `src/app/router.tsx` | URL-to-route mapping |
-| `src/app/routes.ts` | Application route inventory used by the router, route screens, features, and shared UI |
+| `src/routes.ts` | Application route inventory used by the router, route screens, features, and shared UI |
 | `src/app/routes/` | Screen composition, URL inputs, navigation, and route layouts |
 | `src/features/<name>/` | One product area, such as `auth` or `tournament` |
 | `src/components/` | Shared UI, without atoms/molecules/organisms categories |
@@ -82,8 +82,8 @@ Do not put hooks, stores, or request functions in `components/` or `utils/`. Kee
 
 Shared modules may be imported by features. Features may be imported by application routes and providers.
 
-- A feature imports neither another feature nor `src/app`, except `@/app/routes`.
-- Shared modules import neither features nor application routes, except `@/app/routes`.
+- A feature imports neither another feature nor `src/app`.
+- Shared modules import neither features nor application routes.
 - Move code into a shared folder when multiple features need it. Keep feature-specific code with its feature.
 - A route composes features. For example, it can read auth state and pass values or an auth component to tournament UI. Tournament code must not import auth hooks. Do not move auth code into shared folders to evade this boundary.
 - Production code must not import `src/testing`.

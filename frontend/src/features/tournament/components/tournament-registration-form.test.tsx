@@ -7,12 +7,12 @@ import { setTestLanguage } from '@/testing/set-test-language'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { Session } from '@supabase/supabase-js'
 import TournamentRegistrationForm from '@/features/tournament/components/tournament-registration-form'
-import type { Tournament } from '@/features/tournament/api/tournaments'
-import { getTournamentProducts } from '@/features/tournament/api/tournaments'
+import type { Tournament } from "@/features/tournament/api/tournament-event";
+import { getTournamentProducts } from "@/features/tournament/api/tournament-offered-products";
 import { getTags } from '@/features/tournament/api/tournament-tags'
 
-vi.mock('@/features/tournament/api/tournaments', async (importOriginal) => ({
-  ...await importOriginal<typeof import('@/features/tournament/api/tournaments')>(),
+vi.mock('@/features/tournament/api/tournament-offered-products', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/features/tournament/api/tournament-offered-products')>(),
   getTournamentProducts: vi.fn(),
 }))
 

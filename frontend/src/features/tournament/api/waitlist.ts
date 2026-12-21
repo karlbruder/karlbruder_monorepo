@@ -1,6 +1,5 @@
 import { apiFetch } from "@/lib/api-client";
-import type { StaffRegistrationSummary } from "@/features/tournament/api/tournaments";
-
+import type { StaffRegistrationSummary } from "@/features/tournament/api/staff-registrations";
 export type Waitlist = {
   competitor_capacity: number | null;
   confirmed_count: number;
