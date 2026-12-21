@@ -60,7 +60,9 @@ def get_tournament(
     session: Annotated[Session, Depends(get_session)],
 ) -> TournamentRead:
     tournament = load_visible_tournament(session, tournament_id, user)
-    versions = current_policy_versions(session, [tournament_id])[tournament_id]
+    versions = current_policy_versions(
+        session, [tournament_id], public_only=isinstance(user, AnonymousUser)
+    )[tournament_id]
     return build_tournament_read(tournament, versions)
 
 

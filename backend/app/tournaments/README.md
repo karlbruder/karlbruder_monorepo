@@ -231,7 +231,7 @@ routes enforce catalog visibility. A hidden tournament or an ID outside the
 requested tournament and purpose returns 404. The browser downloads the bytes
 directly from object storage and offers a retry if that request fails.
 
-Guests see a narrower view. They list only policy documents that are current and
+Guests see a narrower view. Tournament reads omit private policy files for them. They list only policy documents that are current and
 public, and they download only the current version of such a document. Anything
 else returns an omitted entry or 404. Signed-in viewers keep the access above,
 including earlier versions. See [public documents](#public-tournament-documents).
@@ -269,9 +269,9 @@ empty body, a blank title, a title over 200 characters, and a non-boolean
 `is_public` return 422. Both changes apply together. A rejected request changes
 neither. A non-admin gets 403, a guest gets 401, and a removed or unknown
 document gets 404. The response is the document read, which includes
-`is_public`. Replacing a file keeps `is_public`. Removing a document hides it.
-Republishing a removed policy restores the same document and its stored
-`is_public`. Earlier versions and acceptance evidence are never deleted.
+`is_public`. Replacing a file keeps `is_public`. Removing a document hides it and sets `is_public` to `false`.
+Republishing a removed policy restores the same document, still private until
+staff make it public again. Earlier versions and acceptance evidence are never deleted.
 
 Two anonymous routes serve public documents. Guests and signed-in users get the
 same results. Neither route needs a token.

@@ -181,6 +181,8 @@ def remove(session: Session, tournament_id: int, document_id: int, user: User):
     load_visible_tournament(session, tournament_id, user, lock=True)
     document = _load_document(session, tournament_id, document_id)
     document.is_current = False
+    # Removal retracts the document. Republishing needs a new staff choice.
+    document.is_public = False
     session.commit()
 
 

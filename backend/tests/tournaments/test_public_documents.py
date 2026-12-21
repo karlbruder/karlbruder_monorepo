@@ -208,8 +208,8 @@ def test_internal_tournament_documents_are_never_public(api):
     assert api.http.get(f"/api/tournaments/{internal}/policy-documents").status_code == 404
 
 
-def test_removed_documents_leave_discovery_and_republished_policy_keeps_its_visibility(api, db_session):
-    """Removal hides a document. Republishing a policy restores the identity and its stored visibility."""
+def test_removing_a_document_makes_it_private_and_republishing_needs_a_new_choice(api, db_session):
+    """Removal hides a document and makes it private. Republishing a policy restores the identity but not the visibility."""
     tournament = api.tournament()
     guide = api.additional(tournament, "Guide")
     rules = api.policy(tournament, "rules")
@@ -227,10 +227,12 @@ def test_removed_documents_leave_discovery_and_republished_policy_keeps_its_visi
 
     restored = api.policy(tournament, "rules", b"%PDF-1.4 restored")
     assert restored["document_id"] == rules["document_id"]
-    assert restored["is_public"] is True
+    assert restored["is_public"] is False
+    assert _titles(api) == []
+    assert api.set_public(tournament, restored).status_code == 200
     assert _titles(api) == ["Rules"]
     stored = db_session.scalar(select(TournamentDocument).where(TournamentDocument.id == guide["document_id"]))
-    assert stored.is_public is True
+    assert stored.is_public is False
     assert db_session.scalar(select(func.count(TournamentDocumentVersion.id)).where(TournamentDocumentVersion.document_id == rules["document_id"])) == 2
 
 
@@ -354,3 +356,18 @@ def test_public_api_exposes_no_registration_documents(api, db_session):
         assert private.file.storage_key not in listing.text
     routes = {route.path for route in karlbruder_app.routes if route.path.startswith(PUBLIC)}
     assert routes == {PUBLIC, f"{PUBLIC}/{{document_id}}/download-url"}
+
+
+def test_guest_tournament_reads_hide_private_policy_documents(api):
+    """Guests learn nothing about a private policy file. Signed-in viewers still see it."""
+    tournament = api.tournament()
+    rules = api.policy(tournament, "rules")
+    detail, listing = f"/api/tournaments/{tournament}", "/api/tournaments"
+
+    for url in (detail, listing):
+        assert "file.pdf" not in api.http.get(url).text
+        assert "file.pdf" in api.http.get(url, headers=api.regular).text
+
+    api.set_public(tournament, rules)
+    for url in (detail, listing):
+        assert "file.pdf" in api.http.get(url).text

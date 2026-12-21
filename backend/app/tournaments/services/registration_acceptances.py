@@ -46,8 +46,12 @@ PolicyVersions = dict[str, PolicyVersionDescriptor]
 
 
 def current_policy_versions(
-    session: Session, tournament_ids: list[int]
+    session: Session, tournament_ids: list[int], *, public_only: bool = False
 ) -> dict[int, PolicyVersions]:
+    """Snapshot each tournament's current policy versions.
+
+    Guest views pass public_only so that private documents leave no trace.
+    """
     if not tournament_ids:
         return {}
     documents = (
@@ -56,6 +60,7 @@ def current_policy_versions(
             .where(
                 TournamentDocument.tournament_id.in_(tournament_ids),
                 TournamentDocument.purpose.is_not(None),
+                *([TournamentDocument.is_public.is_(True)] if public_only else []),
             )
             .options(
                 joinedload(TournamentDocument.versions)
