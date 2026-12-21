@@ -1,7 +1,7 @@
 # Tournament catalog
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-04
+**Last updated**: 2026-12-21
 
 | Field | Value |
 | --- | --- |
@@ -42,6 +42,10 @@ In staff settings, place documents in a separate section after tournament detail
 
 Staff can rename, replace, or remove each current policy or additional document. A title is trimmed and contains 1 to 200 characters. Rename keeps the file and its version unchanged. Replacement keeps the document identity and title. Removal hides the document from current lists. Keep archived files and acceptance evidence after replacement or removal. A failed change leaves the current title, file, and visibility unchanged. Republishing a removed policy restores its document identity. Changing a title does not change registration acceptance terms.
 
+Staff choose for each current document whether it is public. The choice covers policy documents and additional documents. A new document is private. Existing documents stay private until staff make them public. Staff can change the choice at any time, alone or together with the title, and a failed change leaves both unchanged. Only admins can change it. A public document is open to anyone without signing in, so the staff interface says so before confirming. Making a document private stops new retrievals immediately. Replacing a document keeps its choice. Removing a document hides it from public use, and republishing a removed policy restores its stored choice. Documents of internal tournaments are never public, whatever staff choose. Registration documents, payment proofs, and parental consent forms are never public.
+
+Anonymous visitors can find public documents across tournaments, filter them by title, and open the current file of each. The public view shows the document title, tournament name, file name, type, and size. Signed-in viewers keep the access described below. Guests reach only public policy documents of a non-internal tournament, at their current version. Guests cannot reach additional documents through the tournament routes.
+
 Below the registration policies, staff can add additional tournament documents. Each document has a staff-entered title and a PDF, JPEG, or PNG file up to 10 MiB. Publishing an additional document leaves policy versions and registration acceptance terms unchanged. See [WF-12](../design/app-wireframes/index.html#WF-12/policyadditional).
 
 The signed-in tournament view and registration form show a document section when there is at least one file the viewer can open. Each tile shows the document title, file format, and new-tab icon. In a visible section, show “conteúdo ainda não disponível” for missing rules and cancellation policies. Signed-in viewers can open additional documents using the tournament's catalog visibility rules. Open files in a new tab on demand through an authorized download. The separate tournament details screen in [WF-02](../design/app-wireframes/index.html#WF-02/athlete) remains a design proposal.
@@ -66,6 +70,7 @@ Guild staff (admins) can create and manage all tournaments. API naming and displ
 - **CAT-AC-009:** Staff can configure multiple registration products with distinct prices and descriptions during tournament creation and for an existing tournament. Staff can reuse a product and see each linked tournament before a shared change.
 - **CAT-AC-010:** Changing or deactivating a shared product affects future availability or terms across its linked tournaments. Existing registrations retain the agreed product name, description, and amount. A new amount creates a new price record.
 - **CAT-AC-008:** Explicitly closing new registrations rejects new submissions even within the date window. A full event that remains open displays a waitlist warning without claiming that form submission itself assigns waitlist status.
+- **CAT-AC-013:** Staff can make each current tournament document public or private. New documents start private. Anonymous visitors can find and open only current public documents of non-internal tournaments, without signing in. Making a document private, removing it, or replacing its file takes effect on the next request and never exposes an older version. Internal tournament documents, registration documents, payment proofs, and parental consent forms are never reachable anonymously. Only admins can change visibility. A rejected change leaves title and visibility unchanged.
 
 ## Open questions
 
