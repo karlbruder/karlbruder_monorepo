@@ -24,10 +24,8 @@ import { RegistrationUpgradeQueueRoute } from "@/app/routes/tournament/registrat
 import { StaffAthletesRoute } from "@/app/routes/tournament/staff-athletes-route";
 import { StaffLayout } from "@/app/routes/tournament/staff-layout";
 import { StaffMessagingRoute } from "@/app/routes/tournament/staff-messaging-route";
-import {
-  StaffTournamentDetailRoute,
-  StaffTournamentListRoute,
-} from "@/app/routes/tournament/staff-tournament-route";
+import { StaffTournamentDetailRoute } from "@/app/routes/tournament/staff-tournament-detail-route";
+import { StaffTournamentListRoute } from "@/app/routes/tournament/staff-tournament-list-route";
 import { StaffWaitlistRoute } from "@/app/routes/tournament/staff-waitlist-route";
 import { accountRoutes } from "@/config/account-routes";
 import { legalRoutes } from "@/config/legal-routes";
