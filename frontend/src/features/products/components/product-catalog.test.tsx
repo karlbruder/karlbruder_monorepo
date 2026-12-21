@@ -96,6 +96,24 @@ it("creates an unattached product once with a normalized price and keeps entries
   expect(onChanged).toHaveBeenCalled();
 });
 
+it("keeps a created product visible when the refreshed list is still missing it", async () => {
+  fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "POST"
+    ? json({ ...iniciante, id: 9 }, 201)
+    : json([plena]));
+  renderCatalog();
+  await screen.findByRole("heading", { name: "Inscrição Plena" });
+  fireEvent.click(screen.getByRole("button", { name: "Criar produto" }));
+  const form = within(screen.getByRole("form", { name: "Novo produto" }));
+  fireEvent.change(form.getByLabelText("Nome do produto *"), { target: { value: "Inscrição Iniciante" } });
+  fireEvent.change(form.getByLabelText("Descrição dos benefícios *"), { target: { value: "Primeira competição" } });
+  fireEvent.change(form.getByLabelText("Preço inicial em BRL *"), { target: { value: "80,00" } });
+  fireEvent.click(form.getByRole("button", { name: "Criar produto" }));
+  expect(await screen.findByText("Produto criado.")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Inscrição Iniciante" })).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("searchbox", { name: "Buscar produtos" }), { target: { value: "iniciante" } });
+  expect(screen.getByRole("heading", { name: "Inscrição Iniciante" })).toBeInTheDocument();
+});
+
 it("reviews an edit with its known uses and sends nothing when cancelled", async () => {
   fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "PATCH" ? json({ ...plena, name: "Plena 2027" }) : json([plena]));
   const { source, onChanged } = renderCatalog();

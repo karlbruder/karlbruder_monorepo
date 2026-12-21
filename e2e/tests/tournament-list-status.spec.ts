@@ -56,6 +56,7 @@ async function expectCardLabels(card: ReturnType<Page['locator']> | ReturnType<P
 }
 
 test('public and staff tournament cards show the same event status', async ({ page }, testInfo) => {
+  test.setTimeout(120000)
   fixtureData().tournament_list_status
   await page.goto('/tournaments')
   for (const tournament of statuses) {

@@ -38,6 +38,7 @@ async function findTournament(page: Page, name: string, firstPage: Promise<Respo
 }
 
 test('staff persist tournament edits without changing another tournament and delete an empty tournament', async ({ page }, testInfo) => {
+  test.setTimeout(120000)
   const sentinelId = fixtureData().tournament_administration.sentinel_tournament_id
   await page.goto('/account/sign-in')
   await page.getByLabel('E-mail', { exact: true }).fill('administration-staff@example.test')

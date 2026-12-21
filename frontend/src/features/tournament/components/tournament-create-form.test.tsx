@@ -20,7 +20,7 @@ it("shows creation and scoring controls in English", () => {
 });
 
 it("collects registration windows and administrative flags with the competition draft", async () => {
-  const onSubmit = vi.fn(async (draft: TournamentDraft) => draft);
+  const onSubmit = vi.fn<(draft: TournamentDraft) => Promise<void>>(async () => {});
   render(<LanguageProvider><TournamentCreateForm onSubmit={onSubmit} onCancel={vi.fn()} /></LanguageProvider>);
   fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Copa" } });
   fireEvent.change(screen.getByLabelText("Descrição"), { target: { value: "Evento" } });

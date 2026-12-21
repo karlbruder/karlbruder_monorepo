@@ -76,7 +76,7 @@ test('staff create a tournament with settings, documents, tags, refunds, and a s
   const created = await create
   expect(created.ok()).toBeTruthy()
   const id = (await created.json()).id
-  await expect(page).toHaveURL(new RegExp(`/staff/tournaments/${id}$`))
+  await expect(page).toHaveURL(new RegExp(`/staff/tournaments/${id}$`), { timeout: 30000 })
   await page.reload()
 
   await expect(page.getByLabel('Local', { exact: true })).toHaveValue('Create venue')

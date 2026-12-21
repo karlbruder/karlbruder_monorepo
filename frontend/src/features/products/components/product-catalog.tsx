@@ -44,7 +44,15 @@ export function ProductCatalog({ userId, knownUses, onChanged }: Props) {
     {created && <p role="status">{t("created")}</p>}
     {creating && <ProductCreateForm userId={userId}
       onCancel={() => setCreating(false)}
-      onCreated={async () => { setCreating(false); setCreated(true); await refresh(); }} />}
+      onCreated={async (product) => {
+        await refresh();
+        client.setQueryData<CatalogProduct[]>([...catalogProductsKey, userId], current => {
+          const products = current ?? [];
+          return products.some(item => item.id === product.id) ? products : [...products, product];
+        });
+        setCreating(false);
+        setCreated(true);
+      }} />}
     <div className="product-catalog-panel">
       <label>{t("search")}<input type="search" value={search} placeholder={t("searchPlaceholder")} onChange={event => setSearch(event.target.value)} /></label>
       <p className="product-catalog-note">{t("searchHint")}</p>

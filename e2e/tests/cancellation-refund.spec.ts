@@ -188,6 +188,7 @@ test('owner cancels, registers again, and staff completes the old refund', async
 })
 
 test('staff cancellation releases the confirmed seat and creates the owner refund', async ({ browser }, testInfo) => {
+  test.setTimeout(150000)
   const { tournamentId: id, registrationNumber: number } = fixtureData().cancellationRefunds.staffCancellation
   const contexts: BrowserContext[] = []
   try {

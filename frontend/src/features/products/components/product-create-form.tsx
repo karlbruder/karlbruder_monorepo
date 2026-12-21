@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState, type FormEvent } from "react";
-import { createProduct } from "@/features/products/api/staff-catalog";
+import { createProduct, type CatalogProduct } from "@/features/products/api/staff-catalog";
 import { captureSessionScope } from "@/lib/session-scope";
 import { isValidBrlAmount, normalizeBrlAmount } from "@/utils/brl-amount";
 
-type Props = { userId: string; onCreated: () => Promise<void>; onCancel: () => void };
+type Props = { userId: string; onCreated: (product: CatalogProduct) => Promise<void>; onCancel: () => void };
 
 export function ProductCreateForm({ userId, onCreated, onCancel }: Props) {
   const { t } = useTranslation("products");
@@ -25,8 +25,8 @@ export function ProductCreateForm({ userId, onCreated, onCancel }: Props) {
     const scope = captureSessionScope();
     inFlight.current = true; setPending(true); setFailed(false);
     try {
-      await createProduct(userId, { name: name.trim(), description: description.trim(), amount: normalizeBrlAmount(amount) });
-      if (scope.isCurrent()) await onCreated();
+      const product = await createProduct(userId, { name: name.trim(), description: description.trim(), amount: normalizeBrlAmount(amount) });
+      if (scope.isCurrent()) await onCreated(product);
     } catch {
       if (scope.isCurrent()) setFailed(true);
     } finally {

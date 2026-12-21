@@ -23,7 +23,6 @@ const formats: BracketFormat[] = [
 ];
 const regions: BracketRegion[] = ["limbs", "torso", "head"];
 type Modality = BracketModality;
-type Format = BracketFormat;
 type Region = BracketRegion;
 
 const modalityLabelKeys = {

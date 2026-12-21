@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import "@/features/tournament/components/staff-bracket-settings.css";
 import "@/features/tournament/components/tournament-documents.css";
@@ -38,7 +39,7 @@ const createErrorKeys: Record<string, { namespace: "competition" | "staffTournam
   slug_in_use: { namespace: "staffTournament", key: "slugInUse" },
 };
 
-function fileError(file: File, allowedTypes: string[], t: (key: string, options?: Record<string, string>) => string, label: string) {
+function fileError(file: File, allowedTypes: string[], t: TFunction<"competition">, label: string) {
   if (!file.size || file.size > maxFileBytes) return t("fileTooLarge", { label });
   if ([...file.name].length > 255) return t("invalidFileName");
   if (!allowedTypes.includes(file.type)) return t("invalidFileFormat", { label });

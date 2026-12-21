@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { findMonomachiaTournament } from "@/features/brackets/utils/find-monomachia-tournament";
 
 it("finds the unique 2027 Monomachia tournament", () => {

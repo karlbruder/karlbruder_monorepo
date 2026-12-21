@@ -86,6 +86,7 @@ test('staff manage a standalone product whose changes reach linked tournaments w
     await form.getByLabel('Preço inicial em BRL *').fill(original.price)
     await form.getByRole('button', { name: 'Criar produto' }).click()
     await expect(staff.getByText('Produto criado.')).toBeVisible()
+    await expect(staff.getByRole('heading', { name: original.name })).toBeVisible()
     await staff.getByRole('searchbox', { name: 'Buscar produtos' }).fill('catalog standalone')
     const created = staff.getByRole('listitem', { name: original.name })
     await expect(created).toContainText('R$ 60,00')
