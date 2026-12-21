@@ -22,9 +22,9 @@ def prepare_participants(existing, entries, capacity: int):
         if experience is not None and (not isinstance(experience, int) or isinstance(experience, bool) or not 0 <= experience <= 100):
             raise ValueError("Enter between 0 and 100 years of experience, or leave it blank.")
         if not name or (registration_id is None and not club):
-            raise ValueError("Enter the name and school of each external competitor.")
+            raise ValueError("Enter the name and club of each external competitor.")
         if len(name) > 200 or len(club) > 200:
-            raise ValueError("Names and schools must have at most 200 characters.")
+            raise ValueError("Names and clubs must have at most 200 characters.")
         if registration_id is not None and registration_id in linked:
             continue
         if len(existing) + len(additions) >= capacity:

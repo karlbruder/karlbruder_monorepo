@@ -26,7 +26,6 @@ const tournament = {
   id: 42,
   name: 'Monomachia Karlbrüder 2027',
   slug: 'monomachia-2027',
-  discipline: 'longsword',
   starts_at: '2027-01-17T12:00:00Z',
   location: null,
   registration_opens_on: '2026-11-01',
@@ -179,7 +178,7 @@ describe('Monomachia registration entry', () => {
 
     expect(await screen.findByRole('heading', { name: tournament.name })).toBeInTheDocument()
     expect(request).toHaveBeenCalledWith(monomachiaListUrl, expect.objectContaining({ signal: expect.any(AbortSignal) }))
-    expect(screen.getByText('Espada longa (longsword)')).toBeInTheDocument()
+    expect(screen.queryByText('Espada longa (longsword)')).not.toBeInTheDocument()
     expect(screen.getByText(new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(tournament.starts_at)))).toBeInTheDocument()
     expect(screen.getAllByText('A confirmar')).toHaveLength(1)
     expect(screen.getByText(/De .* a /)).toBeInTheDocument()

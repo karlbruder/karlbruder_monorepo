@@ -280,7 +280,7 @@ def _rounds_from_phase(session: Session, phase: Phase) -> list[dict]:
             round_data["match_time_limit_seconds"] = round_row.match_time_limit_seconds
         if arenas:
             round_data["arenas"] = [
-                {"number": arena.number, "school": arena.school, "judge_name": arena.judge_name}
+                {"number": arena.number, "club": arena.club, "judge_name": arena.judge_name}
                 for arena in arenas
             ]
         result.append(round_data)
@@ -320,10 +320,10 @@ def _match_from_row(session: Session, match: Match) -> dict:
         data["time_expired"] = True
     if match.arena_number is not None:
         data["arena_number"] = match.arena_number
-    if match.judge_school_conflict_count is not None:
-        data["judge_school_conflict_count"] = match.judge_school_conflict_count
-    if match.judge_or_competitor_school_missing is not None:
-        data["judge_or_competitor_school_missing"] = match.judge_or_competitor_school_missing
+    if match.judge_club_conflict_count is not None:
+        data["judge_club_conflict_count"] = match.judge_club_conflict_count
+    if match.judge_or_competitor_club_missing is not None:
+        data["judge_or_competitor_club_missing"] = match.judge_or_competitor_club_missing
     return data
 
 
@@ -363,12 +363,12 @@ def _remap_pairing_block(block, id_map: dict) -> None:
                 _mapped_competitor_id(competitor_id, id_map)
                 for competitor_id in pairing_input["active_ids"]
             ]
-        for key in ("previous", "edge_costs", "school_conflicts"):
+        for key in ("previous", "edge_costs", "club_conflicts"):
             if key not in pairing_input:
                 continue
             remapped = []
             for item in pairing_input[key]:
-                if key == "school_conflicts":
+                if key == "club_conflicts":
                     remapped.append([
                         _mapped_competitor_id(item[0], id_map),
                         _mapped_competitor_id(item[1], id_map),
@@ -516,7 +516,7 @@ def _replace_phases(session: Session, bracket: Bracket, state: dict) -> None:
                 session.add(RoundArena(
                     round_id=round_row.id,
                     number=arena["number"],
-                    school=arena.get("school") or "",
+                    club=arena.get("club") or "",
                     judge_name=arena.get("judge_name") or "",
                 ))
             for match_data in round_data.get("matches") or []:
@@ -537,8 +537,8 @@ def _replace_phases(session: Session, bracket: Bracket, state: dict) -> None:
                     red_b=match_data.get("red_b", 0),
                     time_expired=bool(match_data.get("time_expired")),
                     arena_number=match_data.get("arena_number"),
-                    judge_school_conflict_count=match_data.get("judge_school_conflict_count"),
-                    judge_or_competitor_school_missing=match_data.get("judge_or_competitor_school_missing"),
+                    judge_club_conflict_count=match_data.get("judge_club_conflict_count"),
+                    judge_or_competitor_club_missing=match_data.get("judge_or_competitor_club_missing"),
                 )
                 session.add(match)
                 session.flush()

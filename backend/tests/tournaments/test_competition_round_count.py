@@ -25,7 +25,7 @@ def competition_setup(monkeypatch, db_session):
 def test_final_generation_uses_only_the_selected_arena(setup):
     client, key, session, _ = setup
     tournament_id = _create_event(client, key)
-    arenas = [{"number": n, "school": f"School {n}", "judge_name": f"Judge {n}"} for n in (1, 2, 3)]
+    arenas = [{"number": n, "club": f"Club {n}", "judge_name": f"Judge {n}"} for n in (1, 2, 3)]
     tournament = session.get(Tournament, tournament_id)
     replace_bracket_settings(session, tournament, {
         "qualification_format": "swiss", "finals_format": "round_robin", "arenas": arenas,

@@ -71,7 +71,7 @@ def test_first_round_prefers_different_clubs_over_similar_experience():
     round_ = state["qualification"][0]
     assert all(clubs[m["a"]] != clubs[m["b"]] for m in round_["matches"])
     audit = round_["pairing"]
-    assert audit["objective"][audit["objective_criteria"].index("same_school")] == 0
+    assert audit["objective"][audit["objective_criteria"].index("same_club")] == 0
     assert audit["strict_future"]
 
 
@@ -80,7 +80,7 @@ def test_first_round_blocks_unavoidable_same_club_matches_even_with_rematch_auth
     for i, player in enumerate(state["participants"]):
         player["club"] = "Karlbruder" if i < 6 else "Outra"
     snapshot = deepcopy(state)
-    with pytest.raises(engine.CompetitionError, match="same-school matches"):
+    with pytest.raises(engine.CompetitionError, match="same-club matches"):
         engine.generate_round(state, seed="unbalanced-clubs", allow_rematches=True, actor="admin")
     assert state == snapshot
 
@@ -99,14 +99,14 @@ def test_first_round_blocks_unavoidable_same_club_matches_even_with_rematch_auth
     ("Grifo de Fogo", "Grifo de Fogo Bauru"),
     ("Wolfsherz", "Wolfsherzz"),
 ])
-def test_school_aliases_or_high_similarity_are_forbidden_only_in_first_round(first, second):
+def test_club_aliases_or_high_similarity_are_forbidden_only_in_first_round(first, second):
     state = make_state(8)
     state["participants"][0]["club"] = first
     state["participants"][1]["club"] = second
     engine.update_round_target(state)
     ctx = engine.pairing_context(state, "aliases")
     pair = swiss.edge(0, 1)
-    assert pair in ctx["school_conflicts"]
+    assert pair in ctx["club_conflicts"]
     assert pair not in swiss.eligible_edges(ctx, True)
     assert pair not in swiss.eligible_edges(ctx, False)
     assert pair in swiss.eligible_edges(ctx, True, first_round=False)
@@ -115,7 +115,7 @@ def test_school_aliases_or_high_similarity_are_forbidden_only_in_first_round(fir
     assert swiss.validate_plan(ctx, [swiss.encode(r["pairs"], r["bye"]) for r in state["qualification"][0]["pairing"]["certificate"]])
 
 
-def test_experience_is_minimized_after_school_restriction_and_unknown_is_not_zero():
+def test_experience_is_minimized_after_club_restriction_and_unknown_is_not_zero():
     state = make_state(8)
     for i, player in enumerate(state["participants"]):
         player.update(club="A" if i < 4 else "B", experience=(i % 4) * 5,
@@ -168,7 +168,7 @@ def test_club_has_no_effect_after_first_round():
     b = second["qualification"][1]["pairing"]
     assert a["generated"] == b["generated"]
     assert a["objective"] == b["objective"]
-    assert "same_school" not in a["objective_criteria"]
+    assert "same_club" not in a["objective_criteria"]
     assert a["rematches"] == 0
     assert first["swiss_plan"] == second["swiss_plan"]
 

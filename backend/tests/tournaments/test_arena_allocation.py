@@ -6,7 +6,7 @@ from random import Random
 import pytest
 
 from app.tournaments.services.arena_allocation import allocate_round, select_arenas
-from app.tournaments.services.school_names import normalize_club, similar_clubs
+from app.tournaments.services.club_names import normalize_club, similar_clubs
 
 
 def example(schools):
@@ -23,7 +23,7 @@ def example(schools):
 
 def arenas_for(*schools):
     return [
-        {"number": number, "school": school, "judge_name": f"Juiz {number}"}
+        {"number": number, "club": school, "judge_name": f"Juiz {number}"}
         for number, school in enumerate(schools, start=1)
     ]
 
@@ -62,7 +62,7 @@ def test_assigns_real_matches_once_and_balances_even_with_more_arenas():
             assert all(after[k] == v for k, v in before.items())
 
 
-def test_avoids_school_aliases_and_preserves_judge_snapshot():
+def test_avoids_club_aliases_and_preserves_judge_snapshot():
     round_data, participants = example([
         "Kalbruder", "Karlbrüder Itapira",
         "Stalhfechet", "Stahlfechter/Rosa del Pueblo",
@@ -70,23 +70,23 @@ def test_avoids_school_aliases_and_preserves_judge_snapshot():
     ])
     arenas = arenas_for("Karlbrüder", "Stahlfechter", "Compagnia Di Marte")
     allocate_round(round_data, participants, arenas)
-    assert [m["judge_school_conflict_count"] for m in round_data["matches"]] == [0, 0, 0]
+    assert [m["judge_club_conflict_count"] for m in round_data["matches"]] == [0, 0, 0]
     assert len({m["arena_number"] for m in round_data["matches"]}) == 3
     arenas[0]["judge_name"] = "Outro juiz"
     assert round_data["arenas"][0]["judge_name"] == "Juiz 1"
 
 
-def test_reports_unavoidable_conflicts_and_missing_schools():
+def test_reports_unavoidable_conflicts_and_missing_clubs():
     round_data, participants = example(["Grifo de Fogo Bauru", "Grifo de fogo", "", "Gladius"])
     allocate_round(round_data, participants, arenas_for("Grifo de Fogo"))
     first, second = round_data["matches"]
-    assert first["judge_school_conflict_count"] == 2
-    assert not first["judge_or_competitor_school_missing"]
-    assert second["judge_school_conflict_count"] == 0
-    assert second["judge_or_competitor_school_missing"]
+    assert first["judge_club_conflict_count"] == 2
+    assert not first["judge_or_competitor_club_missing"]
+    assert second["judge_club_conflict_count"] == 0
+    assert second["judge_or_competitor_club_missing"]
     allocate_round(round_data, participants, arenas_for(""))
-    assert all(m["judge_or_competitor_school_missing"] for m in round_data["matches"])
-    assert all(m["judge_school_conflict_count"] == 0 for m in round_data["matches"])
+    assert all(m["judge_or_competitor_club_missing"] for m in round_data["matches"])
+    assert all(m["judge_club_conflict_count"] == 0 for m in round_data["matches"])
 
 
 def test_assignment_is_globally_minimal_among_balanced_solutions():
@@ -97,7 +97,7 @@ def test_assignment_is_globally_minimal_among_balanced_solutions():
             round_data, participants = example([rng.choice(options) for _ in range(2 * n)])
             arenas = arenas_for(*(rng.choice(options) for _ in range(k)))
             clubs = {p["id"]: normalize_club(p["club"]) for p in participants}
-            judges = [normalize_club(a["school"]) for a in arenas]
+            judges = [normalize_club(a["club"]) for a in arenas]
             hits = [
                 [sum(similar_clubs(clubs[m[side]], judge) for side in ("a", "b")) for judge in judges]
                 for m in round_data["matches"]

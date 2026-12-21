@@ -17,5 +17,5 @@ class RoundArena(BaseModel):
         ForeignKey("public.competition_rounds.id", ondelete="CASCADE"), nullable=False
     )
     number: Mapped[int] = mapped_column(Integer, nullable=False)
-    school: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    club: Mapped[str] = mapped_column(String(200), nullable=False, default="")
     judge_name: Mapped[str] = mapped_column(String(200), nullable=False, default="")

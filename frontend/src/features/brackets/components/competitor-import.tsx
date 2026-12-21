@@ -209,7 +209,7 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
                         ? [...new Set([...old, reg.id])] : old.filter(value => value !== reg.id))} />
                     <span className="bc-import-person-info">
                       <strong>{reg.name}</strong>
-                      <small>{reg.club || t("schoolNotSpecified")} · {reg.pass_name} · {reg.source_tournament_name}</small>
+                      <small>{reg.club || t("clubNotSpecified")} · {reg.pass_name} · {reg.source_tournament_name}</small>
                     </span>
                     <span className={`bc-import-status ${reg.registration_status === "confirmed" ? "bc-import-status-confirmed" : ""}`}>
                       {registrationStatusLabel(reg.registration_status)}
@@ -234,7 +234,7 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
             <label>{t("competitorName")}
               <input required maxLength={200} value={name} disabled={disabled} onChange={event => setName(event.target.value)} />
             </label>
-            <label>{t("schoolOrClub")}
+            <label>{t("club")}
               <input required maxLength={200} value={club} disabled={disabled} onChange={event => setClub(event.target.value)} />
             </label>
             <label>{t("yearsOfExperienceOptional")}
@@ -265,7 +265,7 @@ export function CompetitorImport({ id, admin, participants, busy, act }: Props) 
               <h4>{t("preview")}: {fileName} ({csvRows.length} {t("competitors")})</h4>
               <div className="bc-import-preview bc-table-wrap">
                 <table>
-                  <thead><tr><th scope="col">{t("name")}</th><th scope="col">{t("school")}</th><th scope="col">{t("yearsOfPractice")}</th></tr></thead>
+                  <thead><tr><th scope="col">{t("name")}</th><th scope="col">{t("club")}</th><th scope="col">{t("yearsOfPractice")}</th></tr></thead>
                   <tbody>{csvRows.map((row, index) => (
                     <tr key={index}><td>{row.name}</td><td>{row.club}</td><td>{row.experience ?? "—"}</td></tr>
                   ))}</tbody>

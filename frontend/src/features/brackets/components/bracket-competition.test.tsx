@@ -98,7 +98,7 @@ it("blocks generation for an unsaved invalid count and confirms early qualificat
 it("sends the selected arena numbers when generating a final", async () => {
   const act = vi.fn(async () => {});
   const data = {
-    revision: 1, available_arenas: [1, 2, 3].map(number => ({ number, school: "Escola", judge_name: "Juiz" })), modalities: [],
+    revision: 1, available_arenas: [1, 2, 3].map(number => ({ number, club: "Clube", judge_name: "Juiz" })), modalities: [],
     state: {
       points: { limbs: 1, torso: 3, head: 3 }, participants: [0, 1, 2, 3].map(i => ({ id: i, name: `Atleta ${i}`, club: `Escola ${i}`, active: true })),
       qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true }], finals: [],
@@ -118,7 +118,7 @@ it("sends the selected arena numbers when generating a final", async () => {
 
 it("selects all configured arenas by default for a qualification round", () => {
   const data = {
-    revision: 1, available_arenas: [1, 2, 3].map(number => ({ number, school: "Escola", judge_name: "Juiz" })), modalities: [],
+    revision: 1, available_arenas: [1, 2, 3].map(number => ({ number, club: "Clube", judge_name: "Juiz" })), modalities: [],
     state: {
       points: { limbs: 1, torso: 3, head: 3 }, participants: [0, 1, 2, 3].map(i => ({ id: i, name: `Atleta ${i}`, club: `Escola ${i}`, active: true })),
       qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true, arenas: [{ number: 2 }] }], finals: [],

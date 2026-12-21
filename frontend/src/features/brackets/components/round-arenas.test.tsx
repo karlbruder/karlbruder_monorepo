@@ -5,16 +5,16 @@ import { ArenaGenerationDialog, RoundArenaMatches } from "@/features/brackets/co
 import { CompetitionRequestError, type Match, type Round } from "@/features/brackets/api/competition";
 
 const arenas = [
-  { number: 1, judge_name: "Ana", school: "Karlbrüder" },
-  { number: 2, judge_name: "Paulo", school: "Grifo de Fogo" },
-  { number: 3, judge_name: "Maria", school: "Stahlfechter" },
+  { number: 1, judge_name: "Ana", club: "Karlbrüder" },
+  { number: 2, judge_name: "Paulo", club: "Grifo de Fogo" },
+  { number: 3, judge_name: "Maria", club: "Stahlfechter" },
 ];
 
 function match(id: string, arena: number, conflicts = 0): Match {
   return {
     id, a: 1, b: 2, assaults: [], score_a: 0, score_b: 0,
     confirmed: false, video: "", outcome: "normal", yellow_a: 0,
-    yellow_b: 0, red_a: 0, red_b: 0, arena_number: arena, judge_school_conflict_count: conflicts,
+    yellow_b: 0, red_a: 0, red_b: 0, arena_number: arena, judge_club_conflict_count: conflicts,
   };
 }
 
@@ -48,7 +48,7 @@ it("groups matches by arena, displays unavoidable conflicts and filters the queu
   expect(within(first).getByText("m1")).toBeInTheDocument();
   expect(within(first).getByText("m3")).toBeInTheDocument();
   expect(within(second).getByText("m2")).toBeInTheDocument();
-  expect(within(second).getByText("Conflito de escola")).toBeInTheDocument();
+  expect(within(second).getByText("Conflito de clube")).toBeInTheDocument();
   fireEvent.change(screen.getByRole("combobox", { name: "Visualizar" }), { target: { value: "2" } });
   expect(screen.queryByRole("region", { name: "Arena 1" })).not.toBeInTheDocument();
   expect(screen.getByText("m2")).toBeInTheDocument();
@@ -57,7 +57,7 @@ it("groups matches by arena, displays unavoidable conflicts and filters the queu
 it("does not show staff diagnostics in a public queue", () => {
   render(<LanguageProvider><RoundArenaMatches round={round} renderMatch={m => <button key={m.id}>{m.id}</button>} /></LanguageProvider>);
   expect(screen.queryByText("Paulo")).not.toBeInTheDocument();
-  expect(screen.queryByText("Conflito de escola")).not.toBeInTheDocument();
+  expect(screen.queryByText("Conflito de clube")).not.toBeInTheDocument();
   expect(screen.getByText("m2")).toBeInTheDocument();
 });
 

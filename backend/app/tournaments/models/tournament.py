@@ -53,7 +53,6 @@ class Tournament(BaseModel):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     slug: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
-    discipline: Mapped[str | None] = mapped_column(String(80))
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     is_internal: Mapped[bool] = mapped_column(

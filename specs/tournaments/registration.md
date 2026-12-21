@@ -1,7 +1,7 @@
 # Tournament registration
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-04
+**Last updated**: 2026-12-20
 
 | Field | Value |
 | --- | --- |
@@ -69,7 +69,7 @@ The product owner's answers establish the required personal and sporting fields 
 | --- | --- | --- |
 | Personal | Full name, email, document type (`cpf` or `passport`) and number, phone, city, country, birth date | Required |
 | Sporting | HEMA practice duration and/or start year, prior tournament count | Required; provide duration, start year, or both |
-| Optional affiliation and location | School/team, responsible instructor, state/province | Optional; may be left blank |
+| Optional affiliation and location | Club, responsible instructor, state/province | Optional; may be left blank |
 | Additional athlete information | Social name, HEMA Ratings reference, handedness, category/special-case information | Optional |
 | Safety | Emergency contact name and phone, equipment declaration, physical-fitness declaration | Required |
 | Restricted safety information | Safety note relevant to participation | Optional; collected only when needed and restricted to authorized staff |
@@ -132,7 +132,7 @@ The latest answers supersede both issue #20's creation-time waitlisting and the 
 - **REG-AC-004:** A request outside the configured registration window returns 400 and creates no registration.
 - **REG-AC-005:** A non-admin participant can retrieve their own registration but cannot retrieve another user's record by registration number alone. Guild staff retain their global admin access.
 - **REG-AC-006:** Public responses omit safety notes, identity document numbers, payment proofs, and private contact details.
-- **REG-AC-007:** Missing required personal/sporting information, emergency contact information, or required declarations, including the separate truthful-information choice, rejects submission. HEMA experience accepts duration, start year, or both. Blank school/team, instructor, state/province, handedness, and category/special-case fields are accepted.
+- **REG-AC-007:** Missing required personal/sporting information, emergency contact information, or required declarations, including the separate truthful-information choice, rejects submission. HEMA experience accepts duration, start year, or both. Blank club, instructor, state/province, handedness, and category/special-case fields are accepted.
 - **REG-AC-008:** A registration email that does not match the normalized account email rejects creation. Changing the account email afterward does not change registration ownership or invalidate the registration.
 - **REG-AC-009:** Email/document values differing only in case, whitespace, dots, or dashes are treated as the same value for the relevant comparison and uniqueness checks.
 - **REG-AC-010:** A repeated create request while the first successful registration remains non-cancelled returns the ordinary duplicate error rather than creating a second record, even if the client lost the original response.

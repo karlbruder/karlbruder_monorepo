@@ -26,7 +26,7 @@ def competition_registration_rows(session, tournament, registration_ids=None, pa
         )
     return [
         {"id": registration.id, "name": (registration.social_name or "").strip() or registration.full_name,
-         "club": registration.school_or_team_name or "", "pass_id": pass_id,
+         "club": registration.club or "", "pass_id": pass_id,
          "pass_name": pass_name, "registration_status": registration.registration_status,
          "hema_started_year": registration.hema_started_year,
          "source_tournament_id": tournament.id, "source_tournament_name": tournament.name}

@@ -209,7 +209,6 @@ export default function TournamentRegistration({
                 <dl className="registration-facts">
                   <div><dt>{t("tournamentStart")}</dt><dd>{eventDate(tournament.starts_at, locale, t)}</dd></div>
                   {tournament.ends_at && <div><dt>{t("tournamentEnd")}</dt><dd>{eventDate(tournament.ends_at, locale, t)}</dd></div>}
-                  <div><dt>{t("discipline")}</dt><dd>{tournament.discipline === "longsword" ? t("longsword") : tournament.discipline || t("toBeConfirmed")}</dd></div>
                   <div><dt>{t("location")}</dt><dd>{tournament.location || t("toBeConfirmed")}</dd></div>
                   <div><dt>{t("registrationWindow")}</dt><dd>{registrationWindow(tournament, locale, t)}</dd></div>
                 </dl>

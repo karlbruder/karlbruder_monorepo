@@ -36,7 +36,6 @@ export type Tournament = {
   id: number;
   name: string;
   slug: string;
-  discipline: string | null;
   starts_at: string;
   ends_at?: string | null;
   location: string | null;
@@ -91,7 +90,7 @@ export type RegistrationCreate = {
   city: string;
   state_or_province: string | null;
   country: string;
-  school_or_team_name: string | null;
+  club: string | null;
   instructor_name: string | null;
   hema_experience_description: string | null;
   hema_started_year: number | null;
@@ -283,7 +282,6 @@ function isTournament(value: unknown): value is Tournament {
     isAcceptanceEvidence(event) &&
     typeof event.is_registration_closed === "boolean" &&
     (event.refunds_allowed === undefined || typeof event.refunds_allowed === "boolean") &&
-    isNullableString(event.discipline) &&
     isNullableString(event.location) &&
     isNullableString(event.registration_opens_on) &&
     isNullableString(event.registration_closes_on) &&

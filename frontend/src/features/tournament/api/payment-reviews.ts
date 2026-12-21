@@ -14,7 +14,7 @@ export type ReviewDetail = {
     tournament_id: number; registration_number: string; registration_status: string;
     full_name: string; social_name: string | null; birth_date: string;
     identity_document_type: string; identity_document_number: string;
-    school_or_team_name: string | null; instructor_name: string | null;
+    club: string | null; instructor_name: string | null;
     hema_experience_description: string | null; hema_started_year: number | null;
     previous_tournament_count: number; category_or_eligibility_note: string | null;
     declares_has_required_equipment: boolean; declares_physically_fit: boolean;

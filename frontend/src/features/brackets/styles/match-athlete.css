@@ -6,7 +6,7 @@
   overflow-wrap: anywhere;
 }
 
-.bc-page .bc-athlete-school {
+.bc-page .bc-athlete-club {
   display: block;
   margin-top: 4px;
   color: var(--bc-muted);
@@ -21,7 +21,7 @@
   flex: 1 1 auto;
 }
 
-.bc-page .bc-match .bc-athlete-school {
+.bc-page .bc-match .bc-athlete-club {
   color: var(--bc-muted);
 }
 
@@ -29,24 +29,24 @@
   flex: 0 0 auto;
 }
 
-.bc-page .bc-score-side .bc-athlete-school {
+.bc-page .bc-score-side .bc-athlete-club {
   color: #fff;
   opacity: .85;
   font-size: .79rem;
 }
 
-.bc-page .bc-match-result .bc-athlete-school {
+.bc-page .bc-match-result .bc-athlete-club {
   color: inherit;
   opacity: .85;
   font-size: .85rem;
   margin-top: 0;
 }
 
-.bc-page .bc-history .bc-athlete-school {
+.bc-page .bc-history .bc-athlete-club {
   color: var(--bc-muted);
   font-size: .75rem;
 }
 
-.bc-page .bc-swiss-edit .bc-athlete-school {
+.bc-page .bc-swiss-edit .bc-athlete-club {
   margin-top: 2px;
 }

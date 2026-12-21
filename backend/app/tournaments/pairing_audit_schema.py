@@ -32,7 +32,7 @@ class PairingInput(BaseModel):
     remaining: int
     previous: list[tuple[tuple[int, int], int]]
     edge_costs: list[tuple[tuple[PairingVertex, PairingVertex], list[int]]]
-    school_conflicts: list[tuple[int, int]]
+    club_conflicts: list[tuple[int, int]]
 
     @field_validator("deficits", "byes", mode="before")
     @classmethod
@@ -88,9 +88,28 @@ class PairingAudit(BaseModel):
 PairingAudit.model_rebuild()
 
 
+def _rename_legacy_conflict_key(payload: dict) -> dict:
+    """Accept the earlier school_conflicts key when reading a stored audit."""
+    if not isinstance(payload, dict):
+        return payload
+    normalized = dict(payload)
+    pairing_input = normalized.get("input")
+    if isinstance(pairing_input, dict) and "school_conflicts" in pairing_input:
+        pairing_input = dict(pairing_input)
+        if "club_conflicts" not in pairing_input:
+            pairing_input["club_conflicts"] = pairing_input.pop("school_conflicts")
+        else:
+            pairing_input.pop("school_conflicts", None)
+        normalized["input"] = pairing_input
+    original = normalized.get("original")
+    if isinstance(original, dict) and "input" in original:
+        normalized["original"] = _rename_legacy_conflict_key(original)
+    return normalized
+
+
 def validate_pairing_audit(payload: dict) -> dict:
     """Reject a pairing document that does not match the stored audit schema."""
-    dumped = PairingAudit.model_validate(payload).model_dump(mode="json")
+    dumped = PairingAudit.model_validate(_rename_legacy_conflict_key(payload)).model_dump(mode="json")
     if dumped.get("original") is None:
         dumped.pop("original", None)
     if dumped.get("edits") is None:

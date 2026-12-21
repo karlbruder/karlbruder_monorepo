@@ -39,7 +39,7 @@ function Ranking({rows,title}:{rows:Standing[];title:string}){
    <small className="bc-muted">{tr("pfPointsScoredPtPointsAgainstWWins")}</small>
  </section>;
 }
-function schoolLabel(club?: string): string {
+function clubLabel(club?: string): string {
   return club?.trim() || "";
 }
 
@@ -52,7 +52,7 @@ function AthleteIdentity({ name, club, winner = false }: {
   return (
     <b className="bc-athlete-identity">
       {name || tr("athleteLabel")}
-      <small className="bc-athlete-school">{(schoolLabel(club) || tr("schoolNotSpecified"))}</small>
+      <small className="bc-athlete-club">{(clubLabel(club) || tr("clubNotSpecified"))}</small>
       {winner && <em>{tr("winner")}</em>}
     </b>
   );
@@ -152,7 +152,7 @@ export function MatchDetail({m,round,phase,names,clubs,admin,act,busy,close,poin
                 : result.kind === "draw" ? tr("draw") : tr("noWinner")}
             </strong>
             {result.kind === "win" && (
-              <small className="bc-athlete-school">{(schoolLabel(clubs[m[result.side]]) || tr("schoolNotSpecified"))}</small>
+              <small className="bc-athlete-club">{(clubLabel(clubs[m[result.side]]) || tr("clubNotSpecified"))}</small>
             )}
             <small>
               {result.kind === "win" && result.walkover
@@ -330,7 +330,7 @@ export function Manage({
         <details className="bc-participant-list">
           <summary>{tr("viewParticipants")} ({state.participants.length})</summary>
           <div className="bc-participant-filter">
-            <input type="search" aria-label={tr("searchParticipantOrSchool")}
+            <input type="search" aria-label={tr("searchParticipantOrClub")}
               placeholder={tr("participantSearchPlaceholder")} value={participantFilter}
               onChange={e => setParticipantFilter(e.target.value)} />
           </div>
@@ -340,7 +340,7 @@ export function Manage({
             </p>}
             {people.map(p => (
               <div className="bc-person" key={p.id}>
-                <div><strong>{p.name}</strong><small>{p.club || tr("schoolNotSpecified")}</small></div>
+                <div><strong>{p.name}</strong><small>{p.club || tr("clubNotSpecified")}</small></div>
                 <button disabled={busy || state.completed || !!state.finals.length || !!last && !last.closed}
                   onClick={() => run({ action: "active", participant_id: p.id, active: !p.active })}>
                   {p.active ? tr("deactivate") : tr("reactivate")}

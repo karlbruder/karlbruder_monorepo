@@ -73,7 +73,6 @@ WHERE NOT EXISTS (
 INSERT INTO public.tournaments (
     name,
     slug,
-    discipline,
     starts_at,
     ends_at,
     location,
@@ -83,7 +82,6 @@ INSERT INTO public.tournaments (
 SELECT
     'Monomachia',
     'monomachia-2027',
-    'A confirmar',
     -- Local placeholder times. The event schedule is not yet confirmed.
     TIMESTAMPTZ '2027-01-16 00:00:00-03',
     TIMESTAMPTZ '2027-01-17 00:00:00-03',
@@ -186,10 +184,10 @@ BEGIN
                     description, product_name, product_description, amount)
     LOOP
         INSERT INTO public.tournaments (
-            name, slug, description, discipline, starts_at, ends_at, location,
+            name, slug, description, starts_at, ends_at, location,
             registration_opens_on, registration_closes_on, competitor_capacity, is_internal
         )
-        SELECT fixture.name, fixture.slug, fixture.description, 'Espada longa',
+        SELECT fixture.name, fixture.slug, fixture.description,
             (CURRENT_DATE + fixture.days_ahead + TIME '09:00') AT TIME ZONE 'America/Sao_Paulo',
             (CURRENT_DATE + fixture.days_ahead + TIME '18:00') AT TIME ZONE 'America/Sao_Paulo',
             fixture.location, CURRENT_DATE - 7, CURRENT_DATE + fixture.days_ahead - 7,

@@ -80,13 +80,12 @@ def _event(name="Fixture Tournament", *, internal=False, **overrides):
         "slug": f"fixture-{_slug_serial}",
         "starts_at": "2027-01-17T12:00:00Z",
         "is_internal": internal,
-        "discipline": "longsword",
         **overrides,
     }
 
 
 def test_admin_creates_two_generic_tournaments_and_public_reads_are_scoped(client):
-    """An admin can create more than one tournament, and the public catalog returns each one with its own discipline.
+    """An admin can create more than one tournament, and the public catalog returns each one.
 
     Registration rows and the next inscription serial stay out of that response.
     """
@@ -97,9 +96,7 @@ def test_admin_creates_two_generic_tournaments_and_public_reads_are_scoped(clien
     )
     second = test_client.post(
         "/api/staff/tournaments",
-        json=_event(
-            "Second Fixture", discipline="sabre"
-        ),
+        json=_event("Second Fixture"),
         headers=admin,
     )
     assert first.status_code == second.status_code == 201
@@ -109,7 +106,8 @@ def test_admin_creates_two_generic_tournaments_and_public_reads_are_scoped(clien
     assert first_data["slug"].startswith("fixture-")
     assert "registration_fee_amount" not in first_data
     assert "registration_fee_amount" not in second_data
-    assert second_data["discipline"] == "sabre"
+    assert "discipline" not in first_data
+    assert "discipline" not in second_data
     assert "next_registration_number" not in first_data
     assert "registrations" not in first_data
 
@@ -241,17 +239,18 @@ def test_invalid_slug_is_rejected_on_create(client, slug):
     assert test_client.get("/api/tournaments").json()["items"] == []
 
 
-def test_missing_or_blank_slug_uses_name_discipline_and_event_year(client):
+def test_missing_or_blank_slug_uses_name_and_event_year(client):
     test_client, key = client
     admin = _headers(key, "admin")
-    omitted = _event("Monomachia", discipline="longsword")
+    omitted = _event("Monomachia")
     del omitted["slug"]
-    blank = _event("Monomachia", discipline=None, slug="  ")
+    blank = _event("Karlbruder Open", slug="  ")
     created = test_client.post("/api/staff/tournaments", json=omitted, headers=admin)
     blank_created = test_client.post("/api/staff/tournaments", json=blank, headers=admin)
     assert created.status_code == blank_created.status_code == 201
-    assert created.json()["slug"] == "monomachia-longsword-2027"
-    assert blank_created.json()["slug"] == "monomachia-2027"
+    assert created.json()["slug"] == "monomachia-2027"
+    assert blank_created.json()["slug"] == "karlbruder-open-2027"
+    assert "discipline" not in created.json()
 
 
 def test_only_trusted_admin_claim_can_create(client):

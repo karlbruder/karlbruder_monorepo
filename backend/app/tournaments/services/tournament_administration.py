@@ -115,7 +115,7 @@ def update_tournament(
 
     values = payload.model_dump(exclude={"pix_key", "bracket_settings"})
     values["slug"] = resolve_tournament_slug(
-        payload.name, payload.discipline, payload.starts_at, payload.slug
+        payload.name, payload.starts_at, payload.slug
     )
     try:
         tournament = session.scalar(
@@ -216,7 +216,7 @@ def create_tournament_configuration(
     if payload.refunds_allowed:
         raise ValueError("Refunds require a cancellation policy")
     slug = resolve_tournament_slug(
-        payload.name, payload.discipline, payload.starts_at, payload.slug
+        payload.name, payload.starts_at, payload.slug
     )
     if session.scalar(select(Tournament.id).where(Tournament.slug == slug)) is not None:
         raise RegistrationConflictError("Tournament slug already exists")

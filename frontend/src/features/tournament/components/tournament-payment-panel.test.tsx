@@ -19,7 +19,6 @@ const tournament: Tournament = {
   id: 42,
   name: "Monomachia Karlbrüder 2027",
   slug: "monomachia-2027",
-  discipline: "longsword",
   starts_at: "2027-01-17T12:00:00Z",
   location: null,
   registration_opens_on: "2026-11-01",

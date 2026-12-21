@@ -20,7 +20,7 @@ const payload: RegistrationCreate = {
   city: 'Fixture City',
   state_or_province: null,
   country: 'Fixture Country',
-  school_or_team_name: null,
+  club: null,
   instructor_name: null,
   hema_experience_description: '2 years',
   hema_started_year: null,

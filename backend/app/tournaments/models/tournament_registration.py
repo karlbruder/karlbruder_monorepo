@@ -123,7 +123,7 @@ class TournamentRegistration(BaseModel):
     state_or_province: Mapped[str | None] = mapped_column(String(150))
     country: Mapped[str] = mapped_column(String(150), nullable=False)
 
-    school_or_team_name: Mapped[str | None] = mapped_column(String(200))
+    club: Mapped[str | None] = mapped_column(String(200))
     instructor_name: Mapped[str | None] = mapped_column(String(200))
     hema_experience_description: Mapped[str | None] = mapped_column(String(100))
     hema_started_year: Mapped[int | None] = mapped_column(Integer)

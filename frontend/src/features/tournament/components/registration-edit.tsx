@@ -27,7 +27,7 @@ const experience: Field[] = [
   { key: "hema_experience_description", labelKey: "hemaPracticeDuration" },
   { key: "hema_started_year", labelKey: "hemaStartYear", type: "number" },
   { key: "previous_tournament_count", labelKey: "previousTournaments", type: "number", required: true },
-  { key: "school_or_team_name", labelKey: "schoolOrTeam" },
+  { key: "club", labelKey: "club" },
   { key: "instructor_name", labelKey: "instructor" },
   { key: "hema_ratings_reference", labelKey: "hemaRatingsReference" },
   { key: "category_or_eligibility_note", labelKey: "categoryOrSpecialCase" },

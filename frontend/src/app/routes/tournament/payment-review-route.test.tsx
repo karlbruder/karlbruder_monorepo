@@ -16,7 +16,7 @@ const detail: ReviewDetail = {
   registration: {
     tournament_id: 1, registration_number: "T1-001", registration_status: "awaiting_payment_confirmation", full_name: "Athlete Fixture",
     social_name: null, birth_date: "2012-01-01", identity_document_type: "passport", identity_document_number: "TEST",
-    school_or_team_name: "Fixture Team", instructor_name: null, hema_experience_description: "2 years", hema_started_year: 2024,
+    club: "Fixture Team", instructor_name: null, hema_experience_description: "2 years", hema_started_year: 2024,
     previous_tournament_count: 0, category_or_eligibility_note: null, declares_has_required_equipment: true,
     declares_physically_fit: true, accepts_rules: true, staff_safety_note: "Private fixture",
   },

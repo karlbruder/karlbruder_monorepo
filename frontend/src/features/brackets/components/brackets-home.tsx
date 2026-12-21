@@ -262,10 +262,6 @@ export function BracketsHome() {
                     <p>{event.location}</p>
                   )}
 
-                  {event.discipline && (
-                    <p>{event.discipline}</p>
-                  )}
-
                   <div className="brackets-card-footer">
                     <span>
                       {t("viewTournament")}

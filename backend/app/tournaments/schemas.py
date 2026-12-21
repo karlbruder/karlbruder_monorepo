@@ -111,7 +111,7 @@ class ArenaDefinition(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     number: int = Field(ge=1, le=60, strict=True)
-    school: str = Field(default="", max_length=200)
+    club: str = Field(default="", max_length=200)
     judge_name: str = Field(default="", max_length=200)
 
 
@@ -156,7 +156,6 @@ class TournamentCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     slug: str | None = None
     description: str | None = None
-    discipline: str | None = Field(default=None, max_length=80)
     starts_at: AwareDatetime
     ends_at: AwareDatetime | None = None
     is_internal: bool
@@ -304,7 +303,6 @@ class TournamentRead(BaseModel):
     name: str
     slug: str
     description: str | None
-    discipline: str | None
     starts_at: datetime
     ends_at: datetime | None
     is_internal: bool
@@ -358,7 +356,7 @@ class RegistrationDetails(BaseModel):
     city: str = Field(min_length=1, max_length=150)
     state_or_province: str | None = Field(default=None, max_length=150)
     country: str = Field(min_length=1, max_length=150)
-    school_or_team_name: str | None = Field(default=None, max_length=200)
+    club: str | None = Field(default=None, max_length=200)
     instructor_name: str | None = Field(default=None, max_length=200)
     hema_experience_description: str | None = Field(default=None, max_length=100)
     hema_started_year: int | None = Field(default=None, ge=1)
@@ -404,7 +402,7 @@ class RegistrationCreate(BaseModel):
     city: str = Field(min_length=1, max_length=150)
     state_or_province: str | None = Field(default=None, max_length=150)
     country: str = Field(min_length=1, max_length=150)
-    school_or_team_name: str | None = Field(default=None, max_length=200)
+    club: str | None = Field(default=None, max_length=200)
     instructor_name: str | None = Field(default=None, max_length=200)
     hema_experience_description: str | None = Field(default=None, max_length=100)
     hema_started_year: int | None = Field(default=None, ge=1)
@@ -621,7 +619,7 @@ class RegistrationRead(BaseModel):
     city: str
     state_or_province: str | None
     country: str
-    school_or_team_name: str | None
+    club: str | None
     instructor_name: str | None
     hema_experience_description: str | None
     hema_started_year: int | None

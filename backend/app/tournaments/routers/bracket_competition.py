@@ -116,8 +116,8 @@ def projection(tournament, settings, row, state, staff=False):
                     r["arenas"] = [{"number": arena["number"]} for arena in r["arenas"]]
                 for m in r["matches"]:
                     published_competitor_ids.update((m["a"], m["b"]))
-                    m.pop("judge_school_conflict_count", None)
-                    m.pop("judge_or_competitor_school_missing", None)
+                    m.pop("judge_club_conflict_count", None)
+                    m.pop("judge_or_competitor_club_missing", None)
         safe["participants"] = [
             {"id": p["id"], "name": p["name"], "club": p["club"], "active": p["active"]}
             for p in safe["participants"] if p["id"] in published_competitor_ids

@@ -21,13 +21,13 @@ def test_existing_settings_default_to_no_arenas():
 
 def test_arena_details_round_trip():
     configuration = settings(arenas=[
-        {"number": 1, "school": " Karlbrüder ", "judge_name": " Ana "},
-        {"number": 2, "school": "Stahlfechter", "judge_name": "Carlos"},
+        {"number": 1, "club": " Karlbrüder ", "judge_name": " Ana "},
+        {"number": 2, "club": "Stahlfechter", "judge_name": "Carlos"},
         {"number": 3},
     ])
-    assert configuration.arenas[0].school == "Karlbrüder"
+    assert configuration.arenas[0].club == "Karlbrüder"
     assert configuration.arenas[0].judge_name == "Ana"
-    assert configuration.arenas[2].school == ""
+    assert configuration.arenas[2].club == ""
     assert BracketSettings.model_validate_json(configuration.model_dump_json()) == configuration
     assert settings(arenas=[]).arenas == []
 
@@ -39,7 +39,7 @@ def test_arena_details_round_trip():
     [{"number": 1}, {"number": 3}],
     [{"number": i} for i in range(1, 62)],
     [{"number": 1, "judge_name": "J" * 201}],
-    [{"number": 1, "school": "S" * 201}],
+    [{"number": 1, "club": "S" * 201}],
 ])
 def test_invalid_arena_configuration(arenas):
     with pytest.raises(ValidationError):

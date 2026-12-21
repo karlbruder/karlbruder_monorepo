@@ -22,7 +22,7 @@ describe("competitor CSV", () => {
       .toEqual([{ name: "Ana", club: "Clube", experience: 6 }, { name: "Bia", club: "Outro" }, { name: "Caio", club: "Terceiro", experience: 0 }]);
   });
 
-  it("preserves separate rows for athletes with the same name and school", () => {
+  it("preserves separate rows for athletes with the same name and club", () => {
     expect(parseCompetitorCsv("Ana,Clube,0\nAna,Clube,3"))
       .toEqual([{ name: "Ana", club: "Clube", experience: 0 }, { name: "Ana", club: "Clube", experience: 3 }]);
   });

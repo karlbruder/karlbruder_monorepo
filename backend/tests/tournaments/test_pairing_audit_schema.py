@@ -75,6 +75,17 @@ def test_pairing_audit_rejects_unknown_fields():
         PairingAudit.model_validate(payload)
 
 
+def test_pairing_audit_accepts_the_legacy_school_conflicts_key():
+    state = make_state(4)
+    engine.generate_round(state, actor="admin", seed="schema-legacy")
+    payload = dict(state["qualification"][0]["pairing"])
+    payload["input"] = dict(payload["input"])
+    payload["input"]["school_conflicts"] = payload["input"].pop("club_conflicts")
+    validated = validate_pairing_audit(payload)
+    assert "club_conflicts" in validated["input"]
+    assert "school_conflicts" not in validated["input"]
+
+
 def test_pairing_audit_rejects_a_missing_seed():
     state = make_state(4)
     engine.generate_round(state, actor="admin", seed="schema-missing")

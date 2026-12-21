@@ -31,7 +31,6 @@ type FieldLabelKey =
   | "name"
   | "slug"
   | "description"
-  | "disciplineText"
   | "startsAt"
   | "endsAt"
   | "location"
@@ -65,10 +64,6 @@ const fields: Field[] = [
     key: "description",
     labelKey: "description",
     multiline: true,
-  },
-  {
-    key: "discipline",
-    labelKey: "disciplineText",
   },
   {
     key: "starts_at",

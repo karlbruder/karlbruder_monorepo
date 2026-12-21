@@ -23,7 +23,6 @@ const tournament: Tournament = {
   id: 42,
   name: 'Monomachia Karlbrüder 2027',
   slug: 'monomachia-2027',
-  discipline: 'longsword',
   starts_at: '2027-01-17T12:00:00Z',
   location: null,
   registration_opens_on: '2026-11-01',
@@ -242,7 +241,7 @@ describe('Athlete submits their own registration and sees the result', () => {
     await fillRequired()
     change(/Nome social/, ' Ana ')
     change(/Estado \/ província/, 'SP')
-    change(/Escola \/ equipe/, ' Escola Teste ')
+    change(/Clube/, ' Escola Teste ')
     change(/Instrutor responsável/, ' Instrutor Teste ')
     change(/Referência HEMA Ratings/, ' profile-123 ')
     change(/Lateralidade/, 'left')
@@ -264,7 +263,7 @@ describe('Athlete submits their own registration and sees the result', () => {
       full_name: 'Ana Teste', social_name: 'Ana', birth_date: '2000-01-01',
       identity_document_type: 'passport', identity_document_number: 'AB-123', email: 'athlete@example.test',
       phone: '+55 11 0000-0000', city: 'São Carlos', state_or_province: 'SP', country: 'Brasil',
-      school_or_team_name: 'Escola Teste', instructor_name: 'Instrutor Teste',
+      club: 'Escola Teste', instructor_name: 'Instrutor Teste',
       hema_experience_description: '2 anos', hema_started_year: null,
       previous_tournament_count: 0, hema_ratings_reference: 'profile-123', handedness: 'left',
       category_or_eligibility_note: 'Categoria iniciante', emergency_contact_name: 'Contato Teste',

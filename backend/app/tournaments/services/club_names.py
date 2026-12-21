@@ -1,4 +1,4 @@
-"""Shared school-name matching for pairings and arena assignments."""
+"""Shared club-name matching for pairings and arena assignments."""
 from difflib import SequenceMatcher
 from unicodedata import combining, normalize
 
@@ -14,7 +14,13 @@ CLUB_ALIASES = {
     "grifo de fogo": ("grifo de fogo", "grifo de fogo bauru"),
 }
 CLUB_SIMILARITY = 0.90
-UNKNOWN_CLUBS = {"", "sem escola", "sem escola informada"}
+UNKNOWN_CLUBS = {
+    "",
+    "sem clube",
+    "sem clube informado",
+    "sem escola",
+    "sem escola informada",
+}
 
 
 def similar_clubs(a, b):
@@ -30,7 +36,7 @@ def similar_clubs(a, b):
 
 
 def normalize_club(club):
-    """Resolve known aliases without modifying the athlete's stored school."""
+    """Resolve known aliases without modifying the athlete's stored club."""
     if not club:
         return ""
     name = normalize("NFKD", club.casefold())

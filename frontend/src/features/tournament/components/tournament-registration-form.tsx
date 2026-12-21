@@ -132,7 +132,7 @@ function readRegistration(
       city: value("city"),
       state_or_province: optional("state_or_province"),
       country: value("country"),
-      school_or_team_name: optional("school_or_team_name"),
+      club: optional("club"),
       instructor_name: optional("instructor_name"),
       hema_experience_description: duration,
       hema_started_year: year ? Number(year) : null,
@@ -419,7 +419,7 @@ export default function TournamentRegistrationForm({
             <Field name="hema_started_year" label={t("yearYouStartedHema")} errors={errors} type="number" min="1" />
             <p className="registration-help registration-grid-wide">{t("enterPracticeDurationStartYearBoth")}</p>
             <Field name="previous_tournament_count" label={t("previousTournaments")} errors={errors} type="number" min="0" required placeholder={t("noPreviousTournamentsHint")} />
-            <Field name="school_or_team_name" label={t("schoolTeamOptional")} errors={errors} />
+            <Field name="club" label={t("clubOptional")} errors={errors} />
             <Field name="instructor_name" label={t("responsibleInstructorOptional")} errors={errors} />
             <Field name="hema_ratings_reference" label={t("hemaRatingsReferenceOptional")} errors={errors} />
             <div className="registration-field">

@@ -23,8 +23,8 @@ An invalid token returns 401, including on routes that allow guests.
 
 The catalog accepts a case-insensitive `name` filter. `starts_from` and `starts_to`
 filter the event start by inclusive calendar dates in UTC−03:00. A tournament slug
-is unique. Staff may provide it or let the application derive it from the name,
-discipline, and event year. Duplicate slugs return 409.
+is unique. Staff may provide it or let the application derive it from the name
+and event year. Duplicate slugs return 409.
 
 `starts_at` and `ends_at` are event timestamps. Registration uses inclusive
 `registration_opens_on` and `registration_closes_on` dates in fixed UTC−03:00.
@@ -151,7 +151,7 @@ form necessary.
 
 Identity uses `identity_document_type` and `identity_document_number`. Other
 participant fields include `social_name`, `state_or_province`,
-`school_or_team_name`, `instructor_name`, `hema_experience_description`,
+`club`, `instructor_name`, `hema_experience_description`,
 `hema_started_year`, `previous_tournament_count`, `hema_ratings_reference`,
 and `category_or_eligibility_note`. Experience may be free text or a start year.
 A HEMA Ratings reference need not be a URL. Category notes are not staff approval.
@@ -394,7 +394,7 @@ and the nested JSON projection used by the frontend.
 Each configured discipline has one bracket. A competitor is a snapshot of a
 person entered in that bracket. The competitor `id` is the identifier used by
 matches, byes, and first blood. The snapshot stores the event-local name,
-school, experience, optional registration link, optional account `user_id`,
+club, experience, optional registration link, optional account `user_id`,
 and active flag. Catalog discipline slugs are inserted by seed scripts.
 Phases, rounds, matches, and exchanges are separate rows. Reserved Swiss
 pairings live in `swiss_plan_pairings`. Those rows are not official matches.

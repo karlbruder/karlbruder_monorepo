@@ -6,7 +6,6 @@ export interface Tournament {
   starts_at: string;
   ends_at: string | null;
   location: string | null;
-  discipline: string | null;
 }
 
 export async function getTournaments(

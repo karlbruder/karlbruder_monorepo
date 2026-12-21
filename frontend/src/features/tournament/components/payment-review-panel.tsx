@@ -115,7 +115,7 @@ function ReviewForm({ detail, userId, reload }: {
         <details><summary>{t("documentHistory")}</summary><ul className="review-documents">{detail.documents.filter(doc => doc.document_type === "payment_proof" && doc.id !== detail.latest_document_id).map(doc => <ReviewDocument key={doc.id} userId={userId} number={r.registration_number} document={doc} />)}</ul></details>
       </section>
       <section className="review-card"><h2>{t("detailsEligibility")}</h2><dl>
-        {fact("fullName", r.full_name)}{fact("dateOfBirth", r.birth_date)}{fact("team", r.school_or_team_name)}{fact("responsibleInstructorOptional", r.instructor_name)}
+        {fact("fullName", r.full_name)}{fact("dateOfBirth", r.birth_date)}{fact("club", r.club)}{fact("responsibleInstructorOptional", r.instructor_name)}
         {fact("hemaExperience", r.hema_experience_description)}{fact("startingYear", r.hema_started_year)}{fact("previousTournaments", r.previous_tournament_count)}{fact("categorySpecialCase", r.category_or_eligibility_note)}
         {fact("requiredEquipment", detail.equipment_requirements)}{fact("declaresRequiredEquipment", yes(r.declares_has_required_equipment))}{fact("declaresPhysicalFitness", yes(r.declares_physically_fit))}{fact("acceptedTournamentRules", yes(r.accepts_rules))}
       </dl><p>{t("participationDocumentationReviewNotice")}</p>

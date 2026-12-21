@@ -160,9 +160,9 @@ def test_same_club_is_allowed_after_first_round():
 def test_arena_allocation_changes_per_round_without_rewriting_history():
     s = state(8)
     arenas = [
-        {"number": 1, "school": "0", "judge_name": "Juiz 1"},
-        {"number": 2, "school": "1", "judge_name": "Juiz 2"},
-        {"number": 3, "school": "2", "judge_name": "Juiz 3"},
+        {"number": 1, "club": "0", "judge_name": "Juiz 1"},
+        {"number": 2, "club": "1", "judge_name": "Juiz 2"},
+        {"number": 3, "club": "2", "judge_name": "Juiz 3"},
     ]
     e.generate_round(s, seed="arena-round-1", arenas=arenas)
     first = s["qualification"][0]
@@ -187,7 +187,7 @@ def test_finals_and_tiebreaks_receive_arena_assignments(monkeypatch):
     s["qualification"] = [{"number": 1, "closed": True, "matches": [], "bye": None}]
     monkeypatch.setattr(e, "update_round_target", lambda _: None)
     monkeypatch.setattr(e, "resolved_order", lambda *_: s["participants"])
-    arenas = [{"number": i, "school": str(i), "judge_name": ""} for i in (1, 2)]
+    arenas = [{"number": i, "club": str(i), "judge_name": ""} for i in (1, 2)]
     e.generate_finals(s, arenas=arenas)
     assert all({m["arena_number"] for m in r["matches"]} == {1, 2} for r in s["finals"])
     monkeypatch.setattr(e, "tie_groups", lambda *_: [[(i, i) for i in range(4)]])

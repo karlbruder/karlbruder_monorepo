@@ -12,8 +12,9 @@ These names are the shared vocabulary for the rest of the specifications.
 | Account sign-up | Create a Supabase Auth account. Keep provider identifiers such as `signUp` and the `/account/sign-up` route |
 | Guild | The organization is the guild. Its administrative area is the guild panel. Staff refers to people with administrative access |
 | Tournament registration | Participate in an event through `TournamentRegistration`, `registration_number`, and `/api/tournaments/{tournament_id}/registrations`. The frontend entry is `/tournaments/registration` |
-| Discipline | The contested activity, such as `longsword`. Catalog rows use stable slugs. A tournament selects one or more disciplines. The catalog text field `discipline` remains for event labeling and slug generation |
-| Competitor | A snapshot of a person entered in one bracket. Display name, school, and experience belong to that entry. `user_id` and the registration link are optional. A later public profile lives on the account |
+| Discipline | The contested activity, such as `longsword`. Catalog rows use stable slugs. A tournament selects one or more disciplines |
+| Competitor | A snapshot of a person entered in one bracket. Display name, club, and experience belong to that entry. `user_id` and the registration link are optional. A later public profile lives on the account |
+| Club | The athlete's sporting group, such as a school, club, or team. Registration, competitor snapshots, CSV import, Swiss pairing, and Arena judges use `club` |
 | Phase / round / match | A bracket organizes a tournament discipline into qualification and finals phases, plus optional qualification and final tie-breaks. Each phase has rounds containing matches and any byes. A match has two distinct competitors from the same phase |
 | Exchange | One recorded sporting action within a match. A confirmed inconclusive exchange remains in history without consuming Monomachia's valid-exchange limit |
 | Ruleset | Scoring, duration, and ending conditions for matches in a tournament discipline |

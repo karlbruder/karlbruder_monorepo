@@ -41,7 +41,7 @@ export function ArenaGenerationDialog({
   const count = selected.length;
   const low = matchCount === undefined || !count ? null : Math.floor(matchCount / count);
   const high = matchCount === undefined || !count ? null : Math.ceil(matchCount / count);
-  const missingSchools = selected.filter(arena => !arena.school?.trim()).length;
+  const missingClubs = selected.filter(arena => !arena.club?.trim()).length;
 
   async function confirm() {
     if (busy || inFlight.current || count < 1 || count > arenas.length) return;
@@ -88,15 +88,15 @@ export function ArenaGenerationDialog({
               <div>
                 <strong>Arena {arena.number}</strong>
                 <span>{arena.judge_name?.trim() || t("judgeNotSpecified")}</span>
-                <small>{arena.school?.trim() || t("schoolNotSpecifiedArena")}</small>
+                <small>{arena.club?.trim() || t("clubNotSpecifiedArena")}</small>
               </div>
             </label>
           ))}
         </div>
         {!count && <p className="bc-muted">{t("selectAtLeastOneArena")}</p>}
-        {missingSchools > 0 && (
+        {missingClubs > 0 && (
           <p className="bc-arena-notice">
-            {missingSchools} {t("arenaWithoutJudgeSchool", { count: missingSchools })}. {t("conflictsCannotBeChecked")}
+            {missingClubs} {t("arenaWithoutJudgeClub", { count: missingClubs })}. {t("conflictsCannotBeChecked")}
           </p>
         )}
         {matchCount !== undefined && count > matchCount && (
@@ -137,8 +137,8 @@ export function RoundArenaMatches({
 
   const assigned = new Set(arenas.map(arena => arena.number));
   const unassigned = round.matches.filter(m => !assigned.has(m.arena_number ?? -1));
-  const conflicts = round.matches.filter(m => (m.judge_school_conflict_count ?? 0) > 0).length;
-  const unknown = round.matches.filter(m => m.judge_or_competitor_school_missing).length;
+  const conflicts = round.matches.filter(m => (m.judge_club_conflict_count ?? 0) > 0).length;
+  const unknown = round.matches.filter(m => m.judge_or_competitor_club_missing).length;
   const completed = round.matches.filter(m => m.confirmed).length;
   const filterAvailable = (filter === "unassigned" && unassigned.length > 0) ||
     arenas.some(arena => filter === String(arena.number));
@@ -164,17 +164,17 @@ export function RoundArenaMatches({
         )}
       </div>
       {staff && conflicts === 0 && unknown === 0 && round.matches.length > 0 && (
-        <p className="bc-arena-clear">{t("noSchoolConflicts")}</p>
+        <p className="bc-arena-clear">{t("noClubConflicts")}</p>
       )}
       {staff && conflicts > 0 && (
         <div role="status" className="bc-arena-notice">
-          <strong>{conflicts} {t("schoolConflictMatch", { count: conflicts })}</strong>
+          <strong>{conflicts} {t("clubConflictMatch", { count: conflicts })}</strong>
           <span>{t("allocationBalanced")}</span>
         </div>
       )}
       {staff && unknown > 0 && (
         <p className="bc-arena-unverified">
-          {unknown} {t("unspecifiedSchoolMatch", { count: unknown })}. {t("checkAffiliation")}
+          {unknown} {t("unspecifiedClubMatch", { count: unknown })}. {t("checkAffiliation")}
         </p>
       )}
       <div className="bc-arena-lanes">
@@ -190,7 +190,7 @@ export function RoundArenaMatches({
                     <h4>Arena {arena.number}</h4>
                     {staff && <>
                       <strong>{arena.judge_name?.trim() || t("judgeNotSpecified")}</strong>
-                      <small>{arena.school?.trim() || t("schoolNotSpecifiedArena")}</small>
+                      <small>{arena.club?.trim() || t("clubNotSpecifiedArena")}</small>
                     </>}
                   </div>
                 </div>
@@ -204,10 +204,10 @@ export function RoundArenaMatches({
                   <div key={match.id} className="bc-arena-queue-item">
                     <div className="bc-arena-match-meta">
                       <small>{t("matchLabel")} {index + 1}</small>
-                      {staff && (match.judge_school_conflict_count ?? 0) > 0
-                        ? <span className="bc-arena-conflict">{t("schoolConflict")}</span>
-                        : staff && match.judge_or_competitor_school_missing
-                          ? <span className="bc-arena-unverified">{t("schoolNotSpecifiedArena")}</span>
+                      {staff && (match.judge_club_conflict_count ?? 0) > 0
+                        ? <span className="bc-arena-conflict">{t("clubConflict")}</span>
+                        : staff && match.judge_or_competitor_club_missing
+                          ? <span className="bc-arena-unverified">{t("clubNotSpecifiedArena")}</span>
                           : null}
                     </div>
                     {renderMatch(match)}

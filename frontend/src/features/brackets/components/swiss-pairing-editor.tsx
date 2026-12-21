@@ -86,8 +86,8 @@ export function SwissPairingEditor({ round, participants, prior, busy, act, onDi
       setAuthorized(false);
     }
   }
-  function selectedSchool(id: number | "") {
-    return active.find(p => p.id === id)?.club?.trim() || t("schoolNotSpecified");
+  function selectedClub(id: number | "") {
+    return active.find(p => p.id === id)?.club?.trim() || t("clubNotSpecified");
   }
 
   function options() {
@@ -100,14 +100,14 @@ export function SwissPairingEditor({ round, participants, prior, busy, act, onDi
         {pairs.map(([a, b], i) => (
           <div className="bc-swiss-pair" key={i}>
             <small>{t("matchLabel")} {i + 1}</small>
-            <label>{t("athleteA")}<select aria-label={t("athleteA")} disabled={busy} value={a} onChange={e => setFighter(i, 0, Number(e.target.value))}>{options()}</select><small className="bc-athlete-school">{selectedSchool(a)}</small></label>
+            <label>{t("athleteA")}<select aria-label={t("athleteA")} disabled={busy} value={a} onChange={e => setFighter(i, 0, Number(e.target.value))}>{options()}</select><small className="bc-athlete-club">{selectedClub(a)}</small></label>
             <span aria-hidden="true">×</span>
-            <label>{t("athleteB")}<select aria-label={t("athleteB")} disabled={busy} value={b} onChange={e => setFighter(i, 1, Number(e.target.value))}>{options()}</select><small className="bc-athlete-school">{selectedSchool(b)}</small></label>
+            <label>{t("athleteB")}<select aria-label={t("athleteB")} disabled={busy} value={b} onChange={e => setFighter(i, 1, Number(e.target.value))}>{options()}</select><small className="bc-athlete-club">{selectedClub(b)}</small></label>
             {previous.has(pairKey(a, b)) && <span className="bc-swiss-rematch">{t("rematch")}</span>}
           </div>
         ))}
       </div>
-      {Boolean(active.length % 2) && <label>{t("athleteWithBye")}<select aria-label={t("athleteWithBye")} disabled={busy} value={bye} onChange={e => { setBye(Number(e.target.value)); resetFeedback(); onDirtyChange(true); }}>{options()}</select><small className="bc-athlete-school">{selectedSchool(bye)}</small></label>}
+      {Boolean(active.length % 2) && <label>{t("athleteWithBye")}<select aria-label={t("athleteWithBye")} disabled={busy} value={bye} onChange={e => { setBye(Number(e.target.value)); resetFeedback(); onDirtyChange(true); }}>{options()}</select><small className="bc-athlete-club">{selectedClub(bye)}</small></label>}
       {!complete && <p role="alert" className="bc-error">{t("pairingDraftInvalid")}</p>}
       {repeated > 0 && <p className="bc-muted">{t("repeatedMatchesNeedAuthorization", { count: repeated })}</p>}
       {Boolean(error) && <p role="alert" className="bc-error">{tErrors(competitionErrorKey(error))}</p>}

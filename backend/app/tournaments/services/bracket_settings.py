@@ -71,7 +71,7 @@ def load_bracket_settings(session: Session, tournament: Tournament) -> dict | No
         "qualification_format": first.qualification_format,
         "finals_format": first.finals_format,
         "arenas": [
-            {"number": arena.number, "school": arena.school, "judge_name": arena.judge_name}
+            {"number": arena.number, "club": arena.club, "judge_name": arena.judge_name}
             for arena in arenas
         ],
     }
@@ -114,7 +114,7 @@ def replace_bracket_settings(session: Session, tournament: Tournament, settings:
         session.add(TournamentArena(
             tournament_id=tournament.id,
             number=arena["number"],
-            school=arena.get("school") or "",
+            club=arena.get("club") or "",
             judge_name=arena.get("judge_name") or "",
         ))
 

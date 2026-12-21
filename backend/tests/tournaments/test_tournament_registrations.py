@@ -422,7 +422,7 @@ def test_authentication_owner_claims_and_required_input(setup):
                 email="F.I.X.T.U.R.E@example.test",
                 hema_experience_description=None,
                 hema_started_year=2020,
-                school_or_team_name="",
+                club="",
                 instructor_name="",
                 state_or_province="",
                 category_or_eligibility_note="",

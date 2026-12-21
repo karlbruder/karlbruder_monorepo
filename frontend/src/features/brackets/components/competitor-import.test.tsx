@@ -12,7 +12,7 @@ it("displays participant import controls in English", () => {
   render(<QueryClientProvider client={client}><LanguageProvider><CompetitorImport id={1} admin="staff" participants={[]} busy={false} act={vi.fn()} /></LanguageProvider></QueryClientProvider>);
   fireEvent.click(screen.getByRole("button", { name: "Add manually" }));
   expect(screen.getByLabelText("Competitor name")).toBeInTheDocument();
-  expect(screen.getByLabelText("School or club")).toBeInTheDocument();
+  expect(screen.getByLabelText("Club")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "+ Add competitor" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Import CSV" }));
   expect(screen.getByLabelText("CSV file")).toBeInTheDocument();

@@ -1,6 +1,6 @@
 """A snapshot of a person entered in one bracket.
 
-Display name, school, and experience belong to this entry. A later public
+Display name, club, and experience belong to this entry. A later public
 profile lives on the optional account, not on this snapshot.
 """
 

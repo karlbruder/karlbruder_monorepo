@@ -40,12 +40,12 @@ it("opens the arena fields by keyboard and preserves details when increasing the
 
   expect(checkbox).toBeChecked();
   const arena = within(screen.getByRole("group", { name: "Arena 1" }));
-  fireEvent.change(arena.getByRole("textbox", { name: "Escola" }), { target: { value: "Karlbrüder" } });
+  fireEvent.change(arena.getByRole("textbox", { name: "Clube" }), { target: { value: "Karlbrüder" } });
   fireEvent.change(arena.getByRole("textbox", { name: "Nome do juiz" }), { target: { value: "Ana" } });
 
   fireEvent.change(screen.getByRole("spinbutton", { name: "Quantidade de arenas" }), { target: { value: "3" } });
   expect(screen.getAllByRole("group")).toHaveLength(3);
-  expect(arena.getByRole("textbox", { name: "Escola" })).toHaveValue("Karlbrüder");
+  expect(arena.getByRole("textbox", { name: "Clube" })).toHaveValue("Karlbrüder");
   expect(arena.getByRole("textbox", { name: "Nome do juiz" })).toHaveValue("Ana");
 
   fireEvent.click(checkbox, { detail: 0 });
@@ -114,10 +114,10 @@ it("dodges an approaching mouse and ignores mouse clicks, but allows touch", () 
   expect(checkbox).toBeChecked();
 });
 
-it("displays saved schools and judges in management", () => {
+it("displays saved clubs and judges in management", () => {
   render(<Harness initial={[
-    { number: 1, school: "Karlbrüder", judge_name: "Ana" },
-    { number: 2, school: "Stahlfechter", judge_name: "Carlos" },
+    { number: 1, club: "Karlbrüder", judge_name: "Ana" },
+    { number: 2, club: "Stahlfechter", judge_name: "Carlos" },
   ]} />);
   expect(screen.getByRole("checkbox")).toBeChecked();
   expect(screen.getByRole("spinbutton")).toHaveValue(2);
@@ -125,14 +125,14 @@ it("displays saved schools and judges in management", () => {
   expect(screen.getByDisplayValue("Carlos")).toBeInTheDocument();
 });
 
-it("places the arena count beside the checkbox and judge before school", () => {
+it("places the arena count beside the checkbox and judge before club", () => {
   vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-18T12:00:00-03:00"));
-  render(<Harness initial={[{ number: 1, school: "", judge_name: "" }]} />);
+  render(<Harness initial={[{ number: 1, club: "", judge_name: "" }]} />);
   const toggle = screen.getByRole("checkbox", { name: "Definir Arena" });
   const count = screen.getByRole("spinbutton", { name: "Quantidade de arenas" });
   const row = toggle.closest(".arena-settings-row")!;
   expect(row).toContainElement(count);
   const fields = within(screen.getByRole("group", { name: "Arena 1" })).getAllByRole("textbox");
   expect(fields[0]).toHaveAccessibleName("Nome do juiz");
-  expect(fields[1]).toHaveAccessibleName("Escola");
+  expect(fields[1]).toHaveAccessibleName("Clube");
 });

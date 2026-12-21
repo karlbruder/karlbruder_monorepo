@@ -1,7 +1,7 @@
 # Tournament administration
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-19
+**Last updated**: 2026-12-20
 
 | Field | Value |
 | --- | --- |
@@ -17,7 +17,7 @@ Give guild staff (admins) control over tournament participation, payment review,
 ## Rules
 
 - **ADM-001:** Authenticated guild staff (admins) have full application access across all tournaments, including event editing, payment review, private proofs and safety data, exports, and results management when delivered. There are no event-specific admin grants. Domain constraints still apply to administrative actions.
-- **ADM-002:** Guild staff can view registrations, search by name, school, city, or registration number, and filter by supported status and category.
+- **ADM-002:** Guild staff can view registrations, search by name, club, city, or registration number, and filter by supported status and category.
 - **ADM-003:** Authorized staff may correct any registration field at any time, including after confirmation, without a participant-notification requirement for the correction itself. They may review eligibility, record internal notes, and review payments. All corrections remain subject to ownership, uniqueness, capacity, and lifecycle constraints.
 - **ADM-004:** Status changes obey the [registration lifecycle](registration.md#lifecycle-boundary), manual staff approval, and capacity rules. A generic status-edit field must not bypass those constraints. Rejected evidence records a reason, notifies the participant, and permits resubmission under PAY-004. The absence of a correction notification does not suppress required workflow notifications.
 - **ADM-005:** A general administrative audit history is not required. Payment-proof review decisions retain the reviewer and decision time as part of the review workflow.

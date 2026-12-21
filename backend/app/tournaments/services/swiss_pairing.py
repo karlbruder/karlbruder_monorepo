@@ -11,7 +11,7 @@ from time import monotonic
 
 import networkx as nx
 
-from .school_names import normalize_club, similar_clubs
+from .club_names import normalize_club, similar_clubs
 
 VERSION = "swiss-blossom-lookahead-v4"
 BYE = "__bye__"
@@ -82,16 +82,16 @@ def build_context(players, rows, history, remaining, first, seed):
     byes = {i: stats[i]["byes"] for i in ids}
     previous = {edge(*tuple(e)): count for e, count in history.items() if len(e) == 2 and all(i in ids for i in e)}
     clubs = {p["id"]: normalize_club(p.get("club")) for p in players} if first else {}
-    school_conflicts = {
+    club_conflicts = {
         (a, b) for a, b in combinations(ids, 2)
         if similar_clubs(clubs.get(a, ""), clubs.get(b, ""))
     } if first else set()
     costs = {}
     for a, b in combinations(ordered_vertices(vertices), 2):
         # Keep costs for future rounds even when an edge is forbidden in round one.
-        school_cost = (int((a, b) in school_conflicts),) if first else ()
+        club_cost = (int((a, b) in club_conflicts),) if first else ()
         # Avoid using an unknown year as a cost-free substitute for a known
-        # opponent. Compare known experience whenever school eligibility allows.
+        # opponent. Compare known experience whenever club eligibility allows.
         mixed_experience = (
             (int((values.get(a) is None) != (values.get(b) is None)),)
             if first and BYE not in (a, b) else ((0,) if first else ())
@@ -100,16 +100,16 @@ def build_context(players, rows, history, remaining, first, seed):
             i = b if a == BYE else a
             # Fairness applies only to the single BYE: first avoid a repeat BYE,
             # then prefer fewer BYEs and a smaller remaining fight deficit.
-            costs[a, b] = (0, int(byes[i] > 0), byes[i], deficits[i], *school_cost, *mixed_experience, 0, 0, 0, random_cost(seed, a, b))
+            costs[a, b] = (0, int(byes[i] > 0), byes[i], deficits[i], *club_cost, *mixed_experience, 0, 0, 0, random_cost(seed, a, b))
         else:
             costs[a, b] = (int(previous.get((a, b), 0) > 0), 0, 0, 0,
-                           *school_cost, *mixed_experience,
+                           *club_cost, *mixed_experience,
                            experience_difference(values[a], values[b]) if first else abs(values[a] - values[b]),
                            0 if first else abs(ranks[a] - ranks[b]),
                            abs(stats[a]["first_bloods"] - stats[b]["first_bloods"]), random_cost(seed, a, b))
     return {"ids": ids, "vertices": ordered_vertices(vertices), "deficits": deficits, "byes": byes,
             "previous": previous, "costs": costs, "remaining": remaining, "seed": seed,
-            "first": first, "school_conflicts": school_conflicts}
+            "first": first, "club_conflicts": club_conflicts}
 
 
 def total_cost(pairs, costs):
@@ -146,7 +146,7 @@ def eligible_edges(ctx, strict, deficits=None, remaining=None, used=None, *, fir
     return {e: v for e, v in ctx["costs"].items()
             if (BYE in e and deficits[e[1] if e[0] == BYE else e[0]] < remaining)
             or (BYE not in e and (not strict or e not in used)
-                and (not first_round or e not in ctx["school_conflicts"]))}
+                and (not first_round or e not in ctx["club_conflicts"]))}
 
 
 def validate_round(ctx, edges, strict):
@@ -168,7 +168,7 @@ def validate_plan(ctx, plan, strict=True):
         for e in pairs:
             if e not in ctx["costs"]:
                 return False
-            if round_index == 0 and e in ctx["school_conflicts"]:
+            if round_index == 0 and e in ctx["club_conflicts"]:
                 return False
             if BYE in e:
                 continue
@@ -294,11 +294,11 @@ def milp_completion(ctx, first=None, limit=3.0, optimize=False, fallback=None):
         constraint(((indices[r,e],1) for r in range(rcount) for e in incident[i] if BYE not in e), d, np.inf)
     nvars = len(variables)
     low = np.zeros(nvars); high = np.ones(nvars)
-    for e in ctx["school_conflicts"]:
+    for e in ctx["club_conflicts"]:
         if e in allowed:
             high[indices[0,e]] = 0
     if first is not None:
-        if any(e not in allowed or e in ctx["school_conflicts"] for e in first):
+        if any(e not in allowed or e in ctx["club_conflicts"] for e in first):
             return None, "infeasible"
         for e in allowed:
             low[indices[0,e]] = high[indices[0,e]] = int(e in first)
@@ -350,15 +350,15 @@ def choose(ctx, reserve=None, allow_rematches=False, manual=None):
     """Return current matching, its certificate, and honest optimization status."""
     if ctx["remaining"] < 1:
         raise PairingError("No qualification rounds remain.")
-    if manual is not None and any(e in ctx["school_conflicts"] for e in manual):
-        raise PairingError("Athletes from the same or equivalent schools cannot meet in the first round.")
+    if manual is not None and any(e in ctx["club_conflicts"] for e in manual):
+        raise PairingError("Athletes from the same or equivalent clubs cannot meet in the first round.")
     if manual is not None and not validate_round(ctx, manual, False):
         raise PairingError("Each active athlete must appear exactly once. Check the bye and remaining matches.")
     old = load_reserve(ctx,reserve) or circle_plan(ctx)
     strict_costs = eligible_edges(ctx,True)
     current = manual if manual is not None else matching(ctx["vertices"],strict_costs)
     if current is None and ctx["first"] and matching(ctx["vertices"], eligible_edges(ctx, False)) is None:
-        raise PairingError("The first round cannot be generated without same-school matches. Review active athletes and schools.")
+        raise PairingError("The first round cannot be generated without same-club matches. Review active athletes and clubs.")
     strict_possible = not impossible_strict(ctx)
     if current is not None and validate_round(ctx,current,True) and strict_possible:
         certificate = None
@@ -402,12 +402,12 @@ def audit(ctx, current, method, strict, actor, authorized):
             "method": method,"strict_future": strict,"rematches": sum(e in ctx["previous"] for e in current),
             "authorized_by": actor if authorized and not strict else None,
             "objective_criteria": ["rematches", "repeated_bye", "previous_byes", "bye_fight_deficit",
-                                   *(["same_school", "mixed_known_experience"] if ctx["first"] else []),
+                                   *(["same_club", "mixed_known_experience"] if ctx["first"] else []),
                                    "experience_or_ranking_points_difference", "ranking_distance", "first_bloods_difference", "seed_tiebreak"],
             "objective": list(total_cost(current,ctx["costs"])),
             "weights": [str(w) for w in integer_weights(eligible_edges(ctx,strict),len(ctx["vertices"])//2)],
             "input": {"active_ids":ctx["ids"],"deficits":ctx["deficits"],"byes":ctx["byes"],
                       "remaining":ctx["remaining"],"previous":[[list(e),n] for e,n in sorted(ctx["previous"].items(), key=lambda item: (pairing_key(item[0][0]), pairing_key(item[0][1])))],
                       "edge_costs":[[list(e),list(v)] for e,v in sorted(ctx["costs"].items(), key=lambda item: (pairing_key(item[0][0]), pairing_key(item[0][1])))],
-                      "school_conflicts":[list(e) for e in ordered_edges(ctx["school_conflicts"])]},
+                      "club_conflicts":[list(e) for e in ordered_edges(ctx["club_conflicts"])]},
             "generated":decode(current)}

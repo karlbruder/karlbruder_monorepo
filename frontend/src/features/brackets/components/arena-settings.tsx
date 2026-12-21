@@ -13,7 +13,7 @@ function isArenaDodgeActive(): boolean {
 
 export type ArenaDefinition = {
   number: number;
-  school: string;
+  club: string;
   judge_name: string;
 };
 
@@ -28,7 +28,7 @@ type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 function resizeArenas(value: ArenaDefinition[], count: number): ArenaDefinition[] {
   return Array.from({ length: count }, (_, index) => ({
     number: index + 1,
-    school: value[index]?.school ?? "",
+    club: value[index]?.club ?? "",
     judge_name: value[index]?.judge_name ?? "",
   }));
 }
@@ -120,7 +120,7 @@ export function ArenaSettings({
     onChange(resizeArenas(value, count));
   }
 
-  function updateArena(index: number, field: "school" | "judge_name", text: string) {
+  function updateArena(index: number, field: "club" | "judge_name", text: string) {
     onChange(value.map((arena, i) => i === index
       ? { ...arena, [field]: text }
       : arena));
@@ -217,12 +217,12 @@ export function ArenaSettings({
                 />
               </label>
               <label>
-                <span>{t("school")}</span>
+                <span>{t("club")}</span>
                 <input
                   type="text"
                   maxLength={200}
-                  value={arena.school}
-                  onChange={(event) => updateArena(index, "school", event.target.value)}
+                  value={arena.club}
+                  onChange={(event) => updateArena(index, "club", event.target.value)}
                 />
               </label>
             </fieldset>

@@ -1,7 +1,7 @@
 """Allocate completed pairings to balanced arena queues without changing opponents."""
 from functools import lru_cache
 
-from .school_names import normalize_club, similar_clubs
+from .club_names import normalize_club, similar_clubs
 
 
 def select_arenas(settings, count, numbers=None):
@@ -40,7 +40,7 @@ def allocate_round(round_data, participants, arenas):
     matches = round_data["matches"]
     total, count = len(matches), len(arenas)
     snapshot = [
-        {"number": arena["number"], "school": arena.get("school") or "",
+        {"number": arena["number"], "club": arena.get("club") or "",
          "judge_name": arena.get("judge_name") or ""}
         for arena in arenas
     ]
@@ -49,10 +49,10 @@ def allocate_round(round_data, participants, arenas):
         return
 
     normal = lru_cache(maxsize=None)(normalize_club)
-    schools = {p["id"]: normal(p.get("club") or "") for p in participants}
-    judges = [normal(arena["school"]) for arena in snapshot]
+    clubs = {p["id"]: normal(p.get("club") or "") for p in participants}
+    judges = [normal(arena["club"]) for arena in snapshot]
     conflicts = [
-        [sum(similar_clubs(schools.get(m[side], ""), judge) for side in ("a", "b"))
+        [sum(similar_clubs(clubs.get(m[side], ""), judge) for side in ("a", "b"))
          for judge in judges]
         for m in matches
     ]
@@ -83,7 +83,7 @@ def allocate_round(round_data, participants, arenas):
         j, _ = slots[slot]
         m = matches[i]
         m["arena_number"] = snapshot[j]["number"]
-        m["judge_school_conflict_count"] = conflicts[i][j]
-        m["judge_or_competitor_school_missing"] = not judges[j] or any(
-            not schools.get(m[side], "") for side in ("a", "b")
+        m["judge_club_conflict_count"] = conflicts[i][j]
+        m["judge_or_competitor_club_missing"] = not judges[j] or any(
+            not clubs.get(m[side], "") for side in ("a", "b")
         )
