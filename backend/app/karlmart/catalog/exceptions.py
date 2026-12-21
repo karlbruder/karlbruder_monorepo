@@ -11,3 +11,7 @@ class ProductNotFoundError(CatalogError):
 
 class ProductInactiveError(CatalogError):
     """An inactive product cannot be changed or newly offered."""
+
+
+class ProductAlreadyActiveError(CatalogError):
+    """Only an inactive product can be reactivated."""

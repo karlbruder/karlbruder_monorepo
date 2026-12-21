@@ -19,6 +19,7 @@ export function StaffLayout() {
           <>
             <nav className="staff-nav" aria-label={en ? "Guild panel" : "Painel da Guilda"}>
               <NavLink to="/staff/tournaments">{en ? "Tournaments" : "Torneios"}</NavLink>
+              <NavLink to="/staff/products">{en ? "Products" : "Produtos"}</NavLink>
               <NavLink to="/staff/payment-reviews">{en ? "Payment verification" : "Conferência de pagamentos"}</NavLink>
               <NavLink to="/staff/upgrade-requests">{en ? "Registration changes" : "Alterações de inscrição"}</NavLink>
               <NavLink to="/staff/refunds">{appCopy(language, "Reembolsos")}</NavLink>

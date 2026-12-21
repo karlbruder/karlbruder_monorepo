@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
+import { formatBrlAmount, isValidBrlAmount, normalizeBrlAmount } from "@/utils/brl-amount";
 
 export type StaffProduct = {
   id: number;
@@ -57,14 +58,12 @@ export function deactivateProduct(userId: string, id: number) {
 }
 
 export function validProductDraft(draft: ProductDraft): boolean {
-  const amount = draft.amount.trim();
   return !!draft.name.trim() && draft.name.trim().length <= 255 && !!draft.description.trim()
-    && /^\d{1,10}(?:[.,]\d{1,2})?$/.test(amount);
+    && isValidBrlAmount(draft.amount);
 }
 export function normalizedDraft(draft: ProductDraft): ProductDraft {
-  return { name: draft.name.trim(), description: draft.description.trim(), amount: draft.amount.trim().replace(",", "."), consumes_capacity: draft.consumes_capacity ?? true };
+  return { name: draft.name.trim(), description: draft.description.trim(), amount: normalizeBrlAmount(draft.amount), consumes_capacity: draft.consumes_capacity ?? true };
 }
 export function formatProductPrice(amount: StaffProduct["amount"], language: string): string {
-  return amount == null ? (language === "en" ? "Price unavailable" : "Preço indisponível")
-    : new Intl.NumberFormat(language === "en" ? "en-US" : "pt-BR", { style: "currency", currency: "BRL" }).format(Number(amount));
+  return formatBrlAmount(amount, language);
 }

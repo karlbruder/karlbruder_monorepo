@@ -1,13 +1,13 @@
 """Let staff publish tournament documents to anonymous visitors.
 
 Revision ID: 20261205_0001
-Revises: 20261204_0002
+Revises: 20261206_0001
 """
 from alembic import op
 import sqlalchemy as sa
 
 revision = "20261205_0001"
-down_revision = "20261204_0002"
+down_revision = "20261206_0001"
 branch_labels = None
 depends_on = None
 

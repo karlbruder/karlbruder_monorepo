@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-03
+**Last updated**: 2026-12-08
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -86,6 +86,10 @@ Omitting both arrays creates a tournament without offerings. The tournament PUT
 contract remains unchanged.
 
 `GET /api/staff/products` lists shared catalog products and their current BRL prices.
+`POST /api/staff/products` creates a product with `name`, `description`, and an
+initial `amount`, without linking a tournament. It returns 201.
+`GET /api/staff/products/{id}/prices` lists every price record, newest first.
+`is_current` marks the price new registrations use.
 `GET /api/staff/tournaments/products` adds linked tournament IDs and names,
 including internal tournaments and inactive products.
 `GET /api/staff/tournaments/{id}/products` lists products linked to that event.
@@ -97,8 +101,10 @@ inactive product returns 409. Invalid input returns 422 and commits nothing.
 /api/staff/products/{id}/prices` accepts `amount` and creates a price when the
 amount differs from the current price. An unchanged amount leaves the current
 price in place. `POST /api/staff/products/{id}/deactivate` makes the product
-unavailable for future registrations in every linked tournament. An inactive
-product cannot be edited, repriced, or reattached through these operations.
+unavailable for future registrations in every linked tournament. `POST
+/api/staff/products/{id}/reactivate` makes it available again at its current
+price. Reactivating an active product returns 409. An inactive product cannot be
+edited, repriced, or reattached through these operations.
 Names and descriptions must be nonblank. Names have at most 255 characters.
 Amounts are finite, nonnegative BRL decimals with up to two fractional digits
 and at most ten integer digits. Unknown properties are rejected. Existing
