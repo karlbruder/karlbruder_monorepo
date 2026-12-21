@@ -371,3 +371,33 @@ def test_guest_tournament_reads_hide_private_policy_documents(api):
     api.set_public(tournament, rules)
     for url in (detail, listing):
         assert "file.pdf" in api.http.get(url).text
+
+
+def test_public_discovery_orders_documents_by_tournament_start_before_creation_order(api):
+    """The list follows tournament start dates, not the order the tournaments were created."""
+    later = api.tournament(starts_at="2027-03-01T12:00:00Z")
+    earlier = api.tournament(starts_at="2027-01-17T12:00:00Z")
+    api.set_public(later, api.additional(later, "Later event"))
+    api.set_public(earlier, api.additional(earlier, "Earlier event"))
+
+    assert later < earlier
+    assert _titles(api) == ["Earlier event", "Later event"]
+
+
+def test_removed_document_stays_hidden_even_if_it_is_still_marked_public(api, db_session):
+    """Removal already clears the public flag. The query still checks it again as a second guard.
+
+    The API cannot produce this state, so the test sets it directly in the database.
+    """
+    tournament = api.tournament()
+    guide = api.additional(tournament, "Guide")
+    api.set_public(tournament, guide)
+    assert _titles(api) == ["Guide"]
+
+    stored = db_session.get(TournamentDocument, guide["document_id"])
+    stored.is_current = False
+    db_session.flush()
+
+    assert stored.is_public is True
+    assert _titles(api) == []
+    assert api.http.get(f"{PUBLIC}/{guide['document_id']}/download-url").status_code == 404
