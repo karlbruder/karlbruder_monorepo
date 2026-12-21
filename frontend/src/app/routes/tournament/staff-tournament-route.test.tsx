@@ -91,16 +91,21 @@ it("lists multiple tournaments and saves tournament settings independently of do
   expect(await screen.findByRole("status")).toHaveTextContent("Alterações do torneio salvas.");
   expect(screen.getByRole("heading", { name: "Gerenciar torneio" })).toBeInTheDocument();
 });
-it("opens the saved tournament for document uploads after creating it", async () => {
-  render(tree("/staff/tournaments/new"));
-  expect(screen.getByText("Salve o torneio para enviar os documentos.")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Enviar arquivo" })).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "New event" } });
+async function fillAddTournament(name = "New event") {
+  fireEvent.change(await screen.findByLabelText("Nome do torneio"), { target: { value: name } });
+  fireEvent.change(screen.getByLabelText("Descrição"), { target: { value: "Descrição do evento" } });
   fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
-  fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
+  fireEvent.change(screen.getByLabelText("Data de término"), { target: { value: "2027-01-18" } });
+  fireEvent.change(screen.getByLabelText("Capacidade de participantes"), { target: { value: "8" } });
+  fireEvent.click(screen.getByLabelText("Espada longa"));
+}
+it("opens the saved tournament for document uploads after creating it", async () => {
+  render(tree("/staff/tournaments/add"));
+  await fillAddTournament();
+  fireEvent.click(screen.getByRole("button", { name: "Criar torneio" }));
   await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true));
   const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "POST")!;
-  expect(JSON.parse(init.body)).toMatchObject({ name: "New event", pix_key: null, competitor_capacity: null, is_internal: false, refunds_allowed: false });
+  expect(JSON.parse(init.body)).toMatchObject({ name: "New event", competitor_capacity: 8, is_internal: false, refunds_allowed: false });
   await waitFor(() => expect(screen.getAllByRole("button", { name: "Enviar arquivo" })).toHaveLength(3));
 });
 it("publishes both policies independently and keeps the current file on a failed replacement", async () => {
@@ -218,14 +223,18 @@ it("asks for deletion confirmation and explains when registrations prevent delet
   expect(screen.getByDisplayValue("fixture")).toBeInTheDocument();
 });
 it("keeps drafts after validation errors and supports English", async () => {
-  fetchMock.mockImplementation(async () => json({ detail: "bad fields" }, 422));
-  render(tree("/staff/tournaments/new"));
+  fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "POST" ? json({ detail: "bad fields" }, 422) : json([]));
+  render(tree("/staff/tournaments/add"));
   fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
   fireEvent.click(screen.getByRole("button", { name: "English" }));
-  fireEvent.change(screen.getByLabelText("Tournament name"), { target: { value: "Draft" } });
+  fireEvent.change(await screen.findByLabelText("Tournament name"), { target: { value: "Draft" } });
+  fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Draft description" } });
   fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2027-01-17" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save tournament" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Check the fields");
+  fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2027-01-18" } });
+  fireEvent.change(screen.getByLabelText("Competitor capacity"), { target: { value: "8" } });
+  fireEvent.click(screen.getByLabelText("Longsword"));
+  fireEvent.click(screen.getByRole("button", { name: "Create tournament" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not create the tournament");
   expect(screen.getByLabelText("Tournament name")).toHaveValue("Draft");
 });
 it("denies non-admins without requests and waits for session restoration", () => {
@@ -308,33 +317,32 @@ it("sends start and end dates at their day boundaries in the browser time zone",
 });
 
 it.each([
-  [422, [{ loc: ["body", "slug"], msg: "invalid", type: "value_error" }], "Identificador (use palavras minúsculas separadas por hífens simples)"],
-  [409, "Tournament slug already exists", "identificador já está em uso"],
-  [409, "Capacity cannot be below confirmed participation", "capacidade não pode ser menor"],
-  [503, "private server error", "Não foi possível salvar"],
-])("reports actionable failures for response %s and preserves the draft", async (status, detail, message) => {
-  fetchMock.mockImplementation(async () => json({ detail }, status));
-  render(tree("/staff/tournaments/new"));
-  fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Draft" } });
-  fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
-  fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent(message);
+  [422, [{ loc: ["body", "slug"], msg: "invalid", type: "value_error" }]],
+  [409, "Tournament slug already exists"],
+  [409, "Capacity cannot be below confirmed participation"],
+  [503, "private server error"],
+])("reports actionable failures for response %s and preserves the draft", async (status, detail) => {
+  fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "POST" ? json({ detail }, status) : json([]));
+  render(tree("/staff/tournaments/add"));
+  await fillAddTournament("Draft");
+  fireEvent.click(screen.getByRole("button", { name: "Criar torneio" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(detail === "Tournament slug already exists" ? "Este identificador já está em uso" : "Não foi possível criar o torneio");
   expect(screen.getByLabelText("Nome do torneio")).toHaveValue("Draft");
 });
 
 it("localizes validation and server errors in English", async () => {
-  let detail: unknown = [{ loc: ["body", "slug"], msg: "invalid" }];
-  fetchMock.mockImplementation(async () => json({ detail }, 422));
-  render(tree("/staff/tournaments/new"));
+  fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "POST" ? json({ detail: "Unrecognized server error" }, 503) : json([]));
+  render(tree("/staff/tournaments/add"));
   fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
   fireEvent.click(screen.getByRole("button", { name: "English" }));
-  fireEvent.change(screen.getByLabelText("Tournament name"), { target: { value: "Draft" } });
+  fireEvent.change(await screen.findByLabelText("Tournament name"), { target: { value: "Draft" } });
+  fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Draft description" } });
   fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2027-01-17" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save tournament" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Slug (use lowercase words separated by single hyphens)");
-  detail = "Unrecognized server error";
-  fireEvent.click(screen.getByRole("button", { name: "Save tournament" }));
-  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Could not save"));
+  fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2027-01-18" } });
+  fireEvent.change(screen.getByLabelText("Competitor capacity"), { target: { value: "8" } });
+  fireEvent.click(screen.getByLabelText("Longsword"));
+  fireEvent.click(screen.getByRole("button", { name: "Create tournament" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not create the tournament");
   expect(screen.getByLabelText("Tournament name")).toHaveValue("Draft");
 });
 
@@ -345,11 +353,10 @@ it.each(["edit", "create", "delete"])("does not redirect a later draft when a pe
     if (url.includes("?")) return json({ items: [event], total: 1 });
     return json(event);
   });
-  render(tree(operation === "create" ? "/staff/tournaments/new" : "/staff/tournaments/1"));
+  render(tree(operation === "create" ? "/staff/tournaments/add" : "/staff/tournaments/1"));
   if (operation === "create") {
-    fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "First" } });
-    fireEvent.change(screen.getByLabelText("Data de início"), { target: { value: "2027-01-17" } });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
+    await fillAddTournament("First");
+    fireEvent.click(screen.getByRole("button", { name: "Criar torneio" }));
   } else if (operation === "edit") {
     fireEvent.click(await screen.findByRole("button", { name: "Salvar torneio" }));
   } else {

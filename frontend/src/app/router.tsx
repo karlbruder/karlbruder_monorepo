@@ -25,7 +25,6 @@ import { StaffAthletesRoute } from "@/app/routes/tournament/staff-athletes-route
 import { StaffLayout } from "@/app/routes/tournament/staff-layout";
 import { StaffMessagingRoute } from "@/app/routes/tournament/staff-messaging-route";
 import {
-  StaffTournamentCreateRoute,
   StaffTournamentDetailRoute,
   StaffTournamentListRoute,
 } from "@/app/routes/tournament/staff-tournament-route";
@@ -123,7 +122,7 @@ export default function AppRouter() {
             {/* Create competition */}
 
             <Route
-              path="/staff/tournaments/create-competition"
+              path="/staff/tournaments/add"
               element={<BracketsCreateRoute />}
             />
 
@@ -132,11 +131,6 @@ export default function AppRouter() {
             <Route
               path="/staff/tournaments"
               element={<StaffTournamentListRoute />}
-            />
-
-            <Route
-              path="/staff/tournaments/new"
-              element={<StaffTournamentCreateRoute />}
             />
 
             <Route

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -21,6 +21,8 @@ import {
   type OfferingSelection,
 } from "@/features/tournament/api/staff-products";
 import { TournamentProductSelection } from "@/features/tournament/components/tournament-product-selection";
+import { saveTag } from "@/features/tournament/api/tournament-tags";
+import "@/features/tournament/components/staff-bracket-settings.css";
 
 import { useAuthSession } from
   "@/features/auth/hooks/use-auth-session";
@@ -36,12 +38,28 @@ import {
 //   "@/components/application-footer";
 
 
+function useActiveVisit() {
+  const { key } = useLocation();
+  const activeKey = useRef<string | null>(null);
+
+  useEffect(() => {
+    activeKey.current = key;
+    return () => {
+      activeKey.current = null;
+    };
+  }, [key]);
+
+  return () => activeKey.current === key;
+}
+
 export default function BracketsCreateRoute() {
   const { t } = useTranslation("competition");
   const { t: tCommon } = useTranslation("common");
+  const { t: tStaffNavigation } = useTranslation("staffNavigation");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { session, authReady } = useAuthSession();
+  const isActiveVisit = useActiveVisit();
 
   const [partialSave, setPartialSave] =
     useState<number | null>(null);
@@ -72,54 +90,59 @@ export default function BracketsCreateRoute() {
     const userId = session.user.id;
     const scope = captureSessionScope();
 
-    // Validate files before creating the tournament.
-    for (const file of Object.values(draft.documents)) {
+    const files = [
+      draft.cover,
+      draft.rules,
+      draft.cancellation_policy,
+      ...draft.additional_documents.map(document => document.file),
+    ];
+    for (const file of files) {
       if (!file) continue;
-
       if (!file.size || file.size > 10 * 1024 * 1024) {
-        throw new Error(
-          "invalid_file_size"
-        );
+        throw new Error("invalid_file_size");
       }
-
       if ([...file.name].length > 255) {
-        throw new Error(
-          "invalid_file_name"
-        );
+        throw new Error("invalid_file_name");
       }
     }
 
-    // Create the tournament using the existing API.
+    const tournamentPayload = {
+      name: draft.name,
+      slug: draft.slug || null,
+      description: draft.description || null,
+      starts_at: new Date(`${draft.starts_on}T00:00:00`).toISOString(),
+      ends_at: draft.ends_on ? new Date(`${draft.ends_on}T23:59:59`).toISOString() : null,
+      location: draft.location || null,
+      schedule: draft.schedule || null,
+      competitor_capacity: draft.competitor_capacity,
+      payment_due_at: draft.payment_due_on ? new Date(`${draft.payment_due_on}T23:59:59`).toISOString() : null,
+      pix_key: draft.pix_key || null,
+      equipment_requirements: draft.equipment_requirements || null,
+      is_internal: draft.is_internal,
+      is_registration_closed: draft.is_registration_closed,
+      refunds_allowed: false,
+      registration_opens_on: draft.registration_opens_on || null,
+      registration_closes_on: draft.registration_closes_on || null,
+      bracket_settings: {
+        modalities: draft.modalities,
+        qualification_format: draft.qualification_format,
+        finals_format: draft.finals_format,
+        scoring: draft.scoring,
+        arenas: draft.arenas,
+      },
+    };
+
     const tournament = await saveStaffTournament(
       userId,
       {
-        name: draft.name,
-        description: draft.description,
-
-        starts_at: `${draft.starts_on}T00:00:00-03:00`,
-        ends_at: `${draft.ends_on}T23:59:59-03:00`,
-
-        competitor_capacity: draft.competitor_capacity,
-
-        is_internal: draft.is_internal,
-        is_registration_closed: draft.is_registration_closed,
-        refunds_allowed: false,
-        registration_opens_on: draft.registration_opens_on || null,
-        registration_closes_on: draft.registration_closes_on || null,
+        ...tournamentPayload,
         existing_product_ids: selection.existing_product_ids,
         new_products: selection.new_products.map(normalizedDraft),
-
-        bracket_settings: {
-          modalities: draft.modalities,
-          qualification_format: draft.qualification_format,
-          finals_format: draft.finals_format,
-          scoring: draft.scoring,
-          arenas: draft.arenas,
-        },
       }
     ).catch((error: unknown) => {
         if (error instanceof StaffTournamentError) {
         if (error.status === 401 || error.status === 403) throw new Error("access_denied");
+        if (error.status === 409 && error.detail === "Tournament slug already exists") throw new Error("slug_in_use");
         if (
           error.status === 404
           || (error.status === 409 && ["Product is inactive", "Product already offered", "Duplicate product"].includes(String(error.detail)))
@@ -137,32 +160,33 @@ export default function BracketsCreateRoute() {
     scope.throwIfChanged();
 
     const id = tournament.id;
-    const documents = draft.documents;
 
     try {
-        if (documents.cover) {
-            await publishTournamentCover(userId, id, documents.cover);
+        if (draft.cover) {
+            await publishTournamentCover(userId, id, draft.cover);
         }
-
-        if (documents.ruleset) {
-            await publishTournamentFile(
-            userId,
-            id,
-            documents.ruleset,
-            "Regulamento técnico",
-            "rules"
-            );
+        if (draft.rules) {
+            await publishTournamentFile(userId, id, draft.rules, "Regulamento", "rules");
+        }
+        if (draft.cancellation_policy) {
+            await publishTournamentFile(userId, id, draft.cancellation_policy, "Política de cancelamento", "cancellation_policy");
+        }
+        for (const document of draft.additional_documents) {
+            await publishTournamentFile(userId, id, document.file, document.title);
+        }
+        for (const tag of draft.tags) {
+            await saveTag(userId, id, tag);
+        }
+        if (draft.refunds_allowed) {
+            await saveStaffTournament(userId, { ...tournamentPayload, refunds_allowed: true }, String(id));
         }
 
         scope.throwIfChanged();
 
         } catch (error) {
-        // The tournament already exists. Avoid creating a duplicate
-        // if an upload fails.
+        console.error("Erro ao concluir a configuração do torneio:", error);
 
-        console.error("Erro ao enviar documentos:", error);
-
-        if (scope.isCurrent()) {
+        if (scope.isCurrent() && isActiveVisit()) {
             setPartialSave(id);
         }
 
@@ -184,7 +208,7 @@ export default function BracketsCreateRoute() {
         }
     }
 
-    if (scope.isCurrent()) {
+    if (scope.isCurrent() && isActiveVisit()) {
       navigate(`/staff/tournaments/${id}`);
     }
   }
@@ -200,14 +224,16 @@ export default function BracketsCreateRoute() {
 
 
   return (
-    <div className="application-page">
+    <section>
+      <Link to="/staff/tournaments">← {tStaffNavigation("tournaments")}</Link>
 
       {partialSave === null ? (
         <TournamentCreateForm
           onSubmit={handleCreate}
           onCancel={() => navigate("/staff/tournaments")}
         >
-          <section className="tc-panel" aria-label={t("registrationProducts")}>
+          <section className="staff-bracket-panel" aria-label={t("registrationProducts")}>
+            <h2>{t("registrationProducts")}</h2>
             {products.isLoading && (
               <p role="status">{t("loadingProducts")}</p>
             )}
@@ -227,33 +253,16 @@ export default function BracketsCreateRoute() {
           </section>
         </TournamentCreateForm>
       ) : (
-        <main className="tournament-create">
-          <div className="tc-container">
-            <section className="tc-panel">
-
-              <h1>{t("tournamentCreated")}</h1>
-
-              <p>
-                {t("tournamentSavedDocumentsFailed")}
-              </p>
-
-              <p>
-                {t("openAdministrationForDocuments")}
-              </p>
-
-              <Link
-                to={`/staff/tournaments/${partialSave}`}
-              >
-                {t("manageTournament")}
-              </Link>
-
-            </section>
-          </div>
-        </main>
+        <section className="review-card staff-bracket-panel">
+          <h1>{t("tournamentCreated")}</h1>
+          <p>{t("tournamentSavedDocumentsFailed")}</p>
+          <p>{t("openAdministrationForDocuments")}</p>
+          <Link to={`/staff/tournaments/${partialSave}`}>
+            {t("manageTournament")}
+          </Link>
+        </section>
       )}
 
-      {/* <ApplicationFooter /> */}
-
-    </div>
+    </section>
   );
 }

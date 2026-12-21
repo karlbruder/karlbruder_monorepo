@@ -17,12 +17,17 @@ export function TournamentProductSelection({ products, selection, onChange, excl
     if (selection.new_products.length < previousCount.current) addButton.current?.focus();
     previousCount.current = selection.new_products.length;
   }, [selection.new_products.length]);
-  const options = products.filter(product => (product.is_active || selection.existing_product_ids.includes(product.id)) && !excludeIds.includes(product.id) && product.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const query = search.trim().toLocaleLowerCase();
+  const options = products.filter(product => {
+    if (!(product.is_active || selection.existing_product_ids.includes(product.id)) || excludeIds.includes(product.id)) return false;
+    if (selection.existing_product_ids.includes(product.id)) return true;
+    return Boolean(query) && product.name.toLocaleLowerCase().includes(query);
+  });
   return <div className="tournament-product-selection">
     <h3>{t("registrationProducts")}</h3>
     <p>{t("selectExistingOrAddProducts")}</p>
     <label>{t("searchProducts")}<input value={search} onChange={event => setSearch(event.target.value)} /></label>
-    {options.length === 0 && <p>{t("noAvailableProducts")}</p>}
+    {query && options.length === 0 && <p>{t("noAvailableProducts")}</p>}
     {options.map(product => <label className="review-check" key={product.id}>
       <input type="checkbox" checked={selection.existing_product_ids.includes(product.id)} onChange={event => onChange({ ...selection, existing_product_ids: event.target.checked ? [...selection.existing_product_ids, product.id] : selection.existing_product_ids.filter(id => id !== product.id) })} />
       <span><strong>{product.name}</strong> · {formatProductPrice(product.amount, locale, tCommon("priceUnavailable"))} {!product.is_active && t("noLongerAvailable")}<br />{product.description}<br /><small>{t("offeredIn")}: {product.tournaments.map(item => item.name).join(", ") || t("noTournaments")}</small></span>

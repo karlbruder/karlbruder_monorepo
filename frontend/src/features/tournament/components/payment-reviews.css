@@ -424,6 +424,20 @@
 
 .tournament-products,
 .tournament-product-selection {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tournament-product-selection .review-check {
+  align-items: start;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.tournament-product-selection .review-check span {
+  display: grid;
+  gap: 6px;
   min-width: 0;
 }
 

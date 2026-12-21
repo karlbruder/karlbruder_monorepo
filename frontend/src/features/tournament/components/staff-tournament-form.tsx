@@ -5,13 +5,6 @@ import { captureSessionScope } from "@/lib/session-scope";
 import { createPortal } from "react-dom";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
-  normalizedDraft,
-  useStaffProducts,
-  validProductDraft,
-  type OfferingSelection,
-} from "@/features/tournament/api/staff-products";
-import { TournamentProductSelection } from "@/features/tournament/components/tournament-product-selection";
-import {
   saveStaffTournament,
   StaffTournamentError,
   type StaffTournament,
@@ -92,6 +85,11 @@ const fields: Field[] = [
     type: "number",
   },
   {
+    key: "payment_due_at",
+    labelKey: "paymentDeadline",
+    type: "date",
+  },
+  {
     key: "registration_opens_on",
     labelKey: "registrationOpensOn",
     type: "date",
@@ -99,11 +97,6 @@ const fields: Field[] = [
   {
     key: "registration_closes_on",
     labelKey: "registrationClosesOn",
-    type: "date",
-  },
-  {
-    key: "payment_due_at",
-    labelKey: "paymentDeadline",
     type: "date",
   },
   {
@@ -190,12 +183,11 @@ export function StaffTournamentForm({
   saveSlotId,
 }: {
   userId: string;
-  event?: StaffTournament;
+  event: StaffTournament;
   onSaved: (saved: StaffTournament) => void;
   saveSlotId?: string;
 }) {
   const { t } = useTranslation("staffTournament");
-  const { t: tCommon } = useTranslation("common");
   const { t: tCompetition } = useTranslation("competition");
   const [originalBracketSettings] = useState<BracketSettings | null>(
     () => (event?.bracket_settings as BracketSettings | null | undefined) ?? null,
@@ -205,9 +197,7 @@ export function StaffTournamentForm({
   );
   const competitionSettingsChanged =
     JSON.stringify(bracketSettings) !== JSON.stringify(originalBracketSettings);
-  const validateCompetitionSettings = event
-    ? competitionSettingsChanged
-    : bracketSettings != null;
+  const validateCompetitionSettings = competitionSettingsChanged;
   const unsupportedScoring = !isScoringSupported(
     bracketSettings?.scoring ?? DEFAULT_SCORING,
   );
@@ -217,12 +207,6 @@ export function StaffTournamentForm({
   const [internal, setInternal] = useState(event?.is_internal ?? false);
   const [closed, setClosed] = useState(event?.is_registration_closed ?? false);
   const [refundsAllowed, setRefundsAllowed] = useState(event?.refunds_allowed ?? false);
-  const [selection, setSelection] = useState<OfferingSelection>({
-    existing_product_ids: [],
-    new_products: [],
-  });
-  const products = useStaffProducts(userId, undefined, !event);
-  const [productError, setProductError] = useState(false);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState<unknown>(null);
@@ -263,12 +247,7 @@ export function StaffTournamentForm({
       setError(tCompetition("unsupportedScoringFull"));
       return;
     }
-    if (!event && selection.new_products.some(draft => !validProductDraft(draft))) {
-      setProductError(true);
-      return;
-    }
 
-    setProductError(false);
     const scope = captureSessionScope();
     inFlight.current = true;
     setPending(true);
@@ -287,24 +266,20 @@ export function StaffTournamentForm({
         payload[field.key] = !value
           ? null
           : timestampField
-            ? event && value === originalValues[field.key]
+            ? value === originalValues[field.key]
               ? event[field.key]
               : new Date(`${value}T${time}`).toISOString()
             : field.key === "competitor_capacity"
               ? Number(value)
               : value;
       }
-      if (bracketSettings && (!event || competitionSettingsChanged)) {
+      if (bracketSettings && competitionSettingsChanged) {
         payload.bracket_settings = bracketSettings;
-      }
-      if (!event) {
-        payload.existing_product_ids = selection.existing_product_ids;
-        payload.new_products = selection.new_products.map(normalizedDraft);
       }
       const saved = await saveStaffTournament(
         userId,
         payload,
-        event ? String(event.id) : undefined,
+        String(event.id),
       );
       if (scope.isCurrent()) {
         setSaved(true);
@@ -354,7 +329,7 @@ export function StaffTournamentForm({
   return (
     <form
       id={STAFF_TOURNAMENT_FORM_ID}
-      className={`staff-tournament-form review-card${event ? " staff-bracket-edit" : ""}`}
+      className="staff-tournament-form review-card staff-bracket-edit"
       onSubmit={submit}
       onChangeCapture={() => setSaved(false)}
     >
@@ -364,122 +339,44 @@ export function StaffTournamentForm({
         {t("datesUseBrowserTimeZone", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}
       </p>
 
-      {event ? (
-        <>
-          <section className="staff-bracket-panel">
-            <h2>{t("administrativeSettings")}</h2>
-            {renderFields(fields)}
-            <div className="staff-tournament-options">
-              <label className="review-check">
-                <input
-                  type="checkbox"
-                  checked={internal}
-                  onChange={e => setInternal(e.target.checked)}
-                />{" "}
-                {t("internalTournament")}
-              </label>
+      <section className="staff-bracket-panel">
+        <h2>{t("administrativeSettings")}</h2>
+        {renderFields(fields)}
+        <div className="staff-tournament-options">
+          <label className="review-check">
+            <input
+              type="checkbox"
+              checked={internal}
+              onChange={e => setInternal(e.target.checked)}
+            />{" "}
+            {t("internalTournament")}
+          </label>
 
-              <label className="review-check">
-                <input
-                  type="checkbox"
-                  checked={closed}
-                  onChange={e => setClosed(e.target.checked)}
-                />{" "}
-                {t("registrationClosed")}
-              </label>
+          <label className="review-check">
+            <input
+              type="checkbox"
+              checked={closed}
+              onChange={e => setClosed(e.target.checked)}
+            />{" "}
+            {t("registrationClosed")}
+          </label>
 
-              <label className="review-check">
-                <input
-                  type="checkbox"
-                  checked={refundsAllowed}
-                  disabled={!event}
-                  onChange={e => setRefundsAllowed(e.target.checked)}
-                />{" "}
-                {t("allowRefunds")}
-              </label>
-            </div>
-          </section>
+          <label className="review-check">
+            <input
+              type="checkbox"
+              checked={refundsAllowed}
+              onChange={e => setRefundsAllowed(e.target.checked)}
+            />{" "}
+            {t("allowRefunds")}
+          </label>
+        </div>
+      </section>
 
-          <StaffBracketSettings
-            value={bracketSettings}
-            onChange={setBracketSettings}
-            disabled={pending}
-          />
-        </>
-      ) : (
-        <>
-          {renderFields(fields)}
-
-          <div className="staff-bracket-edit">
-            <StaffBracketSettings
-              value={bracketSettings}
-              onChange={setBracketSettings}
-              disabled={pending}
-            />
-          </div>
-
-          <div className="staff-tournament-options">
-            <label className="review-check">
-              <input
-                type="checkbox"
-                checked={internal}
-                onChange={e => setInternal(e.target.checked)}
-              />{" "}
-              {t("internalTournament")}
-            </label>
-
-            <label className="review-check">
-              <input
-                type="checkbox"
-                checked={closed}
-                onChange={e => setClosed(e.target.checked)}
-              />{" "}
-              {t("registrationClosed")}
-            </label>
-
-            <label className="review-check">
-              <input
-                type="checkbox"
-                checked={refundsAllowed}
-                disabled={!event}
-                onChange={e => setRefundsAllowed(e.target.checked)}
-              />{" "}
-              {t("allowRefunds")}
-            </label>
-          </div>
-        </>
-      )}
-
-      {!event && (
-        <section className="staff-bracket-panel" aria-label={t("registrationProducts")}>
-          {products.isLoading && (
-            <p role="status">
-              {t("loadingProducts")}
-            </p>
-          )}
-
-          {products.isError && (
-            <p role="alert">
-              {t("couldNotLoadProducts")}{" "}
-              <button type="button" onClick={() => void products.refetch()}>
-                {tCommon("retry")}
-              </button>
-            </p>
-          )}
-
-          <TournamentProductSelection
-            products={products.data ?? []}
-            selection={selection}
-            onChange={setSelection}
-          />
-
-          {productError && (
-            <p role="alert">
-              {t("enterValidProductDrafts")}
-            </p>
-          )}
-        </section>
-      )}
+      <StaffBracketSettings
+        value={bracketSettings}
+        onChange={setBracketSettings}
+        disabled={pending}
+      />
 
       {error != null && (
         <Toast
@@ -487,11 +384,6 @@ export function StaffTournamentForm({
           message={saveErrorMessage(error, t)}
           dismissLabel={t("dismissNotification")}
           onDismiss={() => setError(null)}
-          action={!event && error instanceof StaffTournamentError && (error.status === 404 || error.status === 409) ? (
-            <button type="button" onClick={() => void products.refetch()}>
-              {t("refreshProducts")}
-            </button>
-          ) : undefined}
         />
       )}
 

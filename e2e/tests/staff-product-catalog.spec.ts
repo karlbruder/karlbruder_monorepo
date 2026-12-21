@@ -19,16 +19,22 @@ function dateOffset(days: number) {
 }
 
 async function createTournamentOffering(staff: Page, productName: string) {
-  await staff.goto('/staff/tournaments/new')
+  await staff.goto('/staff/tournaments/add')
   await staff.getByLabel('Nome do torneio', { exact: true }).fill(tournamentName)
+  await staff.getByLabel('Descrição', { exact: true }).fill('Torneio E2E')
   await staff.getByLabel('Data de início', { exact: true }).fill(dateOffset(30))
+  await staff.getByLabel('Data de término', { exact: true }).fill(dateOffset(31))
   await staff.getByLabel('Abertura das inscrições').fill(dateOffset(-2))
   await staff.getByLabel('Encerramento das inscrições').fill(dateOffset(10))
   await staff.getByLabel('Capacidade de participantes').fill('5')
-  await staff.getByLabel('Chave Pix').fill('fixture@example.test')
+  await staff.getByLabel('Espada longa', { exact: true }).check()
+  await staff.getByLabel('Buscar produtos').fill(productName)
   await staff.getByRole('checkbox', { name: new RegExp(productName) }).check()
-  await staff.getByRole('button', { name: 'Salvar torneio' }).click()
+  await staff.getByRole('button', { name: 'Criar torneio' }).click()
   await expect(staff).toHaveURL(/\/staff\/tournaments\/\d+$/)
+  await staff.getByLabel('Chave Pix').fill('fixture@example.test')
+  await staff.getByRole('button', { name: 'Salvar torneio' }).click()
+  await expect(staff.getByText('Alterações do torneio salvas.')).toBeVisible()
   return Number(new URL(staff.url()).pathname.split('/').pop())
 }
 

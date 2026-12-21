@@ -110,7 +110,7 @@ export function StaffTournamentListRoute() {
 
         <Link
           className="st-create"
-          to="/staff/tournaments/create-competition"
+          to="/staff/tournaments/add"
         >
           <StaffListIcon name="plus" />
           {t("createTournament")}
@@ -258,36 +258,6 @@ export function StaffTournamentListRoute() {
           )}
         </>
       )}
-    </section>
-  );
-}
-
-export function StaffTournamentCreateRoute() {
-  const { session } = useAuthSession();
-  const { t } = useTranslation("staffTournaments");
-  const { t: tCommon } = useTranslation("common");
-  const navigate = useNavigate();
-  const client = useQueryClient();
-  const isActiveVisit = useActiveVisit();
-
-  return (
-    <section>
-      <h1>{t("createTournament")}</h1>
-
-      <StaffTournamentForm
-        userId={session!.user.id}
-        onSaved={(saved) => {
-          void client.invalidateQueries({ queryKey: ["staff-tournaments"] });
-          if (isActiveVisit()) navigate(`/staff/tournaments/${saved.id}`);
-        }}
-      />
-
-      <section className="review-card staff-tournament-documents">
-        <h2>{tCommon("tournamentDocuments")}</h2>
-        <p>
-          {t("saveToUploadDocuments")}
-        </p>
-      </section>
     </section>
   );
 }

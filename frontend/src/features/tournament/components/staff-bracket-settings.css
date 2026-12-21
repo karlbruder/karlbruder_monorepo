@@ -151,6 +151,7 @@
 .payment-reviews .staff-bracket-advanced > div { padding: clamp(16px,3vw,26px); }
 .payment-reviews .staff-bracket-edit .staff-tournament-options { margin-top: 20px; }
 .payment-reviews .staff-bracket-edit .review-check { align-items: center; padding: 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-inset); }
+.payment-reviews .staff-bracket-edit .tournament-product-selection .review-check { align-items: start; padding: 16px 18px; }
 .payment-reviews .staff-bracket-edit .review-check:has(input:checked) { background: var(--wine-tint); border-color: var(--accent); }
 .payment-reviews .staff-tournament-save-slot {
   position: sticky; bottom: 0; z-index: 4;
