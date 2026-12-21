@@ -3,7 +3,8 @@ import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { accountRoutes } from "@/config/account-routes";
+import { routes } from "@/app/routes";
+
 import { resend, verifyOtp } from "@/features/auth/api/auth";
 import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorCopyKey, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
@@ -110,14 +111,14 @@ export default function EmailVerificationForm({ email, returnTo, onVerified }: P
       <hr className="account-auth-divider" />
       <p className="account-auth-switch">
         {t("wrongEmail")}{" "}
-        <Link to={`${accountRoutes.signUp}?returnTo=${encodeURIComponent(returnTo)}`}>{t("useAnotherEmail")}</Link>
+        <Link to={`${routes.signUp}?returnTo=${encodeURIComponent(returnTo)}`}>{t("useAnotherEmail")}</Link>
       </p>
       <p className="account-auth-switch">
         {t("alreadyHaveAccount")}{" "}
-        <Link to={`${accountRoutes.signIn}?returnTo=${encodeURIComponent(returnTo)}`}>{t("signIn")}</Link>
+        <Link to={`${routes.signIn}?returnTo=${encodeURIComponent(returnTo)}`}>{t("signIn")}</Link>
       </p>
       <p className="account-auth-switch">
-        <Link to={`${accountRoutes.recover}?returnTo=${encodeURIComponent(returnTo)}`}>{t("forgotMyPassword")}</Link>
+        <Link to={`${routes.recover}?returnTo=${encodeURIComponent(returnTo)}`}>{t("forgotMyPassword")}</Link>
       </p>
     </>
   );

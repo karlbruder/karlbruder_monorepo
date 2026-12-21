@@ -4,6 +4,7 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useLanguage } from "@/hooks/use-language";
 import { ApplicationFooter } from "@/components/application-footer";
 import "@/features/tournament/components/payment-reviews.css";
+import { routes } from "@/app/routes";
 
 export function StaffLayout() {
   const { session } = useAuthSession();
@@ -18,12 +19,12 @@ export function StaffLayout() {
         ) : (
           <>
             <nav className="staff-nav" aria-label={t("panel")}>
-              <NavLink to="/staff/tournaments">{t("tournaments")}</NavLink>
-              <NavLink to="/staff/products">{t("products")}</NavLink>
-              <NavLink to="/staff/payment-reviews">{t("payments")}</NavLink>
-              <NavLink to="/staff/upgrade-requests">{t("registrationChanges")}</NavLink>
-              <NavLink to="/staff/refunds">{t("refunds", { ns: "common" })}</NavLink>
-              <NavLink to="/staff/users">{t("userAccounts")}</NavLink>
+              <NavLink to={routes.staffTournaments}>{t("tournaments")}</NavLink>
+              <NavLink to={routes.staffProducts}>{t("products")}</NavLink>
+              <NavLink to={routes.staffPaymentReviews}>{t("payments")}</NavLink>
+              <NavLink to={routes.staffUpgradeRequests}>{t("registrationChanges")}</NavLink>
+              <NavLink to={routes.staffRefunds}>{t("refunds", { ns: "common" })}</NavLink>
+              <NavLink to={routes.staffUsers}>{t("userAccounts")}</NavLink>
             </nav>
             <Outlet />
           </>

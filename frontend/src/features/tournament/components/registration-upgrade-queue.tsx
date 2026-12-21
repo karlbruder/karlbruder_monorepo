@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { listPendingUpgradeRequests } from "@/features/tournament/api/registration-upgrades";
 import { formatRegistrationMoney } from "@/features/tournament/utils/format-registration-money";
 import { cents } from "@/features/tournament/utils/registration-payment-amounts";
+import { routes } from "@/app/routes";
 
 export function RegistrationUpgradeQueue({ userId }: { userId: string }) {
   const { t } = useTranslation("registration");
@@ -25,7 +26,7 @@ export function RegistrationUpgradeQueue({ userId }: { userId: string }) {
         </tr></thead><tbody>{query.data.items.map(item => <tr key={item.id}>
           <th scope="row">{item.full_name}</th><td><strong>{item.registration_number}</strong><small>{item.tournament_name}</small></td>
           <td><strong>{item.product_name}</strong><small>{formatRegistrationMoney(cents(item.quoted_amount), locale)}</small></td>
-          <td><Link to={`/staff/tournaments/${item.tournament_id}/athletes/${encodeURIComponent(item.registration_number)}`}>{t("reviewRequest")}</Link></td>
+          <td><Link to={routes.staffTournamentAthleteHref(item.tournament_id, item.registration_number)}>{t("reviewRequest")}</Link></td>
         </tr>)}</tbody></table>
       </div>}
       {(offset > 0 || offset + query.data.limit < query.data.total) && <nav className="review-actions" aria-label={t("requestPages")}>

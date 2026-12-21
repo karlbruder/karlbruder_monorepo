@@ -1,12 +1,10 @@
 import { useTranslation } from "react-i18next";
 import "@/features/tournament/components/staff-bracket-settings.css";
-import { ArenaSettings } from "@/features/brackets/components/arena-settings";
-import {
-  ScoringSettings,
-  DEFAULT_SCORING,
-} from "@/features/brackets/components/scoring-settings";
+import { ArenaSettings } from "@/features/tournament/components/arena-settings";
+import { ScoringSettings } from "@/features/tournament/components/scoring-settings";
 import type { BracketFormat, BracketModality, BracketRegion, BracketSettings } from "@/features/tournament/types/bracket-settings";
 import { bracketSettingsError, emptyBracketSettings } from "@/features/tournament/utils/staff-bracket-settings";
+import { DEFAULT_SCORING } from "@/features/tournament/utils/staff-bracket-scoring";
 
 const modalities: BracketModality[] = [
   "longsword",

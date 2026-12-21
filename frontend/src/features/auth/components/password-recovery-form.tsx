@@ -3,7 +3,8 @@ import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { accountRoutes } from "@/config/account-routes";
+import { routes } from "@/app/routes";
+
 import { getPasswordRecoveryRedirectUrl } from "@/features/auth/utils/account-navigation";
 import { resetPasswordForEmail } from "@/features/auth/api/auth";
 import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorCopyKey, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
@@ -78,7 +79,7 @@ export default function PasswordRecoveryForm({ returnTo }: Props) {
       <hr className="account-auth-divider" />
       <p className="account-auth-switch">
         {t("alreadyHaveAccount")}{" "}
-        <Link to={`${accountRoutes.signIn}?returnTo=${encodeURIComponent(returnTo)}`}>{t("signIn")}</Link>
+        <Link to={`${routes.signIn}?returnTo=${encodeURIComponent(returnTo)}`}>{t("signIn")}</Link>
       </p>
       {formError && <p id="password-recovery-form-error" ref={errorRef} tabIndex={-1} className="account-auth-error" role="alert">{formError}</p>}
     </>

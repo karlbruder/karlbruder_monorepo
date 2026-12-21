@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { Match, Round } from "@/features/brackets/api/competition";
 import { AthleteIdentity } from "@/features/brackets/components/athlete-identity";
-import { matchResult } from "@/features/brackets/components/match-result";
+import { matchResult } from "@/features/brackets/utils/match-result";
 
 export function MatchCard({ match, names, clubs, onClick }: {
   match: Match;

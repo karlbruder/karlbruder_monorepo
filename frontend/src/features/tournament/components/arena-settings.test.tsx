@@ -2,9 +2,10 @@ import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { LanguageProvider } from "@/components/language-provider";
-import { ArenaSettings, type ArenaDefinition } from "@/features/brackets/components/arena-settings";
+import { ArenaSettings } from "@/features/tournament/components/arena-settings";
+import type { BracketArena } from "@/features/tournament/types/bracket-settings";
 
-function Harness({ initial = [] }: { initial?: ArenaDefinition[] }) {
+function Harness({ initial = [] }: { initial?: BracketArena[] }) {
   const [arenas, setArenas] = useState(initial);
   return <LanguageProvider><ArenaSettings value={arenas} onChange={setArenas} /></LanguageProvider>;
 }

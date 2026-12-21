@@ -1,7 +1,7 @@
-import { accountRoutes } from "@/config/account-routes";
+import { routes } from "@/app/routes";
 
 export function getPasswordRecoveryRedirectUrl(returnTo?: string | null): string {
-  const url = new URL(`${window.location.origin}${accountRoutes.newPassword}`);
+  const url = new URL(`${window.location.origin}${routes.newPassword}`);
   if (returnTo) {
     url.searchParams.set("returnTo", returnTo);
   }
@@ -17,7 +17,7 @@ export function getReturnToPath(searchParams: URLSearchParams): string | null {
 
 export function isTournamentRegistrationPath(returnTo: string): boolean {
   const path = returnTo.split("?")[0];
-  return path === "/tournaments/registration" || /^\/tournaments\/[1-9]\d*\/registration$/.test(path);
+  return path === routes.legacyTournamentRegistration || /^\/tournaments\/[1-9]\d*\/registration$/.test(path);
 }
 
 export const SESSION_EXPIRED_QUERY_PARAM = "sessionExpired";
@@ -27,7 +27,7 @@ export function buildSignInPath(returnTo: string, options?: { sessionExpired?: b
   if (options?.sessionExpired) {
     params.set(SESSION_EXPIRED_QUERY_PARAM, "1");
   }
-  return `${accountRoutes.signIn}?${params.toString()}`;
+  return `${routes.signIn}?${params.toString()}`;
 }
 
 export function hasSessionExpiredParameter(searchParams: URLSearchParams): boolean {

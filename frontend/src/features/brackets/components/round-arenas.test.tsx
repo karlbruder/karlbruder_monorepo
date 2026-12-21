@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
-import { ArenaGenerationDialog, RoundArenaMatches } from "@/features/brackets/components/round-arenas";
+import { ArenaGenerationDialog } from "@/features/brackets/components/arena-generation-dialog";
+import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
 import { CompetitionRequestError, type Match, type Round } from "@/features/brackets/api/competition";
 
 const arenas = [

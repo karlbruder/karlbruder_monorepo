@@ -4,16 +4,17 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getOverview, getCompetition, mutateCompetition, type Competition, type Phase } from "@/features/brackets/api/competition";
-import { tournamentDisplayName } from "@/features/brackets/components/tournament-cover";
+import { tournamentDisplayName } from "@/features/brackets/utils/tournament-display-name";
 import { CompetitionManage } from "@/features/brackets/components/competition-manage";
 import { CompetitionRanking } from "@/features/brackets/components/competition-ranking";
 import { MatchCard, RoundCard } from "@/features/brackets/components/match-card";
 import { MatchDetail } from "@/features/brackets/components/match-detail";
 import { TournamentOverview } from "@/features/brackets/components/tournament-overview";
-import { RoundArenaMatches } from "@/features/brackets/components/round-arenas";
+import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
 import { competitionAreas, modalityLabels, type Selection, type Tab } from "@/features/brackets/utils/competition-view";
 import "@/features/brackets/styles/bracket-competition.css";
 import "@/features/brackets/styles/match-athlete.css";
+import { routes } from "@/app/routes";
 
 const PUBLIC_COMPETITION_REFRESH_INTERVAL_MS = 10_000;
 
@@ -56,7 +57,7 @@ export function BracketCompetition({
   const requested = params.get("view");
   const tab = admin ? "manage" : competitionAreas.find(a => a.id === requested && a.id !== "manage")?.id;
   const Container = admin ? "section" : "main";
-  const backPath = admin ? `/staff/tournaments/${id}` : "/tournaments";
+  const backPath = admin ? routes.staffTournamentHref(id) : routes.tournaments;
   const choose = (view?:Tab, modality?:string) => {
     const next = new URLSearchParams(params);
     if (view && !admin) next.set("view", view);
@@ -97,7 +98,7 @@ export function BracketCompetition({
               const search = new URLSearchParams();
               if (current) search.set("modality", current);
               navigate({
-                pathname: `/staff/tournaments/${id}/competition`,
+                pathname: routes.staffTournamentCompetitionHref(id),
                 search: search.toString(),
               });
               return;
@@ -112,7 +113,7 @@ export function BracketCompetition({
               <span className="bc-kicker">{tr("competitionTitle")}</span>
               <h2>{admin ? tr("manageMatches") : tr(competitionAreas.find(a => a.id === tab)?.title ?? "")}</h2>
             </div>
-            {admin ? <Link to={`/tournaments/${id}`}>{tr("viewPublicPage")}</Link> : <button type="button" onClick={() => choose(undefined,current)}>{tr("tournamentOverview")}</button>}
+            {admin ? <Link to={routes.tournamentHref(id)}>{tr("viewPublicPage")}</Link> : <button type="button" onClick={() => choose(undefined,current)}>{tr("tournamentOverview")}</button>}
           </div>
           {!current ? (
             <section className="bc-panel">

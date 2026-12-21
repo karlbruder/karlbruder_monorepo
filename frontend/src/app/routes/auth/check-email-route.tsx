@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { AuthPageFrame } from "@/features/auth/components/auth-page-frame";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { accountRoutes } from "@/config/account-routes";
+import { routes } from "@/app/routes";
+
 import EmailVerificationForm from "@/features/auth/components/email-verification-form";
 import { isTournamentRegistrationPath, getReturnToPath } from "@/features/auth/utils/account-navigation";
 
@@ -9,9 +10,9 @@ export default function CheckEmailRoute() {
   const { t } = useTranslation("common");
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const returnTo = getReturnToPath(searchParams) ?? "/";
+  const returnTo = getReturnToPath(searchParams) ?? routes.home;
   const email = searchParams.get("email");
-  const signUpPath = `${accountRoutes.signUp}?returnTo=${encodeURIComponent(returnTo)}`;
+  const signUpPath = `${routes.signUp}?returnTo=${encodeURIComponent(returnTo)}`;
   return (
     <AuthPageFrame
       title={t("checkEmail")}

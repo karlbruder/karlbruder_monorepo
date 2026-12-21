@@ -3,7 +3,7 @@ import { useId, useState, type ReactNode } from "react";
 import { useLanguage } from "@/hooks/use-language";
 import type { StaffRegistrationSummary } from "@/features/tournament/api/tournaments";
 import { RegistrationStatus } from "@/features/tournament/components/registration-status";
-import { TagPills } from "@/features/tournament/components/tournament-tags";
+import { TagPills } from "@/features/tournament/components/tag-pills";
 import "@/features/tournament/components/staff-athlete-table.css";
 
 import { paymentLabelKeys } from "@/features/tournament/utils/athlete-payment-labels";

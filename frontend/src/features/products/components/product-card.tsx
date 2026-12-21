@@ -1,11 +1,12 @@
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "@/hooks/use-language";
-import { Link } from "react-router-dom";
-import { addProductPrice, CatalogRequestError, deactivateProduct, editProduct, reactivateProduct, type CatalogProduct } from "@/features/products/api/staff-catalog";
+import { addProductPrice, deactivateProduct, editProduct, reactivateProduct, type CatalogProduct } from "@/features/products/api/staff-catalog";
+import { ProductChangeReview } from "@/features/products/components/product-change-review";
+import { ProductEditForm } from "@/features/products/components/product-edit-form";
+import { ProductPriceForm } from "@/features/products/components/product-price-form";
 import { ProductPriceHistory } from "@/features/products/components/product-price-history";
-import type { KnownUse, KnownUsesSource } from "@/features/products/types/known-uses";
+import type { KnownUsesSource } from "@/features/products/types/known-uses";
 import { captureSessionScope } from "@/lib/session-scope";
 import { formatBrlAmount, isValidBrlAmount, normalizeBrlAmount } from "@/utils/brl-amount";
 
@@ -16,22 +17,6 @@ type Props = {
   knownUses: KnownUsesSource;
   onChanged: () => Promise<void>;
 };
-
-function errorMessage(error: unknown, t: TFunction<"products">) {
-  if (error instanceof CatalogRequestError && (error.status === 401 || error.status === 403)) return t("forbidden");
-  if (error instanceof CatalogRequestError && (error.status === 404 || error.status === 409)) return t("conflict");
-  return t("saveError");
-}
-
-function UseList({ uses, t }: { uses: KnownUse[]; t: TFunction<"products"> }) {
-  if (!uses.length) return <p>{t("noKnownUses")}</p>;
-  return <>
-    <p className="product-review-label">{t("knownUses")}</p>
-    <ul className="product-known-uses">{uses.map(use => <li key={use.key}>
-      {use.kindLabel} · {use.href ? <Link to={use.href}>{use.name}</Link> : use.name}
-    </li>)}</ul>
-  </>;
-}
 
 export function ProductCard({ product, userId, knownUses, onChanged }: Props) {
   const { t } = useTranslation("products");
@@ -126,19 +111,10 @@ export function ProductCard({ product, userId, knownUses, onChanged }: Props) {
     await onChanged();
   }
 
-  const stale = error instanceof CatalogRequestError && (error.status === 404 || error.status === 409);
   const usesReady = !usesPending && !knownUses.failed && uses !== undefined;
   const { t: tCommon } = useTranslation("common");
   const price = formatBrlAmount(product.amount, locale, tCommon("priceUnavailable"));
-  const reviewTitle = review === "deactivate" ? t("deactivateTitle", { name: product.name })
-    : review === "reactivate" ? t("reactivateTitle", { name: product.name }) : t("reviewTitle");
   const newPrice = formatBrlAmount(normalizeBrlAmount(amount), locale, tCommon("priceUnavailable"));
-  const effect = review === "deactivate" ? t("deactivateEffect")
-    : review === "reactivate" ? t("reactivateEffect", { price })
-    : review === "price" ? t("priceEffect") : t("editEffect");
-  const confirmLabel = review === "deactivate" ? t("confirmDeactivate")
-    : review === "reactivate" ? t("confirmReactivate")
-    : review === "price" ? t("confirmPrice") : t("confirmChange");
   const useSummary = uses === undefined ? (knownUses.failed ? t("usesUnavailable") : t("usesLoading"))
     : uses.length ? `${t("usedIn")}: ${uses.map(use => use.name).join(", ")}` : t("noUses");
 
@@ -160,46 +136,8 @@ export function ProductCard({ product, userId, knownUses, onChanged }: Props) {
     </div>}
     {showHistory && !editing && !pricing && !review && <ProductPriceHistory userId={userId} productId={product.id} productName={product.name} />}
 
-    {editing && <form className="product-review" aria-labelledby={`${headingId}-edit`} onSubmit={submitEdit} noValidate>
-      <h3 id={`${headingId}-edit`}>{t("edit")}</h3>
-      <label>{t("name")} *<input ref={nameRef} value={name} maxLength={255} required aria-invalid={invalid && (!name.trim() || name.trim().length > 255)} onChange={event => setName(event.target.value)} /></label>
-      <label>{t("description")} *<textarea value={description} required aria-invalid={invalid && !description.trim()} onChange={event => setDescription(event.target.value)} /></label>
-      {invalid && <p role="alert">{t("invalidDetails")}</p>}
-      <div className="product-catalog-actions">
-        <button className="staff-primary-button">{t("reviewChange")}</button>
-        <button type="button" onClick={close}>{t("cancel")}</button>
-      </div>
-    </form>}
-
-    {pricing && <form className="product-review" aria-labelledby={`${headingId}-price`} onSubmit={submitPrice} noValidate>
-      <h3 id={`${headingId}-price`}>{t("changePrice")}</h3>
-      <label>{t("newPriceField")} *<input ref={amountRef} value={amount} inputMode="decimal" required aria-invalid={priceProblem != null} onChange={event => setAmount(event.target.value)} /></label>
-      {priceProblem && <p role="alert">{priceProblem === "same" ? t("samePrice") : t("invalidPrice")}</p>}
-      <div className="product-catalog-actions">
-        <button className="staff-primary-button">{t("reviewChange")}</button>
-        <button type="button" onClick={close}>{t("cancel")}</button>
-      </div>
-    </form>}
-
-    {review && <section className="product-review" aria-labelledby={`${headingId}-review`}>
-      <h3 id={`${headingId}-review`} ref={reviewRef} tabIndex={-1}>{reviewTitle}</h3>
-      {review === "edit" && <>
-        <p className="product-review-label">{t("newDetails")}</p>
-        <dl className="product-review-details"><div><dt>{t("name")}</dt><dd>{name.trim()}</dd></div><div><dt>{t("description")}</dt><dd>{description.trim()}</dd></div></dl>
-      </>}
-      {review === "price" && <>
-        <p className="product-review-label">{t("priceChange")}</p>
-        <dl className="product-review-details"><div><dt>{t("currentPrice")}</dt><dd>{price}</dd></div><div><dt>{t("newPrice")}</dt><dd>{newPrice}</dd></div></dl>
-      </>}
-      {usesPending && <p role="status">{t("usesLoading")}</p>}
-      {!usesPending && knownUses.failed && <p role="alert">{t("usesError")} <button type="button" onClick={() => void openReview(review)}>{t("retry")}</button></p>}
-      {usesReady && <UseList uses={uses} t={t} />}
-      <p>{effect} {t("keepTerms")}</p>
-      {error != null && <p role="alert">{errorMessage(error, t)} {stale && <button type="button" onClick={() => void refresh()}>{t("refresh")}</button>}</p>}
-      <div className="product-catalog-actions">
-        <button type="button" className={review === "deactivate" ? "staff-danger-button" : "staff-primary-button"} disabled={pending || !usesReady || stale} onClick={() => void confirm()}>{pending ? t("saving") : confirmLabel}</button>
-        <button type="button" disabled={pending} onClick={close}>{t("cancel")}</button>
-      </div>
-    </section>}
+    {editing && <ProductEditForm headingId={headingId} name={name} description={description} invalid={invalid} nameRef={nameRef} onNameChange={setName} onDescriptionChange={setDescription} onSubmit={submitEdit} onCancel={close} />}
+    {pricing && <ProductPriceForm headingId={headingId} amount={amount} priceProblem={priceProblem} amountRef={amountRef} onAmountChange={setAmount} onSubmit={submitPrice} onCancel={close} />}
+    {review && <ProductChangeReview headingId={headingId} review={review} productName={product.name} name={name} description={description} price={price} newPrice={newPrice} uses={uses} usesPending={usesPending} usesFailed={knownUses.failed} usesReady={usesReady} error={error} pending={pending} reviewRef={reviewRef} onRetryUses={() => void openReview(review)} onRefresh={() => void refresh()} onConfirm={() => void confirm()} onCancel={close} />}
   </li>;
 }

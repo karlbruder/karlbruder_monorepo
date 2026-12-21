@@ -5,12 +5,13 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import PasswordResetPanel from "@/features/auth/components/password-reset-panel";
 import { getReturnToPath } from "@/features/auth/utils/account-navigation";
+import { routes } from "@/app/routes";
 
 export default function ResetPasswordRoute() {
   const auth = useAuthSession();
   const { t } = useTranslation("common");
   const [searchParams] = useSearchParams();
-  const returnTo = getReturnToPath(searchParams) ?? "/";
+  const returnTo = getReturnToPath(searchParams) ?? routes.home;
   const navigate = useNavigate();
   const redirectError = useSupabaseAuthRedirectError("update_password");
   return (

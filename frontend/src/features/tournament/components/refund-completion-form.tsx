@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { completeRegistrationRefund, type StaffRegistrationRefund } from "@/features/tournament/api/registration-refunds";
 import { formatRefundAmount, formatRefundDeadline, formatRefundTime } from "@/features/tournament/utils/format-refund";
+import { routes } from "@/app/routes";
 
 export function RefundCompletionForm({ refund, userId, onRecorded, onClose }: {
   refund: StaffRegistrationRefund;
@@ -63,7 +64,7 @@ export function RefundCompletionForm({ refund, userId, onRecorded, onClose }: {
       </fieldset>
       <div className="refund-form-actions">
         <button type="button" disabled={completion.isPending} onClick={onClose}>{t("backToRefunds")}</button>
-        <a href={`/staff/payment-reviews/${encodeURIComponent(refund.registration_number)}`}>{t("viewPaymentEvidence")}</a>
+        <a href={routes.staffPaymentReviewHref(refund.registration_number)}>{t("viewPaymentEvidence")}</a>
       </div>
     </form>
   </div>;

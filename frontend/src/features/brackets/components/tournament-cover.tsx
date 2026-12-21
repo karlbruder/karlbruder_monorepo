@@ -2,20 +2,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { getCompetitionCover } from "@/features/brackets/api/competition";
+import { tournamentYear } from "@/features/brackets/utils/tournament-display-name";
 import "@/features/brackets/styles/tournament-cover.css";
-
-export function tournamentYear(startsAt: string) {
-  const date = new Date(startsAt);
-  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("pt-BR", { year: "numeric", timeZone: "America/Sao_Paulo" }).format(date);
-}
-
-export function tournamentDisplayName(name: string, startsAt: string) {
-  const year = tournamentYear(startsAt);
-  const title = name.trim();
-  if (!year) return title;
-  // Replace an existing trailing edition year rather than duplicating it.
-  return `${title.replace(/\s+(?:19|20)\d{2}$/, "")} ${year}`;
-}
 
 export function TournamentCover({ id, name, startsAt, viewerKey, overview = false }: { id: number; name: string; startsAt: string; viewerKey: string; overview?: boolean }) {
   const { t } = useTranslation("common");

@@ -5,9 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { confirmWaitlist, getWaitlist, WaitlistError } from "@/features/tournament/api/waitlist";
 import { cancelRegistration, getRegistrationRefund } from "@/features/tournament/api/registration-refunds";
-import { TagPills } from "@/features/tournament/components/tournament-tags";
+import { TagPills } from "@/features/tournament/components/tag-pills";
 import "@/features/tournament/components/tournament-registration.css";
 import "@/features/tournament/components/waitlist.css";
+import { routes } from "@/app/routes";
 
 type Props = { userId: string; tournamentId: string };
 type Action = { number: string; name: string; type: "confirm" | "cancel" };
@@ -57,7 +58,7 @@ export function Waitlist({ userId, tournamentId }: Props) {
   }
 
   return <section aria-labelledby="waitlist-title">
-    <Link to={`/staff/tournaments/${tournamentId}`}>← {tCommon("tournament")}</Link>
+    <Link to={routes.staffTournamentHref(tournamentId)}>← {tCommon("tournament")}</Link>
     <h1 id="waitlist-title">{t("participantsOnWaitlist")}</h1>
     <p className="muted">{t("paymentsApprovedStaffDecision")}</p>
     {query.isPending && <p role="status">{t("loadingWaitlist")}</p>}
@@ -70,7 +71,7 @@ export function Waitlist({ userId, tournamentId }: Props) {
       </div>
       <div className="registration-notice"><strong>{t("noAutomaticPromotion")}</strong><p>{t("freeSeatDoesNotChangeRegistration")}</p></div>
       <button type="button" onClick={() => void query.refetch()} disabled={query.isFetching}>{tCommon("refresh")}</button>
-      {result && <p role="status" className="registration-notice registration-notice-success">{result.message} {result.refund && <Link to="/staff/refunds">{t("openRefundQueue")}</Link>}</p>}
+      {result && <p role="status" className="registration-notice registration-notice-success">{result.message} {result.refund && <Link to={routes.staffRefunds}>{t("openRefundQueue")}</Link>}</p>}
       {query.isError && <p role="alert">{t("couldNotRefreshWaitlist")}</p>}
       {query.data.registrations.length === 0 ? <div className="operational-empty"><p>{t("noPaidRegistrationsWaiting")}</p></div> : <div className="review-table-scroll" role="region" aria-labelledby="waitlist-title" tabIndex={0}>
         <table className="review-table waitlist-table"><thead><tr><th scope="col">{t("participant")}</th><th scope="col">{tCommon("registration")}</th><th scope="col">Tags</th><th scope="col">{tCommon("payment")}</th><th scope="col">{t("actions")}</th></tr></thead><tbody>

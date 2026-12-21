@@ -8,6 +8,7 @@ import { TournamentCover } from "@/features/brackets/components/tournament-cover
 import { listTournamentStatuses } from "@/features/brackets/utils/list-tournament-statuses";
 import { StaffListIcon } from "@/app/routes/tournament/staff-list-icon";
 import "@/app/routes/tournament/staff-tournament-list.css";
+import { routes } from "@/app/routes";
 
 export function StaffTournamentListRoute() {
   const { session } = useAuthSession();
@@ -48,7 +49,7 @@ export function StaffTournamentListRoute() {
 
         <Link
           className="st-create"
-          to="/staff/tournaments/add"
+          to={routes.staffTournamentAdd}
         >
           <StaffListIcon name="plus" />
           {t("createTournament")}
@@ -105,7 +106,7 @@ export function StaffTournamentListRoute() {
                   <li className="st-card" key={event.id}>
                     <Link
                       className="st-card-link"
-                      to={`/staff/tournaments/${event.id}`}
+                      to={routes.staffTournamentHref(event.id)}
                       aria-labelledby={`st-title-${event.id}`}
                     >
                       <div className="st-cover">

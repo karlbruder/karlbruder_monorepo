@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { accountRoutes } from "@/config/account-routes";
+import { routes } from "@/app/routes";
+
 import { buildSignInPath } from "@/features/auth/utils/account-navigation";
 import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";
 import "@/features/auth/components/account-auth.css";
@@ -26,7 +27,7 @@ export default function RegistrationSignInPrompt({
       </Link>
       <p className="account-auth-muted">
         {t("noAccountYet")}{" "}
-        <Link to={`${accountRoutes.signUp}?returnTo=${encodeURIComponent(returnTo)}`}>{t("createAccount")}</Link>
+        <Link to={`${routes.signUp}?returnTo=${encodeURIComponent(returnTo)}`}>{t("createAccount")}</Link>
       </p>
     </div>
   );

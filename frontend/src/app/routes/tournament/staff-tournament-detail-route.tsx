@@ -14,9 +14,10 @@ import { StaffTournamentForm, STAFF_TOURNAMENT_SAVE_SLOT_ID } from "@/features/t
 import { TournamentProducts } from "@/features/tournament/components/tournament-products";
 import { StaffTournamentDocuments } from "@/features/tournament/components/staff-tournament-documents";
 import { StaffTournamentCover } from "@/features/tournament/components/staff-tournament-cover";
-import { StaffTagConfiguration } from "@/features/tournament/components/tournament-tags";
+import { StaffTagConfiguration } from "@/features/tournament/components/staff-tag-configuration";
 import { StaffListIcon } from "@/app/routes/tournament/staff-list-icon";
 import "@/app/routes/tournament/staff-tournament-list.css";
+import { routes } from "@/app/routes";
 
 export function StaffTournamentDetailRoute() {
   const { tournamentId = "" } = useParams();
@@ -54,7 +55,7 @@ export function StaffTournamentDetailRoute() {
       });
 
       await client.invalidateQueries({ queryKey: ["staff-tournaments"] });
-      if (scope.isCurrent() && isActiveVisit()) navigate("/staff/tournaments");
+      if (scope.isCurrent() && isActiveVisit()) navigate(routes.staffTournaments);
     } catch (caught) {
       if (!scope.isCurrent()) return;
 
@@ -70,7 +71,7 @@ export function StaffTournamentDetailRoute() {
 
   return (
     <section>
-      <Link to="/staff/tournaments">← {tStaffNavigation("tournaments")}</Link>
+      <Link to={routes.staffTournaments}>← {tStaffNavigation("tournaments")}</Link>
 
       {query.isLoading && (
         <p role="status">
@@ -95,7 +96,7 @@ export function StaffTournamentDetailRoute() {
           <p>
             <Link
               className="st-manage-matches"
-              to={`/staff/tournaments/${tournamentId}/competition`}
+              to={routes.staffTournamentCompetitionHref(tournamentId)}
             >
               <span className="st-manage-matches-icon">
                 <StaffListIcon name="swords" />
@@ -108,19 +109,19 @@ export function StaffTournamentDetailRoute() {
           </p>
 
           <p className="st-operations-links">
-            <Link to={`/staff/tournaments/${tournamentId}/athletes`}>
+            <Link to={routes.staffTournamentAthletesHref(tournamentId)}>
               {t("manageAthletes")}
             </Link>
             {" · "}
-            <Link to={`/staff/tournaments/${tournamentId}/messaging`}>
+            <Link to={routes.staffTournamentMessagingHref(tournamentId)}>
               {t("messaging")}
             </Link>
             {" · "}
-            <Link to={`/staff/tournaments/${tournamentId}/waitlist`}>
+            <Link to={routes.staffTournamentWaitlistHref(tournamentId)}>
               {t("waitlist")}
             </Link>
             {" · "}
-            <Link to="/staff/payment-reviews">
+            <Link to={routes.staffPaymentReviews}>
               {t("paymentReview")}
             </Link>
           </p>

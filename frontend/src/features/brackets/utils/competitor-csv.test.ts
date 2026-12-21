@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CsvParseError, parseCompetitorCsv } from "@/features/brackets/components/competitor-csv";
+import { CsvParseError, parseCompetitorCsv } from "@/features/brackets/utils/competitor-csv";
 import { i18n } from "@/lib/i18n";
 
 describe("competitor CSV", () => {

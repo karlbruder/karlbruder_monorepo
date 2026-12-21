@@ -7,6 +7,7 @@ import { ApplicationFooter } from "@/components/application-footer";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
+import { routes } from "@/app/routes";
 
 import { useRegistrationTournament } from "@/features/tournament/hooks/use-registration-tournament";
 import { useOwnTournamentRegistrations } from "@/features/tournament/hooks/use-own-tournament-registrations";
@@ -15,7 +16,7 @@ import type { OwnerRegistration, RegistrationCreated, Tournament } from "@/featu
 import TournamentRegistrationPanel from "@/features/tournament/components/tournament-registration-panel";
 import TournamentRegistrationForm from "@/features/tournament/components/tournament-registration-form";
 import { TournamentDocuments } from "@/features/tournament/components/tournament-documents";
-import { tournamentRegistrationPath } from "@/features/tournament/utils/tournament-registration-path";
+
 import "@/features/tournament/components/tournament-registration.css";
 
 type Props = {
@@ -74,7 +75,7 @@ function SignedInRegistration({
   );
 
   const selectedRegistrationNumber = registrationNumber ?? cancelledNumber ?? activeRegistration?.registration_number;
-  const personalRegistrationUrl = tournamentRegistrationPath(tournament.id);
+  const personalRegistrationUrl = routes.tournamentRegistrationHref(tournament.id);
   const unavailable = tournament.is_registration_closed || !tournament.registration_opens_on || !tournament.registration_closes_on;
 
   const handleRegistrationCreated = (registration: RegistrationCreated) => {
@@ -124,7 +125,7 @@ function SignedInRegistration({
         <section className="registration-card">
           <h2>{t("cancelledRegistrations")}</h2>
           <ul>{cancelledRegistrations?.map(({ registration_number: number }) => (
-            <li key={number}><a href={tournamentRegistrationPath(tournament.id, number)}>{number}</a></li>
+            <li key={number}><a href={routes.tournamentRegistrationHref(tournament.id, number)}>{number}</a></li>
           ))}</ul>
         </section>
       )}
@@ -149,7 +150,7 @@ export default function TournamentRegistration({
   return (
     <div className="registration-page" lang={locale}>
       <main className="registration-main">
-        <a className="registration-back" href="/">← {t("tournamentStart")}</a>
+        <a className="registration-back" href={routes.home}>← {t("tournamentStart")}</a>
         <div className={showEventCover ? "registration-cover" : "registration-intro"}>
           <div>
             {!showEventCover && <p className="registration-eyebrow">{tournament?.name ?? "Karlbrüder"}</p>}

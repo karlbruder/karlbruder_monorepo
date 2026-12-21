@@ -5,6 +5,7 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { getDefaultSender } from "@/features/messaging/api/messages";
 import { getTournamentMessageRecipients } from "@/features/tournament/api/messaging-recipients";
 import { useTranslation } from "react-i18next";
+import { routes } from "@/app/routes";
 
 const MessageComposer = lazy(async () => {
   const { MessageComposer } = await import("@/features/messaging/components/message-composer");
@@ -20,7 +21,7 @@ export function StaffMessagingRoute() {
     queryFn: () => getTournamentMessageRecipients(userId, tournamentId) });
   const sender = useQuery({ queryKey: ["messaging-default-sender", userId], queryFn: () => getDefaultSender(userId) });
   const invalidSender = sender.error instanceof Error && sender.error.message === "http-422";
-  return <section><Link to={`/staff/tournaments/${encodeURIComponent(tournamentId)}`}>← {t("tournament")}</Link>
+  return <section><Link to={routes.staffTournamentHref(tournamentId)}>← {t("tournament")}</Link>
     <h1>{t("tournamentMessaging")}</h1>
     {(query.isPending || sender.isPending) && !query.isError && !sender.isError && <p role="status">{t("loadingRecipients")}</p>}
     {query.isError && <p role="alert">{t("recipientsLoadFailed")} <button onClick={() => void query.refetch()}>{t("retry")}</button></p>}

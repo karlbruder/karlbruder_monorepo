@@ -1,7 +1,7 @@
 # 0006: Frontend application structure
 
 **Created**: 2026-11-01
-**Last updated**: 2026-11-02
+**Last updated**: 2026-12-21
 
 | Field | Value |
 | --- | --- |
@@ -19,7 +19,7 @@ The backend records the same kind of layout rule in `backend/AGENTS.md`. It does
 - New frontend files follow a feature layout. `src/app/` holds `provider.tsx`, `router.tsx`, and `routes/`. `src/features/<name>/` holds one product area. Shared UI, hooks, configured clients, settings, and plain helpers stay in `src/components`, `src/hooks`, `src/lib`, `src/config`, and `src/utils`.
 - Keep React Router. Do not add a file-based router, and do not replace this router with TanStack Router.
 - A screen route reads the URL and composes a visual frame and feature UI. It owns navigation callbacks. A pathless layout route owns shared route behavior and renders `Outlet`. Request implementations, form state, and validation stay in the feature.
-- Imports go one way. Shared code may be used by a feature. A feature may be used by a route. A feature does not import another feature, and it does not import `src/app`. Shared code does not import a feature or a route. Two features that need the same piece move that piece up. A screen that needs two features gets them from the route.
+- Imports go one way. Shared code may be used by a feature. A feature may be used by a route. A feature does not import another feature, and it does not import `src/app`, except the route inventory in `src/app/routes.ts`. Shared code does not import a feature or a route, except that same route inventory. Two features that need the same piece move that piece up. A screen that needs two features gets them from the route.
 - Import from `src` with the `@/` alias. The alias is configured in `tsconfig.app.json`, `vite.config.ts`, and `vitest.config.ts`. A new import does not climb several folders with `../`. An existing relative import stays until the file that contains it is edited.
 - Do not add a barrel file that re-exports a folder, including a short `index.ts` that only republishes that folder. Direct imports expose dependencies without barrel indirection.
 - Folder names and file names are kebab-case. The component declared in the file stays PascalCase. A change that edits or moves a PascalCase file renames that file. Leave the other files until a change touches them.

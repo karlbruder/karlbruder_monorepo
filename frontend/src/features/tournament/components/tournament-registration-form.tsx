@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { type TranslationKey, type AppLanguage } from "@/lib/i18n";
+import { type TranslationKey } from "@/lib/i18n";
 import { useLanguage } from "@/hooks/use-language";
-import { legalRoutes } from "@/config/legal-routes";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -12,17 +11,21 @@ import {
   stageParentalConsentForm,
   RegistrationRequestError,
 } from "@/features/tournament/api/tournaments";
-import type { AdditionalTournamentDocument, RegistrationCreate, RegistrationCreated, Tournament } from "@/features/tournament/api/tournaments";
+import type { AdditionalTournamentDocument, RegistrationCreated, Tournament } from "@/features/tournament/api/tournaments";
 import type { TournamentProduct } from "@/features/tournament/api/tournaments";
 import { isMinorAtTournamentStart } from "@/features/tournament/utils/is-minor-at-tournament-start";
 import { validateParentalConsentFormFile } from "@/features/tournament/utils/validate-parental-consent-form-file";
+import { readRegistration, requiredDeclarations, type RegistrationFormErrors } from "@/features/tournament/utils/read-registration";
+import { registrationRequestMessage } from "@/features/tournament/utils/registration-request-message";
 import { RegistrationProgress } from "@/features/tournament/components/registration-progress";
+import { RegistrationProductOptions } from "@/features/tournament/components/registration-product-options";
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
 import { TournamentDocuments } from "@/features/tournament/components/tournament-documents";
 import { RegistrationSuccess } from "@/features/tournament/components/registration-success";
-import { TagChoices } from "@/features/tournament/components/tournament-tags";
+import { TagChoices } from "@/features/tournament/components/tag-choices";
 import { useTournamentTags } from "@/features/tournament/hooks/use-tournament-tags";
 import { captureSessionScope } from "@/lib/session-scope";
+import { routes } from "@/app/routes";
 
 type Props = {
   tournament: Tournament;
@@ -31,157 +34,10 @@ type Props = {
   onRegistrationCreated?: (registration: RegistrationCreated) => void;
 };
 
-type Errors = Record<string, TranslationKey>;
-
-const requiredDeclarations = [
-  ["accepts_rules", "rules", "tournamentRules"],
-  ["accepts_cancellation_policy", "cancellation_policy", "cancellationPolicy"],
-  ["accepts_data_processing"],
-  ["declares_truthful_information"],
-  ["acknowledges_inherent_risks"],
-  ["declares_has_required_equipment"],
-  ["declares_physically_fit"],
-] as const;
-
-function readRegistration(
-  form: HTMLFormElement,
-  accountEmail: string | undefined,
-  tournamentStartsAt: string,
-  birthDateFallback: string,
-  acceptanceToken: string,
-  acceptanceLanguage: AppLanguage,
-  selectedProduct: TournamentProduct | undefined,
-): { payload: RegistrationCreate | null; errors: Errors; parentalConsentFormFile: File | null } {
-  const data = new FormData(form);
-  const value = (key: string) => String(data.get(key) ?? "").trim();
-  const optional = (key: string) => value(key) || null;
-  const errors: Errors = {};
-  if (!selectedProduct || selectedProduct.price_id === null) errors.tournament_product_id = "requiredField";
-  const requiredText = [
-    "full_name", "birth_date", "identity_document_number", "phone", "city", "country",
-    "emergency_contact_name", "emergency_contact_phone",
-  ];
-  for (const key of requiredText) {
-    if (key === "birth_date") continue;
-    if (!value(key)) errors[key] = "requiredField";
-  }
-  const birthDate = value("birth_date") || birthDateFallback.trim();
-  if (!birthDate) errors.birth_date = "requiredField";
-  if (!accountEmail) errors.email = "signInWithAccountEmailAddress";
-
-  const documentType = value("identity_document_type");
-  if (documentType !== "cpf" && documentType !== "passport") {
-    errors.identity_document_type = "chooseDocumentType";
-  }
-  const duration = optional("hema_experience_description");
-  const year = value("hema_started_year");
-  if (!duration && !year) errors.hema_experience_description = "enterPracticeDurationStartYear";
-  if (year && (!/^\d+$/.test(year) || Number(year) < 1 || !Number.isSafeInteger(Number(year)))) {
-    errors.hema_started_year = "enterValidYear";
-  }
-  const priorCount = value("previous_tournament_count");
-  if (!/^\d+$/.test(priorCount) || !Number.isSafeInteger(Number(priorCount))) {
-    errors.previous_tournament_count = "enterZeroPositiveWholeNumber";
-  }
-
-  const handedness = value("handedness");
-  if (handedness && !["right", "left", "ambidextrous"].includes(handedness)) {
-    errors.handedness = "chooseValidOption";
-  }
-  for (const [key] of requiredDeclarations) {
-    if (data.get(key) !== "on") errors[key] = "declarationRequired";
-  }
-  const needsParentalConsentForm = Boolean(birthDate) && isMinorAtTournamentStart(birthDate, tournamentStartsAt);
-  let parentalConsentFormFile: File | null = null;
-  if (needsParentalConsentForm) {
-    const fileInput = form.elements.namedItem("parental_consent_form");
-    const fileFromInput =
-      fileInput instanceof HTMLInputElement && fileInput.files && fileInput.files.length > 0
-        ? fileInput.files[0]
-        : null;
-    const fileFromFormData = data.get("parental_consent_form");
-    const resolvedFile =
-      fileFromInput && fileFromInput.size > 0
-        ? fileFromInput
-        : fileFromFormData instanceof File && fileFromFormData.size > 0
-          ? fileFromFormData
-          : null;
-    if (!resolvedFile) {
-      errors.parental_consent_form = "parentalConsentRequiredFile";
-    } else {
-      parentalConsentFormFile = resolvedFile;
-    }
-  }
-
-  if (Object.keys(errors).length > 0) return { payload: null, errors, parentalConsentFormFile: null };
-
-  return {
-    errors,
-    parentalConsentFormFile,
-    payload: {
-      acceptance_token: acceptanceToken,
-      tournament_product_id: selectedProduct!.id,
-      price_id: selectedProduct!.price_id!,
-      acceptance_language: acceptanceLanguage,
-      full_name: value("full_name"),
-      social_name: optional("social_name"),
-      birth_date: birthDate,
-      identity_document_type: documentType as RegistrationCreate["identity_document_type"],
-      identity_document_number: value("identity_document_number"),
-      email: accountEmail!.trim(),
-      phone: value("phone"),
-      city: value("city"),
-      state_or_province: optional("state_or_province"),
-      country: value("country"),
-      club: optional("club"),
-      instructor_name: optional("instructor_name"),
-      hema_experience_description: duration,
-      hema_started_year: year ? Number(year) : null,
-      previous_tournament_count: Number(priorCount),
-      hema_ratings_reference: optional("hema_ratings_reference"),
-      handedness: (handedness || null) as RegistrationCreate["handedness"],
-      category_or_eligibility_note: optional("category_or_eligibility_note"),
-      emergency_contact_name: value("emergency_contact_name"),
-      emergency_contact_phone: value("emergency_contact_phone"),
-      declares_truthful_information: true,
-      declares_has_required_equipment: true,
-      declares_physically_fit: true,
-      accepts_rules: true,
-      accepts_data_processing: true,
-      acknowledges_inherent_risks: true,
-      accepts_cancellation_policy: true,
-    },
-  };
-}
-
-function messageForRequest(error: unknown): TranslationKey {
-  if (error instanceof RegistrationRequestError) {
-    if (error.status === 401) return "sessionExpiredSignOutSignIn";
-    if (error.status === 413) {
-      return "parentalConsentServerSizeRejected";
-    }
-    if (error.status === 415) {
-      return "parentalConsentServerRejected";
-    }
-    if (error.status === 400) {
-      if (error.detail === "Registration is closed") return "registrationClosedNoDataWasSubmitted";
-      if (error.detail === "Registration email must match account email") return "registrationEmailMustMatchAccountEmail";
-      return "registrationRejected";
-    }
-    if (error.status === 409) {
-      return error.detail === "Registration already exists"
-        ? "duplicateRegistration"
-        : "registrationConflict";
-    }
-    if (error.status === 422) return "registrationFieldsRejected";
-  }
-  return "registrationSubmissionFailed";
-}
-
 function Field({ name, label, errors, type = "text", required = false, placeholder, min }: {
   name: string;
   label: string;
-  errors: Errors;
+  errors: RegistrationFormErrors;
   type?: string;
   required?: boolean;
   placeholder?: string;
@@ -208,10 +64,10 @@ export default function TournamentRegistrationForm({
   onRegistrationCreated,
 }: Props) {
   const { t } = useTranslation("common");
-  const { language, locale } = useLanguage();
+  const { language } = useLanguage();
   const [tournament, setTournament] = useState(initialTournament);
   const acceptanceContent = tournament.acceptance_content[language];
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<RegistrationFormErrors>({});
   const [requestError, setRequestError] = useState<TranslationKey | null>(null);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<RegistrationCreated | null>(null);
@@ -319,7 +175,7 @@ export default function TournamentRegistrationForm({
       } else if (error instanceof Error && error.message.startsWith("http-")) {
         setRequestError("unableToUploadParentalConsentForm");
       } else {
-        setRequestError(messageForRequest(error));
+        setRequestError(registrationRequestMessage(error));
       }
     } finally {
       requestPending.current = false;
@@ -336,18 +192,14 @@ export default function TournamentRegistrationForm({
       {requestError && <p className="registration-error-summary" role="alert">{t(requestError)}</p>}
 
       <fieldset className="registration-fieldset" disabled={pending}>
-        <section className="registration-card registration-section" aria-labelledby="registration-option-title">
-          <h2 id="registration-option-title">{t("registrationType")}</h2>
-          {productsState === "loading" && <p role="status">{t("loadingOptions")}</p>}
-          {productsState === "error" && <p role="alert">{t("couldNotLoadOptions")} <button type="button" onClick={() => void refreshProducts()}>{t("retry")}</button></p>}
-          {productsState === "ready" && products.length === 0 && <p>{t("noRegistrationTypesAvailable")}</p>}
-          {products.some(product => product.id === selectedProductId && product.consumes_capacity && product.capacity_full) && <p className="registration-notice" role="status">{t("competitorSeatsFullWaitlistNotice")}</p>}
-          {products.map(product => <label key={product.id} className="registration-option">
-            <input type="radio" name="tournament_product_id" value={product.id} checked={selectedProductId === product.id} disabled={product.price_id === null} onChange={() => setSelectedProductId(product.id)} />
-            <span><strong>{product.name}</strong><br />{product.description}<br />{product.amount === null ? t("priceNotYetAvailable") : new Intl.NumberFormat(locale, { style: "currency", currency: product.currency ?? "BRL" }).format(Number(product.amount))}</span>
-          </label>)}
-          {errors.tournament_product_id && <p role="alert">{t("selectAvailableRegistrationType")}</p>}
-        </section>
+        <RegistrationProductOptions
+          products={products}
+          productsState={productsState}
+          selectedProductId={selectedProductId}
+          errors={errors}
+          onSelect={setSelectedProductId}
+          onRetry={() => void refreshProducts()}
+        />
         <section className="registration-card registration-section" aria-labelledby="registration-personal-title">
           <h2 id="registration-personal-title"><span>01</span> {t("personalDetails")}</h2>
           <div className="registration-grid">
@@ -482,7 +334,7 @@ export default function TournamentRegistrationForm({
                         </TournamentDocumentButton></>
                       )}
                       {name === "accepts_data_processing" && (
-                        <> <a className="registration-policy-inline" href={legalRoutes.privacy} target="_blank" rel="noopener noreferrer"
+                        <> <a className="registration-policy-inline" href={routes.privacy} target="_blank" rel="noopener noreferrer"
                           aria-label={`${t("privacyPolicy")} ${t("opensInNewTab")}`}>
                           {t("privacyPolicy")} <span aria-hidden="true">↗</span>
                         </a></>

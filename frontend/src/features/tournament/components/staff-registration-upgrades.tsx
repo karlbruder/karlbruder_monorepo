@@ -8,6 +8,7 @@ import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
 import { formatRegistrationMoney } from "@/features/tournament/utils/format-registration-money";
 import { cents, registrationDiscount } from "@/features/tournament/utils/registration-payment-amounts";
 import { useLanguage } from "@/hooks/use-language";
+import { routes } from "@/app/routes";
 
 type Mode = "paid" | "complimentary";
 type Props = { registration: OwnerRegistration; userId: string; onChanged: () => Promise<unknown> };
@@ -94,7 +95,7 @@ export function StaffRegistrationUpgrades({ registration, userId, onChanged }: P
             </dl>
             {mode === "paid" && remaining > 0 && <p className="review-notice" id={`${formId}-payment-reason`}>
               {t("verifyMorePayments", { amount: money(remaining) })}{" "}
-              <Link to={`/staff/payment-reviews/${encodeURIComponent(number)}`}>{t("reviewPaymentProofs")}</Link>
+              <Link to={routes.staffPaymentReviewHref(number)}>{t("reviewPaymentProofs")}</Link>
             </p>}
             <UpgradeConfirmation key={JSON.stringify([mode, choice.id, choice.amount, received, prior, version, mutation.isError])} mode={mode}
               busy={mutation.isPending} onCancel={() => setMode(null)}

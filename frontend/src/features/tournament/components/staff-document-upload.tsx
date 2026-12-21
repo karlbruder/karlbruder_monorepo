@@ -14,6 +14,8 @@ import {
   usePublishTournamentDocument,
 } from "@/features/tournament/hooks/use-staff-tournament-documents";
 import type { DocumentPurpose } from "@/features/tournament/api/tournaments";
+import { StaffDocumentRemoveConfirm } from "@/features/tournament/components/staff-document-remove-confirm";
+import { StaffDocumentRenameForm } from "@/features/tournament/components/staff-document-rename-form";
 import { StaffPolicyRow } from "@/features/tournament/components/staff-policy-row";
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
 
@@ -304,80 +306,31 @@ export function StaffDocumentUpload({
       )}
 
       {editing && (
-        <form
-          className="staff-policy-upload"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void changeDocument("rename");
+        <StaffDocumentRenameForm
+          inputId={inputId}
+          title={title}
+          pending={pending}
+          inputRef={editInput}
+          onTitleChange={setTitle}
+          onSubmit={() => void changeDocument("rename")}
+          onCancel={() => {
+            setEditing(false);
+            setManagementError(false);
+            editToggle.current?.focus();
           }}
-        >
-          <label htmlFor={`${inputId}-edit`}>
-            {t("documentTitle")}
-          </label>
-
-          <input
-            id={`${inputId}-edit`}
-            ref={editInput}
-            required
-            maxLength={200}
-            value={title}
-            disabled={pending}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-
-          <div className="staff-policy-actions">
-            <button
-              type="submit"
-              className="staff-primary-button"
-              disabled={pending || !title.trim()}
-            >
-              {tCommon("save")}
-            </button>
-
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => {
-                setEditing(false);
-                setManagementError(false);
-                editToggle.current?.focus();
-              }}
-            >
-              {tCommon("cancel")}
-            </button>
-          </div>
-        </form>
+        />
       )}
 
       {removing && (
-        <div className="staff-policy-upload">
-          <p>
-            {t("removeDocumentConfirmation")}
-          </p>
-
-          <div className="staff-policy-actions">
-            <button
-              className="staff-document-danger"
-              type="button"
-              disabled={pending}
-              onClick={() => void changeDocument("remove")}
-            >
-              {t("confirmRemoval")}
-            </button>
-
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => {
-                setRemoving(false);
-                setManagementError(false);
-                removeToggle.current?.focus();
-              }}
-            >
-              {tCommon("cancel")}
-            </button>
-          </div>
-        </div>
+        <StaffDocumentRemoveConfirm
+          pending={pending}
+          onConfirm={() => void changeDocument("remove")}
+          onCancel={() => {
+            setRemoving(false);
+            setManagementError(false);
+            removeToggle.current?.focus();
+          }}
+        />
       )}
 
       {managementError && (

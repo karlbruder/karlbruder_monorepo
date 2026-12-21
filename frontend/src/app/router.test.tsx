@@ -7,7 +7,6 @@ import { AuthApiError, AuthRetryableFetchError, AuthWeakPasswordError } from '@s
 import AppRouter from '@/app/router'
 import AppProvider from '@/app/provider'
 import { supabase } from '@/lib/supabase-client'
-import { accountRoutes } from "@/config/account-routes";
 
 
 vi.mock('@/lib/supabase-client', () => ({
@@ -163,7 +162,7 @@ describe('Public legal documents', () => {
     expect(heading.closest('[lang]')).toHaveAttribute('lang', 'pt-BR')
   })
 
-  it.each([accountRoutes.signIn, accountRoutes.signUp])('links both documents from %s before sign-in', (path) => {
+  it.each(['/account/sign-in', '/account/sign-up'])('links both documents from %s before sign-in', (path) => {
     render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
 
     expect(screen.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', '/terms-of-service')
@@ -172,7 +171,7 @@ describe('Public legal documents', () => {
 })
 
 describe('Account email auth flows', () => {
-  it.each([accountRoutes.signIn, accountRoutes.signUp, accountRoutes.checkEmail])(
+  it.each(['/account/sign-in', '/account/sign-up', '/account/check-email'])(
     'does not show registration context on %s without a return path',
     (path) => {
       render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
@@ -180,7 +179,7 @@ describe('Account email auth flows', () => {
     },
   )
 
-  it.each([accountRoutes.signIn, accountRoutes.signUp, accountRoutes.checkEmail])(
+  it.each(['/account/sign-in', '/account/sign-up', '/account/check-email'])(
     'shows registration context on %s only for a registration return path',
     (path) => {
       const renderRoute = (returnTo: string) => render(
@@ -197,7 +196,7 @@ describe('Account email auth flows', () => {
 
   it('shows PT and EN on sign-in while signed out and switches visible copy to English', async () => {
     render(
-      <MemoryRouter initialEntries={[accountRoutes.signIn]}>
+      <MemoryRouter initialEntries={['/account/sign-in']}>
         <App />
       </MemoryRouter>,
     )
@@ -212,7 +211,7 @@ describe('Account email auth flows', () => {
   })
 
   it('remembers the selected appearance and keeps the current form draft', () => {
-    const renderSignIn = () => render(<MemoryRouter initialEntries={[accountRoutes.signIn]}><App /></MemoryRouter>)
+    const renderSignIn = () => render(<MemoryRouter initialEntries={['/account/sign-in']}><App /></MemoryRouter>)
     const view = renderSignIn()
     const email = screen.getByRole('textbox', { name: 'E-mail' })
     fireEvent.change(email, { target: { value: 'athlete@example.test' } })
@@ -233,7 +232,7 @@ describe('Account email auth flows', () => {
 
   it('calls signUp from sign-up and shows the check-your-email screen', async () => {
     render(
-      <MemoryRouter initialEntries={[accountRoutes.signUp]}>
+      <MemoryRouter initialEntries={['/account/sign-up']}>
         <App />
       </MemoryRouter>,
     )
@@ -253,7 +252,7 @@ describe('Account email auth flows', () => {
 
   async function signUpToVerification(returnTo = '/') {
     render(
-      <MemoryRouter initialEntries={[`${accountRoutes.signUp}?returnTo=${encodeURIComponent(returnTo)}`]}>
+      <MemoryRouter initialEntries={[`/account/sign-up?returnTo=${encodeURIComponent(returnTo)}`]}>
         <App />
         <CurrentLocation />
       </MemoryRouter>,
@@ -325,10 +324,10 @@ describe('Account email auth flows', () => {
   })
 
   it.each([
-    [accountRoutes.signUp, 'signUp', 'weak_password', 'Senha', 'Criar minha conta'],
-    [accountRoutes.signUp, 'signUp', 'email_address_invalid', 'E-mail', 'Criar minha conta'],
-    [accountRoutes.signIn, 'signInWithPassword', 'email_address_invalid', 'E-mail', 'Entrar'],
-    [accountRoutes.recover, 'resetPasswordForEmail', 'email_address_invalid', 'E-mail', 'Enviar link de recuperação'],
+    ['/account/sign-up', 'signUp', 'weak_password', 'Senha', 'Criar minha conta'],
+    ['/account/sign-up', 'signUp', 'email_address_invalid', 'E-mail', 'Criar minha conta'],
+    ['/account/sign-in', 'signInWithPassword', 'email_address_invalid', 'E-mail', 'Entrar'],
+    ['/account/recover', 'resetPasswordForEmail', 'email_address_invalid', 'E-mail', 'Enviar link de recuperação'],
   ] as const)('associates %s %s %s errors with %s and focuses it', async (route, method, code, label, button) => {
     const result = {
       data: { user: null, session: null },
@@ -339,7 +338,7 @@ describe('Account email auth flows', () => {
     else vi.mocked(supabase.auth.resetPasswordForEmail).mockResolvedValue({ data: null, error: result.error })
     render(<MemoryRouter initialEntries={[route]}><App /></MemoryRouter>)
     fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'new@example.test' } })
-    if (route !== accountRoutes.recover) fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'ValidPass1!' } })
+    if (route !== '/account/recover') fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'ValidPass1!' } })
     screen.getByRole('button', { name: button }).focus()
     fireEvent.click(screen.getByRole('button', { name: button }))
     const error = await screen.findByRole('alert')
@@ -354,7 +353,7 @@ describe('Account email auth flows', () => {
       data: { user: null, session: null },
       error: new AuthApiError('invalid', 400, 'invalid_credentials'),
     })
-    render(<MemoryRouter initialEntries={[accountRoutes.signIn]}><App /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/account/sign-in']}><App /></MemoryRouter>)
     fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'new@example.test' } })
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'ValidPass1!' } })
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
@@ -429,7 +428,7 @@ describe('Account email auth flows', () => {
       error: null,
     })
     render(
-      <MemoryRouter initialEntries={[`${accountRoutes.signUp}?returnTo=${encodeURIComponent('/account/password')}`]}>
+      <MemoryRouter initialEntries={[`/account/sign-up?returnTo=${encodeURIComponent('/account/password')}`]}>
         <App />
         <CurrentLocation />
       </MemoryRouter>,
@@ -443,7 +442,7 @@ describe('Account email auth flows', () => {
   })
 
   it('asks to create the account again when check-email has no email', () => {
-    render(<MemoryRouter initialEntries={[accountRoutes.checkEmail]}><App /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/account/check-email']}><App /></MemoryRouter>)
 
     expect(screen.queryByLabelText('Código de verificação')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voltar para criar conta' })).toBeInTheDocument()
@@ -498,7 +497,7 @@ describe('Account email auth flows', () => {
     } as Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>)
 
     render(
-      <MemoryRouter initialEntries={[accountRoutes.signIn]}>
+      <MemoryRouter initialEntries={['/account/sign-in']}>
         <App />
       </MemoryRouter>,
     )
@@ -514,11 +513,11 @@ describe('Account email auth flows', () => {
     window.history.replaceState(
       {},
       '',
-      `${accountRoutes.newPassword}#error=access_denied&error_code=otp_expired`,
+      `/account/new-password#error=access_denied&error_code=otp_expired`,
     )
 
     render(
-      <MemoryRouter initialEntries={[accountRoutes.newPassword]}>
+      <MemoryRouter initialEntries={['/account/new-password']}>
         <App />
       </MemoryRouter>,
     )
@@ -526,7 +525,7 @@ describe('Account email auth flows', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Este link expirou ou já foi usado. Solicite um novo link.',
     )
-    expect(screen.getByRole('link', { name: 'Esqueci minha senha' })).toHaveAttribute('href', accountRoutes.recover)
+    expect(screen.getByRole('link', { name: 'Esqueci minha senha' })).toHaveAttribute('href', '/account/recover')
   })
 
   it('shows Google initiation errors on the account sign-in screen', async () => {
@@ -536,7 +535,7 @@ describe('Account email auth flows', () => {
     } as Awaited<ReturnType<typeof supabase.auth.signInWithOAuth>>)
 
     render(
-      <MemoryRouter initialEntries={[accountRoutes.signIn]}>
+      <MemoryRouter initialEntries={['/account/sign-in']}>
         <App />
       </MemoryRouter>,
     )
@@ -551,7 +550,7 @@ describe('Account email auth flows', () => {
     render(
       <MemoryRouter
         initialEntries={[
-          `${accountRoutes.recover}?returnTo=${encodeURIComponent('/tournaments/42/registration?source=landing')}`,
+          `/account/recover?returnTo=${encodeURIComponent('/tournaments/42/registration?source=landing')}`,
         ]}
       >
         <App />
@@ -569,7 +568,7 @@ describe('Account email auth flows', () => {
 
   it('calls resetPasswordForEmail from the recovery screen', async () => {
     render(
-      <MemoryRouter initialEntries={[accountRoutes.recover]}>
+      <MemoryRouter initialEntries={['/account/recover']}>
         <App />
       </MemoryRouter>,
     )
@@ -578,14 +577,14 @@ describe('Account email auth flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enviar link de recuperação' }))
 
     await waitFor(() => expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith('athlete@example.test', {
-      redirectTo: `${window.location.origin}${accountRoutes.newPassword}?returnTo=${encodeURIComponent(accountRoutes.signIn)}`,
+      redirectTo: `${window.location.origin}/account/new-password?returnTo=${encodeURIComponent('/account/sign-in')}`,
     }))
     expect(await screen.findByText('Enviamos as instruções de verificação')).toBeInTheDocument()
   })
 
   it('shows an expired recovery session on the new-password screen without a session', async () => {
     render(
-      <MemoryRouter initialEntries={[accountRoutes.newPassword]}>
+      <MemoryRouter initialEntries={['/account/new-password']}>
         <App />
       </MemoryRouter>,
     )
@@ -602,7 +601,7 @@ describe('Account password updates', () => {
   })
 
   it('marks the repeated password invalid and focuses it when passwords differ', async () => {
-    render(<MemoryRouter initialEntries={[accountRoutes.password]}><App /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/account/password']}><App /></MemoryRouter>)
     fireEvent.change(await screen.findByLabelText('Nova senha'), { target: { value: 'ValidPass1!' } })
     fireEvent.change(screen.getByLabelText('Repita a nova senha'), { target: { value: 'DifferentPass1!' } })
     fireEvent.click(screen.getByRole('button', { name: 'Atualizar senha' }))
@@ -664,7 +663,7 @@ describe('Account password updates', () => {
 
   it('calls updateUser from the signed-in change-password screen and keeps the session on success', async () => {
     render(
-      <MemoryRouter initialEntries={[accountRoutes.password]}>
+      <MemoryRouter initialEntries={['/account/password']}>
         <App />
       </MemoryRouter>,
     )
@@ -682,7 +681,7 @@ describe('Account password updates', () => {
 
   it('calls updateUser from the recovery new-password screen when a session exists', async () => {
     render(
-      <MemoryRouter initialEntries={[accountRoutes.newPassword]}>
+      <MemoryRouter initialEntries={['/account/new-password']}>
         <App />
       </MemoryRouter>,
     )
@@ -700,7 +699,7 @@ describe('Account password updates', () => {
   it('returns to registration with its query string after a successful password reset', async () => {
     const destination = '/tournaments/42/registration?source=landing'
     render(
-      <MemoryRouter initialEntries={[`${accountRoutes.newPassword}?returnTo=${encodeURIComponent(destination)}`]}>
+      <MemoryRouter initialEntries={[`/account/new-password?returnTo=${encodeURIComponent(destination)}`]}>
         <App />
         <CurrentLocation />
       </MemoryRouter>,
@@ -720,7 +719,7 @@ describe('Account password updates', () => {
     } as Awaited<ReturnType<typeof supabase.auth.updateUser>>)
 
     render(
-      <MemoryRouter initialEntries={[accountRoutes.password]}>
+      <MemoryRouter initialEntries={['/account/password']}>
         <App />
       </MemoryRouter>,
     )
@@ -768,7 +767,7 @@ describe('Session route guard', () => {
 
   it('shows the expired-session notice when sign-in opens with sessionExpired=1', async () => {
     render(
-      <MemoryRouter initialEntries={[`${accountRoutes.signIn}?returnTo=%2F&sessionExpired=1`]}>
+      <MemoryRouter initialEntries={[`/account/sign-in?returnTo=%2F&sessionExpired=1`]}>
         <App />
       </MemoryRouter>,
     )
@@ -778,7 +777,7 @@ describe('Session route guard', () => {
 
   it('sends a guest from the change-password route to sign-in without the expired-session notice', async () => {
     render(
-      <MemoryRouter initialEntries={[accountRoutes.password]}>
+      <MemoryRouter initialEntries={['/account/password']}>
         <App />
       </MemoryRouter>,
     )
@@ -803,7 +802,7 @@ describe('Session route guard', () => {
 
   it('still renders sign-in without a session when opened directly', async () => {
     render(
-      <MemoryRouter initialEntries={[accountRoutes.signIn]}>
+      <MemoryRouter initialEntries={['/account/sign-in']}>
         <App />
       </MemoryRouter>,
     )

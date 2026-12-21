@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithQuery } from "@/testing/render-with-query";
 import { getSelection, getTags, saveSelection, saveTag, deleteTag, TagRequestError } from "@/features/tournament/api/tournament-tags";
-import { RegistrationTags, StaffTagConfiguration } from "@/features/tournament/components/tournament-tags";
+import { RegistrationTags } from "@/features/tournament/components/registration-tags";
+import { StaffTagConfiguration } from "@/features/tournament/components/staff-tag-configuration";
 import { i18n } from "@/lib/i18n";
 
 vi.mock("@/features/tournament/api/tournament-tags", async original => ({

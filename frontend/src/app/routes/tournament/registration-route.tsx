@@ -2,7 +2,8 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { Navigate, useLocation, useParams } from "react-router-dom";
 import TournamentRegistration from "@/features/tournament/components/tournament-registration";
 import RegistrationSignInPrompt from "@/features/auth/components/registration-sign-in-prompt";
-import { parseTournamentId, tournamentRegistrationPath } from "@/features/tournament/utils/tournament-registration-path";
+import { parseTournamentId } from "@/features/tournament/utils/tournament-registration-path";
+import { routes } from "@/app/routes";
 
 export function LegacyRegistrationRedirect() {
   const location = useLocation();
@@ -11,12 +12,12 @@ export function LegacyRegistrationRedirect() {
   if (!tournamentId) {
     params.delete("tournament_id");
     const search = params.toString();
-    return <Navigate to={`/tournaments${search ? `?${search}` : ""}`} replace />;
+    return <Navigate to={`${routes.tournaments}${search ? `?${search}` : ""}`} replace />;
   }
   params.delete("tournament_id");
   const registrationNumber = params.get("registration_number") ?? undefined;
   params.delete("registration_number");
-  const path = tournamentRegistrationPath(tournamentId, registrationNumber);
+  const path = routes.tournamentRegistrationHref(tournamentId, registrationNumber);
   const search = params.toString();
   if (!search) return <Navigate to={path} replace />;
   return <Navigate to={`${path}${path.includes("?") ? "&" : "?"}${search}`} replace />;

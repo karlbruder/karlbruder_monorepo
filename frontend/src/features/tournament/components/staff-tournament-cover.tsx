@@ -1,27 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useId, useRef, useState, type FormEvent } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { apiFetch } from "@/lib/api-client";
-import { uploadFileToPresignedUrl } from "@/features/tournament/api/tournaments";
-import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
+import { publishTournamentCover, removeTournamentCover, StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
 import { StaffTournamentCoverPanel } from "@/features/tournament/components/staff-tournament-cover-panel";
-import { useQuery } from "@tanstack/react-query";
+import { useRefreshStaffTournamentCover, useStaffTournamentCover } from "@/features/tournament/hooks/use-staff-tournament-cover";
 
 const maxBytes = 10 * 1024 * 1024;
-
-async function request(userId: string, path: string, init: RequestInit = {}) {
-  const response = await apiFetch(path, {
-    ...init,
-    headers: { ...(init.body ? { "Content-Type": "application/json" } : {}), ...init.headers },
-  }, { authentication: "required", expectedAccountId: userId });
-  if (!response.ok) {
-    const body: unknown = await response.json().catch(() => null);
-    const detail = body && typeof body === "object" && "detail" in body ? body.detail : null;
-    throw new StaffTournamentError(response.status, detail);
-  }
-  return response.status === 204 ? undefined : response.json();
-}
 
 export function StaffTournamentCover({
   userId,
@@ -36,27 +20,13 @@ export function StaffTournamentCover({
   const { t: tCommon } = useTranslation("common");
   const inputId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
-  const client = useQueryClient();
-  const cover = useQuery({
-    queryKey: ["competition-cover", tournamentId, userId],
-    queryFn: async ({ signal }) => {
-      const response = await apiFetch(`/tournaments/${tournamentId}/competition-cover`, { signal }, { authentication: "optional", expectedAccountId: userId });
-      if (!response.ok) throw new Error(`http-${response.status}`);
-      return response.json() as Promise<{ url: string | null }>;
-    },
-  });
+  const cover = useStaffTournamentCover(userId, tournamentId);
+  const refresh = useRefreshStaffTournamentCover();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
-
-  async function refresh() {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: ["competition-cover"] }),
-      client.invalidateQueries({ queryKey: ["staff-tournament"] }),
-    ]);
-  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -70,18 +40,7 @@ export function StaffTournamentCover({
     setPending(true);
     setError("");
     try {
-      const upload = await request(userId, `/staff/tournaments/${tournamentId}/cover/upload-url`, { method: "POST" }) as {
-        storage_key: string;
-        upload_url: string;
-        required_headers: Record<string, string>;
-      };
-      scope.throwIfChanged();
-      await uploadFileToPresignedUrl(upload.upload_url, file, upload.required_headers);
-      scope.throwIfChanged();
-      await request(userId, `/staff/tournaments/${tournamentId}/cover`, {
-        method: "POST",
-        body: JSON.stringify({ storage_key: upload.storage_key, original_file_name: file.name }),
-      });
+      await publishTournamentCover(userId, tournamentId, file);
       if (!scope.isCurrent()) return;
       setOpen(false);
       setFile(null);
@@ -108,7 +67,7 @@ export function StaffTournamentCover({
     setPending(true);
     setError("");
     try {
-      await request(userId, `/staff/tournaments/${tournamentId}/cover`, { method: "DELETE" });
+      await removeTournamentCover(userId, tournamentId);
       if (!scope.isCurrent()) return;
       setSaved(t("coverRemoved"));
       await refresh();

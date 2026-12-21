@@ -1,4 +1,4 @@
-import type { Match } from "../api/competition";
+import type { Match } from "@/features/brackets/api/competition";
 
 type MatchResult =
   | { kind: "win"; side: "a" | "b"; walkover: boolean }

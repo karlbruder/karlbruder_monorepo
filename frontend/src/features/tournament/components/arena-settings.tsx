@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
-import "@/features/brackets/styles/arena-settings.css";
+import type { BracketArena } from "@/features/tournament/types/bracket-settings";
+import "@/features/tournament/components/arena-settings.css";
 
 export const MAX_ARENAS = 60;
 
@@ -11,21 +12,15 @@ function isArenaDodgeActive(): boolean {
   return Date.now() >= ARENA_DODGE_START;
 }
 
-export type ArenaDefinition = {
-  number: number;
-  club: string;
-  judge_name: string;
-};
-
 type Props = {
-  value: ArenaDefinition[];
-  onChange: (value: ArenaDefinition[]) => void;
+  value: BracketArena[];
+  onChange: (value: BracketArena[]) => void;
   disabled?: boolean;
 };
 
 type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
-function resizeArenas(value: ArenaDefinition[], count: number): ArenaDefinition[] {
+function resizeArenas(value: BracketArena[], count: number): BracketArena[] {
   return Array.from({ length: count }, (_, index) => ({
     number: index + 1,
     club: value[index]?.club ?? "",
@@ -46,7 +41,7 @@ export function ArenaSettings({
   const track = useRef<HTMLDivElement>(null);
   const target = useRef<HTMLLabelElement>(null);
   const pointerSource = useRef<string | null>(null);
-  const previous = useRef<ArenaDefinition[]>([]);
+  const previous = useRef<BracketArena[]>([]);
 
   // Maintain the cutoff even if the form stays open overnight.
   useEffect(() => {

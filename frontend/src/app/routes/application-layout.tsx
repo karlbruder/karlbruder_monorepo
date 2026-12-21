@@ -1,10 +1,10 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { ApplicationHeader } from "@/components/application-header";
-import { accountRoutes } from "@/config/account-routes";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { accountProfile } from "@/features/auth/utils/account-profile";
 import { useLanguage } from "@/hooks/use-language";
 import { useTranslation } from "react-i18next";
+import { routes } from "@/app/routes";
 
 export function ApplicationLayout() {
   const { authReady, session, signOut, authError } = useAuthSession();
@@ -22,15 +22,15 @@ export function ApplicationLayout() {
         routeKey={location.key}
         account={user ? { ...accountProfile(user), onSignOut: signOut } : undefined}
         navigation={<>
-          {user && <NavLink to="/" end>{t("home")}</NavLink>}
-          {user && <NavLink to="/registrations">{t("myRegistrations")}</NavLink>}
-          <NavLink to="/tournaments">{t("tournaments")}</NavLink>
+          {user && <NavLink to={routes.home} end>{t("home")}</NavLink>}
+          {user && <NavLink to={routes.registrations}>{t("myRegistrations")}</NavLink>}
+          <NavLink to={routes.tournaments}>{t("tournaments")}</NavLink>
           {user?.app_metadata?.karlbruder_role === "admin" && (
-            <NavLink to="/staff/tournaments" className={location.pathname.startsWith("/staff/") ? "current-section" : undefined}>
+            <NavLink to={routes.staffTournaments} className={location.pathname.startsWith("/staff/") ? "current-section" : undefined}>
               {t("administration")}
             </NavLink>
           )}
-          {authReady && !user && <NavLink to={accountRoutes.signIn}>{t("signIn")}</NavLink>}
+          {authReady && !user && <NavLink to={routes.signIn}>{t("signIn")}</NavLink>}
         </>}
       />
       {signOutError && <p className="error-message shell-notice" role="alert">{t("signOutError")}</p>}

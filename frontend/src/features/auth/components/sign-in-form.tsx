@@ -4,7 +4,8 @@ import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { accountRoutes } from "@/config/account-routes";
+import { routes } from "@/app/routes";
+
 import { signInWithPassword } from "@/features/auth/api/auth";
 import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorCopyKey, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
@@ -106,14 +107,14 @@ export default function SignInForm({
         </button>
       </form>
       <div className="actions" style={{ marginTop: "0.75rem" }}>
-        <Link className="account-auth-text-button" to={`${accountRoutes.recover}?returnTo=${encodeURIComponent(returnTo)}`}>
+        <Link className="account-auth-text-button" to={`${routes.recover}?returnTo=${encodeURIComponent(returnTo)}`}>
           {t("forgotMyPassword")}
         </Link>
       </div>
       <hr className="account-auth-divider" />
       <p className="account-auth-switch">
         {t("noAccountYet")}{" "}
-        <Link to={`${accountRoutes.signUp}?returnTo=${encodeURIComponent(returnTo)}`}>{t("createAccount")}</Link>
+        <Link to={`${routes.signUp}?returnTo=${encodeURIComponent(returnTo)}`}>{t("createAccount")}</Link>
       </p>
       {formError && <p id="sign-in-form-error" ref={errorRef} tabIndex={-1} className="account-auth-error" role="alert">{formError}</p>}
       {!formError && redirectError && <p className="account-auth-error" role="alert">{redirectError}</p>}

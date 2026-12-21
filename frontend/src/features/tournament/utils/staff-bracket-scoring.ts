@@ -1,23 +1,26 @@
-type StaffScoring = {
-  method?: string;
-  double_enabled?: boolean;
-  control_points?: {
-    mode?: string;
-    value?: number | null;
-  };
+import type { BracketControlPoints, BracketScoring } from "@/features/tournament/types/bracket-settings";
+
+export const DEFAULT_CONTROL_POINTS: BracketControlPoints = {
+  mode: "specific",
+  value: 3,
 };
 
-const defaultScoring: StaffScoring = {
+export const DEFAULT_SCORING: BracketScoring = {
   method: "clean",
   double_enabled: false,
-  control_points: { mode: "specific", value: 3 },
+  control_points: DEFAULT_CONTROL_POINTS,
 };
 
-export function staffScoringIsSupported(settings: { scoring?: StaffScoring | null } | null) {
-  const scoring = settings?.scoring ?? defaultScoring;
-  const controlPoints = scoring.control_points ?? defaultScoring.control_points!;
+export function isControlPointsSupported(control: BracketControlPoints): boolean {
+  return control.mode === "specific" && control.value === 3;
+}
+
+export function isScoringSupported(scoring: BracketScoring): boolean {
   return scoring.method === "clean"
     && !scoring.double_enabled
-    && controlPoints.mode === "specific"
-    && controlPoints.value === 3;
+    && isControlPointsSupported(scoring.control_points ?? DEFAULT_CONTROL_POINTS);
+}
+
+export function staffScoringIsSupported(settings: { scoring?: BracketScoring | null } | null) {
+  return isScoringSupported(settings?.scoring ?? DEFAULT_SCORING);
 }

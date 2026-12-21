@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { DEFAULT_SCORING } from "@/features/brackets/components/scoring-settings";
+import { DEFAULT_SCORING } from "@/features/tournament/utils/staff-bracket-scoring";
 import type { BracketSettings } from "@/features/tournament/types/bracket-settings";
 
 export function emptyBracketSettings(): BracketSettings {

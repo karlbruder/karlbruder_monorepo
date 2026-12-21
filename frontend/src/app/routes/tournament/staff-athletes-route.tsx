@@ -13,6 +13,7 @@ import { RegistrationEdit } from "@/features/tournament/components/registration-
 import "@/features/tournament/components/tournament-registration.css";
 import "@/features/tournament/components/staff-registration-detail.css";
 import { useLanguage } from "@/hooks/use-language";
+import { routes } from "@/app/routes";
 
 export function StaffAthletesRoute() {
   const { tournamentId = "", registrationNumber } = useParams();
@@ -36,7 +37,7 @@ export function StaffAthletesRoute() {
   if (registrationNumber) {
     const record = details.data;
     return <section className="staff-record" key={registrationNumber} aria-labelledby="staff-record-title">
-      <Link className="record-back" to={`/staff/tournaments/${tournamentId}/athletes`}>← {t("title")}</Link>
+      <Link className="record-back" to={routes.staffTournamentAthletesHref(tournamentId)}>← {t("title")}</Link>
       <header className="record-heading">
         <h1 id="staff-record-title">{t("manageRegistration")}</h1>
         {record && <p><strong>{record.full_name}</strong><span>{record.registration_number}</span>{tournament.data?.name && <span>{tournament.data.name}</span>}</p>}
@@ -62,7 +63,7 @@ export function StaffAthletesRoute() {
   }
   return (
     <section aria-labelledby="tournament-athletes-title">
-      <Link to={`/staff/tournaments/${tournamentId}`}>← {tStaffNavigation("tournament")}</Link>
+      <Link to={routes.staffTournamentHref(tournamentId)}>← {tStaffNavigation("tournament")}</Link>
       <h1 id="tournament-athletes-title">{t("title")}</h1>
       {totals.isPending && <p role="status">{t("loadingSummary")}</p>}
       {totals.isError && <div role="alert"><p>{totals.data ? t("summaryOutdated") : t("summaryUnavailable")}</p><button type="button" onClick={() => void totals.refetch()}>{t("retrySummary")}</button></div>}
@@ -72,7 +73,7 @@ export function StaffAthletesRoute() {
       {query.data && (
         <>
           <p className="muted">{t("findRegistration")}</p>
-          <StaffAthleteTable registrations={query.data} renderRegistrationAction={number => <Link className="secondary-button" to={`/staff/tournaments/${encodeURIComponent(tournamentId)}/athletes/${encodeURIComponent(number)}`}>{t("manageRegistration")}</Link>} />
+          <StaffAthleteTable registrations={query.data} renderRegistrationAction={number => <Link className="secondary-button" to={routes.staffTournamentAthleteHref(tournamentId, number)}>{t("manageRegistration")}</Link>} />
         </>
       )}
     </section>

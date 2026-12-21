@@ -3,11 +3,11 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
-import { accountRoutes } from "@/config/account-routes";
 import { HeaderIcon } from "@/components/header-icon";
 import { useAppearance } from "@/hooks/use-appearance";
 import type { Appearance } from "@/hooks/use-appearance";
 import guildLogo from "@/components/assets/guild-logo.png";
+import { routes } from "@/app/routes";
 
 type Props = {
   language: AppLanguage;
@@ -86,7 +86,7 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
   return (
     <header className="application-header" ref={header}>
       <div className="application-header-inner">
-        <NavLink className="application-brand" to={account ? "/" : "/tournaments"} aria-label="Karlbrüder" end>
+        <NavLink className="application-brand" to={account ? routes.home : routes.tournaments} aria-label="Karlbrüder" end>
           <img src={guildLogo} alt="" width="174" />
         </NavLink>
         <div className="application-navigation" data-panel="navigation">
@@ -170,7 +170,7 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
                   <strong>{account.name || accountLabel}</strong>
                   {account.email && <small>{account.email}</small>}
                 </div>
-                <NavLink className="account-action" to={accountRoutes.password} onClick={() => setPanel(null)}>
+                <NavLink className="account-action" to={routes.password} onClick={() => setPanel(null)}>
                   <HeaderIcon name="password" />
                   {t("changePassword", { ns: "common" })}
                 </NavLink>

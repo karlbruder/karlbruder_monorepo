@@ -7,7 +7,8 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { getTournaments } from "@/features/brackets/api/brackets";
 import { findMonomachiaTournament } from "@/features/brackets/utils/find-monomachia-tournament";
-import { tournamentRegistrationPath } from "@/features/tournament/utils/tournament-registration-path";
+import { routes } from "@/app/routes";
+
 
 export default function HomeRoute() {
   const { session } = useAuthSession();
@@ -21,7 +22,7 @@ export default function HomeRoute() {
     enabled: Boolean(session),
   });
   const monomachia = findMonomachiaTournament(tournamentsQuery.data ?? []);
-  const monomachiaRegistrationPath = monomachia ? tournamentRegistrationPath(monomachia.id) : undefined;
+  const monomachiaRegistrationPath = monomachia ? routes.tournamentRegistrationHref(monomachia.id) : undefined;
 
   return (
     <div className="application-page" lang={locale}>
@@ -52,7 +53,7 @@ export default function HomeRoute() {
             <aside className="home-shortcuts">
               <p className="eyebrow">{t("adminOnly")}</p>
               <h2>{t("guild")}</h2>
-              <Link className="shortcut-link" to="/staff/tournaments" aria-label={t("guildPanel")}>
+              <Link className="shortcut-link" to={routes.staffTournaments} aria-label={t("guildPanel")}>
                 <span><strong>{t("guildPanel")}</strong><small>{t("guildDescription")}</small></span><span aria-hidden="true">→</span>
               </Link>
             </aside>

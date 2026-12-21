@@ -1,72 +1,24 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import "@/features/brackets/styles/scoring-settings.css";
+import type { BracketControlPointsMode, BracketScoring, BracketScoringMethod } from "@/features/tournament/types/bracket-settings";
+import { DEFAULT_CONTROL_POINTS, isControlPointsSupported } from "@/features/tournament/utils/staff-bracket-scoring";
+import "@/features/tournament/components/scoring-settings.css";
 
-export type ScoringMethod =
-  | "clean"
-  | "subtraction"
-  | "afterblow";
-
-export type ControlPointsMode =
-  | "unchanged"
-  | "add_one"
-  | "specific";
-
-export type ControlPointsConfig = {
-  mode: ControlPointsMode;
-  value: number | null;
-};
-
-export const DEFAULT_CONTROL_POINTS: ControlPointsConfig = {
-  mode: "specific",
-  value: 3,
-};
-
-export type ScoringConfig = {
-  method: ScoringMethod;
-  double_enabled: boolean;
-  control_points?: ControlPointsConfig;
-};
-
-export const DEFAULT_SCORING: ScoringConfig = {
-  method: "clean",
-  double_enabled: false,
-  control_points: DEFAULT_CONTROL_POINTS,
-};
-
-export function isControlPointsSupported(
-  control: ControlPointsConfig
-): boolean {
-  return control.mode === "specific" && control.value === 3;
-}
-
-export function isScoringSupported(
-  scoring: ScoringConfig
-): boolean {
-  return (
-    scoring.method === "clean" &&
-    !scoring.double_enabled &&
-    isControlPointsSupported(
-      scoring.control_points ?? DEFAULT_CONTROL_POINTS
-    )
-  );
-}
-
-const scoringMethodKeys: Record<ScoringMethod, "cleanHit" | "subtraction" | "afterblow"> = {
+const scoringMethodKeys: Record<BracketScoringMethod, "cleanHit" | "subtraction" | "afterblow"> = {
   clean: "cleanHit",
   subtraction: "subtraction",
   afterblow: "afterblow",
 };
 
-const controlModeKeys: Record<ControlPointsMode, "controlUnchanged" | "controlAddOne" | "controlSpecific"> = {
+const controlModeKeys: Record<BracketControlPointsMode, "controlUnchanged" | "controlAddOne" | "controlSpecific"> = {
   unchanged: "controlUnchanged",
   add_one: "controlAddOne",
   specific: "controlSpecific",
 };
 
 type Props = {
-  value: ScoringConfig;
-  onChange: (value: ScoringConfig) => void;
+  value: BracketScoring;
+  onChange: (value: BracketScoring) => void;
   disabled?: boolean;
 };
 

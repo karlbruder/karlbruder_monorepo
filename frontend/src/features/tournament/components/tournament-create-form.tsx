@@ -10,10 +10,10 @@ import { staffScoringIsSupported } from "@/features/tournament/utils/staff-brack
 import { StaffTournamentAdministrativeFields } from "@/features/tournament/components/staff-tournament-fields";
 import { emptyStaffTournamentFieldValues } from "@/features/tournament/utils/staff-tournament-field-model";
 import type { StaffTournamentFieldValues } from "@/features/tournament/types/staff-tournament-fields";
+import { AdditionalDocumentDraftPanel } from "@/features/tournament/components/additional-document-draft";
+import { DraftCoverPicker } from "@/features/tournament/components/draft-cover-picker";
 import { DraftDocumentRow } from "@/features/tournament/components/draft-document-row";
-import { StaffPolicyRow } from "@/features/tournament/components/staff-policy-row";
-import { StaffTournamentCoverPanel } from "@/features/tournament/components/staff-tournament-cover-panel";
-import { StaffTagDefinition } from "@/features/tournament/components/tournament-tags";
+import { StaffTagDefinition } from "@/features/tournament/components/staff-tag-definition";
 
 const maxFileBytes = 10 * 1024 * 1024;
 const coverTypes = ["image/png", "image/jpeg"];
@@ -215,52 +215,14 @@ export function TournamentCreateForm({
             disabled={saving}
           />
 
-          <StaffTournamentCoverPanel
-            className="review-card staff-tournament-documents staff-bracket-documents"
-            preview={<p>{cover ? cover.name : tStaff("noCoverPublished")}</p>}
-            actions={(
-              <>
-                {cover && (
-                  <button type="button" className="staff-document-danger" onClick={() => setCover(undefined)}>
-                    {tCommon("remove")}
-                  </button>
-                )}
-                <button type="button" onClick={() => { setCoverOpen(current => !current); setCoverDraft(undefined); }}>
-                  {cover ? tCommon("replace") : tCommon("uploadFile")}
-                </button>
-              </>
-            )}
-          >
-            {coverOpen && (
-              <div className="staff-policy-upload">
-                <label>
-                  {tCommon("file")}
-                  <input
-                    type="file"
-                    accept=".png,.jpg,.jpeg,image/png,image/jpeg"
-                    onChange={event => setCoverDraft(event.target.files?.[0])}
-                  />
-                </label>
-                <p>PNG {tStaff("or")} JPEG · {tStaff("upTo")} 10 MiB</p>
-                <div className="staff-policy-actions">
-                  <button
-                    type="button"
-                    className="staff-primary-button"
-                    disabled={!coverDraft}
-                    onClick={() => {
-                      if (!coverDraft) return;
-                      setCover(coverDraft);
-                      setCoverOpen(false);
-                      setCoverDraft(undefined);
-                    }}
-                  >
-                    {tStaff("publishCover")}
-                  </button>
-                  <button type="button" onClick={() => { setCoverOpen(false); setCoverDraft(undefined); }}>{tCommon("cancel")}</button>
-                </div>
-              </div>
-            )}
-          </StaffTournamentCoverPanel>
+          <DraftCoverPicker
+            cover={cover}
+            coverOpen={coverOpen}
+            coverDraft={coverDraft}
+            onCoverChange={setCover}
+            onOpenChange={setCoverOpen}
+            onDraftChange={setCoverDraft}
+          />
 
           <section className="review-card staff-tournament-documents staff-bracket-documents">
             <h2>{tCommon("tournamentDocuments")}</h2>
@@ -296,54 +258,18 @@ export function TournamentCreateForm({
               fileLabel={tCommon("file")}
               removeLabel={tCommon("remove")}
             />
-            <StaffPolicyRow
-              label={tStaff("additionalDocuments")}
-              summary={additionalDocuments.length === 0 ? <p>{tStaff("noDocumentsAdded")}</p> : undefined}
-              actions={<button type="button" onClick={() => setAdditionalOpen(current => !current)}>{tStaff("addDocument")}</button>}
-            >
-              {additionalOpen && (
-                <div className="staff-policy-upload">
-                  <label>
-                    {tStaff("documentTitle")}
-                    <input type="text" required maxLength={200} value={additionalTitle} onChange={event => setAdditionalTitle(event.target.value)} />
-                  </label>
-                  <label>
-                    {tCommon("file")}
-                    <input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                      onChange={event => setAdditionalFile(event.target.files?.[0])}
-                    />
-                  </label>
-                  <p>{tStaff("pdfJpegOrPng")} · {tStaff("upTo")} 10 MiB</p>
-                  <div className="staff-policy-actions">
-                    <button type="button" className="staff-primary-button" disabled={!additionalTitle.trim() || !additionalFile} onClick={addAdditionalDocument}>{tStaff("addFile")}</button>
-                    <button type="button" onClick={() => { setAdditionalOpen(false); setAdditionalTitle(""); setAdditionalFile(undefined); }}>{tCommon("cancel")}</button>
-                  </div>
-                </div>
-              )}
-              {additionalDocuments.map(document => (
-                <DraftDocumentRow
-                  key={`${document.title}-${document.file.name}`}
-                  label={document.title}
-                  file={document.file}
-                  accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                  hint={`${tStaff("pdfJpegOrPng")} · ${tStaff("upTo")} 10 MiB`}
-                  emptyLabel={tStaff("noFilePublished")}
-                  actionLabel={tCommon("replace")}
-                  replaceLabel={tCommon("replace")}
-                  onSelect={file => {
-                    if (!file) return;
-                    setAdditionalDocuments(current => current.map(item => item === document ? { ...item, file } : item));
-                  }}
-                  onRemove={() => setAdditionalDocuments(current => current.filter(item => item !== document))}
-                  confirmLabel={tStaff("publishDocument")}
-                  cancelLabel={tCommon("cancel")}
-                  fileLabel={tCommon("file")}
-                  removeLabel={tCommon("remove")}
-                />
-              ))}
-            </StaffPolicyRow>
+            <AdditionalDocumentDraftPanel
+              documents={additionalDocuments}
+              open={additionalOpen}
+              title={additionalTitle}
+              file={additionalFile}
+              onOpenChange={setAdditionalOpen}
+              onTitleChange={setAdditionalTitle}
+              onFileChange={setAdditionalFile}
+              onAdd={addAdditionalDocument}
+              onReplace={(document, file) => setAdditionalDocuments(current => current.map(item => item === document ? { ...item, file } : item))}
+              onRemove={document => setAdditionalDocuments(current => current.filter(item => item !== document))}
+            />
           </section>
 
           {children}

@@ -27,8 +27,7 @@ import { StaffMessagingRoute } from "@/app/routes/tournament/staff-messaging-rou
 import { StaffTournamentDetailRoute } from "@/app/routes/tournament/staff-tournament-detail-route";
 import { StaffTournamentListRoute } from "@/app/routes/tournament/staff-tournament-list-route";
 import { StaffWaitlistRoute } from "@/app/routes/tournament/staff-waitlist-route";
-import { accountRoutes } from "@/config/account-routes";
-import { legalRoutes } from "@/config/legal-routes";
+import { routes } from "@/app/routes";
 
 const AppRoutes = isInitialized()
   ? wrapReactRouterRouting(Routes)
@@ -43,59 +42,59 @@ export default function AppRouter() {
         {/* Public routes */}
 
         <Route
-          path="/tournaments"
+          path={routes.tournaments}
           element={<BracketsRoute />}
         />
 
         <Route
-          path="/tournaments/:tournamentId"
+          path={routes.tournament}
           element={<BracketCompetitionRoute />}
         />
 
         <Route
-          path={legalRoutes.terms}
+          path={routes.terms}
           element={<LegalDocumentRoute documentType="terms" />}
         />
 
         <Route
-          path={legalRoutes.privacy}
+          path={routes.privacy}
           element={<LegalDocumentRoute documentType="privacy" />}
         />
 
         <Route
-          path="/tournaments/registration"
+          path={routes.legacyTournamentRegistration}
           element={<LegacyRegistrationRedirect />}
         />
 
         <Route
-          path="/tournaments/:tournamentId/registration"
+          path={routes.tournamentRegistration}
           element={<RegistrationRoute />}
         />
 
         {/* Authentication */}
 
         <Route
-          path={accountRoutes.signIn}
+          path={routes.signIn}
           element={<SignInRoute />}
         />
 
         <Route
-          path={accountRoutes.signUp}
+          path={routes.signUp}
           element={<SignUpRoute />}
         />
 
         <Route
-          path={accountRoutes.checkEmail}
+          path={routes.checkEmail}
           element={<CheckEmailRoute />}
         />
 
         <Route
-          path={accountRoutes.recover}
+          path={routes.recover}
           element={<PasswordRecoveryRoute />}
         />
 
         <Route
-          path={accountRoutes.newPassword}
+          path={routes.newPassword}
           element={<ResetPasswordRoute />}
         />
 
@@ -104,17 +103,17 @@ export default function AppRouter() {
         <Route element={<AuthenticatedLayout />}>
 
           <Route
-            path={accountRoutes.password}
+            path={routes.password}
             element={<ChangePasswordRoute />}
           />
 
           <Route
-            path="/"
+            path={routes.home}
             element={<HomeRoute />}
           />
 
           <Route
-            path="/registrations"
+            path={routes.registrations}
             element={<PersonalRegistrationsRoute />}
           />
 
@@ -125,78 +124,78 @@ export default function AppRouter() {
             {/* Create competition */}
 
             <Route
-              path="/staff/tournaments/add"
+              path={routes.staffTournamentAdd}
               element={<BracketsCreateRoute />}
             />
 
             {/* Tournament administration */}
 
             <Route
-              path="/staff/tournaments"
+              path={routes.staffTournaments}
               element={<StaffTournamentListRoute />}
             />
 
             <Route
-              path="/staff/tournaments/:tournamentId"
+              path={routes.staffTournament}
               element={<StaffTournamentDetailRoute />}
             />
 
             <Route
-              path="/staff/tournaments/:tournamentId/competition"
+              path={routes.staffTournamentCompetition}
               element={<StaffBracketCompetitionRoute />}
             />
 
             <Route
-              path="/staff/tournaments/:tournamentId/messaging"
+              path={routes.staffTournamentMessaging}
               element={<StaffMessagingRoute />}
             />
 
             <Route
-              path="/staff/tournaments/:tournamentId/waitlist"
+              path={routes.staffTournamentWaitlist}
               element={<StaffWaitlistRoute />}
             />
 
             <Route
-              path="/staff/tournaments/:tournamentId/athletes"
+              path={routes.staffTournamentAthletes}
               element={<StaffAthletesRoute />}
             />
 
             <Route
-              path="/staff/tournaments/:tournamentId/athletes/:registrationNumber"
+              path={routes.staffTournamentAthlete}
               element={<StaffAthletesRoute />}
             />
 
             {/* Payments */}
 
             <Route
-              path="/staff/payment-reviews"
+              path={routes.staffPaymentReviews}
               element={<PaymentReviewRoute />}
             />
 
             <Route
-              path="/staff/payment-reviews/:registrationNumber"
+              path={routes.staffPaymentReview}
               element={<PaymentReviewRoute />}
             />
 
             <Route
-              path="/staff/upgrade-requests"
+              path={routes.staffUpgradeRequests}
               element={<RegistrationUpgradeQueueRoute />}
             />
 
             <Route
-              path="/staff/refunds"
+              path={routes.staffRefunds}
               element={<RegistrationRefundRoute />}
             />
 
             <Route
-              path="/staff/products"
+              path={routes.staffProducts}
               element={<StaffCatalogRoute />}
             />
 
             {/* Users */}
 
             <Route
-              path="/staff/users"
+              path={routes.staffUsers}
               element={<StaffAccountsRoute />}
             />
 
@@ -208,7 +207,7 @@ export default function AppRouter() {
 
         <Route
           path="*"
-          element={<Navigate to="/" replace />}
+          element={<Navigate to={routes.home} replace />}
         />
 
       </Route>

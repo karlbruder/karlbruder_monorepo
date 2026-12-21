@@ -4,11 +4,11 @@ import type { User } from "@supabase/supabase-js";
 import { RegistrationRequestError, updateRegistrationDetails } from "@/features/tournament/api/tournaments";
 import { cancelRegistration } from "@/features/tournament/api/registration-refunds";
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
-import { RegistrationTags } from "@/features/tournament/components/tournament-tags";
+import { RegistrationTags } from "@/features/tournament/components/registration-tags";
 import { captureSessionScope } from "@/lib/session-scope";
 import type { OwnerRegistration, Tournament } from "@/features/tournament/api/tournaments";
-import { legalRoutes } from "@/config/legal-routes";
 import type { registrationTranslations } from "@/locales/registration";
+import { routes } from "@/app/routes";
 
 type RegistrationKey = keyof typeof registrationTranslations.pt;
 type Field = { key: string; labelKey: RegistrationKey; type?: string; required?: boolean };
@@ -134,7 +134,7 @@ export function RegistrationEdit({ registration, tournament, user, onBack, onSav
           purpose={purpose} versionId={versionId} userId={user.id} />
       ))}
       <p>{t("contactOrganizersAboutDeclarations")}<a href="mailto:suporte@karlbruder.com">suporte@karlbruder.com</a>.</p>
-      <p>{t("personalDataRequestsSee")}<a href={legalRoutes.privacy}>{tCommon("privacyPolicy")}</a>.</p>
+      <p>{t("personalDataRequestsSee")}<a href={routes.privacy}>{tCommon("privacyPolicy")}</a>.</p>
     </details>}
   </div>;
 }

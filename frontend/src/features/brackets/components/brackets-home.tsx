@@ -2,15 +2,16 @@ import { useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { routes } from "@/app/routes";
 
-import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useLanguage } from "@/hooks/use-language";
 
 import { getTournaments } from "@/features/brackets/api/brackets";
 import "@/features/brackets/styles/brackets.css";
 import { EsgriminhoGame } from "@/features/brackets/components/esgriminho-game";
-import { TournamentCover, tournamentDisplayName } from "@/features/brackets/components/tournament-cover";
+import { TournamentCover } from "@/features/brackets/components/tournament-cover";
 import { listTournamentStatuses, tournamentStatusRank } from "@/features/brackets/utils/list-tournament-statuses";
+import { tournamentDisplayName } from "@/features/brackets/utils/tournament-display-name";
 
 const mascotSrc = "/images/esgriminho_dancing.gif";
 
@@ -99,8 +100,15 @@ function EsgriminhoRain() {
   );
 }
 
-export function BracketsHome() {
-  const { session, authReady } = useAuthSession();
+export function BracketsHome({
+  authReady,
+  viewerId,
+  viewerRole,
+}: {
+  authReady: boolean;
+  viewerId?: string;
+  viewerRole?: string;
+}) {
   const { locale } = useLanguage();
   const { t } = useTranslation("competition");
 
@@ -109,8 +117,8 @@ export function BracketsHome() {
   const query = useQuery({
     queryKey: [
       "brackets-tournaments",
-      session?.user.id,
-      session?.user.app_metadata?.karlbruder_role
+      viewerId,
+      viewerRole
     ],
     queryFn: ({ signal }) => getTournaments(signal),
     enabled: authReady,
@@ -185,10 +193,10 @@ export function BracketsHome() {
             {tournaments.map((event) => (
               <Link
                 key={event.id}
-                to={`/tournaments/${event.id}`}
+                to={routes.tournamentHref(event.id)}
                 className="brackets-tournament-card"
               >
-                <TournamentCover id={event.id} name={event.name} startsAt={event.starts_at} viewerKey={`${session?.user.id ?? "guest"}:${session?.user.app_metadata?.karlbruder_role ?? "public"}`} />
+                <TournamentCover id={event.id} name={event.name} startsAt={event.starts_at} viewerKey={`${viewerId ?? "guest"}:${viewerRole ?? "public"}`} />
 
                 <div className="brackets-card-content">
                   <ul className="brackets-status-list">

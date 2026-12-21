@@ -4,11 +4,13 @@ import { Link } from "react-router-dom";
 import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
 import { isPairingAuthorizationRequired, type Competition, type Phase } from "@/features/brackets/api/competition";
 import { PairingAudit, SwissPairingEditor } from "@/features/brackets/components/swiss-pairing-editor";
-import { CompetitorImport } from "@/features/brackets/components/competitor-import";
+import { CompetitionRoster } from "@/features/brackets/components/competition-roster";
 import { RoundCountSettings } from "@/features/brackets/components/round-count-settings";
-import { ArenaGenerationDialog, RoundArenaMatches } from "@/features/brackets/components/round-arenas";
+import { ArenaGenerationDialog } from "@/features/brackets/components/arena-generation-dialog";
+import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
 import { MatchCard } from "@/features/brackets/components/match-card";
 import { phaseLabel, type Act, type Selection } from "@/features/brackets/utils/competition-view";
+import { routes } from "@/app/routes";
 
 type GenerationRequest = {
   title: string;
@@ -33,7 +35,6 @@ export function CompetitionManage({
   const [dirtyRevision, setDirtyRevision] = useState<number | null>(null);
   const [blockedRevision, setBlockedRevision] = useState<number | null>(null);
   const [rematchAuthorized, setRematchAuthorized] = useState(false);
-  const [participantFilter, setParticipantFilter] = useState("");
   const [generation, setGeneration] = useState<GenerationRequest | null>(null);
   const [publishError, setPublishError] = useState<{ key: string; error: unknown } | null>(null);
   const [roundCountDirty, setRoundCountDirty] = useState(false);
@@ -42,11 +43,6 @@ export function CompetitionManage({
   const clubs = Object.fromEntries(state.participants.map(p => [p.id, p.club]));
   const last = state.qualification.at(-1);
   const activeCount = state.participants.filter(p => p.active).length;
-
-  const people = [...state.participants]
-    .filter(p => `${p.name} ${p.club}`.toLocaleLowerCase("pt-BR")
-      .includes(participantFilter.trim().toLocaleLowerCase("pt-BR")))
-    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
   const run = (body: Record<string, unknown>) => void act(body).catch(() => {});
 
@@ -107,40 +103,10 @@ export function CompetitionManage({
     <div className="bc-stack">
       <div className="bc-row">
         <h2>{tr("competitionOperations")}</h2>
-        <Link to={`/staff/tournaments/${id}`}>{tr("editInformationAndDocuments")}</Link>
+        <Link to={routes.staffTournamentHref(id)}>{tr("editInformationAndDocuments")}</Link>
       </div>
 
-      <section className="bc-panel">
-        <div className="bc-row">
-          <h3>{tr("participants")} · {state.participants.length}</h3>
-          <span className="bc-chip">{state.qualification.length ? tr("rosterStarted") : tr("preparation")}</span>
-        </div>
-        {!state.completed && (
-          <CompetitorImport id={id} admin={admin} participants={state.participants} busy={busy} act={act} />
-        )}
-        <details className="bc-participant-list">
-          <summary>{tr("viewParticipants")} ({state.participants.length})</summary>
-          <div className="bc-participant-filter">
-            <input type="search" aria-label={tr("searchParticipantOrClub")}
-              placeholder={tr("participantSearchPlaceholder")} value={participantFilter}
-              onChange={e => setParticipantFilter(e.target.value)} />
-          </div>
-          <div className="bc-participant-scroll">
-            {!people.length && <p className="bc-muted">
-              {state.participants.length ? tr("noParticipantsFound") : tr("noParticipantsAdded")}
-            </p>}
-            {people.map(p => (
-              <div className="bc-person" key={p.id}>
-                <div><strong>{p.name}</strong><small>{p.club || tr("clubNotSpecified")}</small></div>
-                <button disabled={busy || state.completed || !!state.finals.length || !!last && !last.closed}
-                  onClick={() => run({ action: "active", participant_id: p.id, active: !p.active })}>
-                  {p.active ? tr("deactivate") : tr("reactivate")}
-                </button>
-              </div>
-            ))}
-          </div>
-        </details>
-      </section>
+      <CompetitionRoster id={id} admin={admin} data={data} act={act} busy={busy} />
 
       <section className="bc-panel">
         <h3>{tr("roundsAndPublication")}</h3>
@@ -161,7 +127,7 @@ export function CompetitionManage({
               ? tr("chooseArenasWhenGeneratingMatches")
               : tr("roundsWithoutArenaNotice")}</small>
           </div>
-          <Link to={`/staff/tournaments/${id}`}>{arenas.length ? tr("editArenas") : tr("configureArenas")} →</Link>
+          <Link to={routes.staffTournamentHref(id)}>{arenas.length ? tr("editArenas") : tr("configureArenas")} →</Link>
         </div>
         <div className="bc-actions">
           {qualificationConfigured && <button className="bc-primary"

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { ApplicationFooter } from "@/components/application-footer";
 import { useLanguage } from "@/hooks/use-language";
-import { legalRoutes } from "@/config/legal-routes";
+import { routes } from "@/app/routes";
 
 const documentTitles = {
   terms: "Termos de Uso",
@@ -47,7 +47,7 @@ function TermsOfUse() {
       <p>Outros usuários autorizados podem consultar a lista limitada de participantes, de acordo com o acesso permitido para o torneio. Quando publicados, os resultados de torneios abertos podem ser consultados sem login. Os resultados de torneios internos têm acesso restrito.</p>
       <h2>4. Encerramento da conta</h2>
       <p>Para solicitar o encerramento da conta, escreva para <a href="mailto:suporte@karlbruder.com">suporte@karlbruder.com</a>. Se houver inscrição ativa, a equipe pedirá que você confirme expressamente a desistência antes de encerrar a conta. Após a confirmação, a equipe dará andamento ao encerramento e ao reembolso que for devido conforme as condições do torneio e a legislação aplicável.</p>
-      <p>Ao encerrar a conta, a equipe exclui a conta de acesso e a desvincula do histórico esportivo. Resultados e classificações podem ser mantidos conforme a <a href={legalRoutes.privacy}>Política de Privacidade</a>. As inscrições anteriores não são vinculadas a uma nova conta.</p>
+      <p>Ao encerrar a conta, a equipe exclui a conta de acesso e a desvincula do histórico esportivo. Resultados e classificações podem ser mantidos conforme a <a href={routes.privacy}>Política de Privacidade</a>. As inscrições anteriores não são vinculadas a uma nova conta.</p>
       <h2>5. Versões e contato</h2>
       <p>A versão vigente destes termos ficará disponível no aplicativo. A equipe comunicará alterações relevantes e solicitará novo aceite quando necessário. O aplicativo guarda a versão das condições aceitas em cada inscrição.</p>
       <p>Para dúvidas sobre o aplicativo, inscrições ou pagamentos, escreva para <a href="mailto:suporte@karlbruder.com">suporte@karlbruder.com</a>.</p>

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { accountRoutes } from "@/config/account-routes";
+import { routes } from "@/app/routes";
+
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
 import { PasswordUpdateForm } from "@/features/auth/components/password-update-form";
 
@@ -26,7 +27,7 @@ export default function PasswordResetPanel({ redirectError, onSuccess, authReady
             <p className="account-auth-error" role="alert">{redirectError}</p>
             <Link
               className="account-auth-submit"
-              to={accountRoutes.recover}
+              to={routes.recover}
               style={{ display: "inline-block", textAlign: "center", textDecoration: "none" }}
             >
               {t("forgotMyPassword")}
@@ -37,7 +38,7 @@ export default function PasswordResetPanel({ redirectError, onSuccess, authReady
             <AuthStatusNotice kind="expired" />
             <Link
               className="account-auth-submit"
-              to={accountRoutes.signIn}
+              to={routes.signIn}
               style={{ display: "inline-block", textAlign: "center", textDecoration: "none" }}
             >
               {t("backToSignIn")}

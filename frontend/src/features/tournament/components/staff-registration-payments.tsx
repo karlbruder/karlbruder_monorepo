@@ -4,6 +4,7 @@ import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
 import { formatRegistrationMoney } from "@/features/tournament/utils/format-registration-money";
 import { cents, registrationDiscount } from "@/features/tournament/utils/registration-payment-amounts";
 import { useLanguage } from "@/hooks/use-language";
+import { routes } from "@/app/routes";
 
 export function StaffRegistrationPayments({ registration, userId }: {
   registration: OwnerRegistration; userId: string;
@@ -25,7 +26,7 @@ export function StaffRegistrationPayments({ registration, userId }: {
     </dl>
     <div className="record-subheading">
       <h3>{t("paymentProofs")}</h3>
-      {Boolean(documents?.length) && <a href={`/staff/payment-reviews/${encodeURIComponent(number)}`}>{t("reviewPaymentProofs")}</a>}
+      {Boolean(documents?.length) && <a href={routes.staffPaymentReviewHref(number)}>{t("reviewPaymentProofs")}</a>}
     </div>
     {proofs.isPending && <p role="status">{t("loadingPaymentProofs")}</p>}
     {proofs.isError && <p role="alert">{t("couldNotLoadPaymentProofs")} <button type="button" onClick={() => void proofs.refetch()}>{tCommon("retry")}</button></p>}

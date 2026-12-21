@@ -181,3 +181,13 @@ export async function publishTournamentFile(
     }
   );
 }
+
+export async function getStaffTournamentCover(userId: string, tournamentId: number, signal?: AbortSignal) {
+  const response = await apiFetch(`/tournaments/${tournamentId}/competition-cover`, { signal }, { authentication: "optional", expectedAccountId: userId });
+  if (!response.ok) throw new Error(`http-${response.status}`);
+  return response.json() as Promise<{ url: string | null }>;
+}
+
+export function removeTournamentCover(userId: string, tournamentId: number) {
+  return request<void>(userId, `/${tournamentId}/cover`, { method: "DELETE" });
+}
