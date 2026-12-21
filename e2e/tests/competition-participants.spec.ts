@@ -46,7 +46,7 @@ test('staff import external homonyms without registrations and retain them after
   const response = await imported
   expect(response.ok()).toBeTruthy()
   const people = (await response.json()).state.participants
-  expect(new Set(people.map((person: { id: string }) => person.id)).size).toBe(3)
+  expect(new Set(people.map((person: { id: number }) => person.id)).size).toBe(3)
   expect(people.map((person: { registration_id: number | null }) => person.registration_id)).toEqual([null, null, null])
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Participantes · 3', exact: true })).toBeVisible()

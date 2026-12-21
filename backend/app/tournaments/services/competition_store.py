@@ -61,7 +61,30 @@ def load_competition_state(session: Session, tournament: Tournament, modality: s
     return bracket, _state_from_bracket(session, bracket, points)
 
 
+def freeze_published_round_settings(round_data: dict, points: dict, match_time_limit_seconds: int) -> None:
+    if round_data.get("points") is None:
+        round_data["points"] = {
+            "limbs": points["limbs"],
+            "torso": points["torso"],
+            "head": points["head"],
+        }
+    if round_data.get("match_time_limit_seconds") is None:
+        round_data["match_time_limit_seconds"] = match_time_limit_seconds
+
+
 def save_competition_state(session: Session, bracket: Bracket, state: dict) -> None:
+    discipline = session.get(TournamentDiscipline, bracket.tournament_discipline_id)
+    current_points = {
+        "limbs": discipline.points_limbs,
+        "torso": discipline.points_torso,
+        "head": discipline.points_head,
+    }
+    for kind in PHASE_KINDS:
+        for round_data in state.get(kind) or []:
+            if round_data.get("published"):
+                freeze_published_round_settings(
+                    round_data, current_points, discipline.match_time_limit_seconds
+                )
     bracket.completed = bool(state.get("completed"))
     bracket.published = bool(state.get("published"))
     bracket.round_count = state.get("round_count")
@@ -140,6 +163,14 @@ def _rounds_from_phase(session: Session, phase: Phase) -> list[dict]:
         }
         if round_row.pairing is not None:
             round_data["pairing"] = round_row.pairing
+        if round_row.points_limbs is not None:
+            round_data["points"] = {
+                "limbs": round_row.points_limbs,
+                "torso": round_row.points_torso,
+                "head": round_row.points_head,
+            }
+        if round_row.match_time_limit_seconds is not None:
+            round_data["match_time_limit_seconds"] = round_row.match_time_limit_seconds
         if arenas:
             round_data["arenas"] = [
                 {"number": arena.number, "school": arena.school, "judge_name": arena.judge_name}
@@ -352,6 +383,7 @@ def _replace_phases(session: Session, bracket: Bracket, state: dict) -> None:
         session.add(phase)
         session.flush()
         for round_data in rounds:
+            snapshot_points = round_data.get("points") or {}
             round_row = CompetitionRound(
                 phase_id=phase.id,
                 number=round_data["number"],
@@ -359,6 +391,10 @@ def _replace_phases(session: Session, bracket: Bracket, state: dict) -> None:
                 closed=bool(round_data.get("closed")),
                 published=bool(round_data.get("published")),
                 pairing=round_data.get("pairing"),
+                points_limbs=snapshot_points.get("limbs"),
+                points_torso=snapshot_points.get("torso"),
+                points_head=snapshot_points.get("head"),
+                match_time_limit_seconds=round_data.get("match_time_limit_seconds"),
             )
             session.add(round_row)
             session.flush()

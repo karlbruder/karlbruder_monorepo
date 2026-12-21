@@ -401,7 +401,10 @@ and Swiss plans remain JSON artifacts. Standings are calculated from confirmed
 results.
 
 Sporting configuration and competitor entry stay editable until the tournament
-is finished. Confirmed match results stay locked. The earlier conduction
+is finished. A discipline that already has a bracket cannot be removed.
+Published rounds keep the scoring and duration frozen at publication. A
+competitor who has not appeared in a published round stays off the public
+roster. Confirmed match results stay locked. The earlier conduction
 configuration API is removed.
 
 ## Code and persistence boundaries

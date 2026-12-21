@@ -93,3 +93,35 @@ def test_staff_can_add_a_competitor_after_the_first_round_exists(setup):
     assert added.status_code == 200, added.text
     names = [person["name"] for person in added.json()["state"]["participants"]]
     assert "Late Athlete" in names
+
+
+def test_staff_can_generate_a_round_for_an_odd_integer_field(setup):
+    client, key, session, _ = setup
+    tournament_id = _create_event(client, key)
+    replace_bracket_settings(session, session.get(Tournament, tournament_id), {
+        "qualification_format": "swiss", "finals_format": "round_robin",
+        "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
+    })
+    session.flush()
+    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    headers = _headers(key, role="admin")
+    for index in range(5):
+        response = client.post(path + "/actions", headers=headers, json={
+            "action": "add", "revision": index, "name": f"Athlete {index}", "club": f"Club {index}",
+        })
+        assert response.status_code == 200, response.text
+        assert isinstance(response.json()["state"]["participants"][-1]["id"], int)
+    generated = client.post(path + "/actions", headers=headers, json={
+        "action": "generate_round", "revision": 5, "pairing_seed": "odd-field",
+    })
+    if generated.status_code == 409 and generated.json().get("detail", {}).get("code") == "PAIRING_AUTHORIZATION_REQUIRED":
+        generated = client.post(path + "/actions", headers=headers, json={
+            "action": "generate_round", "revision": 5, "pairing_seed": "odd-field", "allow_rematches": True,
+        })
+    assert generated.status_code == 200, generated.text
+    round_ = generated.json()["state"]["qualification"][0]
+    assert len(round_["matches"]) == 2
+    assert isinstance(round_["bye"], int)
+    paired = [competitor_id for match in round_["matches"] for competitor_id in (match["a"], match["b"])]
+    assert round_["bye"] not in paired
+

@@ -3,7 +3,8 @@
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.tournaments.models import Discipline, Tournament, TournamentArena, TournamentDiscipline
+from app.tournaments.exceptions import RegistrationConflictError
+from app.tournaments.models import Bracket, Discipline, Tournament, TournamentArena, TournamentDiscipline
 from app.tournaments.schemas import BracketSettings
 
 DISCIPLINE_SLUGS = (
@@ -76,8 +77,26 @@ def load_bracket_settings(session: Session, tournament: Tournament) -> dict | No
     }
 
 
+def tournament_discipline_has_bracket(session: Session, tournament_discipline_id: int) -> bool:
+    return session.scalar(
+        select(Bracket.id).where(Bracket.tournament_discipline_id == tournament_discipline_id)
+    ) is not None
+
+
+def reject_removing_started_discipline(session: Session, tournament_discipline: TournamentDiscipline) -> None:
+    if tournament_discipline_has_bracket(session, tournament_discipline.id):
+        raise RegistrationConflictError(
+            "A discipline with a started bracket cannot be removed from tournament settings."
+        )
+
+
 def replace_bracket_settings(session: Session, tournament: Tournament, settings: dict | BracketSettings | None) -> None:
     if settings is None:
+        existing = session.scalars(
+            select(TournamentDiscipline).where(TournamentDiscipline.tournament_id == tournament.id)
+        ).all()
+        for row in existing:
+            reject_removing_started_discipline(session, row)
         session.execute(delete(TournamentArena).where(TournamentArena.tournament_id == tournament.id))
         session.execute(delete(TournamentDiscipline).where(TournamentDiscipline.tournament_id == tournament.id))
         session.flush()
@@ -136,6 +155,7 @@ def replace_bracket_settings(session: Session, tournament: Tournament, settings:
         kept_ids.add(discipline.id)
     for discipline_id, row in existing.items():
         if discipline_id not in kept_ids:
+            reject_removing_started_discipline(session, row)
             session.delete(row)
     session.flush()
 

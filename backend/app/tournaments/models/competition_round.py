@@ -25,3 +25,7 @@ class CompetitionRound(BaseModel):
     closed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     published: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     pairing: Mapped[dict | None] = mapped_column(JSONB)
+    points_limbs: Mapped[int | None] = mapped_column(Integer)
+    points_torso: Mapped[int | None] = mapped_column(Integer)
+    points_head: Mapped[int | None] = mapped_column(Integer)
+    match_time_limit_seconds: Mapped[int | None] = mapped_column(Integer)

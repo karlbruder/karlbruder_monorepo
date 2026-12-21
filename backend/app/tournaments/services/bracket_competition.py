@@ -28,7 +28,7 @@ def standings(state, phase="qualification"):
                       "for": 0, "against": 0, "wins": 0, "losses": 0, "draws": 0, "balance": 0,
                       "units": 0, "first_bloods": 0, "byes": 0, "fights": 0} for p in state["participants"] if ids is None or p["id"] in ids}
     for r in state[phase]:
-        if r.get("bye") and r.get("closed"):
+        if r.get("bye") is not None and r.get("closed"):
             row = rows[r["bye"]]; row["units"] += 42; row["byes"] += 1
         for m in r["matches"]:
             if not m["confirmed"]: continue
@@ -204,7 +204,7 @@ def validate_pairing_publication(state, draft):
     if not info:
         fail("This draft is outdated. Review and save the pairings before publication.")
     prior = {**state, "qualification": state["qualification"][:-1]}
-    ctx = pairing_context(prior, info["seed"])
+    ctx = pairing_context(prior, info["seed"], require_finalists=False)
     current = swiss.encode([(m["a"],m["b"]) for m in draft["matches"]], draft["bye"])
     if not swiss.validate_round(ctx, current, info["strict_future"]):
         fail("The pairing is no longer valid. Review the draft.")

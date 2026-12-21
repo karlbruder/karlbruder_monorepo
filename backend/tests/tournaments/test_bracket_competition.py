@@ -5,7 +5,7 @@ from app.tournaments.services import bracket_competition as e
 
 def state(n):
     s=e.new_state({"limbs":1,"torso":3,"head":3})
-    s["participants"]=[{"id":str(i),"name":f"Atleta {i}","club":str(i%3),"experience":i%10,"active":True} for i in range(n)]
+    s["participants"]=[{"id":i,"name":f"Atleta {i}","club":str(i%3),"experience":i%10,"active":True} for i in range(n)]
     return s
 
 
@@ -190,6 +190,6 @@ def test_finals_and_tiebreaks_receive_arena_assignments(monkeypatch):
     arenas = [{"number": i, "school": str(i), "judge_name": ""} for i in (1, 2)]
     e.generate_finals(s, arenas=arenas)
     assert all({m["arena_number"] for m in r["matches"]} == {1, 2} for r in s["finals"])
-    monkeypatch.setattr(e, "tie_groups", lambda *_: [[(i, str(i)) for i in range(4)]])
+    monkeypatch.setattr(e, "tie_groups", lambda *_: [[(i, i) for i in range(4)]])
     e.generate_ties(s, "qualification", arenas=arenas)
     assert all({m["arena_number"] for m in r["matches"]} == {1, 2} for r in s["qualification_ties"])

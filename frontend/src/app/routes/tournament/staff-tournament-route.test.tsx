@@ -444,7 +444,7 @@ it("removes a policy only after confirmation and leaves its upload action availa
 });
 
 it.each([
-  ["unsupported_competition_format", "Selecione Sistema suíço", "Choose Swiss"],
+  ["unsupported_competition_format", "Use Sistema suíço ou nenhuma fase de qualificação", "Use Swiss or no qualification"],
   ["unsupported_scoring_method", "Apenas Ponto limpo", "Only clean scoring"],
   ["unsupported_control_points", "Selecione o valor específico", "Select a specific control point"],
 ])("translates the %s validation code without displaying the server message", async (code, pt, en) => {

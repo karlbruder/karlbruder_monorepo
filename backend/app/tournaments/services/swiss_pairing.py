@@ -17,6 +17,21 @@ VERSION = "swiss-blossom-lookahead-v4"
 BYE = "__bye__"
 
 
+def pairing_key(value):
+    """Keep integer competitor IDs ordered ahead of the bye sentinel."""
+    if value == BYE:
+        return (1, 0)
+    return (0, value)
+
+
+def ordered_vertices(vertices):
+    return sorted(vertices, key=pairing_key)
+
+
+def ordered_edges(edges):
+    return sorted(edges, key=lambda pair: (pairing_key(pair[0]), pairing_key(pair[1])))
+
+
 def experience_difference(a, b):
     """Unknown practice years do not create an artificial experience penalty."""
     if type(a) is int and type(b) is int and 0 <= a <= 100 and 0 <= b <= 100:
@@ -33,11 +48,11 @@ class AuthorizationRequired(PairingError):
 
 
 def edge(a, b):
-    return tuple(sorted((a, b)))
+    return tuple(ordered_vertices((a, b)))
 
 
 def encode(pairs, bye=None):
-    return sorted([edge(a, b) for a, b in pairs] + ([edge(bye, BYE)] if bye else []))
+    return ordered_edges([edge(a, b) for a, b in pairs] + ([edge(bye, BYE)] if bye is not None else []))
 
 
 def decode(round_edges):
@@ -51,7 +66,7 @@ def random_cost(seed, a, b, salt="current"):
 
 
 def build_context(players, rows, history, remaining, first, seed):
-    ids = sorted(p["id"] for p in players)
+    ids = ordered_vertices(p["id"] for p in players)
     if BYE in ids or len(ids) != len(set(ids)) or len(ids) < 2:
         raise PairingError("The athlete list is invalid for pairing.")
     ranks = {r["id"]: i for i, r in enumerate(r for r in rows if r["id"] in ids)}
@@ -72,7 +87,7 @@ def build_context(players, rows, history, remaining, first, seed):
         if similar_clubs(clubs.get(a, ""), clubs.get(b, ""))
     } if first else set()
     costs = {}
-    for a, b in combinations(sorted(vertices), 2):
+    for a, b in combinations(ordered_vertices(vertices), 2):
         # Keep costs for future rounds even when an edge is forbidden in round one.
         school_cost = (int((a, b) in school_conflicts),) if first else ()
         # Avoid using an unknown year as a cost-free substitute for a known
@@ -92,7 +107,7 @@ def build_context(players, rows, history, remaining, first, seed):
                            experience_difference(values[a], values[b]) if first else abs(values[a] - values[b]),
                            0 if first else abs(ranks[a] - ranks[b]),
                            abs(stats[a]["first_bloods"] - stats[b]["first_bloods"]), random_cost(seed, a, b))
-    return {"ids": ids, "vertices": sorted(vertices), "deficits": deficits, "byes": byes,
+    return {"ids": ids, "vertices": ordered_vertices(vertices), "deficits": deficits, "byes": byes,
             "previous": previous, "costs": costs, "remaining": remaining, "seed": seed,
             "first": first, "school_conflicts": school_conflicts}
 
@@ -115,13 +130,13 @@ def matching(vertices, costs):
         return None
     weights = integer_weights(costs, len(vertices) // 2)
     graph = nx.Graph()
-    graph.add_nodes_from(sorted(vertices))
-    for (a, b), v in sorted(costs.items()):
+    graph.add_nodes_from(ordered_vertices(vertices))
+    for (a, b), v in sorted(costs.items(), key=lambda item: (pairing_key(item[0][0]), pairing_key(item[0][1]))):
         graph.add_edge(a, b, weight=sum(x * w for x, w in zip(v, weights)))
     result = nx.min_weight_matching(graph, weight="weight")
     if len(result) * 2 != len(vertices):
         return None
-    return sorted(edge(a, b) for a, b in result)
+    return ordered_edges(edge(a, b) for a, b in result)
 
 
 def eligible_edges(ctx, strict, deficits=None, remaining=None, used=None, *, first_round=True):
@@ -136,7 +151,7 @@ def eligible_edges(ctx, strict, deficits=None, remaining=None, used=None, *, fir
 
 def validate_round(ctx, edges, strict):
     actual = [i for e in edges for i in e]
-    if sorted(actual) != ctx["vertices"] or any(e not in ctx["costs"] for e in edges):
+    if ordered_vertices(actual) != ctx["vertices"] or any(e not in ctx["costs"] for e in edges):
         return False
     allowed = eligible_edges(ctx, strict)
     return all(e in allowed for e in edges)
@@ -148,7 +163,7 @@ def validate_plan(ctx, plan, strict=True):
     used = set(ctx["previous"])
     counts = Counter()
     for round_index, pairs in enumerate(plan):
-        if sorted(i for e in pairs for i in e) != ctx["vertices"]:
+        if ordered_vertices(i for e in pairs for i in e) != ctx["vertices"]:
             return False
         for e in pairs:
             if e not in ctx["costs"]:
@@ -186,7 +201,7 @@ def circle_plan(ctx, first=None):
         v = [a for a,b in first] + [b for a,b in reversed(first)]
     plan = []
     for _ in range(ctx["remaining"]):
-        plan.append(sorted(edge(a, b) for a, b in zip(v[:len(v)//2], reversed(v[len(v)//2:]))))
+        plan.append(ordered_edges(edge(a, b) for a, b in zip(v[:len(v)//2], reversed(v[len(v)//2:]))))
         v = [v[0], v[-1], *v[1:-1]]
     return plan if validate_plan(ctx, plan) else None
 
@@ -295,7 +310,7 @@ def milp_completion(ctx, first=None, limit=3.0, optimize=False, fallback=None):
         for (r,e),value in zip(variables,result.x):
             if value > .5:
                 plan[r].append(e)
-        plan = [sorted(p) for p in plan]
+        plan = [ordered_edges(p) for p in plan]
         return plan if validate_plan(ctx, plan) and (first is None or plan[0] == first) else None
     stages = list(range(len(next(iter(ctx["costs"].values()))))) if optimize else [None]
     for stage in stages:
@@ -392,7 +407,7 @@ def audit(ctx, current, method, strict, actor, authorized):
             "objective": list(total_cost(current,ctx["costs"])),
             "weights": [str(w) for w in integer_weights(eligible_edges(ctx,strict),len(ctx["vertices"])//2)],
             "input": {"active_ids":ctx["ids"],"deficits":ctx["deficits"],"byes":ctx["byes"],
-                      "remaining":ctx["remaining"],"previous":[[list(e),n] for e,n in sorted(ctx["previous"].items())],
-                      "edge_costs":[[list(e),list(v)] for e,v in sorted(ctx["costs"].items())],
-                      "school_conflicts":[list(e) for e in sorted(ctx["school_conflicts"])]},
+                      "remaining":ctx["remaining"],"previous":[[list(e),n] for e,n in sorted(ctx["previous"].items(), key=lambda item: (pairing_key(item[0][0]), pairing_key(item[0][1])))],
+                      "edge_costs":[[list(e),list(v)] for e,v in sorted(ctx["costs"].items(), key=lambda item: (pairing_key(item[0][0]), pairing_key(item[0][1])))],
+                      "school_conflicts":[list(e) for e in ordered_edges(ctx["school_conflicts"])]},
             "generated":decode(current)}

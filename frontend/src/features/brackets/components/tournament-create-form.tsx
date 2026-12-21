@@ -75,7 +75,7 @@ export type TournamentDraft = {
   }[];
 
   qualification_format: Format | "none";
-  finals_format: Format;
+  finals_format: Format | "none";
 
   documents: Partial<Record<DocumentKey, File>>;
   scoring: ScoringConfig;
@@ -135,9 +135,12 @@ const unsupportedScoring =
   >({});
 
   const [pool, setPool] = useState<Format | "none">("swiss");
-  const [elim, setElim] = useState<Format>("round_robin");
+  const [elim, setElim] = useState<Format | "none">("round_robin");
 
-  const unsupportedFormat = pool !== "swiss" || elim !== "round_robin";
+  const unsupportedFormat =
+    (pool !== "swiss" && pool !== "none") ||
+    (elim !== "round_robin" && elim !== "none") ||
+    (pool === "none" && elim === "none");
 
   const [error, setError] = useState("");
 
@@ -714,6 +717,17 @@ const unsupportedScoring =
                 <fieldset className="tc-formats">
 
                   <legend>{t("eliminationFinalStage")}</legend>
+
+                  <label className="tc-option">
+                    <input
+                      type="radio"
+                      name="elim"
+                      value="none"
+                      checked={elim === "none"}
+                      onChange={() => setElim("none")}
+                    />
+                    <span>{t("noFinals")}</span>
+                  </label>
 
                   {formats.map(([id, labelKey]) => (
 

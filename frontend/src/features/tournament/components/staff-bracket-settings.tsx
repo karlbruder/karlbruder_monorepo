@@ -34,7 +34,7 @@ type Points = Record<Region, number>;
 export type BracketSettings = {
   modalities: { modality: Modality; points: Points; match_time_limit_seconds?: number }[];
   qualification_format: Format | "none";
-  finals_format: Format;
+  finals_format: Format | "none";
   scoring?: ScoringConfig;
   arenas?: ArenaDefinition[];
 };
@@ -61,7 +61,9 @@ export function emptyBracketSettings(): BracketSettings {
 }
 export function bracketSettingsError(settings: BracketSettings | null, t: TFunction<"staffTournament">): string {
   if (!settings) return "";
-  if (settings.qualification_format !== "swiss" || settings.finals_format !== "round_robin") {
+  const qualificationSupported = settings.qualification_format === "swiss" || settings.qualification_format === "none";
+  const finalsSupported = settings.finals_format === "round_robin" || settings.finals_format === "none";
+  if (!qualificationSupported || !finalsSupported || (settings.qualification_format === "none" && settings.finals_format === "none")) {
     return t("competitionFormatNotImplemented");
   }
   if (!settings.modalities.length) return t("selectAtLeastOneDiscipline");
@@ -156,6 +158,7 @@ export function StaffBracketSettings({ value, onChange, disabled }: {
         </fieldset>
         <fieldset disabled={disabled}>
           <legend>{t("finalPhase")}</legend>
+          <label className="staff-bracket-option"><input type="radio" name="staff-final-format" checked={value.finals_format === "none"} onChange={() => onChange({ ...value, finals_format: "none" })} /><span>{t("noFinals")}</span></label>
           {formats.map((id) => <label key={id} className="staff-bracket-option"><input type="radio" name="staff-final-format" checked={value.finals_format === id} onChange={() => onChange({ ...value, finals_format: id })} /><span>{t(formatLabelKeys[id])}</span></label>)}
         </fieldset>
       </div>

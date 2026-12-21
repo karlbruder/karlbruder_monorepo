@@ -12,7 +12,7 @@ from app.tournaments.services import swiss_pairing as swiss
 def make_state(n):
     state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [
-        {"id": str(i), "name": f"Athlete {i}", "experience": i % 4,
+        {"id": i, "name": f"Athlete {i}", "experience": i % 4,
          "club": str(i % 3), "active": True} for i in range(n)
     ]
     return state
@@ -105,7 +105,7 @@ def test_school_aliases_or_high_similarity_are_forbidden_only_in_first_round(fir
     state["participants"][1]["club"] = second
     engine.update_round_target(state)
     ctx = engine.pairing_context(state, "aliases")
-    pair = swiss.edge("0", "1")
+    pair = swiss.edge(0, 1)
     assert pair in ctx["school_conflicts"]
     assert pair not in swiss.eligible_edges(ctx, True)
     assert pair not in swiss.eligible_edges(ctx, False)
@@ -137,7 +137,7 @@ def test_known_experience_is_compared_when_other_athletes_have_no_information():
                       experience=[1, 2, 10, 11, None, None, None, None][i])
     engine.generate_round(state, seed="partially-known")
     pairs = {swiss.edge(m["a"], m["b"]) for m in state["qualification"][0]["matches"]}
-    assert {("0", "1"), ("2", "3")} <= pairs
+    assert {(0, 1), (2, 3)} <= pairs
 
 
 def test_first_round_normalizes_clubs_and_ignores_missing_clubs_and_bye():
@@ -148,9 +148,9 @@ def test_first_round_normalizes_clubs_and_ignores_missing_clubs_and_bye():
     state["participants"][3]["club"] = ""
     engine.update_round_target(state)
     ctx = engine.pairing_context(state, "club-name")
-    assert ctx["costs"][swiss.edge("0", "1")][4] == 1
-    assert ctx["costs"][swiss.edge("2", "3")][4] == 0
-    assert ctx["costs"][swiss.edge("0", swiss.BYE)][4] == 0
+    assert ctx["costs"][swiss.edge(0, 1)][4] == 1
+    assert ctx["costs"][swiss.edge(2, 3)][4] == 0
+    assert ctx["costs"][swiss.edge(0, swiss.BYE)][4] == 0
 
 
 def test_club_has_no_effect_after_first_round():
@@ -209,10 +209,10 @@ def test_manual_edit_validates_and_preserves_audit():
     engine.generate_round(state, actor="admin-1", seed="edit")
     original = state["qualification"][0]["pairing"]["generated"]
     with pytest.raises(engine.CompetitionError, match="exactly once"):
-        engine.edit_pairing(state, 1, [["0", "1"]]*4, None, actor="admin-2")
+        engine.edit_pairing(state, 1, [[0, 1]]*4, None, actor="admin-2")
     assert state["qualification"][0]["pairing"]["generated"] == original
     ctx = engine.pairing_context({**state, "qualification": []}, "edit")
-    proposal = next(p for p in all_matchings([str(i) for i in range(8)])
+    proposal = next(p for p in all_matchings(list(range(8)))
                     if [list(e) for e in p] != original["pairs"]
                     and swiss.validate_round(ctx, p, True))
     engine.edit_pairing(state, 1, proposal, None, actor="admin-2")
@@ -234,10 +234,10 @@ def test_lookahead_rejects_local_optimum_that_would_leave_odd_cycles():
     # Available graph is a triangle and a pentagon plus a perfect matching.
     # Picking the cheap bridges would leave two odd components next round.
     # There is another full 3-round factorization; preserve that certificate.
-    ids = [str(i) for i in range(8)]
-    cycle = {swiss.edge(a,b) for a,b in [("0","1"),("1","2"),("2","0"),
-             ("3","4"),("4","5"),("5","6"),("6","7"),("7","3")]}
-    bad = sorted([swiss.edge(a,b) for a,b in [("0","3"),("1","4"),("2","6"),("5","7")]])
+    ids = list(range(8))
+    cycle = {swiss.edge(a,b) for a,b in [(0,1),(1,2),(2,0),
+             (3,4),(4,5),(5,6),(6,7),(7,3)]}
+    bad = swiss.ordered_edges([swiss.edge(a,b) for a,b in [(0,3),(1,4),(2,6),(5,7)]])
     available = cycle | set(bad)
     history = Counter({frozenset(e): 1 for e in combinations(ids,2) if e not in available})
     state = make_state(8)
@@ -291,3 +291,15 @@ def test_absence_does_not_extend_qualification():
     engine.update_round_target(state)
     assert state["round_count"] == 3
     engine.generate_round(state)
+
+
+def test_odd_integer_field_assigns_a_bye():
+    """Integer competitor IDs must pair with the bye sentinel on an odd field."""
+    state = make_state(5)
+    engine.generate_round(state, seed="odd-integer-field")
+    round_ = state["qualification"][0]
+    paired = [competitor_id for match in round_["matches"] for competitor_id in (match["a"], match["b"])]
+    assert len(round_["matches"]) == 2
+    assert round_["bye"] in {player["id"] for player in state["participants"]}
+    assert round_["bye"] not in paired
+    assert sorted(paired + [round_["bye"]]) == [0, 1, 2, 3, 4]

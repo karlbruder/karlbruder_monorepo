@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render as renderWithTestingLibrary, screen, waitFor, within } from "@testing-library/react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -8,7 +8,12 @@ import type { Competition, Match, Round } from "@/features/brackets/api/competit
 import { BracketCompetition, Manage, MatchDetail } from "@/features/brackets/components/bracket-competition";
 import { LanguageProvider } from "@/components/language-provider";
 
-const render = (ui: ReactElement) => renderWithTestingLibrary(ui, { wrapper: LanguageProvider });
+const render = (ui: ReactElement) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return renderWithTestingLibrary(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><LanguageProvider>{children}</LanguageProvider></QueryClientProvider>,
+  });
+};
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -69,7 +74,7 @@ it("blocks generation for an unsaved invalid count and confirms early qualificat
   const data = {
     revision: 1, available_arenas: [], modalities: [],
     state: {
-      points: { limbs: 1, torso: 3, head: 3 }, participants: [0, 1, 2, 3].map(i => ({ id: `${i}`, name: `Atleta ${i}`, club: `Escola ${i}`, active: true })),
+      points: { limbs: 1, torso: 3, head: 3 }, participants: [0, 1, 2, 3].map(i => ({ id: i, name: `Atleta ${i}`, club: `Escola ${i}`, active: true })),
       qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true }], finals: [],
       qualification_ties: [], final_ties: [], round_count: 2, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
@@ -95,7 +100,7 @@ it("sends the selected arena numbers when generating a final", async () => {
   const data = {
     revision: 1, available_arenas: [1, 2, 3].map(number => ({ number, school: "Escola", judge_name: "Juiz" })), modalities: [],
     state: {
-      points: { limbs: 1, torso: 3, head: 3 }, participants: [0, 1, 2, 3].map(i => ({ id: `${i}`, name: `Atleta ${i}`, club: `Escola ${i}`, active: true })),
+      points: { limbs: 1, torso: 3, head: 3 }, participants: [0, 1, 2, 3].map(i => ({ id: i, name: `Atleta ${i}`, club: `Escola ${i}`, active: true })),
       qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true }], finals: [],
       qualification_ties: [], final_ties: [], round_count: 1, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
@@ -115,7 +120,7 @@ it("selects all configured arenas by default for a qualification round", () => {
   const data = {
     revision: 1, available_arenas: [1, 2, 3].map(number => ({ number, school: "Escola", judge_name: "Juiz" })), modalities: [],
     state: {
-      points: { limbs: 1, torso: 3, head: 3 }, participants: [0, 1, 2, 3].map(i => ({ id: `${i}`, name: `Atleta ${i}`, club: `Escola ${i}`, active: true })),
+      points: { limbs: 1, torso: 3, head: 3 }, participants: [0, 1, 2, 3].map(i => ({ id: i, name: `Atleta ${i}`, club: `Escola ${i}`, active: true })),
       qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true, arenas: [{ number: 2 }] }], finals: [],
       qualification_ties: [], final_ties: [], round_count: 2, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},

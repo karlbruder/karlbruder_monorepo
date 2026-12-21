@@ -16,6 +16,7 @@ from app.tournaments.services.arena_allocation import select_arenas
 from app.tournaments.services.bracket_settings import load_bracket_settings
 from app.tournaments.services.competition_store import (
     ensure_bracket,
+    freeze_published_round_settings,
     load_competition_state,
     save_competition_state,
     tournament_is_finished,
@@ -104,23 +105,34 @@ def projection(tournament, settings, row, state, staff=False):
     if not staff:
         if safe.get("qualification_early_finish"):
             safe["qualification_early_finish"].pop("actor", None)
-        safe["participants"] = [{"id": p["id"], "name": p["name"], "club": p["club"], "active": p["active"]} for p in safe["participants"]] if safe["published"] else []
+        published_competitor_ids = set()
         for phase in ("qualification", "finals", "qualification_ties", "final_ties"):
             safe[phase] = [r for r in safe[phase] if r["published"]]
             for r in safe[phase]:
+                if r.get("bye") is not None:
+                    published_competitor_ids.add(r["bye"])
                 r.pop("pairing", None)
                 if "arenas" in r:
                     r["arenas"] = [{"number": arena["number"]} for arena in r["arenas"]]
                 for m in r["matches"]:
+                    published_competitor_ids.update((m["a"], m["b"]))
                     m.pop("judge_school_conflict_count", None)
                     m.pop("judge_or_competitor_school_missing", None)
+        safe["participants"] = [
+            {"id": p["id"], "name": p["name"], "club": p["club"], "active": p["active"]}
+            for p in safe["participants"] if p["id"] in published_competitor_ids
+        ]
     else:
         for p in safe["participants"]: p.pop("publication_authorized", None)
-    final_rows=engine.standings(safe,"finals")
-    if safe["completed"]:
+    finals_configured = (settings or {}).get("finals_format") != "none"
+    final_rows = engine.standings(safe, "finals" if finals_configured else "qualification")
+    if safe["completed"] and safe.get("final_order"):
         final_rows.sort(key=lambda r:safe["final_order"].index(r["id"]))
     return {"tournament": {"id": tournament.id, "name": tournament.name, "description": tournament.description, "location": tournament.location},
-            "modalities": competition_options(settings), "revision": row.revision if row else 0,
+            "modalities": competition_options(settings),
+            "qualification_format": (settings or {}).get("qualification_format"),
+            "finals_format": (settings or {}).get("finals_format"),
+            "revision": row.revision if row else 0,
             **({"available_arenas": (settings or {}).get("arenas") or []} if staff else {}),
             "state": safe, "standings": engine.standings(safe), "final_standings": final_rows,
             "round_standings": {f"{phase}-{r['number']}": [entry for entry in engine.standings({**safe,phase:[r]},phase) if entry["id"] in ({r["bye"]} | {i for m in r["matches"] for i in (m["a"],m["b"])})] for phase in ("qualification","finals","qualification_ties","final_ties") for r in safe[phase]}}
@@ -273,6 +285,8 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
             if action=="publish_round":
                 if not p.publication_authorized: engine.fail("Confirm authorization to publish names and results.")
                 if p.phase == "qualification": engine.validate_pairing_publication(state, r)
+                if not r["published"]:
+                    freeze_published_round_settings(r, points, option["match_time_limit_seconds"])
                 r["published"]=True; state["published"]=True
             elif action=="close_round":
                 if not r["published"] or not all(m["confirmed"] for m in r["matches"]): engine.fail("Publish the round and confirm all matches.")
@@ -288,12 +302,14 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
                     if m["confirmed"]: engine.fail("The result is confirmed. Scores and bounds are locked.")
                     if not r["published"] or r["closed"]: engine.fail("The round must be published and open.")
                     if p.video and not p.publication_authorized and p.video!=m["video"]: engine.fail("Confirm authorization to publish the video.")
+                    round_points = r.get("points") or points
+                    round_duration = r.get("match_time_limit_seconds") or option["match_time_limit_seconds"]
                     if p.phase in ("qualification", "finals") and any(
-                        assault.seconds is not None and assault.seconds > option["match_time_limit_seconds"]
+                        assault.seconds is not None and assault.seconds > round_duration
                         for assault in p.assaults
                     ):
                         engine.fail("The recorded time exceeds the match duration.")
-                    engine.score_match(state,m,{**p.model_dump(include={"assaults","time_expired","confirmed","outcome","yellow_a","yellow_b","red_a","red_b"}),"video":video_url(p.video)})
+                    engine.score_match({**state, "points": round_points}, m, {**p.model_dump(include={"assaults","time_expired","confirmed","outcome","yellow_a","yellow_b","red_a","red_b"}),"video":video_url(p.video)})
         if row is None:
             row = ensure_bracket(session, t, modality)
         save_competition_state(session, row, state)
