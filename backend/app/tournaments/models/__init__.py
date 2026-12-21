@@ -19,6 +19,7 @@ from .tournament_discipline import TournamentDiscipline
 from .tournament_arena import TournamentArena
 from .competitor import Competitor
 from .bracket import Bracket
+from .swiss_plan_pairing import SwissPlanPairing
 from .phase import Phase
 from .competition_round import CompetitionRound
 from .round_arena import RoundArena
@@ -45,6 +46,7 @@ __all__ = [
     "TournamentArena",
     "Competitor",
     "Bracket",
+    "SwissPlanPairing",
     "Phase",
     "CompetitionRound",
     "RoundArena",

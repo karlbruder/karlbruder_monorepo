@@ -396,9 +396,14 @@ person entered in that bracket. The competitor `id` is the identifier used by
 matches, byes, and first blood. The snapshot stores the event-local name,
 school, experience, optional registration link, optional account `user_id`,
 and active flag. Catalog discipline slugs are inserted by seed scripts.
-Phases, rounds, matches, and exchanges are separate rows. Pairing certificates
-and Swiss plans remain JSON artifacts. Standings are calculated from confirmed
-results.
+Phases, rounds, matches, and exchanges are separate rows. Reserved Swiss
+pairings live in `swiss_plan_pairings`. Those rows are not official matches.
+A null opponent marks the reserved bye. An early qualification finish is
+recorded with an actor and timestamp on the bracket. Completed and planned
+round counts are derived from the stored rounds. The published ranking is
+`competitors.final_position`. The pairing audit remains JSON on the
+qualification round and is checked against `pairing_audit_schema` before save.
+Standings are calculated from confirmed results.
 
 Sporting configuration and competitor entry stay editable until the tournament
 is finished. A discipline that already has a bracket cannot be removed.

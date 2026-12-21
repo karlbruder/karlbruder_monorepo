@@ -1,5 +1,8 @@
 """Load and save bracket sporting state from relational tables."""
 
+from datetime import datetime
+
+from pydantic import ValidationError
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -11,10 +14,12 @@ from app.tournaments.models import (
     MatchExchange,
     Phase,
     RoundArena,
+    SwissPlanPairing,
     Tournament,
     TournamentDiscipline,
     TournamentRegistration,
 )
+from app.tournaments.pairing_audit_schema import validate_pairing_audit
 from app.tournaments.services.bracket_settings import tournament_discipline_for_slug
 from app.tournaments.services import bracket_competition as engine
 
@@ -90,11 +95,83 @@ def save_competition_state(session: Session, bracket: Bracket, state: dict) -> N
     bracket.round_count = state.get("round_count")
     bracket.configured_round_count = state.get("configured_round_count")
     bracket.qualification_field_size = state.get("qualification_field_size")
-    bracket.swiss_plan = state.get("swiss_plan")
-    bracket.qualification_early_finish = state.get("qualification_early_finish")
-    bracket.final_order = state.get("final_order")
+    _save_early_finish(bracket, state.get("qualification_early_finish"))
+    _delete_swiss_plan(session, bracket)
     _save_competitors(session, bracket, state)
+    _save_swiss_plan(session, bracket, state.get("swiss_plan"))
+    _save_final_positions(session, bracket, state.get("final_order"))
     _replace_phases(session, bracket, state)
+    session.flush()
+
+
+def _validated_pairing(payload: dict) -> dict:
+    try:
+        return validate_pairing_audit(payload)
+    except ValidationError as error:
+        raise engine.CompetitionError("The pairing audit is invalid.") from error
+
+
+def _save_early_finish(bracket: Bracket, early_finish: dict | None) -> None:
+    if not early_finish:
+        bracket.qualification_early_finish_actor = None
+        bracket.qualification_early_finish_at = None
+        return
+    finished_at = early_finish.get("at")
+    if isinstance(finished_at, str):
+        finished_at = datetime.fromisoformat(finished_at)
+    if not early_finish.get("actor") or finished_at is None:
+        raise engine.CompetitionError("The early qualification finish record is incomplete.")
+    bracket.qualification_early_finish_actor = str(early_finish["actor"])
+    bracket.qualification_early_finish_at = finished_at
+
+
+def _delete_swiss_plan(session: Session, bracket: Bracket) -> None:
+    session.execute(delete(SwissPlanPairing).where(SwissPlanPairing.bracket_id == bracket.id))
+    session.flush()
+
+
+def _save_swiss_plan(session: Session, bracket: Bracket, swiss_plan: list | None) -> None:
+    if not swiss_plan:
+        return
+    roster = {
+        row.id: row
+        for row in session.scalars(select(Competitor).where(Competitor.bracket_id == bracket.id))
+    }
+    for sequence, round_data in enumerate(swiss_plan, start=1):
+        bye_competitor_id = round_data.get("bye")
+        if bye_competitor_id is not None:
+            if bye_competitor_id not in roster:
+                raise engine.CompetitionError("The Swiss plan refers to an unknown athlete.")
+            session.add(SwissPlanPairing(
+                bracket_id=bracket.id,
+                sequence=sequence,
+                competitor_a_id=bye_competitor_id,
+                competitor_b_id=None,
+            ))
+        for competitor_a_id, competitor_b_id in round_data.get("pairs") or []:
+            if competitor_a_id not in roster or competitor_b_id not in roster:
+                raise engine.CompetitionError("The Swiss plan refers to an unknown athlete.")
+            session.add(SwissPlanPairing(
+                bracket_id=bracket.id,
+                sequence=sequence,
+                competitor_a_id=competitor_a_id,
+                competitor_b_id=competitor_b_id,
+            ))
+    session.flush()
+
+
+def _save_final_positions(session: Session, bracket: Bracket, final_order: list | None) -> None:
+    competitors = session.scalars(select(Competitor).where(Competitor.bracket_id == bracket.id)).all()
+    for competitor in competitors:
+        competitor.final_position = None
+    session.flush()
+    if not final_order:
+        return
+    roster = {competitor.id: competitor for competitor in competitors}
+    for position, competitor_id in enumerate(final_order, start=1):
+        if competitor_id not in roster:
+            raise engine.CompetitionError("The published ranking refers to an unknown athlete.")
+        roster[competitor_id].final_position = position
     session.flush()
 
 
@@ -129,15 +206,45 @@ def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dic
         state["configured_round_count"] = bracket.configured_round_count
     if bracket.qualification_field_size is not None:
         state["qualification_field_size"] = bracket.qualification_field_size
-    if bracket.swiss_plan is not None:
-        state["swiss_plan"] = bracket.swiss_plan
-    if bracket.qualification_early_finish is not None:
-        state["qualification_early_finish"] = bracket.qualification_early_finish
-    if bracket.final_order is not None:
-        state["final_order"] = bracket.final_order
+    swiss_plan = _swiss_plan_from_bracket(session, bracket)
+    if swiss_plan:
+        state["swiss_plan"] = swiss_plan
+    if bracket.qualification_early_finish_at is not None:
+        state["qualification_early_finish"] = {
+            "actor": bracket.qualification_early_finish_actor,
+            "at": bracket.qualification_early_finish_at.isoformat(),
+            "completed_rounds": len(state["qualification"]),
+            "planned_rounds": bracket.round_count,
+        }
+    placed = [row for row in competitors if row.final_position is not None]
+    if placed:
+        state["final_order"] = [
+            row.id for row in sorted(placed, key=lambda row: row.final_position)
+        ]
     state["completed"] = bracket.completed
     state["published"] = bracket.published
     return state
+
+
+def _swiss_plan_from_bracket(session: Session, bracket: Bracket) -> list[dict]:
+    pairings = session.scalars(
+        select(SwissPlanPairing)
+        .where(SwissPlanPairing.bracket_id == bracket.id)
+        .order_by(SwissPlanPairing.sequence, SwissPlanPairing.id)
+    ).all()
+    swiss_plan = []
+    current_sequence = None
+    current_round = None
+    for pairing in pairings:
+        if pairing.sequence != current_sequence:
+            current_sequence = pairing.sequence
+            current_round = {"pairs": [], "bye": None}
+            swiss_plan.append(current_round)
+        if pairing.competitor_b_id is None:
+            current_round["bye"] = pairing.competitor_a_id
+        else:
+            current_round["pairs"].append([pairing.competitor_a_id, pairing.competitor_b_id])
+    return swiss_plan
 
 
 def _rounds_from_phase(session: Session, phase: Phase) -> list[dict]:
@@ -162,7 +269,7 @@ def _rounds_from_phase(session: Session, phase: Phase) -> list[dict]:
             "matches": [_match_from_row(session, match) for match in matches],
         }
         if round_row.pairing is not None:
-            round_data["pairing"] = round_row.pairing
+            round_data["pairing"] = _validated_pairing(round_row.pairing)
         if round_row.points_limbs is not None:
             round_data["points"] = {
                 "limbs": round_row.points_limbs,
@@ -223,7 +330,11 @@ def _match_from_row(session: Session, match: Match) -> dict:
 def _mapped_competitor_id(value, id_map: dict):
     if value is None:
         return None
-    return id_map.get(value, value)
+    if value in id_map:
+        return id_map[value]
+    if isinstance(value, str) and value.isdigit() and int(value) in id_map:
+        return id_map[int(value)]
+    return value
 
 
 def _remap_pairs(pairs, id_map: dict):
@@ -274,7 +385,7 @@ def _remap_pairing_block(block, id_map: dict) -> None:
         for key in ("deficits", "byes"):
             if key in pairing_input and isinstance(pairing_input[key], dict):
                 pairing_input[key] = {
-                    _mapped_competitor_id(competitor_id, id_map): value
+                    str(_mapped_competitor_id(competitor_id, id_map)): value
                     for competitor_id, value in pairing_input[key].items()
                 }
 
@@ -304,6 +415,8 @@ def _remap_competitor_ids(state: dict, id_map: dict) -> None:
                     _remap_pairing_block(edit.get("after"), id_map)
                     for item in edit.get("certificate") or []:
                         _remap_pairing_block(item, id_map)
+                if round_data["pairing"].get("original"):
+                    _remap_pairing_block(round_data["pairing"]["original"], id_map)
 
 
 def _save_competitors(session: Session, bracket: Bracket, state: dict) -> dict:
@@ -384,13 +497,14 @@ def _replace_phases(session: Session, bracket: Bracket, state: dict) -> None:
         session.flush()
         for round_data in rounds:
             snapshot_points = round_data.get("points") or {}
+            pairing = round_data.get("pairing")
             round_row = CompetitionRound(
                 phase_id=phase.id,
                 number=round_data["number"],
                 bye_competitor_id=round_data.get("bye"),
                 closed=bool(round_data.get("closed")),
                 published=bool(round_data.get("published")),
-                pairing=round_data.get("pairing"),
+                pairing=_validated_pairing(pairing) if pairing is not None else None,
                 points_limbs=snapshot_points.get("limbs"),
                 points_torso=snapshot_points.get("torso"),
                 points_head=snapshot_points.get("head"),

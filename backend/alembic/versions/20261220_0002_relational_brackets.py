@@ -80,11 +80,15 @@ def upgrade() -> None:
         sa.Column("round_count", sa.Integer()),
         sa.Column("configured_round_count", sa.Integer()),
         sa.Column("qualification_field_size", sa.Integer()),
-        sa.Column("swiss_plan", JSONB()),
-        sa.Column("qualification_early_finish", JSONB()),
-        sa.Column("final_order", JSONB()),
+        sa.Column("qualification_early_finish_actor", sa.String(64)),
+        sa.Column("qualification_early_finish_at", sa.DateTime(timezone=True)),
         sa.UniqueConstraint("tournament_discipline_id", name="uq_bracket_tournament_discipline"),
         sa.CheckConstraint("revision >= 0", name="ck_bracket_revision"),
+        sa.CheckConstraint(
+            "(qualification_early_finish_at IS NULL AND qualification_early_finish_actor IS NULL) OR "
+            "(qualification_early_finish_at IS NOT NULL AND qualification_early_finish_actor IS NOT NULL)",
+            name="ck_bracket_early_finish_fields",
+        ),
         schema="public",
     )
     op.create_table(
@@ -98,7 +102,9 @@ def upgrade() -> None:
         sa.Column("experience", sa.Integer()),
         sa.Column("experience_known", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("active", sa.Boolean(), nullable=False, server_default=sa.true()),
+        sa.Column("final_position", sa.Integer()),
         sa.CheckConstraint("experience IS NULL OR experience BETWEEN 0 AND 100", name="ck_competitor_experience"),
+        sa.CheckConstraint("final_position IS NULL OR final_position >= 1", name="ck_competitor_final_position"),
         schema="public",
     )
     op.create_index(
@@ -108,6 +114,36 @@ def upgrade() -> None:
         unique=True,
         schema="public",
         postgresql_where=sa.text("registration_id IS NOT NULL"),
+    )
+    op.create_index(
+        "uq_competitor_final_position",
+        "competitors",
+        ["bracket_id", "final_position"],
+        unique=True,
+        schema="public",
+        postgresql_where=sa.text("final_position IS NOT NULL"),
+    )
+    op.create_table(
+        "swiss_plan_pairings",
+        *timestamps(),
+        sa.Column("bracket_id", sa.Integer(), sa.ForeignKey("public.brackets.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("sequence", sa.Integer(), nullable=False),
+        sa.Column("competitor_a_id", sa.Integer(), sa.ForeignKey("public.competitors.id", ondelete="RESTRICT"), nullable=False),
+        sa.Column("competitor_b_id", sa.Integer(), sa.ForeignKey("public.competitors.id", ondelete="RESTRICT")),
+        sa.CheckConstraint("sequence >= 1", name="ck_swiss_plan_pairing_sequence"),
+        sa.CheckConstraint(
+            "competitor_b_id IS NULL OR competitor_a_id <> competitor_b_id",
+            name="ck_swiss_plan_pairing_distinct_competitors",
+        ),
+        schema="public",
+    )
+    op.create_index(
+        "uq_swiss_plan_pairing_bye",
+        "swiss_plan_pairings",
+        ["bracket_id", "sequence"],
+        unique=True,
+        schema="public",
+        postgresql_where=sa.text("competitor_b_id IS NULL"),
     )
     op.create_table(
         "phases",
@@ -253,6 +289,8 @@ def downgrade() -> None:
     op.drop_table("round_arenas", schema="public")
     op.drop_table("competition_rounds", schema="public")
     op.drop_table("phases", schema="public")
+    op.drop_table("swiss_plan_pairings", schema="public")
+    op.drop_index("uq_competitor_final_position", table_name="competitors", schema="public")
     op.drop_index("uq_competitor_registration", table_name="competitors", schema="public")
     op.drop_table("competitors", schema="public")
     op.drop_table("brackets", schema="public")

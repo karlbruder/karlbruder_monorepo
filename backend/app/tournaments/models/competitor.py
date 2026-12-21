@@ -26,6 +26,17 @@ class Competitor(BaseModel):
             "experience IS NULL OR experience BETWEEN 0 AND 100",
             name="ck_competitor_experience",
         ),
+        CheckConstraint(
+            "final_position IS NULL OR final_position >= 1",
+            name="ck_competitor_final_position",
+        ),
+        Index(
+            "uq_competitor_final_position",
+            "bracket_id",
+            "final_position",
+            unique=True,
+            postgresql_where=text("final_position IS NOT NULL"),
+        ),
         {"schema": "public"},
     )
 
@@ -41,3 +52,4 @@ class Competitor(BaseModel):
     experience: Mapped[int | None] = mapped_column(Integer)
     experience_known: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    final_position: Mapped[int | None] = mapped_column(Integer)

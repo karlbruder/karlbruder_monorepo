@@ -1,7 +1,8 @@
 """One sporting run for a tournament discipline."""
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, UniqueConstraint, text
-from sqlalchemy.dialects.postgresql import JSONB
+from datetime import datetime
+
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db.base import BaseModel
@@ -12,6 +13,11 @@ class Bracket(BaseModel):
     __table_args__ = (
         UniqueConstraint("tournament_discipline_id", name="uq_bracket_tournament_discipline"),
         CheckConstraint("revision >= 0", name="ck_bracket_revision"),
+        CheckConstraint(
+            "(qualification_early_finish_at IS NULL AND qualification_early_finish_actor IS NULL) OR "
+            "(qualification_early_finish_at IS NOT NULL AND qualification_early_finish_actor IS NOT NULL)",
+            name="ck_bracket_early_finish_fields",
+        ),
         {"schema": "public"},
     )
 
@@ -24,6 +30,5 @@ class Bracket(BaseModel):
     round_count: Mapped[int | None] = mapped_column(Integer)
     configured_round_count: Mapped[int | None] = mapped_column(Integer)
     qualification_field_size: Mapped[int | None] = mapped_column(Integer)
-    swiss_plan: Mapped[list | None] = mapped_column(JSONB)
-    qualification_early_finish: Mapped[dict | None] = mapped_column(JSONB)
-    final_order: Mapped[list | None] = mapped_column(JSONB)
+    qualification_early_finish_actor: Mapped[str | None] = mapped_column(String(64))
+    qualification_early_finish_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
