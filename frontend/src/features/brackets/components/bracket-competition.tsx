@@ -202,7 +202,7 @@ export function MatchDetail({m,round,phase,names,clubs,admin,act,busy,close,poin
           <span className="bc-log-number">{i+1}</span>
           <span className={`bc-log-side bc-log-${a.side}`}>{a.side==="none"?tr("noOne"):names[m[a.side]]}</span>
           <span>{tr(kinds[a.kind])}</span><strong className={`bc-points-${a.side}`}>+{pts(a)}</strong>
-          <label className="bc-time-field"><span>{tr("timeS")}</span><input aria-label={tr("boundTimeAria", { number: i+1 })} type="number" min={0} max={phase === "qualification" || phase === "finals" ? timeLimit : undefined} step={1} placeholder="—" value={a.seconds??""} onChange={e=>update(i,{seconds:e.target.value===""?null:Number(e.target.value)})}/></label>
+          <label className="bc-time-field"><span>{tr("timeS")}</span><input aria-label={tr("boundTimeAria", { number: i+1 })} type="number" min={0} max={timeLimit} step={1} placeholder="—" value={a.seconds??""} onChange={e=>update(i,{seconds:e.target.value===""?null:Number(e.target.value)})}/></label>
           <button type="button" className="bc-remove" aria-label={tr("removeBoundAria", { number: i+1 })} onClick={()=>{setFeedback(null);setAssaults(old=>old.filter((_,j)=>j!==i));}}>{tr("remove")}</button>
         </div>))}{!assaults.length&&<p className="bc-empty">{tr("noBoundsRecorded")}</p>}</div>
         <details className="bc-absences"><summary>{tr("absences")}</summary>

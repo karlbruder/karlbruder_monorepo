@@ -127,7 +127,8 @@ def projection(tournament, settings, row, state, staff=False):
     finals_configured = (settings or {}).get("finals_format") != "none"
     final_rows = engine.standings(safe, "finals" if finals_configured else "qualification")
     if safe["completed"] and safe.get("final_order"):
-        final_rows.sort(key=lambda r:safe["final_order"].index(r["id"]))
+        published_order = {competitor_id: index for index, competitor_id in enumerate(safe["final_order"])}
+        final_rows.sort(key=lambda row: (published_order.get(row["id"], len(published_order)), row["id"]))
     return {"tournament": {"id": tournament.id, "name": tournament.name, "description": tournament.description, "location": tournament.location},
             "modalities": competition_options(settings),
             "qualification_format": (settings or {}).get("qualification_format"),
@@ -304,7 +305,7 @@ def mutate(tournament_id: int, modality: str, payload: Action, session: DB, admi
                     if p.video and not p.publication_authorized and p.video!=m["video"]: engine.fail("Confirm authorization to publish the video.")
                     round_points = r.get("points") or points
                     round_duration = r.get("match_time_limit_seconds") or option["match_time_limit_seconds"]
-                    if p.phase in ("qualification", "finals") and any(
+                    if any(
                         assault.seconds is not None and assault.seconds > round_duration
                         for assault in p.assaults
                     ):

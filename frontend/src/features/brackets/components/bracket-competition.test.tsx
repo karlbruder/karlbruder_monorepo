@@ -155,14 +155,14 @@ it("keeps the public results visible during a background refresh and displays ne
   client.clear();
 });
 
-it("uses the configured regular match duration and does not limit tie-break timestamps", () => {
+it("uses the configured match duration for regular and tie-break rounds", () => {
   const match = { id: "match", a: 1, b: 2, assaults: [{ side: "a", kind: "limbs", seconds: 150 }], score_a: 1, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 0 } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const props = { m: match, round, names: { 1: "Ana", 2: "Bia" }, clubs: {}, admin: true, act: vi.fn(async () => {}), busy: false, close: () => {}, points: { limbs: 1, torso: 3, head: 3 }, timeLimit: 240 };
   const { rerender } = render(<MatchDetail {...props} phase="qualification" />);
   expect(screen.getByLabelText("Tempo do assalto 1 em segundos")).toHaveAttribute("max", "240");
   rerender(<MatchDetail {...props} phase="qualification_ties" />);
-  expect(screen.getByLabelText("Tempo do assalto 1 em segundos")).not.toHaveAttribute("max");
+  expect(screen.getByLabelText("Tempo do assalto 1 em segundos")).toHaveAttribute("max", "240");
 });
 
 it("shows localized match errors instead of backend details", async () => {

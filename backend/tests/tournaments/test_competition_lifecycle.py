@@ -208,3 +208,60 @@ def test_qualification_only_results_use_qualification_standings(setup):
     assert body["state"]["completed"] is True
     assert body["final_standings"]
     assert {row["name"] for row in body["final_standings"]} == {"Athlete 0", "Athlete 1"}
+
+
+def test_qualification_only_publication_keeps_withdrawn_competitors_readable(setup):
+    client, key, session, _ = setup
+    tournament_id = _create_event(client, key)
+    _configure(session, tournament_id, finals_format="none")
+    session.commit()
+    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    headers = _headers(key, role="admin")
+    revision = _add_competitors(client, path, headers, 2)
+    generated = _generate_round(client, path, headers, revision, "withdrawn-results")
+    published = client.post(path + "/actions", headers=headers, json={
+        "action": "publish_round",
+        "revision": generated["revision"],
+        "phase": "qualification",
+        "round_number": 1,
+        "publication_authorized": True,
+    })
+    assert published.status_code == 200, published.text
+    match = published.json()["state"]["qualification"][0]["matches"][0]
+    scored = client.post(path + "/actions", headers=headers, json={
+        "action": "save_match",
+        "revision": published.json()["revision"],
+        "phase": "qualification",
+        "round_number": 1,
+        "match_id": match["id"],
+        "assaults": [{"side": "a", "kind": "head", "seconds": 10}],
+        "time_expired": True,
+        "confirmed": True,
+    })
+    assert scored.status_code == 200, scored.text
+    closed = client.post(path + "/actions", headers=headers, json={
+        "action": "close_round",
+        "revision": scored.json()["revision"],
+        "phase": "qualification",
+        "round_number": 1,
+    })
+    assert closed.status_code == 200, closed.text
+    withdrawn_id = closed.json()["state"]["participants"][1]["id"]
+    withdrawn = client.post(path + "/actions", headers=headers, json={
+        "action": "active",
+        "revision": closed.json()["revision"],
+        "participant_id": withdrawn_id,
+        "active": False,
+    })
+    assert withdrawn.status_code == 200, withdrawn.text
+    finished = client.post(path + "/actions", headers=headers, json={
+        "action": "publish_results",
+        "revision": withdrawn.json()["revision"],
+    })
+    assert finished.status_code == 200, finished.text
+    body = finished.json()
+    assert body["state"]["completed"] is True
+    assert {row["name"] for row in body["final_standings"]} == {"Athlete 0", "Athlete 1"}
+    reread = client.get(path, headers=headers)
+    assert reread.status_code == 200, reread.text
+    assert {row["name"] for row in reread.json()["final_standings"]} == {"Athlete 0", "Athlete 1"}

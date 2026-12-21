@@ -26,7 +26,8 @@ def test_match_duration_requires_a_positive_integer(value):
     (180, "qualification", 120, 200), (180, "qualification", 150, 200),
     (180, "qualification", 180, 200), (180, "qualification", 181, 409),
     (240, "finals", 240, 200), (240, "finals", 241, 409),
-    (180, "qualification_ties", 181, 200),
+    (180, "qualification_ties", 180, 200), (180, "qualification_ties", 181, 409),
+    (180, "final_ties", 181, 409),
 ])
 def test_recorded_time_respects_modality_limit_for_regular_matches(setup, limit, phase, seconds, expected):
     client, key, session, _ = setup

@@ -310,5 +310,7 @@ def publish_results(state, *, finals_configured=True):
         state["final_order"] = [r["id"] for r in resolved_order(state,"finals")]
     else:
         if not qualification_complete(state): fail("Complete all qualification rounds.")
-        state["final_order"] = [r["id"] for r in resolved_order(state,"qualification")]
+        active_rows = resolved_order(state, "qualification")
+        inactive_rows = [row for row in standings(state, "qualification") if not row["active"]]
+        state["final_order"] = [row["id"] for row in active_rows] + [row["id"] for row in inactive_rows]
     state["completed"] = True
