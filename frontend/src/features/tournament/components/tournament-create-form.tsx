@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import "@/features/tournament/components/staff-bracket-settings.css";
 import "@/features/tournament/components/tournament-documents.css";
@@ -10,6 +10,7 @@ import { staffScoringIsSupported } from "@/features/tournament/utils/staff-brack
 import { StaffTournamentAdministrativeFields } from "@/features/tournament/components/staff-tournament-fields";
 import { emptyStaffTournamentFieldValues } from "@/features/tournament/utils/staff-tournament-field-model";
 import type { StaffTournamentFieldValues } from "@/features/tournament/types/staff-tournament-fields";
+import { DraftDocumentRow } from "@/features/tournament/components/draft-document-row";
 import { StaffPolicyRow } from "@/features/tournament/components/staff-policy-row";
 import { StaffTournamentCoverPanel } from "@/features/tournament/components/staff-tournament-cover-panel";
 import { StaffTagDefinition } from "@/features/tournament/components/tournament-tags";
@@ -42,121 +43,6 @@ function fileError(file: File, allowedTypes: string[], t: (key: string, options?
   if ([...file.name].length > 255) return t("invalidFileName");
   if (!allowedTypes.includes(file.type)) return t("invalidFileFormat", { label });
   return "";
-}
-
-function DraftDocumentRow({
-  label,
-  file,
-  accept,
-  hint,
-  emptyLabel,
-  actionLabel,
-  replaceLabel,
-  onSelect,
-  onRemove,
-  needsTitle = false,
-  title,
-  onTitleChange,
-  titleLabel,
-  confirmLabel,
-  cancelLabel,
-  fileLabel,
-  removeLabel,
-}: {
-  label: string;
-  file?: File;
-  accept: string;
-  hint: string;
-  emptyLabel: string;
-  actionLabel: string;
-  replaceLabel: string;
-  onSelect: (file: File | undefined) => void;
-  onRemove?: () => void;
-  needsTitle?: boolean;
-  title?: string;
-  onTitleChange?: (value: string) => void;
-  titleLabel?: string;
-  confirmLabel: string;
-  cancelLabel: string;
-  fileLabel: string;
-  removeLabel: string;
-}) {
-  const inputId = useId();
-  const [open, setOpen] = useState(false);
-  const [draftFile, setDraftFile] = useState<File | undefined>();
-
-  function closeForm() {
-    setOpen(false);
-    setDraftFile(undefined);
-  }
-
-  return (
-    <StaffPolicyRow
-      label={label}
-      summary={<p>{file ? file.name : emptyLabel}</p>}
-      actions={(
-        <>
-          {file && onRemove && (
-            <button type="button" className="staff-document-danger" onClick={onRemove}>
-              {removeLabel}
-            </button>
-          )}
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={`${inputId}-form`}
-            onClick={() => open ? closeForm() : setOpen(true)}
-          >
-            {file ? replaceLabel : actionLabel}
-          </button>
-        </>
-      )}
-    >
-      {open && (
-        <div
-          id={`${inputId}-form`}
-          className="staff-policy-upload"
-        >
-          {needsTitle && (
-            <>
-              <label htmlFor={`${inputId}-document-title`}>{titleLabel}</label>
-              <input
-                id={`${inputId}-document-title`}
-                type="text"
-                required
-                maxLength={200}
-                value={title}
-                onChange={event => onTitleChange?.(event.target.value)}
-              />
-            </>
-          )}
-          <label htmlFor={inputId}>{fileLabel}</label>
-          <input
-            id={inputId}
-            type="file"
-            accept={accept}
-            onChange={event => setDraftFile(event.target.files?.[0])}
-          />
-          <p>{hint}</p>
-          <div className="staff-policy-actions">
-            <button
-              type="button"
-              className="staff-primary-button"
-              disabled={!draftFile || (needsTitle && !title?.trim())}
-              onClick={() => {
-                if (!draftFile || (needsTitle && !title?.trim())) return;
-                onSelect(draftFile);
-                closeForm();
-              }}
-            >
-              {confirmLabel}
-            </button>
-            <button type="button" onClick={closeForm}>{cancelLabel}</button>
-          </div>
-        </div>
-      )}
-    </StaffPolicyRow>
-  );
 }
 
 export function TournamentCreateForm({
