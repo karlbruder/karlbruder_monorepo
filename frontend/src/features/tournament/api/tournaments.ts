@@ -11,6 +11,7 @@ export type AdditionalTournamentDocument = {
   title: string;
   original_file_name: string;
   content_type: string;
+  is_public?: boolean;
 };
 
 export type PolicyVersion = {

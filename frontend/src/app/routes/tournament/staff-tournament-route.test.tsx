@@ -403,3 +403,47 @@ it("removes a policy only after confirmation and leaves its upload action availa
   expect(row.getByRole("button", { name: "Enviar arquivo" })).toBeInTheDocument();
   expect(row.queryByRole("button", { name: /rules.pdf/ })).not.toBeInTheDocument();
 });
+
+it("shows a public switch for policy and additional documents and toggles it on and off", async () => {
+  let rules = { id: 2, document_id: 42, title: "Rules", original_file_name: "rules.pdf", is_public: false };
+  const extra = { id: 5, document_id: 43, title: "Map", original_file_name: "map.pdf", content_type: "application/pdf", is_public: true };
+  const bodies: unknown[] = [];
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url === "/api/tournaments/1/policy-documents") return json({ rules });
+    if (url === "/api/tournaments/1/documents") return json([extra]);
+    if (url === "/api/staff/tournaments/1/documents/42" && init?.method === "PATCH") {
+      const body = JSON.parse(String(init.body)); bodies.push(body);
+      rules = { ...rules, ...body };
+      return json(rules);
+    }
+    return json(event);
+  });
+  render(tree("/staff/tournaments/1"));
+  const row = within(await screen.findByRole("region", { name: "Regulamento" }));
+  const policySwitch = row.getByRole("checkbox", { name: "Visível ao público" });
+  expect(policySwitch).not.toBeChecked();
+  expect(within(await screen.findByRole("region", { name: "Map" })).getByRole("checkbox", { name: "Visível ao público" })).toBeChecked();
+  fireEvent.click(policySwitch);
+  expect(await row.findByText("Documento agora é público.")).toBeInTheDocument();
+  expect(bodies).toEqual([{ is_public: true }]);
+  expect(row.getByRole("checkbox", { name: "Visível ao público" })).toBeChecked();
+  fireEvent.click(row.getByRole("checkbox", { name: "Visível ao público" }));
+  expect(await row.findByText("Documento não é mais público.")).toBeInTheDocument();
+  expect(bodies).toEqual([{ is_public: true }, { is_public: false }]);
+  expect(row.getByRole("checkbox", { name: "Visível ao público" })).not.toBeChecked();
+});
+
+it("keeps the previous visibility when the change fails", async () => {
+  const extra = { id: 5, document_id: 43, title: "Map", original_file_name: "map.pdf", content_type: "application/pdf", is_public: false };
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url === "/api/tournaments/1/policy-documents") return json({});
+    if (url === "/api/tournaments/1/documents") return json([extra]);
+    if (url === "/api/staff/tournaments/1/documents/43" && init?.method === "PATCH") return json({ detail: "unavailable" }, 503);
+    return json(event);
+  });
+  render(tree("/staff/tournaments/1"));
+  const row = within(await screen.findByRole("region", { name: "Map" }));
+  fireEvent.click(row.getByRole("checkbox", { name: "Visível ao público" }));
+  expect(await row.findByRole("alert")).toHaveTextContent("Não foi possível alterar a visibilidade");
+  expect(row.getByRole("checkbox", { name: "Visível ao público" })).not.toBeChecked();
+});
