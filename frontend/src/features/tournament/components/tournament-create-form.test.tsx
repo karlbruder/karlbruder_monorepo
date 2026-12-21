@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
-import { TournamentCreateForm, type TournamentDraft } from "@/features/brackets/components/tournament-create-form";
+import { TournamentCreateForm } from "@/features/tournament/components/tournament-create-form";
+import type { TournamentDraft } from "@/features/tournament/types/tournament-draft";
 
 afterEach(() => { cleanup(); window.localStorage.clear(); });
 
@@ -19,7 +20,7 @@ it("shows creation and scoring controls in English", () => {
 });
 
 it("collects registration windows and administrative flags with the competition draft", async () => {
-  const onSubmit = vi.fn(async (_draft: TournamentDraft) => undefined);
+  const onSubmit = vi.fn(async (draft: TournamentDraft) => draft);
   render(<LanguageProvider><TournamentCreateForm onSubmit={onSubmit} onCancel={vi.fn()} /></LanguageProvider>);
   fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Copa" } });
   fireEvent.change(screen.getByLabelText("Descrição"), { target: { value: "Evento" } });

@@ -20,7 +20,7 @@ import { RegistrationProgress } from "@/features/tournament/components/registrat
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
 import { TournamentDocuments } from "@/features/tournament/components/tournament-documents";
 import { TagChoices } from "@/features/tournament/components/tournament-tags";
-import { useTournamentTags } from "@/features/tournament/api/use-tournament-tags";
+import { useTournamentTags } from "@/features/tournament/hooks/use-tournament-tags";
 import { captureSessionScope } from "@/lib/session-scope";
 
 type Props = {

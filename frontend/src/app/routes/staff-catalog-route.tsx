@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { ProductCatalog } from "@/features/products/components/product-catalog";
 import type { KnownUse, KnownUsesSource } from "@/features/products/types/known-uses";
-import { useStaffProducts } from "@/features/tournament/api/staff-products";
+import { useStaffProducts } from "@/features/tournament/hooks/use-staff-products";
 import { useTranslation } from "react-i18next";
 
 /** Linked tournaments are the only known product uses today. Add other consumers here. */

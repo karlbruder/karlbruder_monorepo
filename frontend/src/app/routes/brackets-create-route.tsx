@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { TournamentCreateForm } from "@/features/tournament/components/tournament-create-form";
+import type { TournamentDraft } from "@/features/tournament/types/tournament-draft";
+import { useActiveVisit } from "@/hooks/use-active-visit";
 import {
-  TournamentCreateForm,
-  type TournamentDraft,
-} from "@/features/brackets/components/tournament-create-form";
+  tournamentInstantFromDateInput,
+} from "@/features/tournament/utils/staff-tournament-dates";
 
 import {
   StaffTournamentError,
@@ -16,10 +18,10 @@ import {
 } from "@/features/tournament/api/staff-tournaments";
 import {
   normalizedDraft,
-  useStaffProducts,
   validProductDraft,
   type OfferingSelection,
 } from "@/features/tournament/api/staff-products";
+import { useStaffProducts } from "@/features/tournament/hooks/use-staff-products";
 import { TournamentProductSelection } from "@/features/tournament/components/tournament-product-selection";
 import { saveTag } from "@/features/tournament/api/tournament-tags";
 import "@/features/tournament/components/staff-bracket-settings.css";
@@ -36,21 +38,6 @@ import {
 
 // import { ApplicationFooter } from
 //   "@/components/application-footer";
-
-
-function useActiveVisit() {
-  const { key } = useLocation();
-  const activeKey = useRef<string | null>(null);
-
-  useEffect(() => {
-    activeKey.current = key;
-    return () => {
-      activeKey.current = null;
-    };
-  }, [key]);
-
-  return () => activeKey.current === key;
-}
 
 export default function BracketsCreateRoute() {
   const { t } = useTranslation("competition");
@@ -110,12 +97,12 @@ export default function BracketsCreateRoute() {
       name: draft.name,
       slug: draft.slug || null,
       description: draft.description || null,
-      starts_at: new Date(`${draft.starts_on}T00:00:00`).toISOString(),
-      ends_at: draft.ends_on ? new Date(`${draft.ends_on}T23:59:59`).toISOString() : null,
+      starts_at: tournamentInstantFromDateInput(draft.starts_on, "starts_at"),
+      ends_at: draft.ends_on ? tournamentInstantFromDateInput(draft.ends_on, "ends_at") : null,
       location: draft.location || null,
       schedule: draft.schedule || null,
       competitor_capacity: draft.competitor_capacity,
-      payment_due_at: draft.payment_due_on ? new Date(`${draft.payment_due_on}T23:59:59`).toISOString() : null,
+      payment_due_at: draft.payment_due_on ? tournamentInstantFromDateInput(draft.payment_due_on, "payment_due_at") : null,
       pix_key: draft.pix_key || null,
       equipment_requirements: draft.equipment_requirements || null,
       is_internal: draft.is_internal,

@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EditDialog } from "@/components/edit-dialog";
 import { applyUpgrade, getUpgradeRequests, getUpgradeTargets } from "@/features/tournament/api/registration-upgrades";
 import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
-import { cents, formatRegistrationMoney, registrationDiscount } from "@/features/tournament/utils/registration-money";
+import { formatRegistrationMoney } from "@/features/tournament/utils/format-registration-money";
+import { cents, registrationDiscount } from "@/features/tournament/utils/registration-payment-amounts";
 import { useLanguage } from "@/hooks/use-language";
 
 type Mode = "paid" | "complimentary";

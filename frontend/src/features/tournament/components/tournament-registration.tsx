@@ -8,9 +8,9 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 
-import { useRegistrationTournament } from "@/features/tournament/api/use-registration-tournament";
-import { useOwnTournamentRegistrations } from "@/features/tournament/api/use-own-tournament-registrations";
-import { useAdditionalTournamentDocuments } from "@/features/tournament/api/use-additional-tournament-documents";
+import { useRegistrationTournament } from "@/features/tournament/hooks/use-registration-tournament";
+import { useOwnTournamentRegistrations } from "@/features/tournament/hooks/use-own-tournament-registrations";
+import { useAdditionalTournamentDocuments } from "@/features/tournament/hooks/use-additional-tournament-documents";
 import type { OwnerRegistration, RegistrationCreated, Tournament } from "@/features/tournament/api/tournaments";
 import TournamentRegistrationPanel from "@/features/tournament/components/tournament-registration-panel";
 import TournamentRegistrationForm from "@/features/tournament/components/tournament-registration-form";

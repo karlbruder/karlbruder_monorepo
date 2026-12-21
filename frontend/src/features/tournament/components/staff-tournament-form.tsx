@@ -9,125 +9,23 @@ import {
   StaffTournamentError,
   type StaffTournament,
 } from "@/features/tournament/api/staff-tournaments";
-
+import { StaffBracketSettings } from "@/features/tournament/components/staff-bracket-settings";
+import type { BracketSettings } from "@/features/tournament/types/bracket-settings";
+import { bracketSettingsError } from "@/features/tournament/utils/staff-bracket-settings";
+import { staffScoringIsSupported } from "@/features/tournament/utils/staff-bracket-scoring";
+import { StaffTournamentAdministrativeFields } from "@/features/tournament/components/staff-tournament-fields";
 import {
-  StaffBracketSettings,
-  bracketSettingsError,
-  type BracketSettings,
-} from "@/features/tournament/components/staff-bracket-settings";
-
+  staffTournamentAdministrativeFields,
+  staffTournamentFieldValuesFromEvent,
+} from "@/features/tournament/utils/staff-tournament-field-model";
+import type {
+  StaffTournamentFieldLabelKey,
+  StaffTournamentFieldValues,
+} from "@/features/tournament/types/staff-tournament-fields";
 import {
-  DEFAULT_SCORING,
-  isScoringSupported,
-} from "@/features/brackets/components/scoring-settings";
-
-type FieldLabelKey =
-  | "name"
-  | "slug"
-  | "description"
-  | "startsAt"
-  | "endsAt"
-  | "location"
-  | "schedule"
-  | "competitorCapacityField"
-  | "registrationOpensOn"
-  | "registrationClosesOn"
-  | "paymentDeadline"
-  | "pixKey"
-  | "requiredEquipment";
-
-type Field = {
-  key: string;
-  labelKey: FieldLabelKey;
-  type?: string;
-  required?: boolean;
-  multiline?: boolean;
-};
-
-const fields: Field[] = [
-  {
-    key: "name",
-    labelKey: "name",
-    required: true,
-  },
-  {
-    key: "slug",
-    labelKey: "slug",
-  },
-  {
-    key: "description",
-    labelKey: "description",
-    multiline: true,
-  },
-  {
-    key: "starts_at",
-    labelKey: "startsAt",
-    type: "date",
-    required: true,
-  },
-  {
-    key: "ends_at",
-    labelKey: "endsAt",
-    type: "date",
-  },
-  {
-    key: "location",
-    labelKey: "location",
-  },
-  {
-    key: "schedule",
-    labelKey: "schedule",
-    multiline: true,
-  },
-  {
-    key: "competitor_capacity",
-    labelKey: "competitorCapacityField",
-    type: "number",
-  },
-  {
-    key: "payment_due_at",
-    labelKey: "paymentDeadline",
-    type: "date",
-  },
-  {
-    key: "registration_opens_on",
-    labelKey: "registrationOpensOn",
-    type: "date",
-  },
-  {
-    key: "registration_closes_on",
-    labelKey: "registrationClosesOn",
-    type: "date",
-  },
-  {
-    key: "pix_key",
-    labelKey: "pixKey",
-  },
-  {
-    key: "equipment_requirements",
-    labelKey: "requiredEquipment",
-    multiline: true,
-  },
-];
-
-function initialValues(event?: StaffTournament): Record<string, string> {
-  return Object.fromEntries(
-    fields.map(field => {
-      const value = event?.[field.key];
-      if (value == null) return [field.key, ""];
-      if (["starts_at", "ends_at", "payment_due_at"].includes(field.key)) {
-        const date = new Date(String(value));
-        return [
-          field.key,
-          new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-            .toISOString()
-            .slice(0, 10),
-        ];
-      }
-      return [field.key, String(value)];
-    }),
-  );
-}
+  isTournamentTimestampField,
+  tournamentInstantFromDateInput,
+} from "@/features/tournament/utils/staff-tournament-dates";
 
 function saveErrorMessage(error: unknown, t: TFunction<"staffTournament">): string {
   const generic = t("couldNotSaveTournament");
@@ -146,7 +44,7 @@ function saveErrorMessage(error: unknown, t: TFunction<"staffTournament">): stri
   if (error.status !== 422) return generic;
   if (error.detail === "Refunds require a cancellation policy") return t("publishCancellationPolicyBeforeRefunds");
   if (Array.isArray(error.detail)) {
-    const validationMessages: [string, FieldLabelKey | "chooseSwissAndRoundRobin" | "onlyCleanScoring" | "selectControlPointsOfThree" | "endDateBeforeStart" | "registrationCloseBeforeOpen"][] = [
+    const validationMessages: [string, StaffTournamentFieldLabelKey | "chooseSwissAndRoundRobin" | "onlyCleanScoring" | "selectControlPointsOfThree" | "endDateBeforeStart" | "registrationCloseBeforeOpen"][] = [
       ["unsupported_competition_format", "chooseSwissAndRoundRobin"],
       ["unsupported_scoring_method", "onlyCleanScoring"],
       ["unsupported_control_points", "selectControlPointsOfThree"],
@@ -163,14 +61,39 @@ function saveErrorMessage(error: unknown, t: TFunction<"staffTournament">): stri
     const names = error.detail.flatMap((item: unknown) => {
       if (!item || typeof item !== "object" || !("loc" in item) || !Array.isArray(item.loc)) return [];
       const location: unknown[] = item.loc;
-      const field = fields.find(entry => entry.key === location[location.length - 1]);
-      if (field?.key === "slug") return [t("slugHint")];
+      const field = staffTournamentAdministrativeFields.find(entry => entry.payloadKey === location[location.length - 1]);
+      if (field?.payloadKey === "slug") return [t("slugHint")];
       return field ? [t(field.labelKey)] : [];
     });
     if (names.length) return t("checkTheseFields", { fields: [...new Set(names)].join(", ") });
     return t("checkFieldsAndDateOrder");
   }
   return generic;
+}
+
+function tournamentPayloadFromFields(
+  values: StaffTournamentFieldValues,
+  originalValues: StaffTournamentFieldValues,
+  event: StaffTournament,
+) {
+  const payload: Record<string, unknown> = {
+    is_internal: values.isInternal,
+    is_registration_closed: values.isRegistrationClosed,
+    refunds_allowed: values.refundsAllowed,
+  };
+  for (const field of staffTournamentAdministrativeFields) {
+    const value = values[field.key].trim();
+    payload[field.payloadKey] = !value
+      ? null
+      : isTournamentTimestampField(field.payloadKey)
+        ? value === originalValues[field.key]
+          ? event[field.payloadKey]
+          : tournamentInstantFromDateInput(value, field.payloadKey)
+        : field.payloadKey === "competitor_capacity"
+          ? Number(value)
+          : value;
+  }
+  return payload;
 }
 
 export const STAFF_TOURNAMENT_FORM_ID = "staff-tournament-form";
@@ -198,15 +121,10 @@ export function StaffTournamentForm({
   const competitionSettingsChanged =
     JSON.stringify(bracketSettings) !== JSON.stringify(originalBracketSettings);
   const validateCompetitionSettings = competitionSettingsChanged;
-  const unsupportedScoring = !isScoringSupported(
-    bracketSettings?.scoring ?? DEFAULT_SCORING,
-  );
+  const unsupportedScoring = !staffScoringIsSupported(bracketSettings);
 
-  const [originalValues] = useState(() => initialValues(event));
+  const [originalValues] = useState(() => staffTournamentFieldValuesFromEvent(event));
   const [values, setValues] = useState(originalValues);
-  const [internal, setInternal] = useState(event?.is_internal ?? false);
-  const [closed, setClosed] = useState(event?.is_registration_closed ?? false);
-  const [refundsAllowed, setRefundsAllowed] = useState(event?.refunds_allowed ?? false);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState<unknown>(null);
@@ -243,7 +161,7 @@ export function StaffTournamentForm({
     if (inFlight.current) return;
     setSaved(false);
     if (validateCompetitionSettings && bracketError) return;
-    if (validateCompetitionSettings && unsupportedScoring) {
+    if (validateCompetitionSettings && !staffScoringIsSupported(bracketSettings)) {
       setError(tCompetition("unsupportedScoringFull"));
       return;
     }
@@ -254,25 +172,7 @@ export function StaffTournamentForm({
     setError(null);
 
     try {
-      const payload: Record<string, unknown> = {
-        is_internal: internal,
-        is_registration_closed: closed,
-        refunds_allowed: refundsAllowed,
-      };
-      for (const field of fields) {
-        const value = values[field.key].trim();
-        const timestampField = ["starts_at", "ends_at", "payment_due_at"].includes(field.key);
-        const time = field.key === "starts_at" ? "00:00:00" : "23:59:59";
-        payload[field.key] = !value
-          ? null
-          : timestampField
-            ? value === originalValues[field.key]
-              ? event[field.key]
-              : new Date(`${value}T${time}`).toISOString()
-            : field.key === "competitor_capacity"
-              ? Number(value)
-              : value;
-      }
+      const payload = tournamentPayloadFromFields(values, originalValues, event);
       if (bracketSettings && competitionSettingsChanged) {
         payload.bracket_settings = bracketSettings;
       }
@@ -293,39 +193,6 @@ export function StaffTournamentForm({
     }
   }
 
-  function renderFields(group: Field[]) {
-    return (
-      <div className="staff-form-grid">
-        {group.map(field => (
-          <label
-            key={field.key}
-            className={
-              field.multiline || field.key === "name"
-                ? "staff-field-wide"
-                : undefined
-            }
-          >
-            {t(field.labelKey)}
-            {field.multiline ? (
-              <textarea
-                value={values[field.key]}
-                onChange={e => setValues({ ...values, [field.key]: e.target.value })}
-              />
-            ) : (
-              <input
-                type={field.type ?? "text"}
-                required={field.required}
-                min={field.type === "number" ? "0" : undefined}
-                value={values[field.key]}
-                onChange={e => setValues({ ...values, [field.key]: e.target.value })}
-              />
-            )}
-          </label>
-        ))}
-      </div>
-    );
-  }
-
   return (
     <form
       id={STAFF_TOURNAMENT_FORM_ID}
@@ -333,44 +200,11 @@ export function StaffTournamentForm({
       onSubmit={submit}
       onChangeCapture={() => setSaved(false)}
     >
-      {/* <p>{t("leaveOptionalFieldsEmpty")}</p> */}
-
       <p>
         {t("datesUseBrowserTimeZone", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}
       </p>
 
-      <section className="staff-bracket-panel">
-        <h2>{t("administrativeSettings")}</h2>
-        {renderFields(fields)}
-        <div className="staff-tournament-options">
-          <label className="review-check">
-            <input
-              type="checkbox"
-              checked={internal}
-              onChange={e => setInternal(e.target.checked)}
-            />{" "}
-            {t("internalTournament")}
-          </label>
-
-          <label className="review-check">
-            <input
-              type="checkbox"
-              checked={closed}
-              onChange={e => setClosed(e.target.checked)}
-            />{" "}
-            {t("registrationClosed")}
-          </label>
-
-          <label className="review-check">
-            <input
-              type="checkbox"
-              checked={refundsAllowed}
-              onChange={e => setRefundsAllowed(e.target.checked)}
-            />{" "}
-            {t("allowRefunds")}
-          </label>
-        </div>
-      </section>
+      <StaffTournamentAdministrativeFields values={values} onChange={setValues} />
 
       <StaffBracketSettings
         value={bracketSettings}

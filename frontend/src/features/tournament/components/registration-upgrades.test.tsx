@@ -12,8 +12,8 @@ import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
 
 function render(ui: ReactElement) { return renderWithQuery(<MemoryRouter>{ui}</MemoryRouter>); }
 
-vi.mock("@/features/tournament/api/use-tournament-registration-payment", () => ({ useTournamentRegistrationPayment: () => ({ data: { amount_received: "50.00" } }) }));
-vi.mock("@/features/tournament/api/payment-reviews", () => ({ usePaymentReview: () => ({ data: { documents: [{ id: 1, document_type: "payment_proof", original_file_name: "paid.pdf" }], reviews: [{ document_id: 1, decision: "approved" }] } }) }));
+vi.mock("@/features/tournament/hooks/use-tournament-registration-payment", () => ({ useTournamentRegistrationPayment: () => ({ data: { amount_received: "50.00" } }) }));
+vi.mock("@/features/tournament/hooks/use-payment-reviews", () => ({ usePaymentReview: () => ({ data: { documents: [{ id: 1, document_type: "payment_proof", original_file_name: "paid.pdf" }], reviews: [{ document_id: 1, decision: "approved" }] } }) }));
 vi.mock("@/features/tournament/api/registration-upgrades", () => ({ getUpgradeTargets: vi.fn(), getUpgradeRequests: vi.fn(), createUpgradeRequest: vi.fn(), applyUpgrade: vi.fn() }));
 const registration: OwnerRegistration = { tournament_id: 1, registration_number: "T1", registration_status: "confirmed", full_name: "Athlete", email: "a@example.test", upgrade_version: 1, verified_amount_received: "50.00", upgrade_history: [{ product_name: "Full", price_amount: "100.00", discount_increment: "50.00", mode: "complimentary", created_at: "2026-12-03" }] };
 beforeEach(async () => { await setTestLanguage("en"); vi.mocked(getUpgradeTargets).mockResolvedValue([{ offering_id: 3, name: "Plus", description: "", amount: "200.00" }]); vi.mocked(getUpgradeRequests).mockResolvedValue([{ id: 7, source_version: 1, target_offering_id: 3, product_name: "Plus", quoted_amount: "200.00", status: "pending" }]); vi.mocked(createUpgradeRequest).mockResolvedValue({ id: 7, source_version: 1, target_offering_id: 3, product_name: "Plus", quoted_amount: "200.00", status: "pending" }); vi.mocked(applyUpgrade).mockResolvedValue({}); });

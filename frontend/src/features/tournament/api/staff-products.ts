@@ -1,5 +1,4 @@
 import { apiFetch } from "@/lib/api-client";
-import { useQuery } from "@tanstack/react-query";
 import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
 import { formatBrlAmount, isValidBrlAmount, normalizeBrlAmount } from "@/utils/brl-amount";
 
@@ -28,17 +27,9 @@ async function request<T>(userId: string, path: string, init: RequestInit = {}):
   return response.json();
 }
 
-export function useStaffProducts(userId: string, tournamentId?: string, enabled = true) {
-  return useQuery({
-    queryKey: ["staff-products", userId, tournamentId ?? "all"],
-    enabled,
-    queryFn: async ({ signal }) => {
-      const path = tournamentId ? `/staff/tournaments/${encodeURIComponent(tournamentId)}/products` : "/staff/tournaments/products";
-      const products = await request<StaffProduct[]>(userId, path, { signal });
-      if (!Array.isArray(products)) throw new Error("Invalid product list");
-      return products;
-    },
-  });
+export function listStaffProducts(userId: string, tournamentId?: string, signal?: AbortSignal) {
+  const path = tournamentId ? `/staff/tournaments/${encodeURIComponent(tournamentId)}/products` : "/staff/tournaments/products";
+  return request<StaffProduct[]>(userId, path, { signal });
 }
 
 export function addTournamentProducts(userId: string, tournamentId: string, selection: OfferingSelection) {

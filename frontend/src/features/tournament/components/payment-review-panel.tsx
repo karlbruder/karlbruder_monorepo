@@ -4,7 +4,8 @@ import { useLanguage } from "@/hooks/use-language";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { decidePaymentReview, getReviewDocument, PaymentReviewRequestError, usePaymentReview, type ReviewDetail, type ReviewDecision } from "@/features/tournament/api/payment-reviews";
+import { decidePaymentReview, getReviewDocument, PaymentReviewRequestError, type ReviewDetail, type ReviewDecision } from "@/features/tournament/api/payment-reviews";
+import { usePaymentReview } from "@/features/tournament/hooks/use-payment-reviews";
 
 function ReviewDocument({ userId, number, document }: {
   userId: string; number: string; document: ReviewDetail["documents"][number];

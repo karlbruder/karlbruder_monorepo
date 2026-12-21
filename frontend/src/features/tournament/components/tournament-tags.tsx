@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteTag, getSelection, saveSelection, saveTag, TagRequestError, type TournamentTag } from "@/features/tournament/api/tournament-tags";
-import { tagsKey, useTournamentTags } from "@/features/tournament/api/use-tournament-tags";
+import { tagsKey, useTournamentTags } from "@/features/tournament/hooks/use-tournament-tags";
 import { EditDialog } from "@/components/edit-dialog";
 import { captureSessionScope } from "@/lib/session-scope";
 import "@/features/tournament/components/tournament-tags.css";
@@ -10,6 +10,23 @@ import type { registrationTranslations } from "@/locales/registration";
 
 type RegistrationKey = keyof typeof registrationTranslations.pt;
 type Common = { userId: string; tournamentId: number | string };
+export function StaffTagDefinition({
+  name,
+  description,
+  children,
+}: {
+  name: string;
+  description: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="tag-definition">
+      <strong>{name}</strong>
+      <p>{description}</p>
+      {children}
+    </div>
+  );
+}
 export function TagPills({ tags }: { tags: TournamentTag[] }) {
   const { t } = useTranslation("registration");
   return tags.length ? <ul className="tag-pills" aria-label={t("selectedTags")}>{tags.map(tag => <li key={tag.id}>{tag.name}</li>)}</ul> : <span>{t("noTags")}</span>;
@@ -91,7 +108,7 @@ export function StaffTagConfiguration({ userId, tournamentId }: Common) {
     <button type="button" onClick={() => edit()}>{t("addTag")}</button>
     {tags.isPending && <p role="status">{tCommon("loadingTags")}</p>}{tags.isError && <p role="alert">{tCommon("couldNotLoadTags")} <button type="button" onClick={() => void tags.refetch()}>{tCommon("retry")}</button></p>}
     {tags.data?.length === 0 && <p>{t("noTagsConfiguredShort")}</p>}
-    {tags.data?.map(tag => <div className="tag-definition" key={tag.id}><strong>{tag.name}</strong><p>{tag.eligibility_description}</p><button type="button" onClick={() => edit(tag)}>{tCommon("edit")}</button>{" "}{confirmDelete === tag.id ? <><button type="button" disabled={pending} onClick={() => void remove(tag.id)}>{t("confirmDeletion")}</button>{" "}<button type="button" onClick={() => setConfirmDelete(null)}>{tCommon("cancel")}</button></> : <button type="button" onClick={() => setConfirmDelete(tag.id)}>{t("deleteTag")}</button>}</div>)}
+    {tags.data?.map(tag => <StaffTagDefinition key={tag.id} name={tag.name} description={tag.eligibility_description}><button type="button" onClick={() => edit(tag)}>{tCommon("edit")}</button>{" "}{confirmDelete === tag.id ? <><button type="button" disabled={pending} onClick={() => void remove(tag.id)}>{t("confirmDeletion")}</button>{" "}<button type="button" onClick={() => setConfirmDelete(null)}>{tCommon("cancel")}</button></> : <button type="button" onClick={() => setConfirmDelete(tag.id)}>{t("deleteTag")}</button>}</StaffTagDefinition>)}
     {editing !== null && <form onSubmit={submit} className="tag-editor"><label>{t("tagName")}<input required maxLength={200} value={name} onChange={event => setName(event.target.value)} /></label><label>{t("eligibilityDescription")}<textarea required value={description} onChange={event => setDescription(event.target.value)} /></label><button disabled={pending} type="submit">{t("saveTag")}</button>{" "}<button type="button" onClick={() => setEditing(null)}>{tCommon("cancel")}</button></form>}
     {message && <p role={messageIsError ? "alert" : "status"}>{t(message)}</p>}
   </section>;

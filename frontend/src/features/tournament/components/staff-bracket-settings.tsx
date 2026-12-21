@@ -1,17 +1,14 @@
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import "@/features/tournament/components/staff-bracket-settings.css";
-import {
-  ArenaSettings,
-  type ArenaDefinition,
-} from "@/features/brackets/components/arena-settings";
+import { ArenaSettings } from "@/features/brackets/components/arena-settings";
 import {
   ScoringSettings,
   DEFAULT_SCORING,
-  type ScoringConfig,
 } from "@/features/brackets/components/scoring-settings";
+import type { BracketFormat, BracketModality, BracketRegion, BracketSettings } from "@/features/tournament/types/bracket-settings";
+import { bracketSettingsError, emptyBracketSettings } from "@/features/tournament/utils/staff-bracket-settings";
 
-const modalities = [
+const modalities: BracketModality[] = [
   "longsword",
   "sabre",
   "rapier",
@@ -19,25 +16,17 @@ const modalities = [
   "singlestick",
   "sword_buckler",
   "sidesword",
-] as const;
-const formats = [
+];
+const formats: BracketFormat[] = [
   "round_robin",
   "double_elimination",
   "single_elimination",
   "swiss",
-] as const;
-const regions = ["limbs", "torso", "head"] as const;
-type Modality = typeof modalities[number];
-type Format = typeof formats[number];
-type Region = typeof regions[number];
-type Points = Record<Region, number>;
-export type BracketSettings = {
-  modalities: { modality: Modality; points: Points; match_time_limit_seconds?: number }[];
-  qualification_format: Format | "none";
-  finals_format: Format | "none";
-  scoring?: ScoringConfig;
-  arenas?: ArenaDefinition[];
-};
+];
+const regions: BracketRegion[] = ["limbs", "torso", "head"];
+type Modality = BracketModality;
+type Format = BracketFormat;
+type Region = BracketRegion;
 
 const modalityLabelKeys = {
   longsword: "longsword",
@@ -56,25 +45,6 @@ const formatLabelKeys = {
   swiss: "swiss",
 } as const;
 
-export function emptyBracketSettings(): BracketSettings {
-  return { modalities: [], qualification_format: "swiss", finals_format: "round_robin", scoring: { ...DEFAULT_SCORING }, arenas: [] };
-}
-export function bracketSettingsError(settings: BracketSettings | null, t: TFunction<"staffTournament">): string {
-  if (!settings) return "";
-  const qualificationSupported = settings.qualification_format === "swiss" || settings.qualification_format === "none";
-  const finalsSupported = settings.finals_format === "round_robin" || settings.finals_format === "none";
-  if (!qualificationSupported || !finalsSupported || (settings.qualification_format === "none" && settings.finals_format === "none")) {
-    return t("competitionFormatNotImplemented");
-  }
-  if (!settings.modalities.length) return t("selectAtLeastOneDiscipline");
-  if (settings.modalities.some(item => !Number.isSafeInteger(item.match_time_limit_seconds ?? 180) || (item.match_time_limit_seconds ?? 180) < 1)) {
-    return t("enterPositiveMatchDuration");
-  }
-  if (settings.modalities.some(({points}) => Object.values(points).every(value => value === 0))) {
-    return t("disciplineMustAwardPoints");
-  }
-  return "";
-}
 export function StaffBracketSettings({ value, onChange, disabled }: {
   value: BracketSettings | null; onChange: (value: BracketSettings) => void; disabled: boolean;
 }) {

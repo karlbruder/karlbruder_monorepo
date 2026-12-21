@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { usePaymentReview } from "@/features/tournament/api/payment-reviews";
+import { usePaymentReview } from "@/features/tournament/hooks/use-payment-reviews";
 import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
-import { cents, formatRegistrationMoney, registrationDiscount } from "@/features/tournament/utils/registration-money";
+import { formatRegistrationMoney } from "@/features/tournament/utils/format-registration-money";
+import { cents, registrationDiscount } from "@/features/tournament/utils/registration-payment-amounts";
 import { useLanguage } from "@/hooks/use-language";
 
 export function StaffRegistrationPayments({ registration, userId }: {

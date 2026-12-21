@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { useManageTournamentDocument } from "@/features/tournament/api/staff-tournaments";
+import { useManageTournamentDocument } from "@/features/tournament/hooks/use-staff-tournament-documents";
 import { apiFetch } from "@/lib/api-client";
 import { endSessionScope } from "@/lib/session-scope";
 import { uploadFileToPresignedUrl } from "@/features/tournament/api/tournaments";

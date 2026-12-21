@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import { usePaymentReviewQueue, PaymentReviewRequestError } from "@/features/tournament/api/payment-reviews";
+import { PaymentReviewRequestError } from "@/features/tournament/api/payment-reviews";
+import { usePaymentReviewQueue } from "@/features/tournament/hooks/use-payment-reviews";
 import { useLanguage } from "@/hooks/use-language";
 
 export function PaymentReviewQueue({ userId, onReview }: {

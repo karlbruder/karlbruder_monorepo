@@ -4,7 +4,8 @@ import { useLanguage } from "@/hooks/use-language";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { listPendingUpgradeRequests } from "@/features/tournament/api/registration-upgrades";
-import { cents, formatRegistrationMoney } from "@/features/tournament/utils/registration-money";
+import { formatRegistrationMoney } from "@/features/tournament/utils/format-registration-money";
+import { cents } from "@/features/tournament/utils/registration-payment-amounts";
 
 export function RegistrationUpgradeQueue({ userId }: { userId: string }) {
   const { t } = useTranslation("registration");

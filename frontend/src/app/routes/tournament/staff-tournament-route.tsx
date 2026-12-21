@@ -1,16 +1,16 @@
 import { captureSessionScope } from "@/lib/session-scope";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useActiveVisit } from "@/hooks/use-active-visit";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useLanguage } from "@/hooks/use-language";
 import {
   deleteStaffTournament,
   StaffTournamentError,
-  useStaffTournament,
-  useStaffTournaments
 } from "@/features/tournament/api/staff-tournaments";
+import { useStaffTournament, useStaffTournaments } from "@/features/tournament/hooks/use-staff-tournaments";
 import { TournamentCover } from "@/features/brackets/components/tournament-cover";
 import "@/app/routes/tournament/staff-tournament-list.css";
 import { StaffTournamentForm, STAFF_TOURNAMENT_SAVE_SLOT_ID } from "@/features/tournament/components/staff-tournament-form";
@@ -18,21 +18,6 @@ import { TournamentProducts } from "@/features/tournament/components/tournament-
 import { StaffTournamentDocuments } from "@/features/tournament/components/staff-tournament-documents";
 import { StaffTournamentCover } from "@/features/tournament/components/staff-tournament-cover";
 import { StaffTagConfiguration } from "@/features/tournament/components/tournament-tags";
-
-function useActiveVisit() {
-  const { key } = useLocation();
-  const activeKey = useRef<string | null>(null);
-
-  useEffect(() => {
-    activeKey.current = key;
-
-    return () => {
-      activeKey.current = null;
-    };
-  }, [key]);
-
-  return () => activeKey.current === key;
-}
 
 function StaffListIcon({
   name

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
-import { StaffBracketSettings, emptyBracketSettings, type BracketSettings } from "@/features/tournament/components/staff-bracket-settings";
+import { StaffBracketSettings } from "@/features/tournament/components/staff-bracket-settings";
+import type { BracketSettings } from "@/features/tournament/types/bracket-settings";
+import { emptyBracketSettings } from "@/features/tournament/utils/staff-bracket-settings";
 
 afterEach(() => { cleanup(); });
 

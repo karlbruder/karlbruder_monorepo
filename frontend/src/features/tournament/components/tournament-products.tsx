@@ -4,7 +4,8 @@ import { captureSessionScope } from "@/lib/session-scope";
 import { useLanguage } from "@/hooks/use-language";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { addTournamentProducts, changeOfferingCapacity, changeProductPrice, deactivateProduct, editProduct, formatProductPrice, normalizedDraft, useStaffProducts, validProductDraft, type OfferingSelection, type StaffProduct } from "@/features/tournament/api/staff-products";
+import { addTournamentProducts, changeOfferingCapacity, changeProductPrice, deactivateProduct, editProduct, formatProductPrice, normalizedDraft, validProductDraft, type OfferingSelection, type StaffProduct } from "@/features/tournament/api/staff-products";
+import { useStaffProducts } from "@/features/tournament/hooks/use-staff-products";
 import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
 import { TournamentProductSelection } from "@/features/tournament/components/tournament-product-selection";
 

@@ -1,5 +1,4 @@
 import { apiFetch } from "@/lib/api-client";
-import { useQuery } from "@tanstack/react-query";
 
 export type ReviewQueue = {
   items: { registration_number: string; tournament_id: number; tournament_name: string; full_name: string; document_id: number; submitted_at: string }[];
@@ -59,10 +58,4 @@ export function decidePaymentReview(userId: string, number: string, decision: Re
 }
 export function getReviewDocument(userId: string, number: string, id: number) {
   return request<{ download_url: string }>(userId, `/${encodeURIComponent(number)}/documents/${id}/download-url`);
-}
-export function usePaymentReviewQueue(userId: string, filter: string, offset: number) {
-  return useQuery({ queryKey: ["payment-reviews", userId, "queue", filter, offset], queryFn: ({ signal }) => listPendingPaymentProofs(userId, filter, offset, signal) });
-}
-export function usePaymentReview(userId: string, number: string, documentId?: number) {
-  return useQuery({ queryKey: ["payment-reviews", userId, "detail", number, documentId], queryFn: ({ signal }) => getPaymentReview(userId, number, signal, documentId) });
 }

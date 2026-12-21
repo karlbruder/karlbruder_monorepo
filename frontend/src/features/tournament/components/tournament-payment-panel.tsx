@@ -12,11 +12,11 @@ import {
   uploadPaymentProof,
 } from "@/features/tournament/api/tournaments";
 import type { OwnerRegistration, Tournament } from "@/features/tournament/api/tournaments";
-import { ownTournamentRegistrationsQueryKey } from "@/features/tournament/api/use-own-tournament-registrations";
+import { ownTournamentRegistrationsQueryKey } from "@/features/tournament/hooks/use-own-tournament-registrations";
 import {
   tournamentRegistrationPaymentQueryKey,
   useTournamentRegistrationPayment,
-} from "@/features/tournament/api/use-tournament-registration-payment";
+} from "@/features/tournament/hooks/use-tournament-registration-payment";
 import { validateParentalConsentFormFile } from "@/features/tournament/utils/validate-parental-consent-form-file";
 import { captureSessionScope } from "@/lib/session-scope";
 

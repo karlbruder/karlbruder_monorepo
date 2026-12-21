@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
 import { uploadFileToPresignedUrl } from "@/features/tournament/api/tournaments";
 import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
+import { StaffTournamentCoverPanel } from "@/features/tournament/components/staff-tournament-cover-panel";
 import { useQuery } from "@tanstack/react-query";
 
 const maxBytes = 10 * 1024 * 1024;
@@ -119,12 +120,8 @@ export function StaffTournamentCover({
   }
 
   return (
-    <section className="review-card staff-tournament-documents" aria-labelledby={`${inputId}-title`}>
-      <h2 id={`${inputId}-title`}>{t("tournamentCover")}</h2>
-      <p>
-        {t("coverHelp")}
-      </p>
-      {cover.data?.url ? (
+    <StaffTournamentCoverPanel
+      preview={cover.data?.url ? (
         <p>
           <img src={cover.data.url} alt={t("currentTournamentCover")} style={{ maxWidth: "100%", maxHeight: 180 }} />
           {fileName && <><br />{fileName}</>}
@@ -132,16 +129,19 @@ export function StaffTournamentCover({
       ) : (
         <p>{t("noCoverPublished")}</p>
       )}
-      <div className="staff-policy-actions">
-        {cover.data?.url && (
-          <button type="button" className="staff-document-danger" disabled={pending} onClick={() => void remove()}>
-            {tCommon("remove")}
+      actions={(
+        <>
+          {cover.data?.url && (
+            <button type="button" className="staff-document-danger" disabled={pending} onClick={() => void remove()}>
+              {tCommon("remove")}
+            </button>
+          )}
+          <button type="button" disabled={pending} onClick={() => { setOpen(current => !current); setError(""); }}>
+            {cover.data?.url ? tCommon("replace") : tCommon("uploadFile")}
           </button>
-        )}
-        <button type="button" disabled={pending} onClick={() => { setOpen(current => !current); setError(""); }}>
-          {cover.data?.url ? tCommon("replace") : tCommon("uploadFile")}
-        </button>
-      </div>
+        </>
+      )}
+    >
       {open && (
         <form className="staff-policy-upload" onSubmit={submit}>
           <label htmlFor={inputId}>{tCommon("file")}</label>
@@ -168,6 +168,6 @@ export function StaffTournamentCover({
       )}
       {saved && !open && <p className="staff-policy-saved" role="status">{saved}</p>}
       {!open && error && <p role="alert">{error}</p>}
-    </section>
+    </StaffTournamentCoverPanel>
   );
 }

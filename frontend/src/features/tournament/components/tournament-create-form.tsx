@@ -2,60 +2,21 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import "@/features/tournament/components/staff-bracket-settings.css";
 import "@/features/tournament/components/tournament-documents.css";
-import {
-  StaffBracketSettings,
-  bracketSettingsError,
-  emptyBracketSettings,
-  type BracketSettings,
-} from "@/features/tournament/components/staff-bracket-settings";
-import {
-  DEFAULT_SCORING,
-  isScoringSupported,
-} from "@/features/brackets/components/scoring-settings";
-import { tournamentPolicies } from "@/features/tournament/utils/tournament-policies";
+import { StaffBracketSettings } from "@/features/tournament/components/staff-bracket-settings";
+import type { BracketSettings } from "@/features/tournament/types/bracket-settings";
+import type { AdditionalDocumentDraft, TournamentDraft, TournamentTagDraft } from "@/features/tournament/types/tournament-draft";
+import { bracketSettingsError, emptyBracketSettings } from "@/features/tournament/utils/staff-bracket-settings";
+import { staffScoringIsSupported } from "@/features/tournament/utils/staff-bracket-scoring";
+import { StaffTournamentAdministrativeFields } from "@/features/tournament/components/staff-tournament-fields";
+import { emptyStaffTournamentFieldValues } from "@/features/tournament/utils/staff-tournament-field-model";
+import type { StaffTournamentFieldValues } from "@/features/tournament/types/staff-tournament-fields";
+import { StaffPolicyRow } from "@/features/tournament/components/staff-policy-row";
+import { StaffTournamentCoverPanel } from "@/features/tournament/components/staff-tournament-cover-panel";
+import { StaffTagDefinition } from "@/features/tournament/components/tournament-tags";
 
 const maxFileBytes = 10 * 1024 * 1024;
 const coverTypes = ["image/png", "image/jpeg"];
 const documentTypes = ["application/pdf", "image/png", "image/jpeg"];
-
-export type TournamentTagDraft = {
-  name: string;
-  eligibility_description: string;
-};
-
-export type AdditionalDocumentDraft = {
-  title: string;
-  file: File;
-};
-
-export type TournamentDraft = {
-  name: string;
-  slug: string;
-  description: string;
-  starts_on: string;
-  ends_on: string;
-  location: string;
-  schedule: string;
-  competitor_capacity: number | null;
-  registration_opens_on: string;
-  registration_closes_on: string;
-  payment_due_on: string;
-  pix_key: string;
-  equipment_requirements: string;
-  is_internal: boolean;
-  is_registration_closed: boolean;
-  refunds_allowed: boolean;
-  modalities: BracketSettings["modalities"];
-  qualification_format: BracketSettings["qualification_format"];
-  finals_format: BracketSettings["finals_format"];
-  scoring: NonNullable<BracketSettings["scoring"]>;
-  arenas: NonNullable<BracketSettings["arenas"]>;
-  cover?: File;
-  rules?: File;
-  cancellation_policy?: File;
-  additional_documents: AdditionalDocumentDraft[];
-  tags: TournamentTagDraft[];
-};
 
 type Props = {
   onSubmit: (draft: TournamentDraft) => Promise<void>;
@@ -130,13 +91,11 @@ function DraftDocumentRow({
   }
 
   return (
-    <section className="staff-policy-row" aria-labelledby={`${inputId}-title`}>
-      <div className="staff-policy-heading">
-        <div>
-          <h3 id={`${inputId}-title`}>{label}</h3>
-          <p>{file ? file.name : emptyLabel}</p>
-        </div>
-        <div className="staff-policy-actions">
+    <StaffPolicyRow
+      label={label}
+      summary={<p>{file ? file.name : emptyLabel}</p>}
+      actions={(
+        <>
           {file && onRemove && (
             <button type="button" className="staff-document-danger" onClick={onRemove}>
               {removeLabel}
@@ -150,8 +109,9 @@ function DraftDocumentRow({
           >
             {file ? replaceLabel : actionLabel}
           </button>
-        </div>
-      </div>
+        </>
+      )}
+    >
       {open && (
         <div
           id={`${inputId}-form`}
@@ -195,7 +155,7 @@ function DraftDocumentRow({
           </div>
         </div>
       )}
-    </section>
+    </StaffPolicyRow>
   );
 }
 
@@ -209,22 +169,7 @@ export function TournamentCreateForm({
   const { t: tCommon } = useTranslation("common");
   const { t: tRegistration } = useTranslation("registration");
 
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
-  const [description, setDescription] = useState("");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
-  const [location, setLocation] = useState("");
-  const [schedule, setSchedule] = useState("");
-  const [capacity, setCapacity] = useState("");
-  const [registrationOpens, setRegistrationOpens] = useState("");
-  const [registrationCloses, setRegistrationCloses] = useState("");
-  const [paymentDue, setPaymentDue] = useState("");
-  const [pixKey, setPixKey] = useState("");
-  const [equipment, setEquipment] = useState("");
-  const [internal, setInternal] = useState(false);
-  const [registrationClosed, setRegistrationClosed] = useState(false);
-  const [refundsAllowed, setRefundsAllowed] = useState(false);
+  const [values, setValues] = useState<StaffTournamentFieldValues>(emptyStaffTournamentFieldValues);
   const [bracketSettings, setBracketSettings] = useState<BracketSettings>(emptyBracketSettings);
   const [cover, setCover] = useState<File | undefined>();
   const [rules, setRules] = useState<File | undefined>();
@@ -241,8 +186,8 @@ export function TournamentCreateForm({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const scoring = bracketSettings.scoring ?? DEFAULT_SCORING;
-  const unsupportedScoring = !isScoringSupported(scoring);
+  const scoring = bracketSettings.scoring ?? emptyBracketSettings().scoring!;
+  const unsupportedScoring = !staffScoringIsSupported(bracketSettings);
 
   function addAdditionalDocument() {
     if (!additionalTitle.trim() || !additionalFile) {
@@ -277,24 +222,24 @@ export function TournamentCreateForm({
     if (saving) return;
     setError("");
 
-    if (!name.trim()) {
+    if (!values.name.trim()) {
       setError(t("enterTournamentName"));
       return;
     }
-    if (!start) {
+    if (!values.startsOn) {
       setError(t("enterTournamentDates"));
       return;
     }
-    if (end && end < start) {
+    if (values.endsOn && values.endsOn < values.startsOn) {
       setError(t("endDateBeforeStart"));
       return;
     }
-    if (registrationOpens && registrationCloses && registrationCloses < registrationOpens) {
+    if (values.registrationOpensOn && values.registrationClosesOn && values.registrationClosesOn < values.registrationOpensOn) {
       setError(t("registrationCloseBeforeOpen"));
       return;
     }
 
-    const participantCapacity = capacity.trim() ? Number(capacity) : null;
+    const participantCapacity = values.competitorCapacity.trim() ? Number(values.competitorCapacity) : null;
     if (participantCapacity != null && (!Number.isSafeInteger(participantCapacity) || participantCapacity < 0)) {
       setError(t("enterValidCapacity"));
       return;
@@ -305,11 +250,11 @@ export function TournamentCreateForm({
       setError(settingsError);
       return;
     }
-    if (unsupportedScoring) {
+    if (!staffScoringIsSupported(bracketSettings)) {
       setError(t("onlyCleanHitAndControlThree"));
       return;
     }
-    if (refundsAllowed && !cancellationPolicy) {
+    if (values.refundsAllowed && !cancellationPolicy) {
       setError(tStaff("publishCancellationPolicyBeforeRefunds"));
       return;
     }
@@ -331,22 +276,22 @@ export function TournamentCreateForm({
     setSaving(true);
     try {
       await onSubmit({
-        name: name.trim(),
-        slug: slug.trim(),
-        description: description.trim(),
-        starts_on: start,
-        ends_on: end,
-        location: location.trim(),
-        schedule: schedule.trim(),
+        name: values.name.trim(),
+        slug: values.slug.trim(),
+        description: values.description.trim(),
+        starts_on: values.startsOn,
+        ends_on: values.endsOn,
+        location: values.location.trim(),
+        schedule: values.schedule.trim(),
         competitor_capacity: participantCapacity,
-        registration_opens_on: registrationOpens,
-        registration_closes_on: registrationCloses,
-        payment_due_on: paymentDue,
-        pix_key: pixKey.trim(),
-        equipment_requirements: equipment.trim(),
-        is_internal: internal,
-        is_registration_closed: registrationClosed,
-        refunds_allowed: refundsAllowed,
+        registration_opens_on: values.registrationOpensOn,
+        registration_closes_on: values.registrationClosesOn,
+        payment_due_on: values.paymentDueOn,
+        pix_key: values.pixKey.trim(),
+        equipment_requirements: values.equipmentRequirements.trim(),
+        is_internal: values.isInternal,
+        is_registration_closed: values.isRegistrationClosed,
+        refunds_allowed: values.refundsAllowed,
         modalities: bracketSettings.modalities,
         qualification_format: bracketSettings.qualification_format,
         finals_format: bracketSettings.finals_format,
@@ -376,77 +321,7 @@ export function TournamentCreateForm({
         <fieldset disabled={saving} className="staff-bracket-edit">
           <p>{tStaff("datesUseBrowserTimeZone", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}</p>
 
-          <section className="staff-bracket-panel">
-            <h2>{tStaff("administrativeSettings")}</h2>
-            <div className="staff-form-grid">
-              <label className="staff-field-wide">
-                {tStaff("name")}
-                <input required type="text" maxLength={200} value={name} onChange={event => setName(event.target.value)} />
-              </label>
-              <label>
-                {tStaff("slug")}
-                <input type="text" maxLength={100} value={slug} onChange={event => setSlug(event.target.value)} />
-              </label>
-              <label className="staff-field-wide">
-                {tStaff("description")}
-                <textarea value={description} onChange={event => setDescription(event.target.value)} />
-              </label>
-              <label>
-                {tStaff("startsAt")}
-                <input required type="date" value={start} onChange={event => setStart(event.target.value)} />
-              </label>
-              <label>
-                {tStaff("endsAt")}
-                <input type="date" min={start || undefined} value={end} onChange={event => setEnd(event.target.value)} />
-              </label>
-              <label>
-                {tStaff("location")}
-                <input type="text" maxLength={300} value={location} onChange={event => setLocation(event.target.value)} />
-              </label>
-              <label className="staff-field-wide">
-                {tStaff("schedule")}
-                <textarea value={schedule} onChange={event => setSchedule(event.target.value)} />
-              </label>
-              <label>
-                {tStaff("competitorCapacityField")}
-                <input type="number" min={0} step={1} value={capacity} onChange={event => setCapacity(event.target.value)} />
-              </label>
-              <label>
-                {tStaff("paymentDeadline")}
-                <input type="date" value={paymentDue} onChange={event => setPaymentDue(event.target.value)} />
-              </label>
-              <label>
-                {tStaff("registrationOpensOn")}
-                <input type="date" value={registrationOpens} onChange={event => setRegistrationOpens(event.target.value)} />
-              </label>
-              <label>
-                {tStaff("registrationClosesOn")}
-                <input type="date" min={registrationOpens || undefined} value={registrationCloses} onChange={event => setRegistrationCloses(event.target.value)} />
-              </label>
-              <label>
-                {tStaff("pixKey")}
-                <input type="text" maxLength={512} value={pixKey} onChange={event => setPixKey(event.target.value)} />
-              </label>
-              <label className="staff-field-wide">
-                {tStaff("requiredEquipment")}
-                <textarea value={equipment} onChange={event => setEquipment(event.target.value)} />
-              </label>
-            </div>
-            <div className="staff-tournament-options">
-              <label className="review-check">
-                <input type="checkbox" checked={internal} onChange={event => setInternal(event.target.checked)} />{" "}
-                {tStaff("internalTournament")}
-              </label>
-              <label className="review-check">
-                <input type="checkbox" checked={registrationClosed} onChange={event => setRegistrationClosed(event.target.checked)} />{" "}
-                {tStaff("registrationClosed")}
-              </label>
-              <label className="review-check">
-                <input type="checkbox" checked={refundsAllowed} onChange={event => setRefundsAllowed(event.target.checked)} />{" "}
-                {tStaff("allowRefunds")}
-              </label>
-            </div>
-          </section>
+          <StaffTournamentAdministrativeFields values={values} onChange={setValues} />
 
           <StaffBracketSettings
             value={bracketSettings}
@@ -454,20 +329,22 @@ export function TournamentCreateForm({
             disabled={saving}
           />
 
-          <section className="review-card staff-tournament-documents staff-bracket-documents">
-            <h2>{tStaff("tournamentCover")}</h2>
-            <p>{tStaff("coverHelp")}</p>
-            <p>{cover ? cover.name : tStaff("noCoverPublished")}</p>
-            <div className="staff-policy-actions">
-              {cover && (
-                <button type="button" className="staff-document-danger" onClick={() => setCover(undefined)}>
-                  {tCommon("remove")}
+          <StaffTournamentCoverPanel
+            className="review-card staff-tournament-documents staff-bracket-documents"
+            preview={<p>{cover ? cover.name : tStaff("noCoverPublished")}</p>}
+            actions={(
+              <>
+                {cover && (
+                  <button type="button" className="staff-document-danger" onClick={() => setCover(undefined)}>
+                    {tCommon("remove")}
+                  </button>
+                )}
+                <button type="button" onClick={() => { setCoverOpen(current => !current); setCoverDraft(undefined); }}>
+                  {cover ? tCommon("replace") : tCommon("uploadFile")}
                 </button>
-              )}
-              <button type="button" onClick={() => { setCoverOpen(current => !current); setCoverDraft(undefined); }}>
-                {cover ? tCommon("replace") : tCommon("uploadFile")}
-              </button>
-            </div>
+              </>
+            )}
+          >
             {coverOpen && (
               <div className="staff-policy-upload">
                 <label>
@@ -497,7 +374,7 @@ export function TournamentCreateForm({
                 </div>
               </div>
             )}
-          </section>
+          </StaffTournamentCoverPanel>
 
           <section className="review-card staff-tournament-documents staff-bracket-documents">
             <h2>{tCommon("tournamentDocuments")}</h2>
@@ -533,16 +410,11 @@ export function TournamentCreateForm({
               fileLabel={tCommon("file")}
               removeLabel={tCommon("remove")}
             />
-            <section className="staff-policy-row">
-              <div className="staff-policy-heading">
-                <div>
-                  <h3>{tStaff("additionalDocuments")}</h3>
-                  {additionalDocuments.length === 0 && <p>{tStaff("noDocumentsAdded")}</p>}
-                </div>
-                <div className="staff-policy-actions">
-                  <button type="button" onClick={() => setAdditionalOpen(current => !current)}>{tStaff("addDocument")}</button>
-                </div>
-              </div>
+            <StaffPolicyRow
+              label={tStaff("additionalDocuments")}
+              summary={additionalDocuments.length === 0 ? <p>{tStaff("noDocumentsAdded")}</p> : undefined}
+              actions={<button type="button" onClick={() => setAdditionalOpen(current => !current)}>{tStaff("addDocument")}</button>}
+            >
               {additionalOpen && (
                 <div className="staff-policy-upload">
                   <label>
@@ -585,7 +457,7 @@ export function TournamentCreateForm({
                   removeLabel={tCommon("remove")}
                 />
               ))}
-            </section>
+            </StaffPolicyRow>
           </section>
 
           {children}
@@ -594,13 +466,11 @@ export function TournamentCreateForm({
             <h2>{tRegistration("tournamentTags")}</h2>
             <p>{tRegistration("configureTags")}</p>
             {tags.map(tag => (
-              <div className="tag-definition" key={tag.name}>
-                <strong>{tag.name}</strong>
-                <p>{tag.eligibility_description}</p>
+              <StaffTagDefinition key={tag.name} name={tag.name} description={tag.eligibility_description}>
                 <button type="button" onClick={() => setTags(current => current.filter(item => item !== tag))}>
                   {tRegistration("deleteTag")}
                 </button>
-              </div>
+              </StaffTagDefinition>
             ))}
             <label>
               {tRegistration("tagName")}

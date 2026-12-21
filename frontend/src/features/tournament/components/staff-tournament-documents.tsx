@@ -8,18 +8,20 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
 import {
-  StaffTournamentError,
   useManageTournamentDocument,
   usePublishTournamentDocument,
   useStaffPolicyDocuments,
-} from "@/features/tournament/api/staff-tournaments";
-import { useAdditionalTournamentDocuments } from "@/features/tournament/api/use-additional-tournament-documents";
+} from "@/features/tournament/hooks/use-staff-tournament-documents";
+import { useAdditionalTournamentDocuments } from "@/features/tournament/hooks/use-additional-tournament-documents";
 import type { DocumentPurpose } from "@/features/tournament/api/tournaments";
+import { StaffPolicyRow } from "@/features/tournament/components/staff-policy-row";
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
 import { tournamentPolicies } from "@/features/tournament/utils/tournament-policies";
 
-import "./staff-bracket-settings.css";
+import "@/features/tournament/components/staff-bracket-settings.css";
+import "@/features/tournament/components/tournament-documents.css";
 
 type Props = {
   userId: string;
@@ -214,41 +216,37 @@ function StaffDocumentUpload({
   }
 
   return (
-    <section className="staff-policy-row" aria-labelledby={`${inputId}-title`}>
-      <div className="staff-policy-heading">
-        <div>
-          <h3 id={`${inputId}-title`}>{label}</h3>
-
-          {document ? (
-            <>
-              {purpose && (
-                <p>{document.title}</p>
-              )}
-
-              <TournamentDocumentButton
-                key={document.id}
-                label={
-                  purpose
-                    ? document.original_file_name
-                    : `${document.title} · ${document.original_file_name}`
-                }
-                className="staff-policy-file"
-                tournamentId={tournamentId}
-                purpose={purpose}
-                versionId={document.id}
-                userId={userId}
-              >
-                {document.original_file_name} <span aria-hidden="true">↗</span>
-              </TournamentDocumentButton>
-            </>
-          ) : (
-            (purpose || fixedTitle) && (
-              <p>{t("noFilePublished")}</p>
-            )
+    <StaffPolicyRow
+      label={label}
+      summary={document ? (
+        <>
+          {purpose && (
+            <p>{document.title}</p>
           )}
-        </div>
 
-        <div className="staff-policy-actions">
+          <TournamentDocumentButton
+            key={document.id}
+            label={
+              purpose
+                ? document.original_file_name
+                : `${document.title} · ${document.original_file_name}`
+            }
+            className="staff-policy-file"
+            tournamentId={tournamentId}
+            purpose={purpose}
+            versionId={document.id}
+            userId={userId}
+          >
+            {document.original_file_name} <span aria-hidden="true">↗</span>
+          </TournamentDocumentButton>
+        </>
+      ) : (
+        (purpose || fixedTitle) && (
+          <p>{t("noFilePublished")}</p>
+        )
+      )}
+      actions={(
+        <>
           {document && (
             <>
               <button
@@ -300,8 +298,9 @@ function StaffDocumentUpload({
           >
             {action}
           </button>
-        </div>
-      </div>
+        </>
+      )}
+    >
 
       {(publish.isSuccess || saved) && !open && !editing && !removing && (
         <p className="staff-policy-saved" role="status">
@@ -470,7 +469,7 @@ function StaffDocumentUpload({
       </div>
 
       {children}
-    </section>
+    </StaffPolicyRow>
   );
 }
 
