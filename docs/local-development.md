@@ -1,7 +1,7 @@
 # Local development environment
 
 **Created**: 2026-12-04
-**Last updated**: 2026-12-04
+**Last updated**: 2026-12-22
 
 The local seed gives you a populated application to explore during onboarding.
 It includes four tournaments, ten competitors and three staff accounts, with
@@ -123,3 +123,11 @@ If seeding reports that registration is closed, check the event's registration
 dates. For schema setup and migration problems, see the
 [database migration guide](database-migrations.md). For automated browser checks,
 see the [E2E guide](../e2e/README.md), which uses a separate disposable environment.
+
+## Local browser uploads
+
+The backend reaches Ministack at `http://ministack:4566`. Browsers use
+`http://localhost:4566`. If a signed upload redirects, check the persisted
+bucket’s region. It may differ from the process default after a restart.
+The backend looks up that region before signing local browser uploads.
+Cloud uploads use the configured deployment region.

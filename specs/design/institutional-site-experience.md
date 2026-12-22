@@ -1,14 +1,14 @@
 # Karlbrüder institutional website experience
 
 **Created**: 2026-11-04
-**Last updated**: 2026-12-21
+**Last updated**: 2026-12-22
 
 | Field | Value |
 | --- | --- |
 | Status | Draft — visual and UX direction approved; high-fidelity wireframes pending |
 | Scope | Initial public website redesign and visual presentation, with modular future extension |
 | Applications | landing |
-| Sources | [Public website presentation and navigation](../public-website/presentation-and-navigation.md) (`WEB-001`–`WEB-005`); [web design foundations](web-design-foundations.md) (`KBWD`); [shared UI components](shared-ui-components.md) (`KBUI`); Karlbrüder Identity Manual and product-owner homepage/UI decisions approved 2026-11-04; [application review wireframes](app-wireframes/README.md) only for continuity at the handoff |
+| Sources | [Public website presentation and navigation](../public-website/presentation-and-navigation.md) (`WEB-001`–`WEB-006`); [web design foundations](web-design-foundations.md) (`KBWD`); [shared UI components](shared-ui-components.md) (`KBUI`); Karlbrüder Identity Manual and product-owner homepage/UI decisions approved 2026-11-04; [application review wireframes](app-wireframes/README.md) only for continuity at the handoff |
 
 ## Goal
 
@@ -22,7 +22,7 @@ The redesigned public website should be visually distinctive without becoming a 
 
 **Does not own:** exact marketing copy, course schedules, venue addresses, event configuration or prices; tournament registration, account sessions, uploads, payment, capacity or private data; backend APIs; new product modules; official identity-manual editing; final navigation route paths beyond those already established by the `WEB` spec.
 
-**Canonical boundary:** the existing [public website spec](../public-website/presentation-and-navigation.md) owns `WEB-001`–`WEB-005`, including environment-specific links to the registration application (`WEB-003`) and public event facts (`WEB-004`). This spec refines how those experiences are **presented**, but may not contradict their behavior. The public site does not become a second registration form or a replica of the application.
+The [public website specification](../public-website/presentation-and-navigation.md) owns WEB-001–006, including event links, public facts and sponsor visibility. This document governs their presentation.
 
 **Delivery boundary:** medium-fidelity wireframes and the design contract can be accepted first; high-fidelity examples and actual public-site implementation follow in subsequent delivery work. No feature is declared implemented by approving this document.
 
@@ -61,7 +61,7 @@ The redesigned public website should be visually distinctive without becoming a 
 ### Events and application handoff
 
 - **KBWEB-022:** Public event pages may have distinctive event art, mark and palette (e.g., Monomachia), while retaining readable site navigation, an identifiable KB affiliation and accessible primary actions.
-- **KBWEB-023:** Public registration calls to action must follow the existing `WEB-003` handoff to `/tournaments` on the **environment-specific application origin**, preserving the existing division of responsibilities.
+- **KBWEB-023:** An event’s Register action opens its application details in the same environment and language under [WEB-003](../public-website/presentation-and-navigation.md#rules).
 - **KBWEB-024:** Public event facts must be maintained in the public site in accordance with `WEB-004`, not silently fetched from or invented on the basis of assumed backend state. Unknown venue, fees, schedule or registration values must be handled without manufactured certainty.
 - **KBWEB-025:** Public pages and publicly served assets must not expose private registration records, proof documents, restricted identity materials or internal safety information, consistent with `WEB-005`.
 
@@ -116,26 +116,14 @@ The order beyond the hero and discoverability of classes may be adjusted during 
 - **KBWEB-AC-011:** Given manuscript imagery or an ornamented section, when the user reads or navigates, then ornament remains contextual and does not impair content contrast or interactive behavior.
 - **KBWEB-AC-012:** Given a user with reduced motion enabled, when scrolling the homepage, then decorative transitions are reduced or eliminated without hiding any information.
 - **KBWEB-AC-013:** Given a public Monomachia/event page, when viewing event imagery and registration actions, then the event may have distinctive branding while navigation and actions stay accessible and recognizably associated with KB.
-- **KBWEB-AC-014:** Given a public event registration CTA, when activated in a production deployment, then it opens the environment-correct application registration flow governed by `WEB-003`, rather than a new public-site enrollment form.
+- **KBWEB-AC-014:** Select Register on the English Monomachia page. The correct edition opens in English in the application, with no second tournament search.
 - **KBWEB-AC-015:** Given an event page with configuration values not yet supplied, when rendered for review, then unknown details are identified appropriately and example venue, price and capacity values are not represented as confirmed facts.
 - **KBWEB-AC-016:** Given a production public asset bundle, when examined, then the internal manual, consent records, proof documents and other restricted assets are not publicly exposed.
 - **KBWEB-AC-017:** Given a medium-fidelity homepage wireframe approved for refinement, when a high-fidelity reference is built, then it preserves the agreed composition and content hierarchy; any behavioral changes are returned to the owning spec rather than silently approved through design.
 
-## Implementation baseline
-
-Reviewed **2026-11-04** from supplied source documents and design-review files only; no running/deployed public-site UI was independently inspected.
-
-- The supplied [public-site specification](../public-website/presentation-and-navigation.md), last updated 2026-11-01, defines a public landing, Monomachia information, link to the tournament application, and data/privacy boundaries (`WEB-001`–`WEB-005`). Its baseline reports `landing/src/App.js` routes for homepage and `/monomachia` as of 2026-10-17; this report is not a fresh audit of that file.
-- The supplied application wireframes are **not** the public homepage design. Their shared-brand and handoff examples may inform continuity, but they do not approve homepage layout, routes or new functionality.
-- Final homepage photography, exact copy, the actual current site component tree, font web usage rights and production breakpoints were not verified in the supplied evidence.
-
-## Open questions
-
-None blocking the present **visual/UX direction**. Actual content, schedules, social destinations, existing routes and event information must come from their existing editorial/product owners, not be invented in this spec.
-
 ## Implementation decisions
 
-- Inspect `landing/` and its actual page/asset structure before restructuring or replacing components. Confirm the repository path of `presentation-and-navigation.md` and link to it rather than duplicating the domain rules.
+- Use the [public website rules](../public-website/presentation-and-navigation.md#rules) for navigation and content. Application wireframes do not define the public homepage layout.
 - Start with **medium-fidelity** mobile and desktop homepage wireframes; evolve to **high-fidelity** references after evaluating photographic assets, typography and accessible contrast. Do not treat mockup text or synthetic imagery as release-ready content.
 - Validate wide and narrow compositions, including split-screen browser use and ultrawide monitors. Keep the hero's primary action visible and make image overlays legible across crops.
 - Use real, authorized photographic assets. Prefer a nonvideo fallback when media is unavailable. Avoid adding automatic large-motion backgrounds to the hero.
@@ -147,6 +135,6 @@ None blocking the present **visual/UX direction**. Actual content, schedules, so
 
 - [Web design foundations](web-design-foundations.md) (`KBWD`) — brand system, themes, imagery, type, accessibility.
 - [Shared UI components](shared-ui-components.md) (`KBUI`) — header, buttons, cards, states and responsive controls.
-- [Public website presentation and navigation](../public-website/presentation-and-navigation.md) (`WEB-001`–`WEB-005`) — **canonical** public site and application handoff.
+- [Public website presentation and navigation](../public-website/presentation-and-navigation.md) (`WEB-001`–`WEB-006`) — **canonical** public site and application handoff.
 - [Application wireframe review](app-wireframes/README.md) — reference for shared continuity and app flows, not a homepage wireframe.
 - Karlbrüder Identity Manual — institutional source, restricted to authorized members/partners.

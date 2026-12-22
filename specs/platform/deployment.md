@@ -1,14 +1,7 @@
 # Deployment
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-21
-
-| Field | Value |
-| --- | --- |
-| Status | Draft |
-| Scope | Production Compose stack on one EC2 host, and how that stack is deployed |
-| Applications | landing, frontend, backend, AWS, Supabase |
-| Sources | Product-owner stack clarification; [decision 0003](../decisions/0003-local-and-production-stacks.md); [#11](https://github.com/karlbruder/karlbruder_monorepo/issues/11), [#12](https://github.com/karlbruder/karlbruder_monorepo/issues/12), [#25](https://github.com/karlbruder/karlbruder_monorepo/issues/25), [#13](https://github.com/karlbruder/karlbruder_monorepo/issues/13), [#23](https://github.com/karlbruder/karlbruder_monorepo/issues/23), [#42](https://github.com/karlbruder/karlbruder_monorepo/issues/42); private frontend deployment draft |
+**Last updated**: 2026-12-22
 
 ## Goal
 
@@ -18,12 +11,12 @@ owns current infrastructure details and release mechanics.
 
 ## Shared rules
 
-- **DEP-001:** Production infrastructure belongs in the Karlbrüder AWS account. The landing account-migration issue moves hosting away from a personal account.
+- **DEP-001:** Host the public site and application in the Karlbrüder AWS account. Verify routing before retiring previous hosting.
 - **DEP-002:** Both cloud environments run production mode through `compose.production.yml`, containing Nginx, landing, frontend, and backend containers. Supabase supplies hosted Auth and PostgreSQL. Domain data uses `public`. There is no PostgreSQL container in production mode.
 - **DEP-003:** Human access, application credentials, and workflow credentials have separate responsibilities. Use authorized secret/configuration mechanisms. Never commit cloud or database credentials.
 - **DEP-004:** Prod answers the landing names `karlbruder.com` and `prod.karlbruder.com`, and the application names `app.karlbruder.com` and `app-prod.karlbruder.com`. Dev answers `dev.karlbruder.com` for the landing site and `app-dev.karlbruder.com` for the application. Nginx sends a landing name to the landing container. It sends `/api` and `/api/...` on an application name to the backend unchanged, and every other application request to the frontend container. Frontend deep links and Supabase callbacks must work through this entry point.
 - **DEP-005:** Cloudflare nameservers serve DNS. Each public name above is a proxied A record to that environment's EC2 Elastic IP. Cloudflare manages public TLS and redirects HTTP 80 to HTTPS 443. The origin uses a self-signed certificate on Nginx with HTTPS 443 and Cloudflare Full mode. A test environment is required before live operation.
-- **DEP-006:** A deploy verification checks the expected application release and relevant API/database behavior. Artifact publication alone does not verify deployment.
+- **DEP-006:** Verify the public site, application, API liveness and release metadata after deployment. Database connectivity checks remain separate from release verification.
 - **DEP-007:** Application file storage uses Amazon S3. Application email uses AWS SES via SMTP. Configure backend access to these services; the local Ministack emulator is not a production service.
 - **DEP-008:** Only Nginx publishes a production application host port: 443. The frontend and backend communicate over the Compose network and do not publish host ports. Port 80 redirection happens at Cloudflare, preserving the HTTPS-only EC2 origin.
 - **DEP-009:** Each cloud environment sends production container standard output and standard error to its service’s Terraform-managed CloudWatch log group. Retain logs indefinitely and protect the group from Terraform destruction. Configure CloudWatch Logs data protection policies for the backend log groups in dev and prod. Verify masking with synthetic values that match the selected identifiers.
@@ -109,17 +102,11 @@ Domain access goes through FastAPI. Disable the hosted Data API in both cloud
 environments. Any deliberately exposed data needs explicit grants and appropriate
 Row Level Security. Verify hosted configuration separately from deployment.
 
-## Earlier deployment issues and reconciliation
-
-Earlier issues describe superseded zip/SCP and build-on-host stages. Their
-historical mapping is retained in the [deployment guide](../../docs/deployment.md#earlier-deployment-issues-and-reconciliation).
-They do not override decision 0003 or establish the live rollout state.
-
 ## Acceptance criteria
 
 - **DEP-AC-001:** After landing migration, deployment publishes to the intended organizational target and public routing serves that target correctly before the old hosting is retired.
 - **DEP-AC-002:** The implemented `compose.production.yml` runs Nginx, landing, frontend, and backend without PostgreSQL or Ministack containers. The backend uses Supabase PostgreSQL's `public` schema.
-- **DEP-AC-003:** When the ECR deployment from issue #23 is delivered, a workflow publishes the application image, the host runs it through the managed deployment path, the combined application stack responds, and the superseded zip/build path is removed.
+- **DEP-AC-003:** A release publishes the selected images to ECR. The target host runs those images after the Session Manager update. Both sites and the API respond through the intended environment.
 - **DEP-AC-004:** In a released frontend environment, a refreshed deep link and an authentication callback return to the expected application and API paths.
 - **DEP-AC-005:** Before live participant-data collection, HTTPS, restricted proof access, and the agreed pre-production verification are in place.
 - **DEP-AC-006:** `/api/users/me` reaches the backend with the full path preserved, while a refresh on `/tournaments/:tournamentId/registration` reaches the frontend. Unknown API routes are not served as SPA HTML.
@@ -131,18 +118,18 @@ They do not override decision 0003 or establish the live rollout state.
 
 - **DEP-AC-012:** With Nginx running and a requested upstream unavailable, the corresponding hostname returns the maintenance page with HTTP 503. After that upstream starts, requests reach it without restarting Nginx.
 
-## Open questions
-
-None about the selected stack, domains, application routing, DNS, or TLS. The remaining engineering and operational work is preserved below; it does not require repeating those product decisions.
+- **DEP-AC-013:** A release can pass verification without calling the database diagnostics. If the backend was deployed, its release identifier and build time must match the expected release.
 
 ## Implementation and operations decisions
+
+- The [release verifier](../../docs/deployment.md#release-verification) checks the running release independently of database diagnostics.
 
 - Verify live rollout state, IAM grants, GitHub environment protections, Session
   Manager access, networking, and hosted Supabase settings. Source configuration
   and historical issue status do not establish them.
 - Define and verify failed-release recovery, database/object backup-and-restore,
-  and landing account/DNS cutover and rollback procedures. Apply PRIV-011's interim
-  indefinite retention. Do not retire the old hosting before cutover verification.
+  and landing account/DNS cutover and rollback procedures. Guild admins decide participant retention under
+  [PRIV-011](../tournaments/consent-and-privacy.md#rules). CloudWatch log retention is separate. Do not retire the old hosting before cutover verification.
 - Keep workflow credential policy aligned with [team access](team-access.md#implementation-and-operations-decisions)
   and decisions 0004 and 0005. Existing release checks are described in the guide.
 

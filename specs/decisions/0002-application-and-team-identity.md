@@ -1,7 +1,7 @@
 # 0002: Application and team identity
 
 **Created**: 2026-10-17
-**Last updated**: 2026-10-17
+**Last updated**: 2026-12-22
 
 | Field | Value |
 | --- | --- |
@@ -17,7 +17,7 @@ The tutorial originally used Cognito. Later issues replace it with Supabase Auth
 
 Supabase Auth owns application identity. The frontend uses its SDK for sessions, and the backend verifies Supabase access tokens. Cognito is historical direction and must not be reintroduced from the tutorial issue.
 
-The owner's subsequent access clarification grants guild staff (admins) full application access across all tournaments. There are no event-specific admin assignments. The backend must use a trusted admin role representation; its storage is an implementation detail.
+Guild staff (admins) manage all tournaments. There are no event-specific admin assignments. The backend must use a trusted admin role representation. Its storage is an implementation detail.
 
 AWS team identity follows Google/Gmail through Auth0 to IAM Identity Center. That operational identity does not replace Supabase application identity or grant application admin permissions.
 
@@ -26,5 +26,9 @@ AWS team identity follows Google/Gmail through Auth0 to IAM Identity Center. Tha
 - Token verification and application authorization remain separate checks.
 - The `auth` schema remains Supabase-managed. Domain records use `public`.
 - The initial identity-verification endpoint does not require a local users table. Later domain ownership may reference Supabase subjects without duplicating the authentication system.
-- Email/password and Google flows are desired capabilities; an issue marked Done does not verify that each flow is present in this checkout.
-- Issue #3's references to #19 as shared frontend session work are stale. Issue #18 is the frontend Supabase source; #19 now concerns AWS access.
+- The backend trusts verified role claims until refresh or expiry. This avoids a live account lookup on every privileged request. A recently demoted admin can temporarily retain access.
+- Staff can demote themselves or the last admin through the ordinary role editor. The guild accepts the risk of temporary loss of staff access because an authorized operator can restore privileges through Supabase. No special last-admin workflow is required.
+
+## Deferred email localization
+
+Account emails currently use Portuguese. If localization is introduced, retain one template per message type with language branches based on the account’s saved language preference in `user_metadata`. Save that preference at sign-up and when the person changes language. A separate email hook would require a new decision. See the [Auth email runbook](../../docs/runbooks/supabase-auth-email-ses.md).

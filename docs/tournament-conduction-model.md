@@ -1,7 +1,9 @@
 # Tournament conduction model
 
 **Created**: 2026-11-27
-**Last updated**: 2026-12-14
+**Last updated**: 2026-12-22
+
+> The early model predates the current competition engine. Its proposed start lock and check-in step do not govern roster preparation, round targets or club preferences. Automatic escalation from warnings to cards or expulsion is historical. Apply the [current Monomachia sanctions](../specs/tournaments/events/monomachia-2027.md#sanctions-and-exceptional-outcomes). See the [current competition rules](../specs/tournaments/conduction.md#rules).
 
 This is the technical model for tournament conduction. Configuration and explicit start are implemented. Sporting operations remain proposed. The governing contracts are [conduction](../specs/tournaments/conduction.md), [Monomachia](../specs/tournaments/events/monomachia-2027.md#conduction-rules), and [results](../specs/tournaments/results.md). The [validation handoff](tournament-conduction-validation.md#modeling-handoff) records the approved source and prototype limits. This document does not depend on the owner's unpublished file or the prototype's in-memory objects.
 

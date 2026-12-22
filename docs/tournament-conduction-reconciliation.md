@@ -1,6 +1,8 @@
 # Tournament conduction reconciliation
 **Created**: 2026-12-20
-**Last updated**: 2026-12-20
+**Last updated**: 2026-12-22
+
+> Historical review from 20 December 2026. The [current competition rules](../specs/tournaments/conduction.md#rules) supersede the original Swiss assumptions and match workflow. The integrated clock is deferred. Staff call athletes verbally and save multiple exchanges together.
 
 ## Sources and authority
 
@@ -18,7 +20,7 @@ The owner's explicit decisions establish event configuration, publication-time s
 | Arena | `generate_round`, finals and ties allocate with generation-time selections. Pairing edits reuse draft Arena data | Staff review Arena configuration at publication and retain published assignments |
 | Draws | `standings` awards zero for 0–0 and 21 units for other equal scores | Keep code, correct outdated MONO-013 and review advice |
 | Swiss | Old MONO-016 prohibits same-school round one and ignores school later. It allows staff-authorized repeats | Conditional same-school avoidance throughout. No repeat exception in the regulation |
-| Tie-breaks | Engine groups by ranking points and uses points-based extra competition. Old spec requires first-hit duels, count of 3-point actions and age | Final/tag extra match or points-based round robin. Remaining ties and qualification rules require decisions |
+| Tie-breaks | The engine generates extra matches and points-based round robins at the cut and in finals. The prototype uses first-hit duels and age. | Use [MONO-014 and MONO-017–019](../specs/tournaments/events/monomachia-2027.md#conduction-rules) for qualification, scheduling, finals and tags. |
 | Discipline | API accepts yellow/red deductions. No verbal or black-card occurrence model. Old spec requires numerical promotions and automatic WO | Judge-selected sanctions. No automatic chain. Retain earlier results and apply explicit WOs to published future matches, as settled by the owner |
 | Participants | External entries work without accounts, but parser and service reject name/school homonyms | Preserve each row as a distinct identity. Fixed in this change |
 | Clock and review | Match-save API has no start/pause/resume or reopen action | Dedicated lifecycle work is still needed |
@@ -32,8 +34,8 @@ The owner's explicit decisions establish event configuration, publication-time s
 - Distinguish attendance from sporting eligibility. The existing `active` action changes participation, not check-in.
 - Preserve two external athletes with the same name and school, and one manual plus one registered homonym. Do not infer linking from names.
 - Repeated external rows are distinct people unless a stable source identity or accepted operation identifies a retry. Registration IDs and stale revisions remain separate safeguards.
-- Ringout restarts the same bound. A judge-controlled exit interruption is listed among clock pauses on pages 12–13. Ordinary ALTO remains running time.
-- Preserve pending states for cut ties, final seed equality, repeated tie-break equality, impossible pairings and exceptional endings.
+- Ringout restarts the same bound. A judge-controlled exit interruption is listed among clock pauses on pages 12–13. An ordinary Halt (ALTO) leaves the clock running.
+- Keep unresolved qualifying places and awards pending until extra play or a staff decision settles them. Equal seeds use the existing automatic order after first blood. Preserve explicit decisions for impossible pairings and exceptional endings.
 - Tags need participant membership and a filtered main-phase standings projection. Existing registration tag management does not prove competition filtering. Separate award management is outside the requested scope.
 - Existing match-duration E2E saves and reloads a setting. It does not prove published-match behavior.
 
@@ -50,7 +52,7 @@ The owner's explicit decisions establish event configuration, publication-time s
 
 ## Decision boundaries
 
-[MONO-Q1–Q8](../specs/tournaments/events/monomachia-2027.md#open-sporting-decisions) cover cut ties, final seeding, remaining ties, impossible pairings, black-card consequences, inability to continue, discretionary awards or off-Arena scope. The negative-score bonus question has been resolved.
+The original review raised sporting questions about qualification, tie-breaks, pairing and sanctions. The [event rules](../specs/tournaments/events/monomachia-2027.md#conduction-rules) record the subsequent decisions.
 
 TC-Q1 is retired. The owner confirmed that no historical-data migration is needed. MONO-Q7 is also resolved: floor negative scores to zero for bonus calculation only. Withdrawal preserves earned points and ranking position with a note. Black-card disqualification excludes the athlete from rankings regardless of points. The owner subsequently confirmed that earlier results remain and already published future matches receive WO decisions. Withdrawal retains the partial match score. For a single withdrawal the opponent receives exactly 1 ranking point without bonus, and the withdrawing athlete receives zero for that match. The owner withdrew the proposed qualification chain. Do not introduce victories or accumulated match points as tie-breakers. The owner also clarified that an injured athlete unable to continue loses even when ahead on the partial score. This is the approved result policy. The existing absence calculation supplies the desired credit, but a distinct injury/withdrawal label and reason remain implementation work.
 
@@ -69,8 +71,6 @@ No staging, commits, pushes or publication were performed. The pre-existing PDF 
 
 The owner requires tag-filtered main-phase standings, with the highest-ranked athlete visible within the selected tag. Separate tag-award records and event-specific prize-management models are unnecessary. The current competition stores final order and computes standings from confirmed matches. Registration tags are not yet carried into its participant projection.
 
-Penalties outside a match are required feature work. MONO-Q8 is retired. MONO-Q9 records the remaining deduction-attribution questions. The remaining sporting decisions are MONO-Q1–Q4 and MONO-Q6. These decisions do not block committing the verified participant fix, draw tests, serialized E2E configuration or documentation.
-
-The owner limits outside-match penalty entry to red and black cards. Organizers apply yellow-card deductions in the next match. No standalone outside-match yellow deduction is required. No outside-origin note or metadata is needed for that yellow. Only red-card phase attribution remains to clarify for outside-match penalties.
+The guild subsequently settled interrupted matches and sanctions outside a match. See [MONO-012, MONO-015 and MONO-033](../specs/tournaments/events/monomachia-2027.md#conduction-rules). The guild also adopted extra play at the cut and first blood for ordering qualified finalists. A tied deciding match continues beyond either limit. Staff resolve any remaining decisive round-robin tie.
 
 The maintained [implementation backlog](../e2e/conduction-implementation-backlog.md) tracks features and fixes separately from unresolved product scenarios. Use it for remaining work, including penalties outside a match.

@@ -1,7 +1,7 @@
 # 0001: Public website and authenticated application
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-01
+**Last updated**: 2026-12-22
 
 | Field | Value |
 | --- | --- |
@@ -15,12 +15,13 @@ The repository contains a public website in `landing/` and an application formed
 
 ## Decision
 
-The public website introduces Karlbrüder at `karlbruder.com` and links visitors to event information, social channels, and the application at `app.karlbruder.com`. Registration enters the application through `/tournaments/registration` and requires authentication. Monomachia is its first major event. Membership and equipment inventory are future application capabilities.
+The public website presents the guild and its events. The application owns authentication, tournament selection, self-registration, personal records, payments and competition results. Public details and published public results are available to guests. Internal events require guild membership or staff access.
 
 ## Consequences
 
-- Registration UI belongs in `frontend/` and uses the shared backend.
-- A public `/monomachia` presentation page may remain in `landing/`. Its registration entry point must lead into the application.
-- Issue #20's generic tournament model remains useful but must support authenticated ownership.
-- Issue #21's landing-form placement and submission references in #24 must be reconciled with this decision before dependent implementation. Those issues have not been edited by writing this record.
-- The owner's later answers resolve guest access: public tournament listings/details are available without sign-in, and non-internal results may be made public. Internal tournaments/results require guild membership, including guild staff access. Registration is self-only, and personal records require authentication. These rules supersede the original undecided read-only visibility noted during initial drafting.
+- The website can identify a public event to link directly to its application details. The application checks registration availability, permissions and eligibility. This keeps the same rules for visitors arriving from any source.
+- Visitors can read event information before signing in. Only the application collects personal registration data and payment proofs.
+
+## Route history
+
+The original October decision named `/tournaments/registration`. That address remains a compatibility redirect. On 22 December 2026 the owner clarified that an event’s Register link should open its own details, avoiding a second event search. See [WEB-003](../public-website/presentation-and-navigation.md#rules) and the [catalog](../tournaments/catalog.md#rules).

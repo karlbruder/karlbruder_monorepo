@@ -1,7 +1,7 @@
 # Karlbrüder frontend
 
 **Created**: 2026-01-11
-**Last updated**: 2026-12-21
+**Last updated**: 2026-12-22
 
 React and TypeScript application built with Vite. Supabase owns authentication.
 FastAPI owns domain rules and data. The public website lives in `landing/`.
@@ -84,7 +84,20 @@ store, never in frontend code, `VITE_*`, READMEs, or env examples.
 
 ### Tournament requests
 
-Without explicit query parameters, the registration page finds Monomachia through `GET /api/tournaments`, filtered by name and the 2027 date range. It requires one matching event and uses its returned ID. No match shows an unavailable state. Multiple matches are an error. No tournament ID is configured in the frontend.
+The catalog at `/tournaments` opens details at `/tournaments/:tournamentId`.
+Registration uses `/tournaments/:tournamentId/registration`. The legacy
+`/tournaments/registration` redirects to the catalog without a valid
+`tournament_id`, or to the selected registration route with a valid ID.
+
+The signed-in home shortcut looks for exactly one visible tournament whose
+name starts with Monomachia and whose start year is 2027. Without a unique
+match, the shortcut is unavailable. The registration page itself uses the ID
+in its route.
+
+**Known gaps against [CAT-014–016](../specs/tournaments/catalog.md#rules).**
+Event details lack a Register action. The overview also renders competition
+navigation and a podium section before the event, including while registration
+is open. The management shortcut depends on staff access alone. Internal events lack Start now. The catalog calculates Live and Concluded from dates alone, ignoring manual starts and early final publication.
 
 Keep `VITE_API_BASE_URL=/api`.
 
@@ -178,7 +191,7 @@ Its rounder letterforms and softer corners can change heading wraps. The
 | Wireframes | Frontend counterpart |
 | --- | --- |
 | WF-17, WF-07 | Signed-in home and personal registration list |
-| WF-01, WF-02 | Discovery and event-detail visual patterns inform the existing Monomachia entry. The catalog and standalone detail remain proposals. |
+| WF-01, WF-02 | Catalog and tournament details exist. The registration action and pre-event presentation need alignment with the catalog rules. |
 | WF-03 | Sign-in, sign-up, email verification, recovery, and password update |
 | WF-04, WF-05, WF-06 | Registration form, Pix and proof, and status panels within the tournament registration route |
 | WF-08, WF-24 | Participant corrections and tag selection within the existing registration journey |
@@ -212,7 +225,6 @@ The build runs TypeScript checks and generates static assets in `dist/`. Preview
 
 [Repository setup](../README.md) · [Specifications](../specs/README.md) · [Frontend structure](../specs/decisions/0006-frontend-application-structure.md)
 
-
 ## Staff payment review
 
 Admins can open payment review from the home screen or `/staff/payment-reviews`.
@@ -225,7 +237,6 @@ A stale proof or competing decision requires refreshing and inspecting evidence
 again. Draft amount and rejection text are retained. Backend authorization and
 capacity checks apply to every decision. The interface offers Portuguese and English.
 See the [administration specification](../specs/tournaments/administration.md#staff-payment-review-screens).
-
 
 ## Participant payment outcomes and notification links
 

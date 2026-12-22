@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-20
+**Last updated**: 2026-12-21
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -26,7 +26,7 @@ filter the event start by inclusive calendar dates in UTC−03:00. A tournament 
 is unique. Staff may provide it or let the application derive it from the name
 and event year. Duplicate slugs return 409.
 
-`starts_at` and `ends_at` are event timestamps. Registration uses inclusive
+`starts_at` and `ends_at` are event timestamps. The current backend accepts a missing end date. Registration uses inclusive
 `registration_opens_on` and `registration_closes_on` dates in fixed UTC−03:00.
 Staff may close registration independently with `is_registration_closed`.
 A null `competitor_capacity` means unlimited capacity. `payment_due_at` is a
@@ -42,13 +42,23 @@ non-admins receive 403.
 - `GET /api/staff/tournaments/{tournament_id}` reads its configuration.
 - `PUT /api/staff/tournaments/{tournament_id}` replaces the configuration using
   the create fields. The last staff save takes effect.
-- `DELETE /api/staff/tournaments/{tournament_id}` deletes a tournament with no
-  registrations. It returns 204 on success and 409 if a registration exists.
+- `DELETE /api/staff/tournaments/{tournament_id}` returns 204 on success and
+  409 if any registration exists, including a cancelled registration.
 
 Staff projections include `pix_key`. Public catalog responses do not. A duplicate
 slug or a capacity below confirmed participation returns 409. A failed database
-transaction does not publish a partial configuration. Tournament change
-notifications are not implemented. Future results must also prevent deletion.
+transaction does not publish a partial configuration. Saving configuration sends no automatic notice.
+
+Current gaps against [catalog](../../../specs/tournaments/catalog.md#rules) and
+[ADM-015](../../../specs/tournaments/administration.md#rules) include optional
+end dates, permitting public events to become internal and no explicit check for
+generated brackets or results before deletion. The editor converts local dates
+to UTC timestamps. Direct time-zone questions to the guild by email.
+
+Only a staff IT administrator may exceptionally remove a protected tournament
+directly in the database. Foreign keys may block deletion and cascading deletes
+can remove related records. Review dependencies and the effect on registration
+and competition history before any such intervention.
 
 ## Registration
 
@@ -117,12 +127,19 @@ status. Capacity is null when unlimited. Only confirmed registrations whose prod
 snapshot or null when no snapshot exists. Guests receive 401 and authenticated
 non-admins receive 403 on these staff resources.
 
-`GET /api/staff/tournaments/{id}/registration-summary` returns counts, occupied
-seats, capacity, and product-level and tournament-level monetary metrics. It is
-independent of athlete-list filters. Prices come from order items. Received amounts
-come from verified payments, less completed refunds. Refund eligibility at
-cancellation determines whether cancelled prices remain included. Staff access
-is required.
+The staff athlete list requests `GET /api/staff/tournaments/{id}/registration-summary`
+once per summary load, independently of list filters. Admin access is required.
+The response includes tournament and offering counts, seat availability and BRL
+totals from a single query. Each monetary metric includes a decimal string with
+two fractional digits, a completeness flag and a missing-registration count.
+
+The latest upgrade price takes precedence over the original order item amount.
+The current calculation sums upgrade discounts only. Individual guild subsidies
+under [SUM-005](../../../specs/tournaments/registration-summary.md#rules) are
+still unsupported. A verified zero payment counts when retaining a cancelled
+entry’s price with application refunds disabled. Received includes verified
+payments less refunds marked completed. Returns handled entirely outside the
+application do not change it.
 
 `PATCH /api/staff/tournaments/{id}/products/{offering_id}/capacity` changes
 `consumes_capacity` only before the first purchase of that offering. A later
@@ -288,25 +305,28 @@ product and price. Tournament payment settings optionally store a `pix_key`.
 A blank key creates no settings row. The public catalog does not expose the key.
 
 The owner reads `GET .../registrations/{registration_number}/payment` for the
-registration status, purchased price, deadline, optional Pix key, and latest
-proof metadata. Other callers, including admins, receive 404. An absent key is
-returned as null.
+purchased price, verified payment total, deadline, optional Pix key, latest proof
+metadata and proof history. A signed-in user other than the owner receives
+404, even with admin access. An absent key is returned as null.
 
 The owner requests `POST .../payment-proof/upload-url`, uploads using its
 required headers, then submits `storage_key` and `original_file_name` to
 `POST .../payment-proof`. The optional filename supplied when requesting the URL
 also determines the extension retained in storage keys. A first valid proof sets
 `awaiting_payment_confirmation`. Replacement is allowed while awaiting payment
-or confirmation. Earlier proofs are retained, but the owner download route
-`GET .../payment-proof` returns only the latest.
+or confirmation. Confirmed and waitlisted owners can submit additional
+proofs. Cancelled registrations reject new uploads. The owner download route
+`GET .../payment-proof` defaults to the latest proof. Supply `document_id`
+to open an earlier proof belonging to the same registration.
 
 ### Staff review
 
 `GET /api/staff/tournaments/payment-reviews` lists pending reviews across
 tournaments. It supports pagination and an exact `registration_number` filter.
-The queue includes the latest undecided proof for registrations awaiting review,
-including eligible cancelled registrations. It omits contact, identity, safety,
-and storage fields.
+Before the first approval, the queue includes only the newest proof if undecided.
+After approval, every later undecided proof is listed individually. Pending
+proofs remain reviewable after cancellation. The queue omits contact details,
+identity document numbers, safety notes and storage fields.
 
 `GET /api/staff/tournaments/payment-reviews/{registration_number}` returns the
 staff registration projection, price, deadline, capacity, proof history,
@@ -324,13 +344,16 @@ at most two decimal places. Rejection requires a nonblank reason and no amount.
 The amount received can differ from the purchased price. The server records the
 actor and time.
 
-Only the latest undecided proof is eligible. Stale or repeated decisions return
-409. Approval of an active minor's registration also requires a parental form.
+Stale or repeated decisions return 409. Initial approval of an active minor’s
+registration also requires a parental form.
 Payment deadlines and closed registration windows do not prevent review.
 
 Approval records the review, payment, association, and participation outcome in
-one transaction. An active registration becomes `confirmed` or `waitlist` based
-on capacity. Rejection returns an active registration to `awaiting_payment`.
+one transaction. For an active registration, initial approval confirms an
+exempt offering or determines the competitor’s place based on capacity.
+Initial rejection returns it to `awaiting_payment`. Additional approvals add
+receipts without changing participation. Additional rejections preserve the
+original approval. Discounts come from complimentary upgrade decisions.
 A new proof clears the current rejection projection while retaining its history.
 A cancelled registration stays cancelled when its pending proof is reviewed.
 
@@ -424,7 +447,7 @@ requires admin access. Services also enforce record-level rules.
 Tournament services own registration, proof review, and their associations.
 Karlmart owns shared payment and refund facts. Payment review and cancellation
 lock the tournament and registration in the same order and commit related facts
-in one transaction. See the [payment persistence contract](../../../specs/tournaments/payments-and-confirmation.md#persistence-contract),
+in one transaction. See the [payment rules](../../../specs/tournaments/payments-and-confirmation.md#rules),
 [decision 0009](../../../specs/decisions/0009-shared-payments-and-domain-associations.md),
 and [decision 0010](../../../specs/decisions/0010-database-functions-trigger-and-procedures.md).
 

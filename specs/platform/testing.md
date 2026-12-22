@@ -1,37 +1,15 @@
 # Backend concurrency testing
 
 **Created**: 2026-11-04
-**Last updated**: 2026-11-26
-
-| Field | Value |
-| --- | --- |
-| Status | Deferred engineering follow-up |
-| Scope | A future issue for a shared pytest marker and race-test methodology |
-| Applications | backend |
-| Source | Product-owner direction during issue #60 implementation on 4 November 2026 |
+**Last updated**: 2026-12-22
 
 ## Decision and current scope
 
-Defer the new payment-review concurrency test suite and its special test-runner
-integration from issue #60. Keep the production transaction locks, current-proof
-checks, atomic persistence, and capacity rules. Ordinary workflow and rollback
-tests remain in scope. Existing registration concurrency coverage is preserved.
+Competing requests must preserve the same registration, payment and capacity rules as sequential requests. In particular, [CAP-003 and CAP-AC-002](../tournaments/capacity-and-waitlist.md) prohibit overbooking the last seat. Sequential tests alone cannot verify this.
 
-Earlier experimental race tests ran during implementation. Their results remain
-historical evidence in the saved issue plan. Those tests are removed from the
-current change and are not maintained regression coverage.
+The shared concurrency test suite and marker remain deferred. Preserve existing coverage for registration number allocation and concurrent message dispatch. Ordinary workflow and rollback tests remain necessary.
 
-This defers test infrastructure and coverage, not the required behavior under
-concurrent requests. In particular, [CAP-003 and CAP-AC-002](../tournaments/capacity-and-waitlist.md)
-still require that competing confirmations cannot overbook a tournament.
-Sequential tests alone do not establish that acceptance criterion.
-
-## Future issue: standardize concurrency tests
-
-Create a separate delivery issue from this specification when that work is scheduled.
-No GitHub issue is created by recording this follow-up.
-
-The issue must:
+## Proposed concurrency checks
 
 - Register a `concurrency` pytest marker and document how to select the marked tests.
 - Inventory race-sensitive behavior across the implemented backend workflows and
@@ -44,8 +22,7 @@ The issue must:
 - Define how fresh-session reads verify committed outcomes and how mocked external
   calls verify that delivery follows commit and does not replay on conflicts.
 - Decide and document default test selection, explicit execution, and CI integration.
-  Keep ordinary tests isolated from committed race-test fixtures. Preserve database
-  evidence guards and guarantee test-stack cleanup.
+  Keep ordinary tests isolated from committed race-test fixtures. Verify evidence integrity through the application and clean up the test stack on failure.
 
 ## Initial race inventory
 
@@ -58,11 +35,7 @@ The issue must:
 | Proof replacement | Replacement versus approval/rejection. Review only the exact current submission and preserve proof history |
 | Commit and delivery | Verify saved outcomes and released locks before account lookup or SMTP. Delivery failure leaves the committed decision intact |
 
-The future inventory must inspect all implemented workflows rather than treating
-this initial list as exhaustive. Add later workflows when they exist, without
-building unrelated product features as part of the testing issue.
-
-## Acceptance for the future issue
+## Acceptance criteria
 
 - The marker is registered and its documented selection works.
 - Existing race coverage is assessed and retained or replaced with equivalent coverage.

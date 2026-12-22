@@ -1,7 +1,20 @@
 # Tournament conduction validation
 
 **Created**: 2026-11-19
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-22
+
+> This historical record describes the November prototype. Its attendance marks and cyclic Arena assignments were superseded. Seven rounds is the Monomachia staff override, independent of the example in this prototype. Automatic escalation from warnings to cards or expulsion is historical. Apply the [current Monomachia sanctions](../specs/tournaments/events/monomachia-2027.md#sanctions-and-exceptional-outcomes). See the [current competition rules](../specs/tournaments/conduction.md#rules).
+
+### Results review, 22 December 2026
+
+The [results specification](../specs/tournaments/results.md#confirmed-direction) governs current requirements. The following differences matter when using the November examples.
+
+- WF-14 and COND-WF-09 show a restricted internal event. Unauthorized visitors should see the same unavailable state as for a missing event. The participant directory is staff-only.
+- COND-WF-09 should show saved exchanges together. The provisional label stays until confirmation, even after fighting ends.
+- COND-WF-08 illustrates the intended correction process. The application still locks confirmed scores. A review notice must identify affected information without revealing the staff reason.
+- Extend COND-WF-07 and COND-WF-09 examples to cover one published discipline while another is running, tag standings and authorized video changes after publication.
+
+This comparison used the prototype sources and application code. No new browser walkthrough was performed.
 
 ## Purpose and current evidence
 
@@ -49,7 +62,7 @@ The issue's functional boundary takes precedence over the source's technical ske
 
 The cyclic allocation continues across added batches to keep the owner's requested count balance. With eight matches and three Arenas, the sequence is `1, 2, 3, 1, 2, 3, 1, 2`, with counts `3, 3, 2`. Forming Swiss opponents is a separate operation and retains the adopted recorded initial draw or supplied seed order.
 
-The public-facing sporting view excludes complete birth dates, registration identifiers, incident reasons, proofs, contacts, documents and internal staff history. Sharing its composition does not share private administrative panels. Internal events remain restricted to members and admins. Existing coverage/youth disclosures under PRIV-Q1 are still prerequisites for real event publication, and are not settled by this prototype.
+The public-facing sporting view excludes complete birth dates, registration identifiers, incident reasons, proofs, contacts, documents and internal staff history. Sharing its composition does not share private administrative panels. Internal events remain restricted to members and admins. Coverage and youth disclosures under PRIV-010 and PRIV-012 are still prerequisites for real event publication, and are not settled by this prototype.
 
 ## Source proposals adopted for the MVP
 
@@ -65,7 +78,7 @@ Operational proposals adopted from the source include draft/confirmation distinc
 | RES-Q2 | Resolved for this MVP by manual staff entry in RES-007. Participant import is not result import |
 | RES-Q3 | Resolved by accepted provisional updates in the shared view, with separate official/final states under RES-008/009 |
 | RES-Q4 | Correction history, review and in-view updates specified in RES-010. External/automatic correction notification recipients and channels remain deferred under the same question ID |
-| PRIV-Q1 / PRIV-Q4 | Remain in their existing owner. Conduction does not settle real disclosure wording, youth coverage readiness or general personal-data correction/deletion processes |
+| PRIV-Q1 / PRIV-Q4 | Subsequently resolved under PRIV-012 and PRIV-011. The guild handles approval and privacy requests outside the application. |
 | Sporting exceptional endings | The adopted functional outcome is an explicit organizational decision pending. No extra ranking criterion or arbitrary winner is approved |
 
 ## Prototype review contract
@@ -184,7 +197,7 @@ The next issue must translate functional contracts into technical choices, then 
 
 | Remaining topic | Owner and disposition |
 | --- | --- |
-| Real coverage wording, publication/youth readiness and broader personal-data correction/deletion | PRIV-Q1 and PRIV-Q4 in the [privacy specification](../specs/tournaments/consent-and-privacy.md#open-questions). A fictional prototype does not resolve these requirements |
+| Real coverage wording, publication/youth readiness and broader personal-data correction/deletion | See [PRIV-010–012](../specs/tournaments/consent-and-privacy.md#rules). The prototype does not establish approval of the actual text. |
 | External correction-notification recipients and channels | RES-Q4 in [results](../specs/tournaments/results.md#deferred-questions). In-view updates and republication are already specified |
 | Double WO, simultaneous reds, missing/equal birth dates | Adopted pending-review behavior under MONO-022. Dependent advancement/publication blocks. No additional automatic criterion was approved |
 | Source refresh/link conflicts, concurrency, production authentication, authoritative clock and live transport | Functional requirements in TC/RES to model and implement. The demo does not simulate every integration. They are not newly unresolved sporting policies |

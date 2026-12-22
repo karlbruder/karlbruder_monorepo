@@ -1,7 +1,9 @@
 # Tournament conduction persistence and operations
 
 **Created**: 2026-11-27
-**Last updated**: 2026-12-14
+**Last updated**: 2026-12-22
+
+> The proposed attendance operation and configuration lock below are historical. The roster and editable competition settings have since changed. Automatic escalation from warnings to cards or expulsion is historical. Apply the [current Monomachia sanctions](../specs/tournaments/events/monomachia-2027.md#sanctions-and-exceptional-outcomes). See the [current competition rules](../specs/tournaments/conduction.md#rules).
 
 This document extends the [policy model](tournament-conduction-model.md). Configuration and start are implemented. Other operations and entities remain proposals. The governing rules remain [TC-001–026](../specs/tournaments/conduction.md#rules), [MONO-006–022](../specs/tournaments/events/monomachia-2027.md#conduction-rules), and [RES-001–012](../specs/tournaments/results.md#confirmed-direction). The current catalog, registration and identity systems remain authoritative for their own data.
 

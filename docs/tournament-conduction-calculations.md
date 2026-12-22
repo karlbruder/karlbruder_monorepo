@@ -1,7 +1,9 @@
 # Tournament conduction calculations and corrections
 
 **Created**: 2026-11-27
-**Last updated**: 2026-12-11
+**Last updated**: 2026-12-22
+
+> The Swiss examples below illustrate an earlier proposal. The initial order, bye example and seven-round fixture do not define current pairing requirements. Automatic escalation from warnings to cards or expulsion is historical. Apply the [current Monomachia sanctions](../specs/tournaments/events/monomachia-2027.md#sanctions-and-exceptional-outcomes). See the [current competition rules](../specs/tournaments/conduction.md#rules).
 
 This technical proposal works through the [policy model](tournament-conduction-model.md) and [persistence and operations contracts](tournament-conduction-persistence.md). The governing rules are [TC-014–026](../specs/tournaments/conduction.md#rules), [MONO-006–022](../specs/tournaments/events/monomachia-2027.md#conduction-rules) and [RES-006–012](../specs/tournaments/results.md#confirmed-direction). All athletes, events and times below are fictional. No example is evidence that production conduction exists.
 

@@ -1,7 +1,7 @@
 # End-to-end tests
 
 **Created**: 2026-11-20
-**Last updated**: 2026-12-20
+**Last updated**: 2026-12-22
 
 Browser journeys exercise the application across real service boundaries with
 synthetic data. For rules about changing E2E tests and fixtures, also read
@@ -115,11 +115,11 @@ It does not establish coverage for complete tournament conduction.
 The [implementation backlog](conduction-implementation-backlog.md) tracks features,
 fixes and missing verification, including penalties outside a match.
 
-## Unresolved conduction scenarios
+## Conduction scenarios
 
-See [unresolved conduction scenarios](unresolved-conduction-scenarios.md) for
-concrete examples, owning question IDs, settled withdrawal behavior, and current
-verification limits. These scenarios are deferred, not skipped passing tests.
+See [conduction scenarios](unresolved-conduction-scenarios.md) for qualification,
+tie-breaks, withdrawals, sanctions and historical verification limits. Check the
+[implementation backlog](conduction-implementation-backlog.md) for remaining gaps.
 
 ## Maintaining feature seeds
 

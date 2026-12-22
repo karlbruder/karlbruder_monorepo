@@ -1,7 +1,7 @@
 # Specifications
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-30
+**Last updated**: 2026-12-22
 
 These living specifications describe required product behavior, architecture, and platform constraints. [Documentation](../docs/README.md) explains current implementation and operational procedures. [Decisions](decisions/README.md) retain significant choices and their rationale. Read only the relevant sections and decisions.
 
@@ -22,6 +22,7 @@ These living specifications describe required product behavior, architecture, an
 | Area | Specifications | Applications |
 | --- | --- | --- |
 | Public website | [Presentation and navigation](public-website/presentation-and-navigation.md) | landing |
+| Application Easter egg | [Jogo do Esgriminho (Little Swordsman Game)](esgriminho.md) | frontend, backend |
 | Identity | [Authentication and access](identity/authentication-and-access.md) | frontend, backend |
 | Tournaments | [Catalog](tournaments/catalog.md), [registration](tournaments/registration.md) | frontend, backend |
 | Tournament operations | [Payments and confirmation](tournaments/payments-and-confirmation.md), [capacity and waitlist](tournaments/capacity-and-waitlist.md), [administration](tournaments/administration.md), [registration summary](tournaments/registration-summary.md), [conduction](tournaments/conduction.md) | frontend, backend |
@@ -32,9 +33,7 @@ These living specifications describe required product behavior, architecture, an
 
 ## How to read status and rules
 
-All capability documents start as **Draft**. The product owner's explicit application boundaries are recorded as decisions. A draft collects known requirements and unresolved questions. It does not mean the feature is implemented or that every detail has been accepted.
-
-Each document states its delivery scope: initial platform, planned tournament extension, future capability, or platform foundation. A future requirement must not silently become part of an unrelated implementation task. Delivery order and task completion live in Issues and Projects.
+The specifications describe intended behavior. Use the [product scope](product.md#product-scope) to distinguish current and future capabilities. Decisions record durable boundaries. Verify implementation separately against current code and tests.
 
 Rule IDs such as `REG-001` identify intended behavior. Acceptance IDs such as `REG-AC-001` identify observable outcomes. Keep IDs stable when editing. Update a rule's wording and explain significant changes in the PR. Avoid reusing an old ID for a different requirement.
 
@@ -42,7 +41,7 @@ Open questions are unresolved. An illustrative status or implementation option m
 
 The [wireframes](design/app-wireframes/README.md) illustrate these contracts with stable screen IDs and selectable states. They are draft design artifacts: example values and proposed layouts do not resolve open questions or establish implemented behavior. Reference both the screen/state and the owning rule when scoping a UI issue.
 
-[Tournament conduction](tournaments/conduction.md) defines preparation, check-in, Arenas, calls and match/bound operation. [Monomachia](tournaments/events/monomachia-2027.md#conduction-rules) owns the adopted event-specific sporting policies. [Results](tournaments/results.md) owns the shared live consultation and final-publication boundary. The [validation record](../docs/tournament-conduction-validation.md) separates source adoption from later prototype review. Issue #91 delivers specifications and a simulated prototype, not production implementation.
+[Tournament conduction](tournaments/conduction.md) defines roster preparation, Arenas, exchanges and match scoring. [Monomachia](tournaments/events/monomachia-2027.md#conduction-rules) owns the adopted event-specific sporting policies. [Results](tournaments/results.md) owns the shared live consultation and final-publication boundary. The [validation record](../docs/tournament-conduction-validation.md) separates source adoption from later prototype review.
 
 The [conduction model](../docs/tournament-conduction-model.md) describes the proposed configurable policy boundaries and reference configuration. It links the persistence and calculation models and the [unpublished implementation drafts](../docs/tournament-conduction-implementation-drafts.md). These are technical proposals, not evidence of production implementation.
 
@@ -63,34 +62,3 @@ Use **guild staff (admin)** for the administrative role. In legacy material, "or
 5. Report gaps honestly. Code inspection, board status, and a successful runtime test are different forms of evidence.
 
 Code establishes observed implementation, not required behavior. READMEs own setup. [Guides and runbooks](../docs/README.md) own current mechanics and procedures. Keep only a brief implementation gap when it helps interpret a requirement. Link to the owning guide instead of copying commands or configuration inventories.
-
-## Project source map
-
-The first baseline was assembled on 17 October 2026 from the product owner's overview, all 20 items in the [Website project](https://github.com/orgs/karlbruder/projects/1), the Monomachia source notes, and a read-only inspection of this checkout. Those source notes now live in the Monomachia event specification.
-
-This historical map records the Website project inventory used for the 17 October 2026 baseline. Comments and linked PRs were not audited. Its status descriptions are historical provenance, not current implementation or project status.
-
-| Source | Specification destination | Treatment |
-| --- | --- | --- |
-| [#1: Create private app](https://github.com/karlbruder/karlbruder_monorepo/issues/1) | Product, architecture, membership | Preserve application separation and membership goal |
-| [#2: Cognito authentication](https://github.com/karlbruder/karlbruder_monorepo/issues/2) | Identity, decision 0002 | Historical implementation, superseded by Supabase |
-| [#3: Google sign-in](https://github.com/karlbruder/karlbruder_monorepo/issues/3) | Identity | Preserve OAuth flow; its references to #19 are stale because #19 now concerns AWS SSO |
-| [#6: Local Postgres](https://github.com/karlbruder/karlbruder_monorepo/issues/6) | Local development, data storage | Preserve local PostgreSQL foundation |
-| [#7: Local and deployed database](https://github.com/karlbruder/karlbruder_monorepo/issues/7) | Data storage | Preserve environment configuration and schema separation |
-| [#8: Dockerize applications](https://github.com/karlbruder/karlbruder_monorepo/issues/8) | Local development | Preserve containerized local workflow |
-| [#9: Backend JWT verification](https://github.com/karlbruder/karlbruder_monorepo/issues/9) | Identity | Preserve verified API identity |
-| [#11: Landing account migration](https://github.com/karlbruder/karlbruder_monorepo/issues/11) | Deployment | Planned account and hosting migration |
-| [#12: Landing continuous deployment](https://github.com/karlbruder/karlbruder_monorepo/issues/12) | Deployment | Issue body is empty; existing workflow is the baseline evidence |
-| [#13: Session Manager](https://github.com/karlbruder/karlbruder_monorepo/issues/13) | Deployment | Intermediate stage after #25, before #23 |
-| [#18: Supabase frontend authentication](https://github.com/karlbruder/karlbruder_monorepo/issues/18) | Identity | Desired email/password and recovery flows need verification despite Done status |
-| [#19: AWS SSO](https://github.com/karlbruder/karlbruder_monorepo/issues/19) | Team access | Separate operational identity from application identity |
-| [#20: Tournament models and APIs](https://github.com/karlbruder/karlbruder_monorepo/issues/20) | Tournament specs, data storage | Preserve domain rules; add authenticated ownership from the latest overview |
-| [#21: Public registration page](https://github.com/karlbruder/karlbruder_monorepo/issues/21) | Website, registration, decision 0001 | Landing form placement is superseded by authenticated application registration |
-| [#22: Repository documentation](https://github.com/karlbruder/karlbruder_monorepo/issues/22) | Local development, READMEs, runbooks | Preserve onboarding and configuration requirements |
-| [#23: ECR deployment](https://github.com/karlbruder/karlbruder_monorepo/issues/23) | Deployment | Planned replacement for zip/build-on-host deployment |
-| [#24: Monomachia visual identity](https://github.com/karlbruder/karlbruder_monorepo/issues/24) | Website, Monomachia event | Preserve event presentation; submission references follow decision 0001 |
-| [#25: EC2 and SCP deployment](https://github.com/karlbruder/karlbruder_monorepo/issues/25) | Deployment | Initial deployment stage, not the permanent target |
-| Project draft: monthly membership payment tracking | Membership | Future scope; fees, exemptions, and discounts unresolved |
-| Project draft: private frontend deployment | Deployment, decision 0003 | Resolved by owner: Nginx, landing, frontend, and backend in `compose.production.yml`, with hosted Supabase PostgreSQL |
-
-The existing Monomachia source document describes broader guild requirements than the current implementation issues. This set preserves them in the relevant tournament documents, including communications, administration, consent, and privacy. Proposed features there are not evidence of delivery.

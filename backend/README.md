@@ -1,7 +1,7 @@
 # Karlbrüder backend
 
 **Created**: 2026-01-09
-**Last updated**: 2026-12-21
+**Last updated**: 2026-12-22
 
 FastAPI service for the Karlbrüder application, using PostgreSQL for persistence and Poetry for dependency management.
 
@@ -111,6 +111,32 @@ Swagger UI is at `/api/docs`, with its redirect helper at
 ReDoc is disabled.
 Throttling is not implemented.
 
+### Identity and staff accounts
+
+Protected routes use a Supabase bearer token. The backend checks its signature
+against the project signing keys (ES256 or RS256), issuer, audience, expiry,
+required claims and authenticated role. `GET /api/users/me` returns the verified
+identity. The subject UUID identifies the owner of a registration. Missing or
+invalid credentials return 401. Verification outages return 503.
+
+Only admins may use these account operations. Other signed-in users receive 403.
+Keep the privileged Supabase key on the backend.
+
+- `GET /api/staff/users` returns account IDs, email addresses and effective roles.
+  Page numbers start at 1. The default page size is 50. The allowed range is 1
+  to 100. Follow `next_page` until null to search the complete directory.
+- `PATCH /api/staff/users/{user_id}` accepts only `role`. Valid values are
+  `regular_user`, `guild_member` and `admin`. The backend updates only
+  `app_metadata.karlbruder_role` through Supabase Auth administration.
+  Invalid requests return 422, missing accounts 404 and provider outages 503.
+  Admin promotions log the actor and target IDs.
+
+Missing or unrecognized role claims resolve to regular user. If the last admin
+is demoted, an authorized Supabase operator can restore the role through Auth
+administration. The account needs refreshed credentials to use the restored role.
+See [identity and access](../specs/identity/authentication-and-access.md#authorization-rules)
+and the [frontend account guide](../frontend/README.md#account-routes-and-supabase-redirect-urls).
+
 ## Database lifecycle
 
 FastAPI lifespan initializes and disposes sync and async resources. Domain workflows
@@ -130,6 +156,8 @@ are provided. Apply Alembic head before starting the API.
 - `/api/health/auth` checks the separately configured Auth database and reports whether `auth` exists. A local Supabase Auth stack is not included.
 
 These endpoints are public. Database diagnostics report schema presence separately from connectivity. Inspect the response body. They do not verify migrations. Connection failures return 503 and are logged.
+
+**Known gap against [DATA-008](../specs/platform/data-storage.md#rules).** Both database checks currently return a connection URL on success. Masking the password leaves the host, database name and username visible. The response and the tests that expect this URL need updating. Deployment verification uses liveness and metadata separately.
 
 ### Logging
 

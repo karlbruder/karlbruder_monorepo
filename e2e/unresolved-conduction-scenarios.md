@@ -1,28 +1,22 @@
-# Unresolved tournament conduction scenarios
+# Tournament conduction scenarios
 
 **Created**: 2026-12-20
-**Last updated**: 2026-12-20
+**Last updated**: 2026-12-22
 
-Return here before implementing or adding browser assertions for the cases below. The [Monomachia specification](../specs/tournaments/events/monomachia-2027.md#open-sporting-decisions) owns the decisions. This file supplies concrete test scenarios and links to those questions. Do not infer a winner from current code.
+Use the [event rules](../specs/tournaments/events/monomachia-2027.md#conduction-rules) for expected outcomes and the [implementation backlog](conduction-implementation-backlog.md) for known gaps. These scenarios describe intended behavior.
 
-Features and fixes with an agreed direction are tracked in the separate
-[implementation backlog](conduction-implementation-backlog.md). A product question
-blocks only the behavior that depends on its answer.
+## Qualification and tie-breaks
 
-## Sporting decisions to revisit
+- If a deciding fight reaches 120 seconds tied after five exchanges, record another exchange in the same match. Allow a later timestamp. Confirm only once the net scores differ.
+- A beats B, B beats C and C beats A with equal ranking points for one qualifying place. Staff choose who advances. Verify that the earlier match results and standings remain intact.
+- For one place between two athletes, play an extra match. At 3–3 after seven valid exchanges before time expires, keep recording exchanges in the same match. For two places among three athletes, compare ranking points from three round-robin matches. Never use age or first blood to award a place.
+- Second and third are already through with equal points. With four first bloods against two, the athlete with four receives seed B. If both have four, keep the automatic order. Both still face every other finalist.
 
-| Question | Scenario | Decision needed before a meaningful test |
-| --- | --- | --- |
-| MONO-Q1 | Three athletes clearly qualify. Two others tie on ranking points for the last final place | Whether the finals/tags extra-competition procedure also applies at the qualification cut, including larger tied groups |
-| MONO-Q2 | All four finalists are known, but two have equal ranking points | How to assign their A–D final positions without inventing a placement criterion |
-| MONO-Q3 | Two athletes play an extra deciding match, which ends 3–3 | How to continue the tie-break |
-| MONO-Q3 | Three tied athletes play a round robin and remain equal on ranking points | How to continue or resolve the remaining tie |
-| MONO-Q4 | Four athletes have completed three rounds and faced every opponent. Another round is requested | Whether to stop qualification, change the target, or allow an explicit exception to the repeat prohibition. Withdrawals may also leave no valid pairing |
-| MONO-Q6 | Both athletes are injured during the same match and neither can continue | Match outcome and ranking credit, while preserving recorded occurrences and partial scores |
+## Other sporting scenarios
 
-The current regulation already defines the first tie-break attempt for finals and tags: an extra match for two athletes and a points-based round robin for three or more. Do not treat those procedures as unresolved. It does not specify the repeated-tie cases above. The proposed ranking-points, victories and accumulated-match-points chain was withdrawn by the owner and must not be implemented.
+- If both athletes cannot continue at 8–5, preserve the partial score and history. Neither receives ranking credit. If the leader instead receives a black card, preserve the score, immediately disqualify the leader and award the opponent one ranking point without bonus.
 
-## Settled behavior
+- Four competitors have all faced each other after three Swiss rounds. If staff request another round, require explicit rematch authorization for that draw under [TC-031](../specs/tournaments/conduction.md#swiss-pairings-and-club-preferences). Declining leaves the draw unchanged.
 
 - If A leads 11–6 but withdraws, preserve 11–6 and the match history. B wins and receives exactly 1 ranking point without bonus. A receives zero ranking credit for this match. Earlier results and earned ranking points remain.
 - The existing `a_absent` or `b_absent` calculation supplies that ranking credit regardless of the partial score. It does not provide a distinct injury/withdrawal label or reason. Marking an athlete inactive alone does not change a match result.
@@ -34,16 +28,16 @@ The current regulation already defines the first tie-break attempt for finals an
 
 MONO-Q8 is resolved. Tags filter main-phase standings and identify the highest-ranked eligible athlete within that selection. Do not introduce separate award records or event-specific prize names. If several athletes remain tied, do not present an arbitrary unique winner.
 
-Recording penalties outside a match is required feature work. The regulation permits penalties outside the Arena on page 22. The outside-match flow supports red and black cards only. Organizers enter any yellow-card deduction in the next match, without a standalone outside-match deduction. Record that yellow normally in the next match. No outside-origin note or metadata is required. MONO-Q9 still requires the phase that receives a red-card deduction. Example: staff issue a sanction after qualification has closed but before the final begins. The test must not guess which standings change.
+Recording penalties outside a match is required feature work. The regulation permits penalties outside the Arena on page 22. The outside-match flow supports red and black cards only. Organizers enter any yellow-card deduction in the next match, without a standalone outside-match deduction. Record that yellow normally in the next match. No outside-origin note or metadata is required. Staff apply the red card to the relevant phase. Between qualification and the final, deduct from qualification only.
 
 
-## Current delivery and verification
+## Historical verification from the earlier checkpoint
 
 The current changes preserve distinct manual and CSV homonyms, retain registration-ID deduplication and atomic roster validation, protect draw ranking credit, and use the default Playwright worker count for E2E execution.
 
 - 71 selected backend tests and 13 CSV parser tests passed through Compose.
 - The new external-CSV browser journey passed on a fresh disposable stack with one worker. It covers invalid-file rejection, account-free import, distinct homonyms and persistence after reload.
 - The existing complete E2E run had 3 passes and 19 failures. Failures include outdated navigation and form locators. The suite is not green.
-- Publication snapshots, broader sporting-policy configuration, dedicated withdrawal recording, clocks, sanction history, tag-filtered standings, penalties outside matches and correction workflows remain outstanding implementation work. They are not all blocked by the questions above.
+- Publication snapshots, broader sporting-policy configuration, dedicated withdrawal recording, clocks, sanction history, tag-filtered standings, penalties outside matches and correction workflows remain outstanding implementation work.
 
 See the [reconciliation report](../docs/tournament-conduction-reconciliation.md) for the implementation sequence and source differences. Do not claim the full conduction inventory is covered by the external-roster test.

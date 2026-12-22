@@ -1,14 +1,7 @@
 # Data storage
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-15
-
-| Field | Value |
-| --- | --- |
-| Status | Draft |
-| Scope | Shared platform foundation and tournament persistence |
-| Applications | backend and operational services |
-| Sources | [#7](https://github.com/karlbruder/karlbruder_monorepo/issues/7), [#20](https://github.com/karlbruder/karlbruder_monorepo/issues/20), `backend/app/core/db/`, `backend/config/`, and existing configuration documentation |
+**Last updated**: 2026-12-22
 
 ## Goal
 
@@ -23,8 +16,8 @@ Persist Karlbrüder domain data consistently across local and deployed environme
 - **DATA-005:** Schema changes use Alembic migrations in `backend/alembic/`. Apply the same domain migration history to supported environments. Follow the [migration notes](../../docs/database-migrations.md) for the clean-baseline reset prerequisite and application procedure.
 - **DATA-006:** Persist unique registration numbers and prevent non-cancelled registrations from sharing the same tournament plus user UUID, normalized email, or normalized document. Cancelled participation is excluded from those duplicate checks even while a refund awaits processing. Follow REG-012's comparison normalization and retain the original registration email for display/history. Send notifications to the current account email under COM-008. Coordinate confirmation and capacity assignment transactionally. Admin-only manual Supabase reopening must preserve these invariants.
 - **DATA-007:** Registration ownership directly uses the existing Supabase `auth.users.id` UUID from the verified token subject. Users already have that identity before tournament registration. An account email change leaves ownership and registration validity unchanged. No separate user identity or intermediate owner mapping is required. Do not duplicate Supabase passwords, create a second authentication store, or modify managed Auth objects.
-- **DATA-008:** Credentials are supplied through environment/secrets configuration. No private database URI belongs in browser bundles or source. Diagnostic responses must not expose passwords or raw internal errors.
-- **DATA-009:** Private uploaded files, including all payment-proof versions and scanned parental consent forms, use Amazon S3 in production and Ministack S3 emulation locally. Cloud presigned URLs use the bucket’s regional S3 endpoint. Backend authorization applies in both environments. Participants see only their latest proof. Authorized staff can review all submissions. PRIV-011 establishes interim indefinite retention for covered records. Backup/recovery and deletion-request procedures remain separate work. Private object storage is separate from public landing-site assets.
+- **DATA-008:** Keep credentials and private connection strings out of source and browser bundles. Public domain and Auth database checks expose only connectivity and schema presence. Exclude connection URLs, usernames, hostnames, database names, credentials and internal errors.
+- **DATA-009:** Private uploaded files, including all payment-proof versions and scanned parental consent forms, use Amazon S3 in production and Ministack S3 emulation locally. Cloud presigned URLs use the bucket’s regional S3 endpoint. Backend authorization applies in both environments. Owners and authorized staff can access [the complete proof history](../tournaments/payments-and-confirmation.md#rules). Guild admins handle retention and deletion requests outside the application under PRIV-011. Private object storage is separate from public landing-site assets.
 
 ## Storage by environment
 
@@ -80,7 +73,7 @@ failure, policy purpose, validation, access, retention, and current-version sele
 Future terms/privacy capabilities can reuse this mechanism under their own rules,
 as illustrated in decision 0008.
 
-`RegistrationAcceptance` retains separate choices, language, identity, time and IP. Policy documents are managed outside the application and linked by URL. Tournament acceptance records do not reference archives. There is no generic file-access endpoint or automatic retention expiry.
+`RegistrationAcceptance` retains separate choices, language, identity, time and IP. Registration preserves references to the regulation and cancellation policy presented at acceptance when available. There is no generic file-access endpoint or automatic retention expiry.
 
 Database operators can correct retained records directly. Foreign keys and row constraints still apply. See [decision 0010](../decisions/0010-database-functions-trigger-and-procedures.md).
 
@@ -109,29 +102,27 @@ demand. JWT verification does not query an Auth database or a local users table.
 The [S3 runbook](../../docs/runbooks/application-files-s3-bucket.md) owns cloud bucket
 configuration and host permissions. The [environment example](../../backend/.env.example)
 and [local setup](../../README.md#local-setup-with-docker-compose) own local endpoints.
-Tests mock storage calls instead of starting Ministack.
+Backend unit tests can mock storage. The separate [browser test stack](../../e2e/README.md) includes Ministack.
 
 Source inspection does not establish live connectivity, migration application,
-backups, or recovery. Public diagnostic responses redact passwords but expose
-configured destinations. Their public-field policy remains unresolved below.
+backups, or recovery. See the [diagnostic gap](../../backend/README.md#diagnostics) for current response fields.
 
 ## Acceptance criteria
 
 - **DATA-AC-001:** The same backend domain logic connects to either supported domain destination by changing configuration rather than duplicating business code.
 - **DATA-AC-002:** Application migrations create or alter only their authorized domain objects, leaving managed Auth objects unchanged.
 - **DATA-AC-003:** Duplicate concurrent registration attempts cannot bypass the agreed database uniqueness constraints.
-- **DATA-AC-004:** Domain diagnostics and Auth diagnostics report their own connection failures independently and do not expose credentials.
+- **DATA-AC-004:** A connected database with a missing schema reports those two states separately. A failed connection reports only the failure. Neither database check discloses connection details, even with a masked password.
 - **DATA-AC-005:** A fresh supported domain database can reach the required schema using the versioned migrations.
 - **DATA-AC-006:** The backend can store and retrieve an authorized proof through Ministack locally and S3 in production without changing the storage business rules.
 
 ## Open questions
 
-No separate product questions. Interim retention is defined by [privacy rules](../tournaments/consent-and-privacy.md#rules); deletion-request policy remains [PRIV-Q4](../tournaments/consent-and-privacy.md#open-questions). Migration, backup, and recovery operations are owned by the [deployment plan](deployment.md#implementation-and-operations-decisions).
+No separate product questions. [PRIV-011](../tournaments/consent-and-privacy.md#rules) assigns retention and deletion requests to guild admins. Migration, backup, and recovery operations are owned by the [deployment plan](deployment.md#implementation-and-operations-decisions).
 
 ## Implementation and operations decisions
 
-- Bucket and endpoint configuration are owned by the linked guides. Backup, recovery, and deletion-request procedures remain separate operational work. Apply PRIV-011's interim indefinite retention and keep PRIV-Q4 unresolved until its policy is decided.
-- Define which health-diagnostic fields are exposed to public callers versus protected access, while preserving DATA-008's ban on credential disclosure. This is an operational/API design decision, not another application-role hierarchy.
+- Bucket and endpoint configuration are owned by the linked guides. Backup, recovery, and deletion-request procedures remain separate operational work. The application does not automatically expire participant records.
 
 ## Related specifications
 

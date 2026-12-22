@@ -1,85 +1,95 @@
 # Monomachia Karlbrüder 2027
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-21
+**Last updated**: 2026-12-22
 
-| Field | Value |
-| --- | --- |
-| Status | Draft |
-| Scope | First major event using the generic tournament platform |
-| Applications | landing for public presentation; frontend and backend for tournament workflows |
-| Sources | Product-owner overview and Monomachia source notes, [#20](https://github.com/karlbruder/karlbruder_monorepo/issues/20), [#21](https://github.com/karlbruder/karlbruder_monorepo/issues/21), [#24](https://github.com/karlbruder/karlbruder_monorepo/issues/24), and the [conduction decisions adopted on 19 November 2026](../../../docs/tournament-conduction-validation.md) for [#91](https://github.com/karlbruder/karlbruder_monorepo/issues/91) |
+Monomachia Karlbrüder 2027 uses the shared platform. The guild sets the event’s entry options, competition rules and coverage conditions.
 
 ## Event facts from the source
 
 | Fact | Value or status |
 | --- | --- |
 | Name | Monomachia Karlbrüder 2027 |
-| Event date | Saturday and Sunday, 16–17 January 2027; daily times and schedule remain unconfirmed |
-| Discipline | Longsword (`longsword` in the initial tournament model) |
-| Internal event | `false` in issue #20's initial setup example |
+| Event date | 16–17 January 2027 in São Carlos, SP. Publish daily times and venue details when confirmed. |
+| Discipline | Longsword |
+| Visibility | Public |
 | Instagram | [monomachia.karlbruder](https://www.instagram.com/monomachia.karlbruder) |
-| Public presentation | Existing `/monomachia` page in `landing/` |
-| Registration | Authenticated application flow under the latest product direction |
-| Application entry | `app.karlbruder.com/tournaments` from `karlbruder.com` or event links. Registration then uses `/tournaments/:tournamentId/registration` |
+| Public presentation | [Monomachia](https://karlbruder.com/monomachia) in Portuguese and English |
+| Registration | The signed-in home shortcut opens Monomachia registration. |
+| Application entry | [Register and Brackets](../../public-website/presentation-and-navigation.md#rules) both open Monomachia 2027 details. Visitors can register there when registration is open. |
 | Registration date convention | Opening day through closing day, inclusive, UTC−03:00 |
-| Seat assignment | Staff confirmation occupies a seat, during payment approval or later selection from the waitlist; registration/proof review does not |
+| Seat assignment | Confirmed competitor registrations occupy seats under [CAP-007](../capacity-and-waitlist.md#rules). |
 
 ## Rules
 
-- **MONO-001:** Public presentation uses Monomachia visual identity and keeps event information and the application entry point readable on phone and desktop.
+- **MONO-001:** Use the event identity and [public website navigation](../../public-website/presentation-and-navigation.md#rules). Advertise only the three competitor options and their prices. The optional Royalty Pass belongs in [registration options](#registration-options) and is intentionally omitted from the website.
 - **MONO-002:** The event uses shared tournament registration, payment review, capacity, privacy, communications, and results capabilities. Its configuration and branding must not create a second backend.
 - **MONO-003:** Event facts include fee, registration deadline, capacity, regulation, mandatory equipment, cancellation/refund policy, location/schedule, and prizes/categories once confirmed. Unknown facts remain unconfirmed rather than receiving invented defaults.
-- **MONO-004:** Beginner/special-category eligibility is confirmed by guild staff (admins) against the final regulation. A participant's self-selection is not sufficient.
-- **MONO-005:** Required declarations and versioned regulation acceptance follow the shared consent specification. The versioned rules set out official live coverage and named results. Before registration opens, publish the applicable coverage channels and youth participation terms.
+- **MONO-004:** Guild staff verify requested categories manually against the [event criteria](#competition-categories). A request alone does not establish eligibility.
+- **MONO-005:** Require acceptance of the regulation, cancellation policy and complementary participation conditions. Present the conditions with their own checkbox. Apply [the shared declaration rules](../consent-and-privacy.md#rules) without requiring separate version tracking for the conditions.
 
 ## Tournament configuration
 
-Event values are staff-managed Tournament configuration, not product questions. Use the generic resource supplied by the owner:
+Staff manage dates, location, schedule, payment deadlines, receiving account and Pix key for this edition. Use the [catalog](../catalog.md#tournament-documents) for rules, equipment requirements and cancellation policy. Preserve the documents presented at registration under [PRIV-003](../consent-and-privacy.md#rules). Application refunds are disabled. See [withdrawal and refunds](#withdrawal-and-refunds).
 
-| Configuration | Tournament fields or policy |
+## Participation and coverage
+
+The [December participation conditions, v2](../../../docs/monomachia-2027/Condições%20Complementares%20de%20Participação%20Monomachia%202027%20(v2).pdf) and [guardian form, v2](../../../docs/monomachia-2027/Termo%20de%20Autorização%20para%20Menores%20-%20Monomachia%202027%20(v2).pdf) govern this event.
+
+- **MONO-028:** Competitors must be at least 14 on the tournament’s local start date. Ages 14–17 require the signed guardian form and in-person checks under [PRIV-010](../consent-and-privacy.md#rules). See conditions p. 2 and guardian form p. 1.
+- **MONO-029:** The Royalty Pass has no minimum age or guardian form requirement. Before a paid or complimentary upgrade into competition, apply every competitor requirement, including age, guardian consent where required, acceptance of event terms and seat availability. Failure leaves the pass intact.
+- **MONO-030:** Acceptance covers photography and recording of image and voice during bouts and official ceremonies, even without a livestream. The guild may publish photos, replays, highlights and analysis on its website and official social channels, including YouTube, to publicize this edition and promote the next through its close. Sponsors need separate permission for their own advertising. Athletes or guardians may revoke authorization and request removal at `suporte@karlbruder.com`. The guild stops new uses based on that permission and responds about editing or removing material it controls, subject to retention requirements. See conditions p. 1 and guardian form p. 2.
+- **MONO-031:** If YouTube coverage is confirmed, the guild announces the channel, covered categories and access conditions on the tournament page before the games. Before showing a minor live, the guild informs the signing guardian of the channel and audience and records that guardian’s confirmation. Without confirmation, the minor may compete but must stay off the livestream. See conditions pp. 1–2 and guardian form p. 2.
+- **MONO-032:** The December conditions (p. 3) and guardian form (p. 1) restrict the participant directory to authorized users. The guild limits that access to staff under [PRIV-006](../consent-and-privacy.md#rules). Results may be public, including for minors subject to their best interests. Conditions p. 3 and guardian form p. 1 cover display name, category, bout results and ranking. The guild also permits club affiliation and active or inactive competition status under [RES-011](../results.md#confirmed-direction). Direct requests about results to `suporte@karlbruder.com`.
+
+## Competition categories
+
+Athletes may request multiple categories under [REG-020](../registration.md#rules). All compete in the same field and remain eligible for the final. Category placement follows the main-phase ranking.
+
+| Tag | Eligibility |
 | --- | --- |
-| Identity and description | `id`, `name`, `description`, `is_internal` |
-| Event dates | `starts_at`, `ends_at` |
-| Registration window | `registration_opens_on`, `registration_closes_on`. Inclusive UTC−03:00 calendar days |
-| Payment deadline and prices | `payment_due_at` and tournament registration products with prices in BRL |
-| Capacity | `competitor_capacity`. Null means unlimited. No waitlist-size limit |
-| Venue and schedule | `location`, `schedule` |
-| Regulation | Publish a versioned rules document in tournament settings. Retain the version recorded at acceptance. |
-| Equipment and cancellation | `equipment_requirements` and a versioned cancellation policy document. Monomachia is non-refundable and uses `refunds_allowed = false`. |
-| Record creation | `created_at` |
-| Pix destination | Receiving account and Pix key are payment configuration, not fixed product-spec values |
+| Mystai | First competition |
+| Neophytoi | Less than one year of historical fencing practice |
+| Amazones | Cisgender women |
+| Poikilia | Athletes of underrepresented genders |
+| Hoplitai | Experienced athletes who meet at least two of the following criteria. They are 35 or older, have at least one child, or hold formal employment (carteira assinada). |
 
-Registration prices are listed below. Pix destination, registration dates, capacity, venue, schedule, and final regulation remain unconfirmed. Populate these values for event rollout. Do not block generic platform design on them. Eligibility, minimum age, and any prizes/category criteria belong in the configured event regulation rather than hardcoded Monomachia logic. This does not introduce automated category eligibility beyond the shared staff-review rules.
+See the [December regulation, v2 draft, p. 8](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v2).pdf) and [December participation conditions, v2, p. 3](../../../docs/monomachia-2027/Condições%20Complementares%20de%20Participação%20Monomachia%202027%20(v2).pdf).
 
-The minimum age for Monomachia participation is 14 years. Publish this requirement with the event conditions. The applicable age assessment date and enforcement mechanism are not specified by this decision.
+## Withdrawal and refunds
 
-The intended registration experience presents the supplementary participation conditions as an attached PDF and obtains acceptance through a registration checkbox. The current additional-document mechanism does not record the attachment's version in registration acceptance evidence. Aligning that mechanism and its wording with this event requirement is future work.
+- **MONO-023:** Athletes may withdraw at any time, including on the day of the games. They can cancel their registration in the application under [REG-013](../registration.md#rules) or notify the guild in person or by email. A waitlisted athlete gives up their place on the list and must notify the guild by email. Leaving a round during competition is a separate sporting decision.
+- **MONO-024:** Send refund requests to `suporte@karlbruder.com`. The guild assesses and pays refunds outside the application. Withdrawal alone does not guarantee a refund. The guild must honor the cases covered by the policy and may grant extraordinary requests at its discretion.
 
-The table lists event configuration, not the full schema. `Tournament.is_registration_closed` and `RegistrationAcceptance` already support staff closure and versioned acceptance evidence. Monomachia omits the athlete cancellation control under [ADR 0011](../../decisions/0011-tournament-refund-eligibility.md).
+The [December cancellation policy, v2](../../../docs/monomachia-2027/Política%20de%20Cancelamento%20-%20Monomachia%202027%20(v2).pdf) governs the guild’s obligations.
 
-An athlete may withdraw at any time, including on the event day, by notifying the guild administration in person or at `suporte@karlbruder.com`. Withdrawal does not entitle the athlete to a refund, including when they withdraw from the waitlist. The event policy also states that no refund is due for postponement, cancellation, disqualification, refusal after late payment, or remaining on the waitlist without a seat. An extraordinary refund request may be sent to the guild administration at the same email for review, including after refusal of a late payment or when a waitlisted athlete receives no seat. The administration may grant a refund, but a request does not guarantee one. This review is separate from the application's ordinary refund flow.
+| Circumstance | Guild responsibility |
+| --- | --- |
+| Voluntary withdrawal or absence (p. 1) | No automatic entitlement. Any retention for withdrawal communicated before the games must be proportionate and justified. For a waitlist withdrawal involving a personalized item already produced, email the amount and costs considered. |
+| Paid athlete still without a place at the start (pp. 1–2) | Refund within five business days of the start. Refund R$ 50 for Social and R$ 100 for Full (Plena). Plus athletes keep their entitlement to the kit and receive R$ 100 plus the bulk cost of undelivered extras and kit items, up to R$ 200 total. Refund R$ 200 if none are delivered. Explain the calculation by email on request. The Royalty Pass is excluded. |
+| Games cancelled or late payment received and participation refused (p. 2) | Return the full amount paid. |
+| Postponement or material change (p. 2) | The athlete may keep the registration or request a full refund. |
+| Seven-day right of withdrawal for online registration (p. 2) | Refund the full amount with monetary adjustment. Acknowledge receipt immediately and notify the responsible institution immediately if reversal is required. |
+
+**Known difference from the policy.** Page 2 specifies the registration tool for exercising the seven-day right. For now, athletes must email the guild to exercise that right. Cancelling a registration in the application does not submit a refund request. Support for exercising the right in the application is deferred.
 
 ## Registration options
 
-Monomachia offers four priced products. The selection is part of the
-registration and follows [REG-019](../registration.md#rules). Social, Full and Plus
-include official competitive participation and consume capacity when confirmed.
-Royalty Pass does not include official competitive participation and never
-consumes competitor capacity under CAP-011.
+- **MONO-025:** Monomachia 2027 has a maximum of **60 competitors** in the main phase. Apply this ceiling to confirmed competitor seats and to the official field across all entry sources. Waitlisted athletes and Royalty Pass holders occupy no seats. See the [December regulation, v2 draft, pp. 5–6](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v2).pdf) and [capacity rules](../capacity-and-waitlist.md#rules).
+- **MONO-026:** Choose one option under [REG-019](../registration.md#rules). Social, Plena and Plus follow the same confirmation and waitlist rules. Spectator admission is free. The Royalty Pass is optional and cannot be used to enter the official competition under [TC-005](../conduction.md#preparation-and-participation).
+
+The [December participation conditions, v2, p. 3](../../../docs/monomachia-2027/Condições%20Complementares%20de%20Participação%20Monomachia%202027%20(v2).pdf) define the benefits.
 
 | Option | Price | Included benefits |
 | --- | --- | --- |
-| Social Registration | R$ 50 | Participation and a trophy if the athlete wins one. No other winner prizes or sponsor coupons and giveaways. |
-| Full Registration | R$ 100 | Participation, winner prizes, and participation in the distribution of sponsor coupons and giveaways. |
-| Plus Registration | R$ 200 | All Full Registration benefits, a competitor kit in preparation, gifts and extra amenities such as snacks and drinks during the event. The complete package is not yet defined. |
-| Royalty Pass | R$ 100 | Gift kit, participation in drawings, access to exclusive areas and non-competitive free bouts on Sunday with mandatory equipment. Does not include official competitive participation. |
+| Social | R$ 50 | Guild-subsidized entry and any trophy earned. Excludes other prizes, sponsor coupons and giveaways. |
+| Plena (Full) | R$ 100 | Entry, prizes earned and access to sponsor coupon and giveaway distribution. |
+| Plus | R$ 200 | Plena benefits, competitor kit and extras such as snacks and drinks. R$ 100 covers participation and R$ 100 covers the kit and extras. A paid athlete who receives no seat still receives the kit. |
+| Passe da Realeza (Royalty Pass) | R$ 100 | Gift kit, prize drawings, exclusive areas and noncompetitive Sunday bouts with mandatory equipment. |
 
-Social is intended as a lower-cost option that contributes to the event's costs.
-The product description identifies the benefits of each option. This specification
-does not define a separate perk inventory or fulfillment workflow.
+- **MONO-027:** Under [REG-021–023](../registration.md#upgrades), Social can upgrade to Plena or Plus, Plena to Plus, and Royalty Pass to Plena or Plus. Moving from the pass to Plena is allowed at the same price. Both pass upgrades require an available competitor seat. Competitors cannot switch to the pass.
 
-The R$ 100 Royalty Pass is a separate spectator offering, not an official tournament entry. It includes a gift kit, participation in drawings, access to exclusive areas and non-competitive free bouts on Sunday with mandatory equipment. Spectator admission remains free. The pass does not consume tournament competitor capacity. Its platform offering follows CAP-011 and appears separately in the [staff registration summary](../registration-summary.md). The pass remains a spectator purchase, not official competitive participation. Before rollout, identify the existing Royalty Pass offering by stable tournament and product identity. Reconcile its classification and occupied-seat totals as a one-time migration correction. Existing offerings remain capacity-consuming until explicitly corrected. Do not identify purchases by a translated display name.
+Show the Royalty Pass separately in the [staff summary](../registration-summary.md). See [withdrawal and refunds](#withdrawal-and-refunds) for paid athletes who receive no seat.
 
 After 30 November 2026, shirts included with Plus and Royalty Pass depend on the availability of sizes in the 60 shirts already ordered.
 
@@ -87,42 +97,61 @@ After 30 November 2026, shirts included with Plus and Royalty Pass depend on the
 
 Não inclui participação no campeonato oficial. A entrada para espectadores permanece gratuita. Com o Passe da Realeza, você terá acesso ao kit de brindes, participação em sorteios, acesso às áreas exclusivas e direito aos combates livres não competitivos de domingo, mediante uso dos equipamentos obrigatórios. Após o dia 30/11/2026 as camisetas dependerão da disponibilidade dos tamanhos já pedidos nas 60 camisetas que foram encomendadas.
 
-Mandatory longsword equipment comprises a fencing mask with rear head and neck protection, rigid gorget, HEMA jacket or suitable gambeson, heavy longsword HEMA gloves, rigid elbow and forearm protection, rigid knee and shin protection, rigid groin protection, chest protector, HEMA pants, closed athletic shoes and a steel feder suitable for sporting combat. No skin may be exposed during bouts. Organizers inspect and approve equipment and weapons. Detailed specifications, including weight, flexibility and pre-approved brands, and the full prize details are planned for publication by the end of December 2026.
+### Equipment
 
-Official YouTube live coverage is not confirmed. If offered, the intended live audience must sign in, subject to confirmation of the YouTube access mechanism. Registration authorizes the organizer and its authorized photographers and videographers to photograph and record athletes at the event even without live coverage. The disclosed uses include subsequent publication and promotion, replays, highlights, bout analysis and promotion of the next tournament. Photographs, promotional material and highlights may be publicly accessible. Named results may be public. The same legal guardian who signs a minor's term must accompany the athlete at the event. Requests concerning images and results go to `suporte@karlbruder.com` and are assessed under applicable rights and policy.
+Mandatory longsword equipment comprises a fencing mask with rear head and neck protection, rigid gorget, HEMA jacket or suitable gambeson, heavy longsword HEMA gloves, rigid elbow and forearm protection, rigid knee and shin protection, rigid groin protection, chest protector, HEMA pants, closed athletic shoes and a steel feder suitable for sporting combat. No skin may be exposed during bouts. Organizers inspect and approve equipment and weapons. Detailed specifications, including weight, flexibility and pre-approved brands, and the full prize details are planned for publication by the end of December 2026.
 
 ## Open questions
 
-The full Plus package contents are not yet provided. Shared unresolved policies remain in the [question index](../../open-questions.md). The sporting rules below reconcile the user-selected v2 regulation. Open sporting decisions are recorded as MONO-Q1–Q8. Coverage disclosures and youth publication safeguards remain separate requirements. External correction notifications and exports remain deferred in their owning specifications.
+The full Plus package contents are not yet provided. Shared unresolved policies remain in the [question index](../../open-questions.md). See [organizer decisions on the December draft](#differences-from-the-december-regulation). Coverage disclosures and youth publication safeguards remain separate requirements. External correction notifications and exports remain deferred in their owning specifications.
 
 ## Conduction rules
 
 The user-selected current source is [the v2 regulation](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v2).pdf), internally dated 16 December 2026 and marked work in progress. Chapters 2, 3 and 5 govern the rules below. They supersede conflicting November prototype policies. Platform publication snapshots and external participant entry are explicit product-owner decisions. These requirements are not evidence of implementation.
 
-- **MONO-006:** Qualification uses Swiss pairings with `⌈log₂ N⌉` rounds based on the initial field. Four eligible athletes advance to a six-match round-robin final over three rounds. The platform supports staff round targets and early completion under TC-011. A departure from the regulation must be visible as event configuration.
-- **MONO-007:** Each confirmed bound has one scoring side or neither. Ponto Membros gives 1 point, Ponto Alvo gives 3 and Ponto Controle gives 3. Each counts as one valid bound. Sem Pontuação gives 0 and counts as valid. Inconclusivo gives 0 and does not count toward the limit. Scoring types require exactly one scoring side. Sem Pontuação and Inconclusivo require neither. Warnings can independently apply to either athlete, both or neither.
-- **MONO-008:** Monomachia matches end after seven valid bounds or 120 seconds of running time. Ordinary ALTO between bounds does not stop the clock. Judge-controlled interruptions for leaving the combat area, equipment failure, falls, injury, illness, withdrawal or safety pause time. Ringout restarts the same bound without scoring or consuming another bound.
-- **MONO-009:** For an ordinary ending, compare net match scores after yellow-card deductions. The higher score wins and equal scores remain a draw. Negative scores are valid. A judge-declared absence decides the winner independently of the score. Inability-to-continue outcomes remain MONO-Q6. Cancellation alone creates no sporting outcome. Result confirmation remains a separate staff action under TC-017.
-- **MONO-010:** Verbal warnings address minor, unintentional, non-recurring faults without point loss. Record their history. There is no automatic numerical promotion chain in the current regulation.
-- **MONO-011:** A yellow card deducts up to 3 match points at the judge’s discretion. A red card deducts up to 3 ranking points. Repetition and severity guide the judge. Neither card automatically produces a WO, another card, or expulsion. Preserve each occurrence and its deduction separately.
-- **MONO-012:** A black card immediately disqualifies the athlete by a definitive organizer decision. Exclude disqualified athletes from new participation and awards. Remove the athlete from sporting rankings regardless of earned points. Retain the records. The owner confirms that earlier results remain, including opponent results. Already published future matches receive explicit WO decisions. Do not erase earlier sporting history. Organizers may sanction conduct outside the Arena. The outside-match penalty flow supports red and black cards only. Organizers enter yellow-card deductions in the athlete’s next match. The platform does not apply a standalone outside-match yellow deduction. Record it as a normal yellow in that match, without outside-origin metadata. Red-card phase attribution remains MONO-Q9.
+- **MONO-006:** Configure 60 competitor places and **set the Swiss target to seven rounds**. Organizers aim to complete at least six and plan seven to give athletes more opportunities to compete. Six is an operational goal. Staff can explicitly end qualification early under [TC-011](../conduction.md#rules). Four eligible athletes advance to a six-match round-robin final over three rounds.
+- **MONO-007:** Apply the scoring table below (December regulation, v2, pp. 10 and 13–14). A scoring exchange credits one athlete. Doubles and afterblows score zero. A restart after a ringout consumes no valid exchange. In close combat or grappling, the judge decides whether a valid hit occurred within three seconds and scores it by target. Warnings may apply independently to either athlete, both or neither.
+- **MONO-008:** The ordinary limits are seven valid exchanges or 120 seconds, whichever comes first. See MONO-018 for tied deciding matches. Start timing at the first Fight command (LUTEM). An ordinary Halt (ALTO) between exchanges leaves the clock running. The judge pauses time for leaving the Arena, equipment failure, falls, injury, illness, withdrawal or other safety interruptions and decides when to resume. A ringout restarts the same exchange. Organizers verbally call the current athletes and announce who fights next. See the December regulation, v2, pp. 12–14 and 21.
+- **MONO-009:** For an ordinary ending, compare net match scores after yellow-card deductions. The higher score wins and equal scores remain a draw. Negative scores are valid. A judge-declared absence decides the winner independently of the score. Apply MONO-015 if an athlete cannot continue. Cancellation alone creates no sporting outcome. Result confirmation remains a separate staff action under TC-017.
+- **MONO-010:** Record verbal warnings for minor, unintentional, non-recurring faults. They carry no deduction. Judges assess severity, intent and repetition. No number of warnings or cards automatically triggers another sanction.
+- **MONO-011:** Each yellow card deducts up to three match points. Each red card deducts up to three ranking points. The judge sets the deduction for each card. Add the deductions, including repeated cards of the same color in one match. Neither color automatically ends a match or disqualifies an athlete.
+- **MONO-012:** An organizer’s black card immediately and definitively disqualifies the athlete. Exclude them from further participation, rankings and awards. Preserve all earlier match results, including opponents’ results. If a match is underway, keep the partial score and history. The opponent wins and receives one ranking point without bonus. Record explicit walkovers for already published future matches.
 - **MONO-013:** A normal victory earns 1 ranking point plus a margin bonus capped at 2, calculated as `(winner score - loser score) / 10.5`. A 0–0 draw gives both athletes zero ranking points. Any other equal score gives each 0.5. Defeat gives zero. Keep exact values for comparisons. For the bonus calculation only, replace each negative match score with zero. Preserve actual negative scores for the result and statistics. This is an explicit product-owner decision.
-- **MONO-014:** Ranking points determine sporting placement. Accumulated first blood breaks equality only for Swiss pairing. First blood is the first scoring attack in a match. The regulation does not establish three-point-bound count or age as placement tie-breakers. Qualification cut and final seeding equality remain MONO-Q1/Q2.
-- **MONO-015:** A confirmed bye gives 1 ranking point without bonus or a fictional match. Absence declared by the judge gives the present opponent 1 point without bonus. If both athletes are absent, neither receives credit. Check-in and call status alone do not declare absence. Withdrawal or inability to continue preserves earned points and ranking position, with a withdrawal note. If one athlete withdraws during a match, preserve the partial score and award the opponent a win worth exactly 1 ranking point without bonus. The withdrawing athlete gets zero ranking credit for that match. Both athletes being unable to continue remains MONO-Q6.
-- **MONO-016:** Review Swiss pairings before publication. Never repeat opponents under the Monomachia policy. If the field permits, avoid same-club pairings in every round. Round one uses declared practice experience. Later rounds pair athletes with equal or similar accumulated ranking points and use first blood for pairing ties. Unknown experience remains distinct from zero. The platform accepts optional integer practice years from 0 to 100 for manual and CSV entries. The regulation does not specify a repeat exception. An impossible repeat-free schedule remains MONO-Q4.
+- **MONO-014:** Ranking points determine placement. An athlete earns one first blood for each match in which they score first. Use accumulated first bloods for Swiss pairing and to order already-qualified athletes with equal ranking points for the final schedule. The athlete with more first bloods takes the earlier seed. If first bloods are also equal, retain the existing automatic order for scheduling. Neither criterion decides qualification or awards.
+- **MONO-015:** A confirmed bye earns one ranking point without bonus. If the judge declares one athlete absent, the other wins and receives one ranking point without bonus. An absent athlete receives zero. If both are absent, neither receives points. If a match has started, preserve its score and history. When one athlete cannot continue, the other wins and earns one ranking point without bonus, regardless of who led. The withdrawing athlete earns zero. When neither can continue, neither earns ranking points, even with an unequal score. Retain earlier points and ranking positions for withdrawals and mark the withdrawal.
+- **MONO-016:** Staff review pairings and byes before publication. In round one, prefer different clubs, then similar declared years of practice. Allow unavoidable same-club matches. Unknown experience is distinct from zero. From round two, pair by equal or similar accumulated ranking points regardless of club. Use accumulated first bloods to break pairing ties only. See the December regulation, v2, pp. 6–7.
 - **MONO-017:** After the main phase, confirm four eligible qualifiers when cut and seeding decisions are settled. Final entries A, B, C and D follow qualification positions. Final ranking starts at zero. Each finalist faces the other three once under MONO-021. Tags filter main-phase standings. Show the highest-ranked eligible athlete within the selected tag without a separate award record or event-specific prize model. Athletes may hold multiple tags and may also qualify for the final. Preserve unresolved equality rather than inventing a unique winner.
-- **MONO-018:** For a final or tag tie between two athletes, conduct an extra match. For three or more, conduct a points-based round robin using the final’s scoring model. No sudden-death or age fallback is established. A remaining tie is MONO-Q3. These rules do not settle a qualification-cut tie.
-- **MONO-019:** Keep tie-break sporting records separate from the original phase. Do not silently add their points to the main phase or final. Determine the tied group using ranking points. Required unresolved ties block dependent awards and final publication.
+- **MONO-018:** When a tie spans the fourth qualifying place, or decides a final placement or tag award, schedule an extra match for two tied athletes. For three or more, each tied athlete faces every other once. Use final scoring and compare ranking points within that group. If a tie-break match is level at seven valid exchanges or 120 seconds, whichever comes first, continue the same match beyond either limit until an exchange ends with unequal net scores.
+- **MONO-019:** Keep tie-break results separate from main and final standings. If a tie-break round robin still leaves a qualifying place, final placement or tag award undecided, staff resolve the remaining tie manually. Preserve the scores and ranking points. Block only the affected progression or publication until staff record the decision.
 - **MONO-020:** Corrections preserve occurrence and sanction history and recalculate affected scores and standings under the applicable published settings. Reconcile dependent sporting decisions under TC-019/020. Do not rebuild the superseded automatic warning-promotion chain.
 - **MONO-021:** The four final entries use the three-round schedule below. Pairings remain attached to the confirmed qualifiers and any later correction follows TC-020. Tournament completion and final publication must not conceal an unresolved impact on the final or podium.
-- **MONO-022:** Exceptional outcomes and unresolved ties remain visible decisions. Do not use age, display name, entry order or random selection to invent a sporting winner. Block affected progression pending an agreed rule.
+- **MONO-022:** Exceptional outcomes and unresolved ties remain visible decisions. Do not use age, display name, entry order or random selection to invent a sporting winner. Block affected progression until the decision is recorded.
 
-### Regular bound outcomes
+### Sanctions and exceptional outcomes
 
-| Display result | Scoring side | Points | Consumes one valid bound |
+The December regulation (v2, pp. 21–22) requires a history of cards, defines their effects and permits sanctions outside the Arena. Page 16 covers absence before a match. The guild determines how to credit interrupted matches under MONO-012 and MONO-015.
+
+- **MONO-033:** Outside a match, staff can record red and black cards. Apply a red-card deduction to the relevant phase. For example, a red card after qualification ends and before finals begin applies to qualification. Record a yellow-card deduction in the athlete’s next match as an ordinary yellow card. No separate outside-match yellow record is needed.
+
+### Differences from the December regulation
+
+The following organizer decisions clarify or extend the [December draft, v2, pp. 6–10](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v2).pdf).
+
+| Topic | December draft | Monomachia 2027 operating rule |
+| --- | --- | --- |
+| Swiss rounds | Round up log₂ of the entrant count. At 60 entrants this gives six rounds. | Staff override the six-round capacity default with seven, even with a smaller field. |
+| Club affiliation | Avoid same-club matches when the field permits, with no round restriction. | Apply this preference in round one only. Later pairings follow standings. |
+| Rematches | No repeat opponents during qualification. | If a repeat-free schedule cannot be established, staff may explicitly authorize an exception for that draw under [TC-031](../conduction.md#swiss-pairings-and-club-preferences). |
+| Final pairing (p. 7) | First blood is for pairing only. The schedule uses qualification positions. | Use first blood for seed order only after qualification is settled. |
+| Extra play (p. 8) | Extra play is specified for finals and tags. | Extend it to ties across the fourth place boundary. Staff settle any remaining decisive round-robin tie. |
+| Deciding matches (p. 10) | Seven exchanges and a two-minute maximum. | Continue tied deciding matches beyond either limit until the scores separate. |
+
+### Regular exchange outcomes
+
+| Display result | Scoring side | Points | Consumes one valid exchange |
 | --- | --- | --- | --- |
-| Ponto Membros | A or B | 1 to that side | Yes |
-| Ponto Alvo | A or B | 3 to that side | Yes |
+| Ponto Membros (hands, arms or legs) | A or B | 1 to that side | Yes |
+| Ponto Alvo (head, neck or torso) | A or B | 3 to that side | Yes |
 | Ponto Controle | A or B | 3 to that side | Yes |
 | Sem Pontuação | Neither | 0 | Yes |
 | Inconclusivo | Neither | 0 | No |
@@ -150,50 +179,38 @@ The user-selected current source is [the v2 regulation](../../../docs/monomachia
 
 ## Acceptance criteria
 
-- **MONO-AC-001:** The public event page presents confirmed event facts and directs registration into the application.
+- **MONO-AC-001:** The public site lists Social at R$ 50, Plena at R$ 100 and Plus at R$ 200. Register opens Monomachia 2027 details. Omitting the Royalty Pass from the website does not remove it from the application’s available offerings.
 - **MONO-AC-002:** A signed-in user registers for Monomachia through the same domain capabilities used by another configured tournament.
 - **MONO-AC-003:** Submission produces a registration number and the correct non-confirmed initial status.
 - **MONO-AC-004:** Event-specific eligibility and terms use the final configured versions and preserve acceptance evidence.
-- **MONO-AC-005:** For the regulation’s initial field, use `⌈log₂ N⌉` regular rounds. Explicit platform overrides remain identifiable.
-- **MONO-AC-006:** Given each bound result type, when staff confirm it, then the side, points and valid-bound count follow MONO-007. Inconclusive occurrences remain in history and an eighth valid bound is rejected.
-- **MONO-AC-007:** Combat ends for review at 120 seconds or seven valid bounds. Ordinary stops keep time running. Judge-controlled interruptions pause it.
+- **MONO-AC-005:** Capacity 60 gives a default of six rounds. With the staff target set to seven, the event shows seven planned rounds even if only 30 competitors start. A withdrawal leaves the target unchanged.
+- **MONO-AC-006:** A limb hit, a deep target hit and a control hit award 1, 3 and 3 points. A no-score exchange adds one valid exchange. A ringout restart adds neither a point nor a valid exchange.
+- **MONO-AC-007:** Ordinary matches end for review at 120 seconds or seven valid exchanges. Ordinary stops keep time running. Judge-controlled interruptions pause it.
 - **MONO-AC-008:** Given equal or negative net scores, when confirming an ordinary result, then equality is a draw and the greater score wins without truncating negatives or inventing first blood.
 - **MONO-AC-009:** Verbal warnings preserve history without a deduction or automatic promotion.
-- **MONO-AC-010:** Yellow and red sanctions deduct the judge-selected amount up to 3 in the correct score or ranking, without automatic WO or expulsion.
+- **MONO-AC-010:** Two yellow cards of two points each reduce a match score of eight to four. Two red cards of two points each deduct four ranking points without changing the match score. Keep all four cards in the athlete’s history.
 - **MONO-AC-011:** Byes and declared absence award exactly the credits in MONO-015 without a fictional match or bonus.
 - **MONO-AC-012:** Scoreless draws give zero credit, other equal scores give 0.5 each, and positive-score victory examples use exact capped bonuses.
-- **MONO-AC-013:** Avoid same-club pairings in every Swiss round when feasible. Never silently authorize a repeated opponent. An impossible schedule exposes MONO-Q4.
+- **MONO-AC-013:** Same-club matches can proceed when unavoidable in round one. Club affiliation does not affect later rounds. If four athletes have each faced the other three, another round requires explicit staff authorization for rematches.
 - **MONO-AC-014:** Given four confirmed finalists, when starting the final, then phase-local sporting statistics restart at zero, existing cards remain, and six unique matches are scheduled with three matches per athlete.
-- **MONO-AC-015:** Two tied final or tag athletes use an extra match. Larger groups use points-based round robin. No first-hit or age fallback applies.
-- **MONO-AC-016:** A tie remaining after extra competition blocks the affected award pending MONO-Q3.
+- **MONO-AC-015:** Fourth and fifth are tied. Even with more first bloods, fourth must win the extra match to advance. If three athletes tie for two places, play three matches and advance the top two by tie-break ranking points. Apply the same extra-play formats to final and tag ties.
+- **MONO-AC-016:** At 3–3 after seven valid exchanges in a deciding match, allow an eighth. If that exchange leaves the score tied, continue. At 4–3, allow confirmation and preserve the full match history. An ordinary 3–3 result remains a draw.
 - **MONO-AC-017:** Corrections retain history and recalculate deductions once under the published settings, with dependent decisions flagged for review.
-- **MONO-AC-018:** Black-card disqualification prevents new participation and awards. Earlier results remain. Already published future matches receive explicit WO decisions.
+- **MONO-AC-018:** If the athlete leading 8–5 receives a black card, keep the 8–5 score. The opponent wins with one ranking point and no bonus. Remove the disqualified athlete from rankings and awards immediately. Preserve earlier results and record walkovers for published future matches.
 - **MONO-AC-019:** Unresolved sporting exceptions remain visible and block dependent progression without inventing winners.
-
-## Open sporting decisions
-
-These questions block only dependent behavior. Current code and old prototype examples do not answer them.
-
-- **MONO-Q1:** How is a tie at the qualification cut resolved? The owner withdrew the proposed victories and accumulated-match-points chain. The regulation explicitly scopes its extra-match and round-robin tie-break rules to finals and tags.
-- **MONO-Q2:** How are equal qualifiers ordered for final seeding?
-- **MONO-Q3:** What happens if an extra match or tie-break round robin remains tied?
-- **MONO-Q4:** What happens when no repeat-free Swiss round can be produced?
-
-MONO-Q5 is resolved by the owner: retain earlier results and add WO decisions for already published future matches. The ID is retired.
-
-- **MONO-Q6:** What outcome and ranking credit apply if both athletes become unable to continue during a match? A single athlete’s withdrawal is settled: preserve the partial score, award the opponent exactly 1 ranking point without bonus, and give the withdrawing athlete zero credit for that match. Earlier results remain.
-
-MONO-Q7 is resolved by the owner: negative match scores become zero only for bonus calculation. The ID is retired.
-
-MONO-Q8 is resolved by the owner. Tags filter standings without separate award management or event-specific prize names. Recording penalties outside a match is required feature work. The ID is retired.
-
-- **MONO-Q9:** For a red card issued outside a match, which phase receives the ranking deduction? The regulation permits penalties outside the Arena but does not define phase attribution. The outside-match flow supports only red and black cards. Organizers apply yellow deductions in the next match. Record it as a normal match yellow without tracking its outside origin.
-
-## Source conflicts and baseline
-
-Issue #21 originally placed the form in `landing/`. [Decision 0001](../../decisions/0001-public-website-and-application.md) supersedes that placement. Issue #24's visual direction remains relevant, but its form-submission references must follow the application boundary.
-
-The broader source requirements include more administration, exports, communications, and privacy work than #20/#21. Their presence here does not mean those features are implemented. The inspected landing page is a presentation and Instagram entry point.
+- **MONO-AC-020:** A paid athlete who withdraws sees cancelled participation without a pending or completed application refund. The event policy identifies the guild support email for refund requests.
+- **MONO-AC-021:** With 60 occupied seats and registration open, approving another eligible competitor’s payment puts them on the waitlist. Approving a Royalty Pass confirms the pass without adding a competitor. Staff cannot add a 61st competitor to the official field.
+- **MONO-AC-022:** At full capacity a pass holder retains their pass if a Plena upgrade fails. Once a seat opens, staff can apply the upgrade for an eligible holder whose R$ 100 payment is verified. One seat is occupied and the registration becomes eligible for roster import.
+- **MONO-AC-023:** A 13-year-old can buy a Royalty Pass without a guardian form and cannot enter competition directly or by upgrade. A 14-year-old upgrading needs the signed form. A competitor who turns 18 on the start date needs no guardian form.
+- **MONO-AC-024:** If the signing guardian declines live coverage or gives no answer, the eligible athlete still competes. The guild excludes the athlete from the livestream.
+- **MONO-AC-025:** An applicant can read the complementary conditions before accepting them. Missing acceptance prevents submission without requiring a separate document version record.
+- **MONO-AC-026:** Staff can correct an athlete’s requested categories after manual review. Requesting both Mystai and Neophytoi does not split the competition or prevent qualification for the final.
+- **MONO-AC-027:** Choosing English on the Monomachia website carries through to registration after sign-in. Official documents stay in their supplied language.
+- **MONO-AC-028:** If neither athlete can continue at 8–5, retain that score and all recorded exchanges. Neither athlete receives ranking points for the match. Earlier results stand.
+- **MONO-AC-029:** A two-point red card applied to qualification before the final reduces the athlete’s qualification total by two. No match score changes. The final starts at zero.
+- **MONO-AC-030:** Second and third qualify with equal ranking points. Four first bloods earn seed B ahead of two. If both have four, keep the automatic order without another fight.
+- **MONO-AC-031:** A deciding match reaches 120 seconds at 3–3 after five valid exchanges. Staff can record the next exchange past 120 seconds. A draw cannot be confirmed. A 4–3 result ends the match even before seven exchanges.
+- **MONO-AC-032:** A beats B, B beats C and C beats A in a tie-break round robin for one place. With all three equal on ranking points, no one advances automatically. Staff select the qualifier without changing any match result.
 
 ## Related specifications
 

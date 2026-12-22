@@ -1,7 +1,7 @@
 # 0012: Registration upgrades and no downgrades
 
 **Created**: 2026-12-01
-**Last updated**: 2026-12-03
+**Last updated**: 2026-12-21
 
 | Field | Value |
 | --- | --- |
@@ -52,12 +52,10 @@ does not reset a confirmed registration or release its occupied seat.
 Upgrades remain subject to backend authorization, eligibility, and capacity
 constraints. Competitor offerings can move to higher-priced competitor offerings.
 Capacity-exempt offerings can move to equal- or higher-priced competitor offerings.
-Compare the retained current price with the active target price. For Monomachia,
-allow Social to Full or Plus, Full to Plus, and Royalty Pass to Full or Plus. Competitor tiers cannot switch to
-Royalty Pass. Royalty Pass to Full is an allowed equal-price transition. Moving
-from Royalty Pass into a competitor tier requires an available competitor seat
-and the applicable eligibility checks before the upgrade can be confirmed. A
-failed upgrade leaves the existing Royalty Pass registration intact.
+Compare the retained current price with the active target price.
+Moving into competition requires eligibility and an available seat. A failed
+upgrade preserves the original offering. The [Monomachia options](../tournaments/events/monomachia-2027.md#registration-options)
+illustrate why an equal-price move into competition is allowed.
 
 The [registration summary](../tournaments/registration-summary.md) must count each
 registration once under its current tier. Sum distinct actual receipts without
@@ -73,7 +71,7 @@ explains a deliberate concession and must not be confused with an unpaid amount.
 A complimentary upgrade is labeled **Complimentary upgrade** / **Upgrade gratuito**
 in the registration details, with its discount amount and attributable history.
 
-For a Social registration paid at R$50 and upgraded to Full at R$100 without
+For a registration paid at R$50 and upgraded to a R$100 tier without
 additional payment, record R$100 registration value, R$50 discount, R$50 after
 discounts, and R$50 received. If another R$50 was actually paid and verified,
 record R$100 registration value, no discount, and R$100 received. Tier assignment

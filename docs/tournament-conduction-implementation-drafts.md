@@ -1,11 +1,13 @@
 # Tournament conduction implementation issue drafts
 
 **Created**: 2026-11-27
-**Last updated**: 2026-12-11
+**Last updated**: 2026-12-22
+
+> These historical issue drafts predate the current competition engine. Their separate attendance step and seven-round example are superseded. Automatic escalation from warnings to cards or expulsion is historical. Apply the [current Monomachia sanctions](../specs/tournaments/events/monomachia-2027.md#sanctions-and-exceptional-outcomes). See the [current competition rules](../specs/tournaments/conduction.md#rules).
 
 These are complete draft issue texts for review. They have not been created on GitHub. Their identifiers D1–D7 are local references, not issue numbers. Replace dependencies with actual issue links if the owner later authorizes publication. This document delivers no production code, migration or data import.
 
-Read the [policy model](tournament-conduction-model.md), [persistence and operation contracts](tournament-conduction-persistence.md), [calculation examples](tournament-conduction-calculations.md), and the approved [conduction](../specs/tournaments/conduction.md), [Monomachia](../specs/tournaments/events/monomachia-2027.md#conduction-rules), and [results](../specs/tournaments/results.md) specifications. The [prototype walkthrough](../specs/design/tournament-conduction/README.md#review-walkthrough) is the visual reference, not an implementation or production authorization model. All drafts reuse the existing tournament and registration system. Guild admins retain global access. Internal-event restrictions and private-field exclusions are invariants. [PRIV-Q1/Q4](../specs/open-questions.md#current-scope-questions) remain real-use privacy follow-ups and [RES-Q4](../specs/tournaments/results.md#deferred-questions) remains a later external-notification decision.
+Read the [policy model](tournament-conduction-model.md), [persistence and operation contracts](tournament-conduction-persistence.md), [calculation examples](tournament-conduction-calculations.md), and the approved [conduction](../specs/tournaments/conduction.md), [Monomachia](../specs/tournaments/events/monomachia-2027.md#conduction-rules), and [results](../specs/tournaments/results.md) specifications. The [prototype walkthrough](../specs/design/tournament-conduction/README.md#review-walkthrough) is the visual reference, not an implementation or production authorization model. All drafts reuse the existing tournament and registration system. Guild admins retain global access. Internal-event restrictions and private-field exclusions are invariants. The guild handles privacy approvals and requests under [PRIV-011 and PRIV-012](../specs/tournaments/consent-and-privacy.md#rules). [RES-Q4](../specs/tournaments/results.md#deferred-questions) remains a later external-notification decision.
 
 ## Dependency order and common verification
 
