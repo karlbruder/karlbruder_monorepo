@@ -13,7 +13,7 @@ from app.auth.models import User
 from app.auth.account_email import AccountEmailReadError
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
-from app.tournaments.services import tournament_policy_documents as policy_documents
+from app.tournaments.services import tournament_documents
 from app.tournaments.services import tournament_cover
 from app.tournaments.services.messaging_recipients import list_messaging_recipients
 from app.tournaments.schemas import PolicyDocumentPublish, PolicyDocumentRead, policy_document_read, PaymentProofUploadUrlRead
@@ -378,24 +378,24 @@ def remove_tournament_cover(
 @router.post("/{tournament_id}/policy-documents/{purpose}/upload-url", response_model=PaymentProofUploadUrlRead)
 def create_policy_upload_url(
     tournament_id: int,
-    purpose: policy_documents.PolicyPurpose,
+    purpose: tournament_documents.PolicyPurpose,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
 ):
-    return policy_documents.create_upload(session, storage, tournament_id, purpose, admin)
+    return tournament_documents.create_upload(session, storage, tournament_id, purpose, admin)
 
 
 @router.post("/{tournament_id}/policy-documents/{purpose}", response_model=PolicyDocumentRead, status_code=201)
 def publish_policy_document(
     tournament_id: int,
-    purpose: policy_documents.PolicyPurpose,
+    purpose: tournament_documents.PolicyPurpose,
     payload: PolicyDocumentPublish,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
 ):
-    document = policy_documents.publish(session, storage, tournament_id, purpose, admin, payload.storage_key, payload.original_file_name)
+    document = tournament_documents.publish(session, storage, tournament_id, purpose, admin, payload.storage_key, payload.original_file_name)
     return policy_document_read(document)
 
 
@@ -406,7 +406,7 @@ def create_additional_document_upload_url(
     session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
 ):
-    return policy_documents.create_upload(session, storage, tournament_id, None, admin)
+    return tournament_documents.create_upload(session, storage, tournament_id, None, admin)
 
 
 @router.post("/{tournament_id}/documents", response_model=AdditionalDocumentRead, status_code=201)
@@ -417,7 +417,7 @@ def publish_additional_document(
     session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
 ):
-    document = policy_documents.publish(
+    document = tournament_documents.publish(
         session, storage, tournament_id, None, admin, payload.storage_key,
         payload.original_file_name, title=payload.title,
     )
@@ -464,7 +464,7 @@ def update_tournament_document(
     tournament_id: int, document_id: int, payload: DocumentUpdate,
     admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)],
 ):
-    version = policy_documents.update_document(
+    version = tournament_documents.update_document(
         session, tournament_id, document_id, admin, title=payload.title, is_public=payload.is_public
     )
     return policy_document_read(version) if version.document.purpose else additional_document_read(version)
@@ -475,7 +475,7 @@ def remove_tournament_document(
     tournament_id: int, document_id: int, admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
 ):
-    policy_documents.remove(session, tournament_id, document_id, admin)
+    tournament_documents.remove(session, tournament_id, document_id, admin)
     return Response(status_code=204)
 
 
@@ -485,7 +485,7 @@ def replace_tournament_document(
     admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
 ):
-    version = policy_documents.publish(session, storage, tournament_id, None, admin, payload.storage_key, payload.original_file_name, document_id=document_id)
+    version = tournament_documents.publish(session, storage, tournament_id, None, admin, payload.storage_key, payload.original_file_name, document_id=document_id)
     return policy_document_read(version) if version.document.purpose else additional_document_read(version)
 
 

@@ -1,10 +1,10 @@
-"""Publish and retrieve tournament document archive versions."""
+"""Manage tournament policies, additional documents and their public visibility."""
 
 from typing import Literal
 from uuid import uuid4
 
 import structlog
-from sqlalchemy import exists, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session, aliased, selectinload
 
 from app.auth.exceptions import AdminAccessRequiredException, InvalidCredentialsException
@@ -12,7 +12,7 @@ from app.auth.models import AnonymousUser, User
 from app.auth.supabase.roles import get_application_role
 from app.core.files import FileStorage
 from app.core.files.archiving import archive_file
-from app.core.files.models import ArchivedFile
+from app.core.files.models import ArchivedFile, StoredFile
 from app.tournaments.exceptions import (
     RegistrationDocumentInvalidError,
     RegistrationDocumentTooLargeError,
@@ -22,7 +22,8 @@ from app.tournaments.exceptions import (
     UploadEmptyError,
     UploadTooLargeError,
 )
-from app.tournaments.models import TournamentDocument, TournamentDocumentVersion
+from app.tournaments.models import Tournament, TournamentDocument, TournamentDocumentVersion
+from app.tournaments.schemas import PublicDocumentList, PublicDocumentRead
 from app.tournaments.services.registration_documents import delete_storage_object_quietly
 from app.tournaments.services.registration_uploads import (
     MAX_REGISTRATION_DOCUMENT_BYTES,
@@ -218,6 +219,36 @@ def _current_versions(
     return [version for document in documents if (version := document.current_version) is not None]
 
 
+def _public_versions(*columns):
+    """Only the latest version of a public document in a non-internal event is public."""
+    newer = aliased(TournamentDocumentVersion)
+    return (
+        select(*columns)
+        .select_from(TournamentDocumentVersion)
+        .join(TournamentDocument, TournamentDocument.id == TournamentDocumentVersion.document_id)
+        .join(Tournament, Tournament.id == TournamentDocument.tournament_id)
+        .join(ArchivedFile, ArchivedFile.id == TournamentDocumentVersion.archive_id)
+        .join(StoredFile, StoredFile.id == ArchivedFile.file_id)
+        .where(
+            TournamentDocument.is_current.is_(True),
+            TournamentDocument.is_public.is_(True),
+            Tournament.is_internal.is_(False),
+            ~exists().where(
+                newer.document_id == TournamentDocumentVersion.document_id,
+                newer.id > TournamentDocumentVersion.id,
+            ),
+        )
+    )
+
+
+def _signed_download(storage: FileStorage, storage_key: str, content_type: str) -> dict:
+    return {
+        "download_url": storage.create_presigned_get_url(storage_key, expires_in=URL_EXPIRY),
+        "content_type": content_type,
+        "expires_in_seconds": URL_EXPIRY,
+    }
+
+
 def download(
     session: Session,
     storage: FileStorage,
@@ -229,29 +260,64 @@ def download(
     if purpose is None and isinstance(user, AnonymousUser):
         raise InvalidCredentialsException()
     load_visible_tournament(session, tournament_id, user)
-    query = (
-        select(TournamentDocumentVersion)
-        .join(TournamentDocument)
-        .where(
-            TournamentDocument.tournament_id == tournament_id,
-            TournamentDocument.purpose == purpose,
-            TournamentDocumentVersion.id == document_id,
-        )
-    )
     if isinstance(user, AnonymousUser):
-        # Guests reach only the current version of a current, public document.
-        newer = aliased(TournamentDocumentVersion)
-        query = query.where(
-            TournamentDocument.is_current.is_(True),
-            TournamentDocument.is_public.is_(True),
-            ~exists().where(newer.document_id == TournamentDocumentVersion.document_id, newer.id > TournamentDocumentVersion.id),
-        )
-    version = session.scalar(query)
+        query = _public_versions(TournamentDocumentVersion)
+    else:
+        # Participants can revisit the versions presented at registration.
+        query = select(TournamentDocumentVersion).join(TournamentDocument)
+    version = session.scalar(query.where(
+        TournamentDocument.tournament_id == tournament_id,
+        TournamentDocument.purpose == purpose,
+        TournamentDocumentVersion.id == document_id,
+    ))
     if version is None:
         raise RegistrationResourceNotFoundError("Tournament document not found")
     file = version.archive.file
-    return {
-        "download_url": storage.create_presigned_get_url(file.storage_key, expires_in=URL_EXPIRY),
-        "content_type": file.content_type,
-        "expires_in_seconds": URL_EXPIRY,
-    }
+    return _signed_download(storage, file.storage_key, file.content_type)
+
+
+def list_public_documents(session: Session, *, name: str | None, limit: int, offset: int) -> PublicDocumentList:
+    """List public documents, optionally filtered by a title substring."""
+
+    def filtered(*columns):
+        query = _public_versions(*columns)
+        if name is not None:
+            escaped = name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            query = query.where(TournamentDocument.title.ilike(f"%{escaped}%", escape="\\"))
+        return query
+
+    total = session.scalar(filtered(func.count(TournamentDocument.id))) or 0
+    rows = session.execute(
+        filtered(
+            TournamentDocument.id.label("document_id"),
+            Tournament.id.label("tournament_id"),
+            Tournament.name.label("tournament_name"),
+            TournamentDocument.title,
+            TournamentDocument.purpose,
+            StoredFile.original_file_name,
+            StoredFile.content_type,
+            StoredFile.size_bytes,
+        )
+        .order_by(Tournament.starts_at, Tournament.id, TournamentDocument.id)
+        .limit(limit)
+        .offset(offset)
+    ).mappings().all()
+    return PublicDocumentList(
+        items=[PublicDocumentRead.model_validate(row) for row in rows],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+def create_public_document_download(session: Session, storage: FileStorage, document_id: int) -> dict:
+    """Sign a short-lived download for a public document's current version.
+
+    Unknown, private, removed, and internal-tournament documents all return 404.
+    """
+    row = session.execute(
+        _public_versions(StoredFile.storage_key, StoredFile.content_type).where(TournamentDocument.id == document_id)
+    ).first()
+    if row is None:
+        raise RegistrationResourceNotFoundError("Tournament document not found")
+    return _signed_download(storage, row.storage_key, row.content_type)

@@ -215,6 +215,11 @@ contact details, payment data, and safety notes.
 
 ## Documents and storage
 
+[The tournament document service](services/tournament_documents.py) manages policy
+and additional files, staff publication and anonymous downloads. Public searches
+and guest downloads share the same current-version and visibility checks.
+Registration uploads and the tournament cover have separate access rules.
+
 The core files capability owns `StoredFile`, `ArchivedFile`, and storage
 operations. Archives retain a SHA-256 digest, archival time and available source and final URLs. Tournament services decide each file's purpose, validation, access,
 and retention. There is no generic endpoint that grants access from a file ID.
