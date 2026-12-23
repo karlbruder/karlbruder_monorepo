@@ -1,7 +1,7 @@
 # Application database migrations
 
 **Created**: 2026-10-26
-**Last updated**: 2026-11-15
+**Last updated**: 2026-12-23
 
 Alembic manages application domain tables and its version marker in PostgreSQL
 `public`. Connection settings select the database through `DB_HOST`, `DB_PORT`,
@@ -27,6 +27,43 @@ The owner authorized editing the Karlmart revision `20261114_0001` before the
 launch reset. It includes `tournaments.refunds_allowed`, cancellation eligibility evidence,
 and the tournament refund and pricing schema. Local databases that applied an earlier
 form of the revision need a rebuild to pick up these changes.
+
+The owner authorized correcting the undeployed public-document visibility
+revision from `20261205_0001` to `20261223_0001`. It still follows
+`20261206_0001`. The corrected file's `Create Date` records its recreation on
+December 23, not its original creation time. Git records the original file's
+first commit on December 21. This exception does not authorize renaming other
+existing revisions. If a local database has applied `20261205_0001`, use the old
+checkout to downgrade to `20261206_0001` before switching to the corrected history,
+then upgrade to head. This removes local document visibility flags and restores
+the default private state. A disposable local database can instead be rebuilt.
+
+## Generating migrations
+
+From `backend/`, apply the existing history to a disposable development database,
+then run `poetry run alembic revision --autogenerate -m "describe the schema change"`.
+For a data-only migration, omit `--autogenerate`. Review the generated upgrade and
+downgrade operations. Autogeneration cannot infer every data transformation.
+
+The checked-in `alembic.ini` generates `YYYYMMDD_HHMMSS_<revision>_<slug>.py` filenames
+and `Create Date` timestamps in UTC. The prefix sorts filenames by generation
+time to the second, including within the same day. The revision ID remains
+independent. Same-second timestamps can tie, so filename order is not a total
+ordering guarantee. `down_revision` remains authoritative. Existing date-only
+filenames retain their names. Alembic supplies a unique revision ID.
+Do not write filenames, dates, or IDs by hand. Keep the generated timestamp.
+Check `alembic heads` and `alembic history` before generation and keep one head.
+If another migration lands during development, reconcile the dependency chain
+before delivery. Alembic executes `down_revision` dependencies. Filename dates
+must match their recorded creation dates and must not precede their parents.
+
+`backend/tests/test_migrations.py` checks these dates and exercises actual
+generation with the repository config and template. The ten older migrations
+without creation timestamps have an explicit exemption. Do not extend it.
+Filesystem birth times and modification times change during checkout or copying.
+Git records commit times, which can be later than file creation. The test uses
+Alembic's generated timestamp as the durable creation record. It cannot prove
+that someone has not falsified both the name and the recorded timestamp.
 
 ## Applying migrations
 

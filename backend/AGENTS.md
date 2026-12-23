@@ -40,6 +40,14 @@ Name functions by action and subject, such as `create_tournament_registration`, 
 
 `__init__.py` may expose a small public API, including mapped classes and service entry points. Keep business logic out. Do not re-export every helper or hide cycles. Prefer direct submodule imports when they clarify ownership.
 
+## Database migrations
+
+- Generate revisions from `backend/` with `poetry run alembic revision --autogenerate -m "describe the schema change"`. Apply existing migrations to the disposable development database first. Review generated operations, especially data changes and downgrade behavior.
+- Use the checked-in `alembic.ini`. It generates `YYYYMMDD_HHMMSS_<revision>_<slug>.py` filenames and `Create Date` metadata in UTC. The prefix sorts by UTC generation time to the second. Same-second timestamps can tie. Let Alembic generate the revision ID and timestamp. Do not handwrite migration files, backdate names, pass `--rev-id`, or remove the generated creation timestamp. For data-only migrations, use the same command without `--autogenerate`.
+- Keep one migration head. Check `alembic heads` and `alembic history` before generation. If the base branch gains a migration, rebase and reconcile the dependency chain before delivery. `down_revision` determines execution order. A filename date must match `Create Date` and must not precede its parent's filename date.
+- Keep applied revisions immutable. Renaming or rewriting an existing revision requires explicit user authorization and a plan for databases that already applied it. Follow the [migration guide](../docs/database-migrations.md) for generation and verification.
+- Run `tests/test_migrations.py` in the Compose test stack and the migration upgrade/check/downgrade round trip. Do not extend the test's legacy timestamp exemptions for new migrations.
+
 ## Dependency direction and shared capabilities
 
 - `app/api/` assembles routers and maps domain errors to HTTP. It owns no business rules, domain models, or persistence workflows. Domain services and models do not import API assembly. Routers call services. Services do not import routers.
