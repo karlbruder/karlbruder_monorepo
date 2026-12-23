@@ -91,11 +91,11 @@ function assertAcceptedDeclarations(registration: Record<string, unknown>) {
   expect(Date.parse(registration.accepted_at as string)).not.toBeNaN()
 }
 
-test('published documents retain accepted versions after rules are replaced', async ({ browser }, testInfo) => {
+test('document visibility controls guest downloads while accepted versions survive replacement', async ({ browser }, testInfo) => {
   test.setTimeout(180000)
   const id = fixtureData().tournament_documents.tournament_id
-  const contexts = await Promise.all(Array.from({ length: 4 }, () => browser.newContext({ baseURL: 'http://localhost:5174' })))
-  const [staff, a, b, observer] = await Promise.all(contexts.map(context => context.newPage()))
+  const contexts = await Promise.all(Array.from({ length: 5 }, () => browser.newContext({ baseURL: 'http://localhost:5174' })))
+  const [staff, a, b, observer, guest] = await Promise.all(contexts.map(context => context.newPage()))
   try {
     await signIn(staff, 'document-staff')
     await staff.goto(`/staff/tournaments/${id}`)
@@ -113,6 +113,39 @@ test('published documents retain accepted versions after rules are replaced', as
     expect(policiesAfterAdditional.acceptance_tokens).toEqual(policiesBeforeAdditional.acceptance_tokens)
     expect(policiesAfterAdditional.acceptance_content).toEqual(policiesBeforeAdditional.acceptance_content)
     await capture(staff, testInfo, '01-staff-published-documents')
+
+    const policyResponse = await staff.context().request.get(`/api/tournaments/${id}/policy-documents`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    expect(policyResponse.ok()).toBeTruthy()
+    const rulesId = (await policyResponse.json()).rules.document_id
+    const publicDownload = `/api/tournament-documents/${rulesId}/download-url`
+    const publicRulesIds = async () => {
+      const response = await guest.context().request.get('/api/tournament-documents?name=Rules&limit=100')
+      expect(response.ok()).toBeTruthy()
+      return (await response.json()).items.map((item: { document_id: number }) => item.document_id)
+    }
+    const assertPublicFile = async (name: string) => {
+      const response = await guest.context().request.get(publicDownload)
+      expect(response.ok()).toBeTruthy()
+      const file = await guest.context().request.get((await response.json()).download_url)
+      expect(file.ok()).toBeTruthy()
+      expect(await file.body()).toEqual(readFileSync(fixture(name)))
+    }
+
+    // CAT-AC-013: staff visibility governs fresh anonymous links, including replacements.
+    const visibilityRow = staff.getByRole('region', { name: 'Regulamento', exact: true })
+    const visibility = visibilityRow.getByRole('checkbox', { name: 'Visível ao público' })
+    await expect(visibility).not.toBeChecked()
+    expect(await publicRulesIds()).not.toContain(rulesId)
+    expect((await guest.context().request.get(publicDownload)).status()).toBe(404)
+    await visibility.click()
+    await expect(visibilityRow.getByText('Documento agora é público.')).toBeVisible()
+    await staff.reload()
+    await expect(visibility).toBeChecked()
+    expect(await publicRulesIds()).toContain(rulesId)
+    await assertPublicFile('rules-a')
+    await capture(staff, testInfo, '01a-staff-rules-public')
 
     await signIn(a, 'document-owner-a')
     await a.goto(`/tournaments/registration?tournament_id=${id}`)
@@ -144,6 +177,16 @@ test('published documents retain accepted versions after rules are replaced', as
     expect(before.cancellation_policy_version_id).toBe(policiesAfterAdditional.acceptance_content.pt.policies.cancellation_policy.document.version_id)
 
     await publish(staff, 'Regulamento', 'rules-b', true)
+    await expect(visibility).toBeChecked()
+    await assertPublicFile('rules-b')
+    await visibility.click()
+    await expect(visibilityRow.getByText('Documento não é mais público.')).toBeVisible()
+    await staff.reload()
+    await expect(visibility).not.toBeChecked()
+    expect(await publicRulesIds()).not.toContain(rulesId)
+    expect((await guest.context().request.get(publicDownload)).status()).toBe(404)
+    await capture(staff, testInfo, '02a-staff-rules-private-again')
+
     await a.reload()
     await a.getByRole('button', { name: 'Editar dados da inscrição' }).click()
     await a.getByText('Rever minhas declarações').click()
