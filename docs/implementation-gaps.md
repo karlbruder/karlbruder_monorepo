@@ -33,9 +33,36 @@ Use the [platform rules](../specs/tournaments/competition.md), [event exceptions
 | Clubs and draws | Same-club first-round pairings can be blocked outright. Opponent and judge preferences lack independent switches. | Allow unavoidable pairings, including manual edits. Toggle each preference mid-event without changing published draws. Ignore opponent clubs after round one. Verify explicit permission before unavoidable rematches. TC-028–031 |
 | Round publication | Draft settings and published history lack the full review and protection required across edits. | Review Arenas, judges and scoring before release. Preserve each published round through later settings changes, retries and corrections. Prevent edits that make existing brackets inaccessible. TC-005/009/024–026 |
 | Scoring | Control hits are fixed at three points and ordinary matches at seven valid exchanges. | Set control points per discipline and override its exchange limit by phase. Check previews, confirmation and corrections against the published values. TC-014/026 |
-| Interruptions and cards | Absence and inactivity cannot express injury. A single deduction per color loses individual occurrences. Outside-match sanctions and disqualification are missing. | Preserve partial scores. Record repeated deductions once each. Apply red cards to the chosen phase and black cards immediately. Keep prior results and resolve already scheduled matches explicitly. TC-033/034, MONO-AC-018/029 |
+| [Cards and interrupted matches](#cards-and-interrupted-matches) | The current outcomes cover normal results and absences. Deductions are capped per color per athlete. | Verify each sanction, withdrawal and disqualification separately under TC-033/034 and the event rules below. |
 | Ties and tags | Deciding fights can end drawn. Remaining group ties block progression. Tag standings and deciding matches are missing. | Continue a tied deciding fight beyond either limit. Resolve remaining decisive group ties manually. Filter main-phase standings by tag, including external athletes and finalists. Retain existing cut matches and final seed order. MONO-017–019, MONO-AC-030–032 |
 | Corrections | Confirmation locks the match and publication blocks sporting changes. | Reopen with a reason, retain the prior result, flag affected decisions, recalculate and require explicit republication. Test after final publication. TC-019/020, RES-010 |
+
+### Cards and interrupted matches
+
+Start with the [match editor](../frontend/src/features/brackets/components/match-detail.tsx), [accepted outcomes and roster actions](../backend/app/tournaments/routers/bracket_competition.py) and [scoring and standings](../backend/app/tournaments/services/bracket_competition.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
+
+- **Warnings and deductions.** Staff can currently enter one yellow and one red amount per athlete per match. Record each decision separately. A verbal warning costs zero. Two yellow cards of two points each deduct four match points, including after a retry. Red cards deduct ranking points instead. Verify that repeated cards never escalate automatically. MONO-010/011, TC-AC-032.
+- **Outside a match.** Staff need to apply a red card to the selected phase or a black card to the athlete without opening a match. Deduct two from closed qualification before the final and verify the match scores stay intact and the final starts at zero. A yellow deduction goes into the next match. MONO-033, MONO-AC-029.
+- **Withdrawal or injury.** The absence calculation can award the correct points but records the wrong outcome. Changing roster activity alone cannot settle a match. If the leader withdraws at 11–6, retain the score and exchanges, mark the withdrawal and give the opponent one ranking point without bonus. The leader earns zero for this match and keeps earlier results and ranking eligibility. If neither can continue at 8–5, neither earns points. Compare with absence before the start. MONO-015, MONO-AC-028.
+- **Black card and tournament expulsion.** There is no disqualification outcome. If the leader receives a black card at 8–5, end the match immediately. Preserve 8–5 and its history. Award the opponent one ranking point without bonus. Exclude the offender from further participation, standings and awards while keeping earlier results for both sides. Verify explicit walkovers for already published future matches. MONO-012, MONO-AC-018.
+
+“Immediate defeat” here refers to the match outcome of an interruption or black card. No independent disciplinary penalty that ends only one match has been agreed.
+
+## Error messages and terminology
+
+### Stable backend errors
+
+The [shared handlers](../backend/app/api/exception_handlers.py) map exceptions to HTTP responses. The [competition router](../backend/app/tournaments/routers/bracket_competition.py) identifies rematch authorization by code but returns many other conflicts as English text. The [frontend mapping](../frontend/src/features/brackets/utils/competition-error-keys.ts) depends on exact sentences.
+
+- Inventory the affected responses and consumers before changing a contract. Start with competition and Arena errors. Check other domains individually. Preserve status codes and distinguish rematch authorization from ordinary conflicts.
+- Verify that changing the English explanation leaves the Portuguese and English messages correct. Test a known validation error, a stale edit, rematch authorization and an unknown response. Show a safe localized fallback without raw server details. See [competition feedback](../specs/tournaments/competition.md#feedback-and-exceptions) and [frontend guidance](../frontend/AGENTS.md#internationalization).
+
+### Match and exchange wording
+
+Use [match and exchange](../specs/taxonomy.md#application-vocabulary) for the contest and its individual actions. Keep Portuguese *luta* and *assalto*. The [English catalog](../frontend/src/locales/competition.ts) still shows “Bound history” and “Restart bound”. The event spec uses “bout” in MONO-030/032.
+
+- Check entry, counts, history, confirmation, screen-reader labels, validation messages, event prose and tests in both languages. Preserve the distinction between rounds and exchanges.
+- Coordinate backend wording changes with the error mapping above. Verify the same rejection still translates after rewording. Leave unrelated mathematical bounds, original source documents and internal identifiers alone unless a separate change needs them.
 
 ## Outdated wireframes
 
