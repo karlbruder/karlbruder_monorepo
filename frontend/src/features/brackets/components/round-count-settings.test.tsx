@@ -28,11 +28,11 @@ it("saves a positive round count and can restore the calculated default", async 
   expect(screen.getByRole("alert")).toHaveTextContent("número inteiro maior que zero");
   fireEvent.change(input, { target: { value: "9" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar quantidade" }));
-  await waitFor(() => expect(act).toHaveBeenCalledWith({ action: "set_round_count", round_count: 9 }));
+  await waitFor(() => expect(act).toHaveBeenCalledWith({ action: "set_round_count", qualification_round_count: 9 }));
   expect(await screen.findByRole("status")).toHaveTextContent("atualizada");
   view.rerender(<RoundCountSettings roundCount={9} configuredRoundCount={9} busy={false} act={act} />);
   fireEvent.click(screen.getByRole("button", { name: "Usar padrão" }));
-  await waitFor(() => expect(act).toHaveBeenCalledWith({ action: "set_round_count", round_count: null }));
+  await waitFor(() => expect(act).toHaveBeenCalledWith({ action: "set_round_count", qualification_round_count: null }));
 });
 
 it("keeps the entered value when saving fails", async () => {
@@ -57,5 +57,5 @@ it("notifies the parent of unsaved edits and validates against already generated
   fireEvent.change(input, { target: { value: "3" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar quantidade" }));
   await waitFor(() => expect(onDraftChange).toHaveBeenLastCalledWith(false));
-  expect(act).toHaveBeenCalledWith({ action: "set_round_count", round_count: 3 });
+  expect(act).toHaveBeenCalledWith({ action: "set_round_count", qualification_round_count: 3 });
 });

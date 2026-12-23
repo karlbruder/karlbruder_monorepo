@@ -88,8 +88,8 @@ export function CompetitionManage({
 
   const qualificationConfigured = data.qualification_format !== "none";
   const finalsConfigured = data.finals_format !== "none";
-  const qualifyingClosed = !!state.round_count &&
-    (state.qualification.length === state.round_count || !!state.qualification_early_finish) &&
+  const qualifyingClosed = !!state.qualification_round_count &&
+    (state.qualification.length === state.qualification_round_count || !!state.qualification_early_finish) &&
     state.qualification.every(r => r.closed);
   const finalsClosed = !!state.finals.length && state.finals.every(r => r.closed);
   const canGenerateFinals = finalsConfigured && !state.finals.length && (
@@ -111,12 +111,12 @@ export function CompetitionManage({
       <section className="bc-panel">
         <h3>{tr("roundsAndPublication")}</h3>
         {qualificationConfigured && !state.finals.length && !state.qualification_ties.length && !state.qualification_early_finish && (
-          <RoundCountSettings roundCount={state.round_count} configuredRoundCount={state.configured_round_count} busy={busy || !!last && !last.closed} act={act} completedRounds={state.qualification.length} onDraftChange={setRoundCountDirty} />
+          <RoundCountSettings roundCount={state.qualification_round_count} configuredRoundCount={state.configured_round_count} busy={busy || !!last && !last.closed} act={act} completedRounds={state.qualification.length} onDraftChange={setRoundCountDirty} />
         )}
         {last && !last.closed && <p className="bc-muted">{tr("roundMustCloseBeforeChanges")}</p>}
         {roundCountDirty && <p className="bc-muted">{tr("unsavedChangesBlockGeneration")}</p>}
         <p className="bc-muted">
-          {tr("qualificationProgress", { done: state.qualification.length, total: state.round_count ?? "—" })}
+          {tr("qualificationProgress", { done: state.qualification.length, total: state.qualification_round_count ?? "—" })}
           {state.qualification_early_finish ? tr("qualificationEndedEarly") : tr("theCountCanBeChangedBetweenRounds")}
           {tr("finalFormatDescription")}
         </p>
@@ -131,8 +131,8 @@ export function CompetitionManage({
         </div>
         <div className="bc-actions">
           {qualificationConfigured && <button className="bc-primary"
-            disabled={busy || roundCountDirty || state.completed || !!state.qualification_early_finish || !!last && !last.closed ||
-              !!state.round_count && state.qualification.length >= state.round_count ||
+            disabled={busy || roundCountDirty || !state.qualification_round_count || state.completed || !!state.qualification_early_finish || !!last && !last.closed ||
+              !!state.qualification_round_count && state.qualification.length >= state.qualification_round_count ||
               activeCount < (state.qualification.length ? 2 : finalsConfigured ? 4 : 2)}
             onClick={() => generate()}>{tr("generateNextRound")}</button>}
           {qualificationConfigured && !!state.qualification.length && !qualifyingClosed && !state.finals.length && !state.qualification_ties.length && !state.qualification_early_finish && (
@@ -183,6 +183,9 @@ export function CompetitionManage({
                 <h4>{tr(phaseLabel(phase))} · {tr("round")} {r.number}</h4>
                 <span className="bc-chip">{r.closed ? tr("closed") : r.published ? tr("published") : tr("draft")}</span>
               </div>
+              {r.max_exchanges_per_match != null && <p className="bc-muted">{tr("roundRules", {
+                limit: r.max_exchanges_per_match, control: r.control_points, seconds: r.match_time_limit_seconds,
+              })}</p>}
               {r.bye != null && <p>{tr("bye")}: {names[r.bye]}</p>}
               <RoundArenaMatches round={r} staff renderMatch={m => (
                 <MatchCard key={m.id} match={m} names={names} clubs={clubs}

@@ -7,11 +7,12 @@ from decimal import Decimal
 
 import boto3
 from sqlalchemy.orm import Session
+from seeds.disciplines import seed_tournament, seed_offering
 
 from app.auth.models import User
 from app.core.files.models import ArchivedFile, StoredFile
 from app.karlmart.catalog.models import Price, Product
-from app.tournaments.models import Tournament, TournamentDocument, TournamentDocumentVersion, TournamentPaymentSettings, TournamentProduct, TournamentRegistrationDocument
+from app.tournaments.models import TournamentDocument, TournamentDocumentVersion, TournamentPaymentSettings, TournamentRegistrationDocument
 from app.tournaments.schemas import PaymentReviewDecisionCreate, RegistrationCreate
 from app.tournaments.services.payment_proof_reviews import record_payment_review_decision
 from app.tournaments.services.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest, current_policy_versions
@@ -29,11 +30,11 @@ def seed_cancellation_refunds(session: Session, accounts: dict) -> dict:
     admin = User(id=accounts['cancellation-admin']['id'], email=accounts['cancellation-admin']['email'], app_metadata={'karlbruder_role': 'admin'})
     fixtures = {}
     for scenario, account in [('owner', 'cancellation-owner'), ('staffCancellation', 'cancellation-staff-owner')]:
-        tournament = Tournament(name=f'E2E Cancellation {scenario}', slug=f'e2e-cancellation-{account}', starts_at=now + timedelta(days=30), registration_opens_on=today - timedelta(days=1), registration_closes_on=today + timedelta(days=10), competitor_capacity=1, location='Fixture venue', refunds_allowed=True)
+        tournament = seed_tournament(session,name=f'E2E Cancellation {scenario}', slug=f'e2e-cancellation-{account}', starts_at=now + timedelta(days=30), registration_opens_on=today - timedelta(days=1), registration_closes_on=today + timedelta(days=10), competitor_capacity=1, location='Fixture venue', refunds_allowed=True)
         product = Product(name='E2E entry', description='Synthetic tournament entry')
         session.add_all([tournament, product])
         session.flush()
-        option = TournamentProduct(tournament_id=tournament.id, product_id=product.id)
+        option = seed_offering(session,tournament_id=tournament.id, product_id=product.id)
         price = Price(product_id=product.id, amount=Decimal('100.00'))
         session.add_all([option, price, TournamentPaymentSettings(tournament_id=tournament.id, pix_key='fixture@example.test')])
         policy = b'%PDF-1.4\n% cancellation refund policy\n%%EOF\n'

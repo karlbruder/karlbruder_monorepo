@@ -122,16 +122,21 @@ BEGIN
             INSERT INTO public.products (name, description)
             VALUES (option_record.name, option_record.description)
             RETURNING id INTO seed_product_id;
-            INSERT INTO public.tournament_products (tournament_id, product_id, consumes_capacity)
-            VALUES (event_id, seed_product_id, option_record.consumes_capacity);
+            INSERT INTO public.tournament_products (
+                tournament_id, product_id, consumes_capacity, max_disciplines_per_registration
+            )
+            VALUES (event_id, seed_product_id, option_record.consumes_capacity, option_record.consumes_capacity::integer);
         ELSE
             UPDATE public.products
             SET description = option_record.description, updated_at = now()
             WHERE id = seed_product_id AND description IS DISTINCT FROM option_record.description;
             UPDATE public.tournament_products
-            SET consumes_capacity = option_record.consumes_capacity, updated_at = now()
+            SET consumes_capacity = option_record.consumes_capacity,
+                max_disciplines_per_registration = option_record.consumes_capacity::integer,
+                updated_at = now()
             WHERE tournament_id = event_id AND product_id = seed_product_id
-              AND consumes_capacity IS DISTINCT FROM option_record.consumes_capacity;
+              AND (consumes_capacity IS DISTINCT FROM option_record.consumes_capacity
+                   OR max_disciplines_per_registration <> option_record.consumes_capacity::integer);
         END IF;
 
         IF option_record.amount IS NOT NULL AND NOT EXISTS (
@@ -185,16 +190,20 @@ BEGIN
     LOOP
         INSERT INTO public.tournaments (
             name, slug, description, starts_at, ends_at, location,
-            registration_opens_on, registration_closes_on, competitor_capacity, is_internal
+            registration_opens_on, registration_closes_on, is_internal
         )
         SELECT fixture.name, fixture.slug, fixture.description,
             (CURRENT_DATE + fixture.days_ahead + TIME '09:00') AT TIME ZONE 'America/Sao_Paulo',
             (CURRENT_DATE + fixture.days_ahead + TIME '18:00') AT TIME ZONE 'America/Sao_Paulo',
             fixture.location, CURRENT_DATE - 7, CURRENT_DATE + fixture.days_ahead - 7,
-            fixture.capacity, fixture.is_internal
+            fixture.is_internal
         WHERE NOT EXISTS (SELECT 1 FROM public.tournaments WHERE slug = fixture.slug);
 
         SELECT id INTO STRICT event_id FROM public.tournaments WHERE slug = fixture.slug;
+        INSERT INTO public.tournament_disciplines (tournament_id, discipline_id, competitor_capacity)
+        SELECT event_id, id, fixture.capacity FROM public.disciplines WHERE slug = 'longsword'
+        ON CONFLICT (tournament_id, discipline_id) DO NOTHING;
+
         SELECT p.id INTO seed_product_id
         FROM public.products p
         JOIN public.tournament_products tp ON tp.product_id = p.id
@@ -214,9 +223,41 @@ BEGIN
     END LOOP;
 END $$;
 
--- Increase the previous local default without reducing a customized capacity.
-UPDATE public.tournaments SET competitor_capacity = 100, updated_at = now()
-WHERE slug = 'local-liga-aberta-paulista' AND competitor_capacity = 40;
+INSERT INTO public.tournament_disciplines (tournament_id, discipline_id, competitor_capacity)
+SELECT t.id, d.id, 60 FROM public.tournaments t CROSS JOIN public.disciplines d
+WHERE t.slug = 'monomachia-2027' AND d.slug = 'longsword'
+ON CONFLICT (tournament_id, discipline_id) DO NOTHING;
+
+INSERT INTO public.tournament_bracket_settings (
+    tournament_id, qualification_format, finals_format, avoid_club_opponents
+)
+SELECT id, 'swiss', 'round_robin', slug = 'monomachia-2027'
+FROM public.tournaments
+WHERE slug IN ('monomachia-2027', 'local-torneio-das-flores', 'local-liga-de-inverno', 'local-liga-aberta-paulista')
+ON CONFLICT (tournament_id) DO NOTHING;
+
+INSERT INTO public.tournament_discipline_rules (
+    tournament_discipline_id, points_limbs, points_torso, points_head,
+    match_time_limit_seconds, scoring_method, scoring_double_enabled, control_points_mode, control_points_value
+)
+SELECT td.id, 1, CASE WHEN t.slug = 'monomachia-2027' THEN 3 ELSE 2 END, 3,
+    CASE WHEN t.slug = 'monomachia-2027' THEN 120 ELSE 180 END,
+    'clean', false, 'specific', 3
+FROM public.tournament_disciplines td
+JOIN public.tournaments t ON t.id = td.tournament_id
+JOIN public.disciplines d ON d.id = td.discipline_id AND d.slug = 'longsword'
+WHERE t.slug IN ('monomachia-2027', 'local-torneio-das-flores', 'local-liga-de-inverno', 'local-liga-aberta-paulista')
+ON CONFLICT (tournament_discipline_id) DO NOTHING;
+
+INSERT INTO public.tournament_product_disciplines (tournament_product_id, tournament_discipline_id)
+SELECT tp.id, td.id
+FROM public.tournament_products tp
+JOIN public.tournaments t ON t.id = tp.tournament_id
+JOIN public.tournament_disciplines td ON td.tournament_id = t.id
+JOIN public.disciplines d ON d.id = td.discipline_id AND d.slug = 'longsword'
+WHERE tp.consumes_capacity
+  AND t.slug IN ('monomachia-2027', 'local-torneio-das-flores', 'local-liga-de-inverno', 'local-liga-aberta-paulista')
+ON CONFLICT DO NOTHING;
 
 -- These selections exercise single, multiple and absent tags under REG-020.
 INSERT INTO public.tournament_tags (tournament_id, name, eligibility_description)

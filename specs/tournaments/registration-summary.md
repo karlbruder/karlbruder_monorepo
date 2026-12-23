@@ -1,7 +1,7 @@
 # Tournament registration summary
 
 **Created**: 2026-11-30
-**Last updated**: 2026-12-21
+**Last updated**: 2026-12-23
 
 ## Goal
 
@@ -11,8 +11,8 @@ Guild staff need to see how many people have registered, how many competitor sea
 
 - **SUM-001:** Only guild admins can read the summary. They can select any tournament. Exclude participant identifiers, private notes and payment proofs.
 - **SUM-002:** Count each registration once across the entire tournament, regardless of athlete search, filters or pagination. Include cancellations in the total. Show confirmed and cancelled counts separately.
-- **SUM-003:** Show occupied seats, capacity and remaining seats. Only confirmed registrations for [capacity-consuming offerings](capacity-and-waitlist.md#rules) occupy seats. Mark exempt products. Distinguish unlimited capacity from zero capacity and a full tournament. The summary cannot authorize confirmation.
-- **SUM-004:** Group registrations and money by current tournament offering. Include offered products with no registrations and inactive products with registrations. Keep distinct offerings separate even when names match. Order by product name. Renaming an offering updates its row without splitting its history. [Registration details](administration.md#rules) preserve the purchased name. Product counts, occupied seats and monetary subtotals must reconcile with tournament totals.
+- **SUM-003:** Show occupied seats, capacity and remaining seats per discipline. Only confirmed discipline entries for [capacity-consuming offerings](capacity-and-waitlist.md#rules) occupy seats. Mark exempt products. Distinguish unlimited capacity from zero capacity and a full tournament. The summary cannot authorize confirmation.
+- **SUM-004:** Group registrations and money by current tournament offering. Include offered products with no registrations and inactive products with registrations. Keep distinct offerings separate even when names match. Order by product name. Renaming an offering updates its row without splitting its history. [Registration details](administration.md#rules) preserve the purchased name. Reconcile seats by discipline. Count the registration and its money only once across disciplines.
 - **SUM-005:** Show the following BRL amounts for each product and the tournament. Count each verified payment and explicit discount once. Apply the cancellation rules below.
 
 | Amount | What staff see |
@@ -41,7 +41,7 @@ Use the [application refund setting at cancellation](payments-and-confirmation.m
 
 ## Acceptance criteria
 
-- **SUM-AC-001:** With 37 registrations, 28 confirmed and four of those exempt, show 24 occupied seats. At capacity 60, show 36 remaining. Product totals still sum to 37 during a search.
+- **SUM-AC-001:** For a single discipline with 37 registrations, 28 confirmed and four of those exempt, show 24 occupied seats. At capacity 60, show 36 remaining. Product totals still sum to 37 during a search.
 - **SUM-AC-002:** Confirming or cancelling an exempt entry at full capacity changes no occupied seats. Confirmation does not place that entry on the competitor waitlist.
 - **SUM-AC-003:** Renaming, repricing or deactivating a product preserves earlier counts and agreed amounts in one row. A different offering with the same name remains separate.
 - **SUM-AC-004:** A cancelled R$ 200 entry paid in full retains R$ 200 in value and receipts with application refunds disabled. With refunds enabled, value drops to zero at cancellation. Received stays R$ 200 until the full refund is recorded, then drops to zero. A cancelled entry without verified payment contributes no money.

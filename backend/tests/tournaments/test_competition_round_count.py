@@ -24,7 +24,7 @@ def competition_setup(monkeypatch, db_session):
 
 def test_final_generation_uses_only_the_selected_arena(setup):
     client, key, session, _ = setup
-    tournament_id = _create_event(client, key)
+    tournament_id = _create_event(client, key, competitor_capacity=4)
     arenas = [{"number": n, "club": f"Club {n}", "judge_name": f"Judge {n}"} for n in (1, 2, 3)]
     tournament = session.get(Tournament, tournament_id)
     replace_bracket_settings(session, tournament, {
@@ -37,7 +37,7 @@ def test_final_generation_uses_only_the_selected_arena(setup):
     second = engine.match("2", "3")
     first.update(confirmed=True, score_a=3, score_b=0)
     second.update(confirmed=True, score_a=1, score_b=0)
-    state.update(round_count=1, qualification=[{"number": 1, "closed": True, "published": True, "bye": None, "matches": [first, second]}])
+    state.update(qualification_round_count=1, qualification=[{"number": 1, "closed": True, "published": True, "bye": None, "matches": [first, second]}])
     bracket = ensure_bracket(session, tournament, "longsword")
     save_competition_state(session, bracket, state)
     session.commit()
@@ -56,7 +56,7 @@ def test_final_generation_uses_only_the_selected_arena(setup):
 
 def test_staff_can_configure_reset_and_lock_round_count(setup):
     client, key, session, _ = setup
-    tournament_id = _create_event(client, key)
+    tournament_id = _create_event(client, key, competitor_capacity=4)
     replace_bracket_settings(session, session.get(Tournament, tournament_id), {
         "qualification_format": "swiss", "finals_format": "round_robin",
         "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
@@ -64,7 +64,7 @@ def test_staff_can_configure_reset_and_lock_round_count(setup):
     session.flush()
     admin = _headers(key, role="admin")
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
-    payload = {"action": "set_round_count", "revision": 0, "round_count": 7}
+    payload = {"action": "set_round_count", "revision": 0, "qualification_round_count": 7}
     assert client.post(path + "/actions", json=payload).status_code == 401
     assert client.post(path + "/actions", headers=_headers(key), json=payload).status_code == 403
     for index in range(4):
@@ -72,27 +72,33 @@ def test_staff_can_configure_reset_and_lock_round_count(setup):
             "action": "add", "revision": index, "name": f"Athlete {index}", "club": f"Club {index}",
         })
         assert response.status_code == 200, response.text
-    assert response.json()["state"]["round_count"] == 2
+    assert response.json()["state"]["qualification_round_count"] == 2
 
     for invalid in (0, -1, 1.5, "7", True):
         response = client.post(path + "/actions", headers=admin, json={
-            "action": "set_round_count", "revision": 4, "round_count": invalid,
+            "action": "set_round_count", "revision": 4, "qualification_round_count": invalid,
         })
         assert response.status_code == 422
     for revision, value, expected in [(4, 9, 9), (5, None, 2), (6, 1, 1)]:
         response = client.post(path + "/actions", headers=admin, json={
-            "action": "set_round_count", "revision": revision, "round_count": value,
+            "action": "set_round_count", "revision": revision, "qualification_round_count": value,
         })
         assert response.status_code == 200, response.text
-        assert response.json()["state"]["round_count"] == expected
-    assert client.get(path, headers=admin).json()["state"]["round_count"] == 1
+        assert response.json()["state"]["qualification_round_count"] == expected
+        assert response.json()["state"].get("configured_round_count") == value
+        bracket, _ = load_competition_state(
+            session, session.get(Tournament, tournament_id), "longsword", {}
+        )
+        assert bracket.qualification_round_count == value
+        assert bracket.qualification_planned_round_count is None
+    assert client.get(path, headers=admin).json()["state"]["qualification_round_count"] == 1
     generated = client.post(path + "/actions", headers=admin, json={"action": "generate_round", "revision": 7})
     assert generated.status_code == 200, generated.text
     locked = client.post(path + "/actions", headers=admin, json={
-        "action": "set_round_count", "revision": 8, "round_count": 8,
+        "action": "set_round_count", "revision": 8, "qualification_round_count": 8,
     })
     assert locked.status_code == 409
-    assert client.get(path, headers=admin).json()["state"]["round_count"] == 1
+    assert client.get(path, headers=admin).json()["state"]["qualification_round_count"] == 1
     open_round = client.post(path + "/actions", headers=admin, json={
         "action": "finish_qualification_early", "revision": 8, "confirm_early_finish": True,
     })
@@ -108,14 +114,17 @@ def test_staff_can_configure_reset_and_lock_round_count(setup):
     session.commit()
     for invalid in (1, None):
         rejected = client.post(path + "/actions", headers=admin, json={
-            "action": "set_round_count", "revision": 8, "round_count": invalid,
+            "action": "set_round_count", "revision": 8, "qualification_round_count": invalid,
         })
         assert rejected.status_code == 409
     changed = client.post(path + "/actions", headers=admin, json={
-        "action": "set_round_count", "revision": 8, "round_count": 3,
+        "action": "set_round_count", "revision": 8, "qualification_round_count": 3,
     })
     assert changed.status_code == 200, changed.text
-    assert changed.json()["state"]["round_count"] == 3
+    assert changed.json()["state"]["qualification_round_count"] == 3
+    session.refresh(bracket)
+    assert bracket.qualification_planned_round_count == 1
+    assert bracket.qualification_round_count == 3
     assert changed.json()["state"]["qualification"][0]["matches"][0]["score_a"] == 3
     unconfirmed = client.post(path + "/actions", headers=admin, json={
         "action": "finish_qualification_early", "revision": 9,
@@ -125,7 +134,10 @@ def test_staff_can_configure_reset_and_lock_round_count(setup):
         "action": "finish_qualification_early", "revision": 9, "confirm_early_finish": True,
     })
     assert finished.status_code == 200, finished.text
-    assert finished.json()["state"]["round_count"] == 3
+    assert finished.json()["state"]["qualification_round_count"] == 3
+    session.refresh(bracket)
+    assert bracket.qualification_planned_round_count == 1
+    assert bracket.qualification_round_count == 3
     assert finished.json()["state"]["qualification_early_finish"]["completed_rounds"] == 1
     assert finished.json()["state"]["qualification_early_finish"]["planned_rounds"] == 3
     public_state = client.get(f"/api/tournaments/{tournament_id}/competition/longsword").json()["state"]

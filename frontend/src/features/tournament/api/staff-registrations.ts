@@ -1,3 +1,4 @@
+import type { DisciplineCapacity } from "@/features/tournament/types/bracket-settings";
 import type { TournamentTag } from "@/features/tournament/api/tournament-tags";
 import { apiFetch } from "@/lib/api-client";
 import type { AthletePaymentStatus } from "@/features/tournament/api/registrations";
@@ -14,7 +15,7 @@ export type StaffRegistrationSummary = {
   tags: TournamentTag[];
 };
 
-export type StaffRegistrationTotals = { total: number; confirmed_count: number; competitor_capacity: number | null };
+export type StaffRegistrationTotals = { total: number; confirmed_count: number };
 
 export async function getStaffRegistrationTotals(userId: string, tournamentId: number | string, signal?: AbortSignal): Promise<StaffRegistrationTotals> {
   const response = await apiFetch(`/staff/tournaments/${encodeURIComponent(tournamentId)}/registration-totals`, { signal }, { authentication: "required", expectedAccountId: userId });
@@ -46,7 +47,7 @@ export async function listPersonalRegistrations(userId: string, signal?: AbortSi
 export type SummaryCounts = { total: number; confirmed: number; cancelled: number; occupied_seats: number };
 export type SummaryMetric = { amount: string; complete: boolean; missing_registration_count: number };
 export type SummaryMoney = { currency: "BRL"; registration_prices: SummaryMetric; discounts: SummaryMetric; after_discounts: SummaryMetric; received: SummaryMetric };
-export type RegistrationSummary = { tournament_id: number; generated_at: string; counts: SummaryCounts; capacity: number | null; remaining_seats: number | null; money: SummaryMoney; products: { tournament_product_id: number | null; name: string | null; available_for_registration: boolean; consumes_capacity: boolean; counts: SummaryCounts; money: SummaryMoney }[] };
+export type RegistrationSummary = { tournament_id: number; generated_at: string; counts: SummaryCounts; disciplines: DisciplineCapacity[]; money: SummaryMoney; products: { tournament_product_id: number | null; name: string | null; available_for_registration: boolean; consumes_capacity: boolean; counts: SummaryCounts; money: SummaryMoney }[] };
 
 export async function getRegistrationSummary(userId: string, tournamentId: string, signal?: AbortSignal): Promise<RegistrationSummary> {
   const response = await apiFetch(`/staff/tournaments/${encodeURIComponent(tournamentId)}/registration-summary`, { signal }, { authentication: "required", expectedAccountId: userId });

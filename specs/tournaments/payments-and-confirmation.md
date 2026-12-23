@@ -1,7 +1,7 @@
 # Tournament payments and confirmation
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-23
 
 ## Goal
 
@@ -21,7 +21,7 @@ Participants need to know how to pay, whether staff verified their transfer and 
 ### Staff decisions
 
 - **PAY-004:** Staff decide on the exact proof they reviewed. Preserve the reviewer, time and decision. Reject repeated decisions and decisions on superseded evidence. Rejection requires a reason. Show the reason and allow resubmission on active registrations. Rejection alone never cancels participation.
-- **PAY-005:** For initial approval, staff verify receipt and applicable participation requirements. Save the decision, actual amount and registration outcome together. Eligible competitors receive an available seat or join the waitlist. Exempt offerings need no seat. Follow [CAP-007 and CAP-011](capacity-and-waitlist.md#rules) and [automatic notices](communications.md#automatic-notices).
+- **PAY-005:** For initial approval, staff verify receipt and applicable participation requirements. Save the decision, actual amount and registration outcome together. Determine seat or waitlist status independently in each selected discipline. Exempt offerings need no seat. Follow [CAP-007 and CAP-011](capacity-and-waitlist.md#rules) and [automatic notices](communications.md#automatic-notices).
 - **PAY-015:** Staff decide whether to accept an amount that differs from the agreed price. Record exactly what staff verify, including zero, to at most two decimal places. Reject negative amounts. A discrepancy alone never creates a payment, grants a discount, changes the price or forces rejection.
 - **PAY-014:** Each additional approval adds the verified amount once to the registration’s receipts. Upload, approval or rejection leaves the current offering, participation and seat unchanged. Payments belong to the registration independently of upgrade requests. Staff may grant a subsidy under PAY-018 or a complimentary upgrade under [REG-023](registration.md#upgrades).
 - **PAY-016:** Show verified payment and total receipts separately from additional proof reviews. A pending or rejected additional proof leaves the original payment confirmed. Staff can see which proof needs attention. Owners and staff can see granted discounts separately from receipts. Omit the discount section when no discount was granted.

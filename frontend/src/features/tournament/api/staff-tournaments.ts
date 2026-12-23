@@ -1,9 +1,11 @@
+import type { BracketSettings } from "@/features/tournament/types/bracket-settings";
 import { captureSessionScope } from "@/lib/session-scope";
 import { apiFetch } from "@/lib/api-client";
 import { uploadFileToPresignedUrl } from "@/features/tournament/api/presigned-upload";
 import { type AdditionalTournamentDocument, type DocumentPurpose } from "@/features/tournament/api/tournament-event";
 import { type ParentalConsentFormUploadUrl } from "@/features/tournament/api/parental-consent";
 export type StaffTournament = {
+  bracket_settings?: BracketSettings | null;
   id: number;
   name: string;
   slug: string;

@@ -5,11 +5,12 @@ from decimal import Decimal
 
 import boto3
 from sqlalchemy.orm import Session
+from seeds.disciplines import seed_tournament, seed_offering
 
 from app.auth.models import User
 from app.core.files.models import StoredFile
 from app.karlmart.catalog.models import Price, Product
-from app.tournaments.models import Tournament, TournamentPaymentSettings, TournamentProduct, TournamentRegistrationDocument
+from app.tournaments.models import TournamentPaymentSettings, TournamentRegistrationDocument
 from app.tournaments.schemas import RegistrationCreate
 from app.tournaments.services.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest
 from app.tournaments.services.tournament_registrations import create_tournament_registration
@@ -21,14 +22,14 @@ def seed_authorization(session: Session, accounts: dict) -> dict:
     today = now.astimezone(timezone(timedelta(hours=-3))).date()
     offerings = {}
     for slug in ('private-owner', 'private-other', 'internal'):
-        tournament = Tournament(name=f'E2E Authorization {slug}', slug=f'e2e-authorization-{slug}',
+        tournament = seed_tournament(session,name=f'E2E Authorization {slug}', slug=f'e2e-authorization-{slug}',
             starts_at=now + timedelta(days=30), registration_opens_on=today - timedelta(days=1),
             registration_closes_on=today + timedelta(days=10), competitor_capacity=3,
             location='Fixture venue', is_internal=slug == 'internal')
         product = Product(name=f'Authorization entry {slug}', description='Synthetic entry')
         session.add_all([tournament, product])
         session.flush()
-        option = TournamentProduct(tournament_id=tournament.id, product_id=product.id)
+        option = seed_offering(session,tournament_id=tournament.id, product_id=product.id)
         price = Price(product_id=product.id, amount=Decimal('100.00'))
         session.add_all([option, price, TournamentPaymentSettings(tournament_id=tournament.id, pix_key='fixture@example.test')])
         session.flush()

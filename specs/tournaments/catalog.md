@@ -1,7 +1,7 @@
 # Tournament catalog
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-23
 
 ## Goal
 
@@ -10,16 +10,16 @@ Visitors and participants need to find an event, understand its conditions and k
 ## Rules
 
 - **CAT-001:** List visible tournaments in pages. Support display-name search and filtering by start date. Each tournament has a stable identity and a unique slug. If staff omit the slug, derive it from the name and start year. Keep details, registration and results specific to the selected tournament.
-- **CAT-002:** Staff configure the event name, description, dates, location, schedule, registration window, payment deadline, capacity, rules, equipment requirements and cancellation policy. Staff select disciplines during creation or editing. Show bracket formats, scoring and arenas once a discipline is selected.
+- **CAT-002:** Staff configure the event name, description, dates, location, schedule, registration window, payment deadline, discipline capacities, rules, equipment requirements and cancellation policy. Creation requires at least one discipline. Staff may accept the default sporting settings. Show bracket formats, scoring and arenas once a discipline is selected.
 - **CAT-013:** Require both event dates when creating or editing a tournament. The end date cannot precede the start date. Equal dates mean one full day. The staff editor uses the browser’s time zone, from midnight on the start date through 23:59:59 on the end date. Payment deadlines use 23:59:59. The registration window is independent.
-- **CAT-003:** Event details communicate the registration date range and capacity status. When capacity is full, the registration page warns applicants selecting competitor products that approved payment will lead to the waitlist unless a seat becomes available. Being full does not itself prevent submission or proof upload. Staff may close new registrations. Closed events reject new submissions. Submission never guarantees a seat.
+- **CAT-003:** Event details communicate the registration date range and availability per discipline. Warn applicants which selected disciplines will be waitlisted on payment approval unless space opens. Being full does not itself prevent submission or proof upload. Staff may close new registrations. Closed events reject new submissions. Submission never guarantees a seat.
 - **CAT-014:** Give every tournament a registration entry on its details page. Show the description, accessible documents, registration dates and availability. Before opening, show when registration begins if known. While open, show Register even when competitor seats are full. Preserve the selected event and language through sign-in. When closed, explain that new registrations are unavailable.
 - **CAT-015:** Public competition navigation opens on the scheduled start date. Internal tournaments require guild staff to select **Start now**, even on the scheduled day. Only internal tournaments offer this action. Until competition opens, visitors with event access can see the description, permitted documents and registration information. Keep qualification, finals, standings, podium and the management shortcut off the overview. Staff can prepare brackets through administration. Starting early leaves scheduled dates and age checks unchanged.
 - **CAT-016:** Show **Concluded** for either tournament type as soon as all configured disciplines have published final results or the scheduled last day has passed, whichever happens first. No separate finish action is required. Preserve both scheduled dates. Elapsed time alone never publishes results or prevents staff from finishing outstanding matches and publishing results. Configuration locking follows CAT-008.
 - **CAT-004:** Published information must distinguish confirmed facts from unknown details. Unknown prices, dates, policies, or locations are not presented as final values.
 - **CAT-005:** Everyone can browse public tournaments. Only guild members, including admins, can view or enter internal events. Enforce access on listings and direct requests. Once public, a tournament cannot become internal, even before anyone registers.
 - **CAT-006:** Catalog display does not replace server-side checks of registration windows, eligibility, duplicates, and capacity.
-- **CAT-007:** The same catalog and registration rules apply across tournaments. Each event specifies its own discipline and offerings.
+- **CAT-007:** The same catalog and registration rules apply across tournaments. Each event specifies its own disciplines and offerings.
 - **CAT-008:** Staff may edit event details after registration opens, subject to visibility, capacity and [competition constraints](competition.md#rules). Configuration locks when all configured disciplines have completed brackets. A calendar end date alone does not lock editing. Preserve earlier acceptances. Changes send no email. Staff can [announce them manually](communications.md#staff-announcements).
 - **CAT-009:** Staff can create products or search for active products to reuse when creating or editing an event. Each product has a name, a description of benefits and a BRL price. Keep selections visible and removable before saving. If another admin has already linked a selection, refresh the offerings and retain other selections and drafts for retry.
 - **CAT-010:** Before staff change a shared product, show every linked tournament and require confirmation, even when none are linked. Name, description and price changes apply across those tournaments. Existing orders retain the agreed name, description and price. Show both prices before a price change. Reject an unchanged price before review. Keep previous prices even when nobody bought at that price.
@@ -89,7 +89,7 @@ Visitors can open event details and [permitted results](results.md#confirmed-dir
 
 ## Deferred questions
 
-- **CAT-Q3:** How should categories and participation across multiple disciplines work for an individual entrant?
+- **CAT-Q3:** For future multi-discipline selection, how should upgrades that change the selected disciplines handle existing seats and waitlists?
 
 Future category-specific capacity belongs in [CAP-Q5](capacity-and-waitlist.md#deferred-questions). Internal-event eligibility and guest visibility are already decided.
 

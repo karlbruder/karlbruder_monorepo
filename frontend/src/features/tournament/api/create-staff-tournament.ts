@@ -29,7 +29,6 @@ function tournamentPayloadFromDraft(draft: TournamentDraft) {
     ends_at: draft.ends_on ? tournamentInstantFromDateInput(draft.ends_on, "ends_at") : null,
     location: draft.location || null,
     schedule: draft.schedule || null,
-    competitor_capacity: draft.competitor_capacity,
     payment_due_at: draft.payment_due_on ? tournamentInstantFromDateInput(draft.payment_due_on, "payment_due_at") : null,
     pix_key: draft.pix_key || null,
     equipment_requirements: draft.equipment_requirements || null,
@@ -39,6 +38,8 @@ function tournamentPayloadFromDraft(draft: TournamentDraft) {
     registration_opens_on: draft.registration_opens_on || null,
     registration_closes_on: draft.registration_closes_on || null,
     bracket_settings: {
+      avoid_club_opponents: draft.avoid_club_opponents,
+      avoid_club_judges: draft.avoid_club_judges,
       modalities: draft.modalities,
       qualification_format: draft.qualification_format,
       finals_format: draft.finals_format,

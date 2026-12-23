@@ -88,7 +88,7 @@ export const applicationTranslations = {
       couldNotDelete: "Não foi possível excluir o torneio. Tente novamente.",
       loadingTournament: "Carregando torneio...",
       couldNotLoadTournament: "Não foi possível carregar este torneio.",
-      manageMatches: "Gerenciar confrontos",
+      manageMatches: "Gerenciar lutas",
       manageAthletes: "Gerenciar atletas",
       messaging: "Comunicação",
       waitlist: "Lista de espera",

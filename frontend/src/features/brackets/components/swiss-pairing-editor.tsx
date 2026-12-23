@@ -22,7 +22,7 @@ const methodKeys: Record<string, "blossomOptimal" | "horizonOptimal" | "viableIn
 
 export function PairingAudit({ round }: { round: Round }) {
   const { t } = useTranslation("competition");
-  const audit = round.pairing;
+  const audit = round.pairing_audit;
   if (!audit) return null;
   const download = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(audit, null, 2)], { type: "application/json" }));

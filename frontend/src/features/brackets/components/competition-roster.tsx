@@ -34,7 +34,7 @@ export function CompetitionRoster({
         <span className="bc-chip">{state.qualification.length ? tr("rosterStarted") : tr("preparation")}</span>
       </div>
       {!state.completed && (
-        <CompetitorImport id={id} admin={admin} participants={state.participants} busy={busy} act={act} />
+        <CompetitorImport modality={data.modality} id={id} admin={admin} participants={state.participants} busy={busy} act={act} />
       )}
       <details className="bc-participant-list">
         <summary>{tr("viewParticipants")} ({state.participants.length})</summary>

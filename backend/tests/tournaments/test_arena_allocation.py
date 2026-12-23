@@ -69,7 +69,7 @@ def test_avoids_club_aliases_and_preserves_judge_snapshot():
         "A COMPAGNIA", "Compaginia de Marte",
     ])
     arenas = arenas_for("Karlbrüder", "Stahlfechter", "Compagnia Di Marte")
-    allocate_round(round_data, participants, arenas)
+    allocate_round(round_data, participants, arenas, avoid_club_judges=True)
     assert [m["judge_club_conflict_count"] for m in round_data["matches"]] == [0, 0, 0]
     assert len({m["arena_number"] for m in round_data["matches"]}) == 3
     arenas[0]["judge_name"] = "Outro juiz"
@@ -112,11 +112,11 @@ def test_assignment_is_globally_minimal_among_balanced_solutions():
                 if max(assignment.count(j) for j in range(k)) - min(assignment.count(j) for j in range(k)) <= 1
             )
             expected = min(map(objective, balanced))
-            allocate_round(round_data, participants, arenas)
+            allocate_round(round_data, participants, arenas, avoid_club_judges=True)
             actual = tuple(m["arena_number"] - 1 for m in round_data["matches"])
             assert objective(actual) == expected
             snapshot = deepcopy(round_data)
-            allocate_round(round_data, participants, arenas)
+            allocate_round(round_data, participants, arenas, avoid_club_judges=True)
             assert round_data == snapshot
 
 
@@ -138,3 +138,13 @@ def test_arena_selection_returns_stable_error_identifiers():
         select_arenas({}, 1)
     with pytest.raises(ValueError, match="^invalid_arena_count$"):
         select_arenas({"arenas": [{"number": 1}]}, 2)
+
+
+def test_disabled_judge_preference_keeps_balanced_queues_and_reports_conflicts():
+    draft, players = example(["Karlbrüder", "Karlbrüder", "Stahlfechter", "Stahlfechter"])
+    arenas = arenas_for("Karlbrüder", "Stahlfechter")
+    allocate_round(draft, players, arenas, avoid_club_judges=True)
+    assert [m["arena_number"] for m in draft["matches"]] == [2, 1]
+    allocate_round(draft, players, arenas, avoid_club_judges=False)
+    assert [m["arena_number"] for m in draft["matches"]] == [1, 2]
+    assert [m["judge_club_conflict_count"] for m in draft["matches"]] == [2, 2]

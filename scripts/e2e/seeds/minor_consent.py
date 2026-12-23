@@ -4,15 +4,16 @@ from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
+from seeds.disciplines import seed_tournament, seed_offering
 
 from app.karlmart.catalog.models import Price, Product
-from app.tournaments.models import Tournament, TournamentPaymentSettings, TournamentProduct
+from app.tournaments.models import TournamentPaymentSettings
 
 
 def seed_minor_consent(session: Session, accounts: dict) -> dict:
     now = datetime.now(UTC)
     today = now.astimezone(timezone(timedelta(hours=-3))).date()
-    tournament = Tournament(
+    tournament = seed_tournament(session,
         name='E2E Minor Consent', slug='e2e-minor-consent',
         starts_at=now + timedelta(days=30), registration_opens_on=today - timedelta(days=1),
         registration_closes_on=today + timedelta(days=10), competitor_capacity=1,
@@ -22,7 +23,7 @@ def seed_minor_consent(session: Session, accounts: dict) -> dict:
     session.add_all([tournament, product])
     session.flush()
     session.add_all([
-        TournamentProduct(tournament_id=tournament.id, product_id=product.id),
+        seed_offering(session,tournament_id=tournament.id, product_id=product.id),
         Price(product_id=product.id, amount=Decimal('100.00')),
         TournamentPaymentSettings(tournament_id=tournament.id, pix_key='minor-consent@example.test'),
     ])

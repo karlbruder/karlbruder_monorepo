@@ -1,7 +1,7 @@
 # Tournament competition
 
 **Created**: 2026-11-19
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-23
 
 ## Goal
 
@@ -19,11 +19,12 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 
 | Concept | Meaning |
 | --- | --- |
-| Tournament | The selected event and its participants and adopted rules |
-| Phase | A competition stage with its own format, entries and standings |
-| Round | An ordered set of matches and any bye within one phase |
-| Match / luta | A contest between two distinct participants in the same phase |
-| Exchange | One recorded sporting action within a match. An inconclusive occurrence remains a record even when it does not consume the valid-exchange limit. |
+| Tournament / torneio | The event that hosts one or more disciplines. A tournament is a kind of competition. |
+| Bracket / chave | One discipline’s complete competition, including qualification, finals and any tie-breaks. See the [tournament hierarchy](../../docs/tournament-model.md#tournament-hierarchy). |
+| Phase / fase | A stage within a bracket, such as qualification or finals. |
+| Round / rodada | A numbered group of matches and any bye within a phase. |
+| Match / luta | A contest between two competitors in a round. |
+| Exchange / assalto | An action recorded within a match. An inconclusive exchange remains in the history without counting toward the limit. |
 | Arena | A numbered competition area with an optional name. Use **Arena** in product copy |
 | Check-in | Staff verify attendance while preparing the competition roster |
 | Bye | A round allocation without an opponent, governed by the event's ranking policy. It is not a fictional match |
@@ -38,8 +39,8 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 - **TC-002:** Guild staff (admins) can configure and operate all tournaments under AUTH-008 and ADM-001. The organizer prepares the event and match staff conduct matches. Assigning a match or Arena organizes work and must not require a grant or prevent another admin from operating it.
 - **TC-003:** Apply RES-003/004 and PRIV-004/006/010 to all competition views. Shared sporting information does not authorize private registration data. Existing disclosure and youth requirements remain applicable before real publication.
 - **TC-004:** Maintain a participant's identity and sporting history within the tournament. Display names are not unique identifiers. Withdrawal or disqualification preserves history. A later explicit link to an existing registration preserves the participant's results and must expose conflicting links rather than merge by name.
-- **TC-005:** For registration import, offer only confirmed registrations from the selected tournament whose current offering consumes competitor capacity under [CAP-011](capacity-and-waitlist.md#rules). Recheck all three conditions at import, even when staff explicitly select an offering. Preparing or refreshing participants from eligible registrations must not duplicate the same source registration, delete absent entries or erase results. Show created, updated, unchanged and conflicting entries. Cancellations require an explicit participation change. Local display-name overrides must be explicit and must not be silently overwritten. Staff may add competitors after sporting rounds exist. New entries must not enter already published rounds automatically. A competitor who has not appeared in a published round stays off the public roster. Tournament edits lock when all disciplines have completed brackets under [CAT-008](catalog.md#rules). Removing a discipline, or clearing bracket settings, is rejected once that discipline already has a bracket.
-- **TC-006:** Staff may conduct a real tournament entirely with manual or external CSV participants, without platform accounts or registrations. Combine those sources with eligible registrations from the same tournament. Preserve separate athletes with identical names and clubs. Validate a complete batch before any writes. CSV accepts UTF-8, comma or semicolon separators, optional name/club header, and optional integer practice years from 0 to 100. Blank experience means unknown. A CSV row does not identify an existing athlete by name. Registration reimport deduplicates by source identity.
+- **TC-005:** For registration import, offer only registrations from the selected tournament with a confirmed place in the selected discipline and a current offering that consumes competitor capacity under [CAP-011](capacity-and-waitlist.md#rules). Recheck all three conditions at import, even when staff explicitly select an offering. Preparing or refreshing participants from eligible registrations must not duplicate the same source registration, delete absent entries or erase results. Show created, updated, unchanged and conflicting entries. Cancellations require an explicit participation change. Local display-name overrides must be explicit and must not be silently overwritten. Staff may add competitors after sporting rounds exist. New entries must not enter already published rounds automatically. A competitor who has not appeared in a published round stays off the public roster. Tournament edits lock when all disciplines have completed brackets under [CAT-008](catalog.md#rules). Removing a discipline, or clearing bracket settings, is rejected once that discipline already has a bracket.
+- **TC-006:** Staff may conduct a real tournament entirely with manual or external CSV participants, without platform accounts or registrations. Combine those sources with eligible registrations from the same tournament. Preserve separate athletes with identical names and clubs. Validate a complete batch before any writes. CSV accepts UTF-8, comma or semicolon separators, optional name/club header, and optional integer practice years from 0 to 100. Blank experience means unknown. A CSV row does not identify an existing athlete by name. Registration reimport deduplicates by source identity within the bracket. Competitors share their registration’s tags across disciplines. Unlinked manual and CSV competitors have no tags. Manual tag assignment to external competitors is deferred.
 - **TC-007:** Staff check attendance by building the active roster for round one from eligible registrations, CSV entries or manual additions. Registration confirmation alone does not put someone in a match. Roster selection never changes registration status or waives [guardian and identity checks](consent-and-privacy.md#rules). A separate attendance mark is deferred.
 
 ### Arenas, organization and calls
@@ -47,7 +48,7 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 - **TC-008:** Staff can configure up to 60 numbered Arenas in order, with an optional name, judge and club for each. Naming a judge grants no permissions. Only staff may read the configuration. Staff can prepare an event without Arenas. Explain that assigning matches to Arenas requires at least one.
 - **TC-009:** For each round, including finals and tie-breaks, staff choose at least one Arena when Arenas are configured. Otherwise matches may remain unassigned. Divide matches as evenly as possible. Loads may differ by at most one. A bye uses no Arena. Preserve relative match order within each queue. Recalculate assignments after draft pairing edits using the selected Arenas. Keep the published Arena and judge details unchanged. Public schedules show Arena numbers. Judge settings and conflict diagnostics are staff-only.
 - **TC-010:** Group available matches by Arena and identify both athletes. Staff can open and operate any available match in a published round, regardless of display order. Organizers call athletes verbally. No call acknowledgment, timeout or automatic walkover (WO) is required.
-- **TC-011:** Staff can set a positive whole number of Swiss rounds. For a positive finite capacity N, the default is ⌈log₂ N⌉ rounds based on the configured capacity at the start of qualification, regardless of turnout. For unlimited capacity, require staff to enter the target before generating round one. Later withdrawals do not change the target. Between closed rounds, before tie-breaks or finals, staff can set a new target above the number already generated. Staff can explicitly end qualification early after closing a round. Preserve the original target and results. Early completion allows the ordinary qualification and final process without publishing results. Finals use the same competitors with separate standings.
+- **TC-011:** Staff can set a positive whole number of Swiss rounds. For a positive finite capacity N, the default is ⌈log₂ N⌉ rounds based on the discipline’s configured capacity at the start of qualification, regardless of turnout. For unlimited capacity, require staff to enter the target before generating round one. Later withdrawals do not change the target. Between closed rounds, before tie-breaks or finals, staff can set a new target above the number already generated. Staff can explicitly end qualification early after closing a round. Preserve the original target and results. Early completion allows the ordinary qualification and final process without publishing results. Finals use the same competitors with separate standings.
 - **TC-012:** A participant cannot face themself, an entry in another phase, or simultaneously receive a bye and a match in the same round. Staff review pairings and byes before publication. Manual edits follow the same sporting constraints and retain the reason/history. Once a match starts, ordinary editing must not replace its athletes.
 - **TC-013:** Publishing a round releases its schedule within the event's permitted audience. Draft pairings remain staff preparation. Completing a round requires all its match results to be official and any byes to be confirmed. Publication of later rounds and confirmation of qualifiers follow the event's dependency rules.
 
@@ -64,7 +65,7 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 ### Penalties and interrupted matches
 
 - **TC-033:** Staff record each warning or card separately for the affected athlete. Show the sanction history and apply each deduction once to the match score or phase standings under the event rules. Where the event permits a ranking penalty outside a match, staff apply it directly to the relevant phase.
-- **TC-034:** Distinguish absence before a match, withdrawal or inability to continue during it, and disqualification. Retain the partial score and exchange history when a match ends early. Apply the event’s ranking and participation rules to the recorded outcome. Marking an athlete inactive alone does not decide a match.
+- **TC-034:** Distinguish absence before a match, withdrawal or inability to continue during it, and disqualification. Retain the partial score and exchange history when a match ends early. Apply the event’s ranking and participation rules to the recorded outcome. Marking an athlete inactive alone does not decide a match. A black card in one discipline does not disqualify the athlete from another.
 
 ### Shared view and consistency
 
@@ -77,8 +78,8 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 
 ### Swiss pairings and club preferences
 
-- **TC-027:** The tournament’s competitor capacity applies across registration imports, manual entries and CSV files combined. Unlimited capacity imposes no fixed roster ceiling.
-- **TC-028:** Staff can independently switch on or off two tournament preferences, avoiding opponents from the same club and avoiding assignments to a judge from either athlete’s club. Both start enabled. Staff can change either during competition. Apply changes to subsequent pairing or Arena calculations. Never silently change published rounds.
+- **TC-027:** Each discipline’s capacity limits active competitors across registration imports, manual entries and CSV files combined. Staff choose who attended. Reactivation requires room. Inactive competitors retain their history. Unlimited capacity imposes no fixed roster ceiling.
+- **TC-028:** Staff can independently switch on or off two tournament preferences, avoiding opponents from the same club and avoiding assignments to a judge from either athlete’s club. Both start disabled. Staff can change either during competition. Apply changes to subsequent pairing or Arena calculations. Never silently change published rounds.
 - **TC-029:** When opponent club avoidance is enabled, minimize same-club matches in round one before comparing experience. Allow unavoidable same-club matches without an exception. When disabled, ignore club affiliation. From round two onward, use standings regardless of club or preference.
 - **TC-030:** When judge-club avoidance is enabled, prefer balanced assignments with fewer conflicting matches, then fewer conflicting athletes. Resolve equivalent allocations consistently. Use the same club comparisons for both preferences, including known aliases, accent differences and close spelling variants. Flag unknown judge or athlete affiliations as unverified. Disabling this preference removes club affiliation from Arena assignment. Neither setting changes results or standings.
 - **TC-031:** Seek a schedule without repeated opponents throughout Swiss qualification. If the application cannot establish a repeat-free schedule for the remaining rounds, stop and explain the issue. Only an explicit staff decision for that draw permits rematches. Keep the authorizing staff member identifiable. Minimize repeats when generating the authorized draw. Apply the same authorization requirement to manual changes.
@@ -157,10 +158,10 @@ Use the existing tournament as context. Manual entries, external CSV and eligibl
 - **TC-AC-021:** Publishing a round freezes its scoring, duration and supported policy parameters. Later settings edits affect unpublished rounds only. Retries and corrections preserve the original settings.
 - **TC-AC-022:** Published rounds retain their applicable settings after later configuration edits. Unpublished rounds can use new values. Confirmation and corrections use the published values. Later changes to club preferences leave published pairings and assignments intact.
 - **TC-AC-023:** Given multiple configured Arenas, qualification generation initially selects all Arenas and final generation initially selects one. Staff may change either selection. When staff select a nonconsecutive subset for a round, final or tie-break, only those Arenas receive matches and their judge snapshots are retained. Reject empty, duplicate or unconfigured selections.
-- **TC-AC-024:** A confirmed capacity-exempt registration is absent from the selection list and cannot be imported by submitting its identifier directly. After a successful upgrade to a competitor offering, the confirmed registration becomes selectable. Waitlisted and cancelled registrations remain excluded.
+- **TC-AC-024:** A confirmed capacity-exempt registration is absent from the selection list and cannot be imported by submitting its identifier directly. After a successful upgrade to a competitor offering, the confirmed registration becomes selectable. A competitor confirmed in longsword and waitlisted in sabre is selectable only in longsword. Cancelled registrations remain excluded.
 - **TC-AC-025:** A tournament configured for 100 competitors accepts a roster of 100, including a single valid CSV import. Reject a batch exceeding the remaining places without adding anyone from it.
 - **TC-AC-026:** With six athletes from one club and two from another, enabled club avoidance yields two cross-club matches and two unavoidable same-club matches. The round can proceed. In round two, changing only the athletes’ clubs does not change their pairing priority.
-- **TC-AC-027:** Both preferences start enabled. Switching off judge-club avoidance between rounds leaves opponent selection unchanged. Switching off opponent club avoidance leaves the judge preference unchanged. Published matches and assignments stay intact.
+- **TC-AC-027:** Both preferences start disabled. Enable both, then verify that switching off judge-club avoidance between rounds leaves opponent selection unchanged. Switching off opponent club avoidance leaves the judge preference unchanged. Published matches and assignments stay intact.
 - **TC-AC-028:** When the schedule cannot be established without repeats, declining authorization leaves the draw unchanged. Authorizing that draw allows repeats without granting permission for later rounds.
 - **TC-AC-029:** At capacity 100, the default is seven Swiss rounds even with only 30 active competitors. At capacity 60 it is six. An explicit target of five takes precedence in either tournament. With unlimited capacity, round one cannot be generated until staff enter a target.
 
@@ -170,6 +171,7 @@ Use the existing tournament as context. Manual entries, external CSV and eligibl
 
 - **TC-AC-032:** Two penalties of the same kind appear as separate decisions. Saving the match again leaves both deductions applied exactly once.
 - **TC-AC-033:** An interrupted match keeps its last score and exchanges. Staff and permitted viewers can distinguish its sporting outcome from a match that never started.
+- **TC-AC-034:** With 60 places and 55 confirmed registrations, selecting 40 athletes permits 20 manual additions. Selecting all 55 permits five. Neither choice changes registration status.
 
 ## Feedback and exceptions
 

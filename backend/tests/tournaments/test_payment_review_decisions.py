@@ -65,7 +65,7 @@ def _decide(setup, registration, document, **changes):
 def test_additional_proof_review_preserves_participation_and_creates_second_receipt(setup, capacity, status):
     registration, documents = _pending(setup)
     client, key, session, storage = setup
-    registration.tournament.competitor_capacity = capacity
+    registration.tournament.disciplines[0].competitor_capacity = capacity
     session.flush()
     _clients()
     assert _decide(setup, registration, documents[-1], amount_received="50.00").status_code == 200
@@ -145,7 +145,7 @@ def test_approval_records_exact_proof_receipt_and_capacity_outcome(
 ):
     registration, documents = _pending(setup)
     session = setup[2]
-    registration.tournament.competitor_capacity = capacity
+    registration.tournament.disciplines[0].competitor_capacity = capacity
     registration.tournament.payment_due_at = datetime(2020, 1, 1, tzinfo=UTC)
     session.flush()
     client, key, _, _ = setup
@@ -247,7 +247,7 @@ def test_rejection_is_visible_and_new_proof_supersedes_it_without_receipt(setup,
 @pytest.mark.parametrize("capacity,status", [(0, "waitlist"), (None, "confirmed")])
 def test_notification_failure_preserves_committed_decision(setup, failure, expected, capacity, status):
     registration, documents = _pending(setup)
-    registration.tournament.competitor_capacity = capacity
+    registration.tournament.disciplines[0].competitor_capacity = capacity
     setup[2].flush()
     accounts, sender = _clients()
     if expected == "lookup_failed":
@@ -420,7 +420,7 @@ def test_athlete_list_payment_status_uses_latest_proof_and_receipt(setup, capaci
 
     client, key, session, _storage = setup
     registration, documents = _pending(setup)
-    session.get(Tournament, registration.tournament_id).competitor_capacity = capacity
+    session.get(Tournament, registration.tournament_id).disciplines[0].competitor_capacity = capacity
     session.flush()
     path = f"/api/staff/tournaments/{registration.tournament_id}/registrations"
     admin = _headers(key, role="admin")

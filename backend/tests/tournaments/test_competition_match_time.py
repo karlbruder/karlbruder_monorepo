@@ -31,7 +31,7 @@ def test_match_duration_requires_a_positive_integer(value):
 ])
 def test_recorded_time_respects_modality_limit_for_regular_matches(setup, limit, phase, seconds, expected):
     client, key, session, _ = setup
-    tournament_id = _create_event(client, key)
+    tournament_id = _create_event(client, key, competitor_capacity=8)
     tournament = session.get(Tournament, tournament_id)
     replace_bracket_settings(session, tournament, {
         "qualification_format": "swiss", "finals_format": "round_robin",
@@ -49,7 +49,7 @@ def test_recorded_time_respects_modality_limit_for_regular_matches(setup, limit,
     headers = _headers(key, role="admin")
     response = client.post(path + "/actions", headers=headers, json={
         "action": "save_match", "revision": 0, "phase": phase, "round_number": 1,
-        "match_id": match["id"], "assaults": [{"side": "a", "kind": "limbs", "seconds": seconds}],
+        "match_id": match["id"], "exchanges": [{"side": "a", "kind": "limbs", "seconds": seconds}],
     })
     assert response.status_code == expected, response.text
     if expected == 409:
@@ -57,7 +57,7 @@ def test_recorded_time_respects_modality_limit_for_regular_matches(setup, limit,
     saved = client.get(path, headers=headers).json()
     assert saved["modalities"][0]["match_time_limit_seconds"] == limit
     assert saved["revision"] == (1 if expected == 200 else 0)
-    assert saved["state"][phase][0]["matches"][0]["assaults"] == ([{"side": "a", "kind": "limbs", "seconds": seconds, "points": 1, "number": 1}] if expected == 200 else [])
+    assert saved["state"][phase][0]["matches"][0]["exchanges"] == ([{"side": "a", "kind": "limbs", "seconds": seconds, "points": 1, "number": 1}] if expected == 200 else [])
 
 
 def test_existing_modality_defaults_to_180_seconds():

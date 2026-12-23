@@ -23,6 +23,7 @@ type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 function resizeArenas(value: BracketArena[], count: number): BracketArena[] {
   return Array.from({ length: count }, (_, index) => ({
     number: index + 1,
+    ...(value[index]?.name ? { name: value[index].name } : {}),
     club: value[index]?.club ?? "",
     judge_name: value[index]?.judge_name ?? "",
   }));
@@ -115,7 +116,7 @@ export function ArenaSettings({
     onChange(resizeArenas(value, count));
   }
 
-  function updateArena(index: number, field: "club" | "judge_name", text: string) {
+  function updateArena(index: number, field: "club" | "judge_name" | "name", text: string) {
     onChange(value.map((arena, i) => i === index
       ? { ...arena, [field]: text }
       : arena));
@@ -202,6 +203,10 @@ export function ArenaSettings({
           {value.map((arena, index) => (
             <fieldset key={arena.number} className="arena-assignment" disabled={disabled}>
               <legend>Arena {arena.number}</legend>
+              <label>
+                <span>{t("arenaName")}</span>
+                <input maxLength={200} value={arena.name ?? ""} onChange={event => updateArena(index, "name", event.target.value)} />
+              </label>
               <label>
                 <span>{t("judgeName")}</span>
                 <input

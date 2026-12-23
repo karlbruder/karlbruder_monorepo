@@ -134,6 +134,7 @@ it("places the arena count beside the checkbox and judge before club", () => {
   const row = toggle.closest(".arena-settings-row")!;
   expect(row).toContainElement(count);
   const fields = within(screen.getByRole("group", { name: "Arena 1" })).getAllByRole("textbox");
-  expect(fields[0]).toHaveAccessibleName("Nome do juiz");
-  expect(fields[1]).toHaveAccessibleName("Clube");
+  expect(fields[0]).toHaveAccessibleName("Nome da arena");
+  expect(fields[1]).toHaveAccessibleName("Nome do juiz");
+  expect(fields[2]).toHaveAccessibleName("Clube");
 });

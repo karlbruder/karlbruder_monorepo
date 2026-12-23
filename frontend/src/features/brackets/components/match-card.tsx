@@ -10,11 +10,11 @@ export function MatchCard({ match, names, clubs, onClick }: {
   onClick: () => void;
 }) {
   const { t: tr } = useTranslation("competition");
-  const status = match.confirmed ? "done" : match.assaults.length ? "live" : "waiting";
+  const status = match.confirmed ? "done" : match.exchanges.length ? "live" : "waiting";
   const result = matchResult(match);
   const winner = result?.kind === "win" ? result.side : null;
   return <button type="button" className={`bc-match bc-match-${status}`} onClick={onClick}>
-    <small className={`bc-match-status bc-status-${status}`}>{match.confirmed ? tr("resultConfirmed") : match.assaults.length ? tr("provisionalScore") : tr("awaitingMatch")}</small>
+    <small className={`bc-match-status bc-status-${status}`}>{match.confirmed ? tr("resultConfirmed") : match.exchanges.length ? tr("provisionalScore") : tr("awaitingMatch")}</small>
     <span className={`bc-match-fighter bc-fighter-a ${winner === "a" ? "bc-winner" : ""}`}><AthleteIdentity name={names[match.a]} club={clubs[match.a]} winner={winner === "a"} /><strong>{status === "waiting" ? "—" : match.score_a}</strong></span>
     <span className={`bc-match-fighter bc-fighter-b ${winner === "b" ? "bc-winner" : ""}`}><AthleteIdentity name={names[match.b]} club={clubs[match.b]} winner={winner === "b"} /><strong>{status === "waiting" ? "—" : match.score_b}</strong></span>
     <small className="bc-match-footer">{tr("viewDetails")} <span aria-hidden="true">→</span></small>

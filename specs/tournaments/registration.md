@@ -1,7 +1,7 @@
 # Tournament registration
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-21
+**Last updated**: 2026-12-23
 
 ## Goal
 
@@ -15,17 +15,17 @@ Participants need to register for an event, correct their details and check whet
 - **REG-004:** Within one tournament, reject a second non-cancelled registration matching the account, registration email or identity document number. Apply the same checks to corrections and simultaneous submissions.
 - **REG-005:** Registration requires both an opening and a closing date. It includes both days in UTC−03:00.
 - **REG-006:** A new registration awaits payment. Submitting proof starts manual review. A missing Pix key does not block registration or proof submission. Neither step reserves a seat. Apply [capacity and waitlist rules](capacity-and-waitlist.md#rules) when staff approve payment.
-- **REG-007:** Show the number, purchased option and description, summary, status and next step. Participants can refresh their status without waiting for email.
+- **REG-007:** Show the number, purchased option and description, summary, status and next step. One registration covers all selected disciplines under the offering’s selection limit. Charge the published package price once. Select the sole available discipline automatically for a competitive offering. Participants can refresh their status without waiting for email.
 - **REG-008:** Personal history includes only the signed-in account’s registrations, including cancellations, even for admins. Open the current registration by default or offer registration if eligible. A direct link opens only the specified owned record after sign-in. For a missing, malformed or unauthorized reference, show that it is unavailable without opening a different record or form. Staff access all registrations through administration. Older registration links preserve the selected tournament and registration. Without a valid tournament, they open the tournament list.
 - **REG-009:** Owners can correct personal, sporting and emergency contact details on non-cancelled registrations, even after closing. Staff can also correct cancelled records. Preserve ownership, registration number, purchased terms, declarations and payment history. Only the application manages timestamps. Keep [staff safety notes private](consent-and-privacy.md#rules).
 - **REG-010:** Support phones and desktops. Label fields clearly and identify what needs correcting when validation fails.
 - **REG-011:** Use the participant’s existing account. At creation the registration email must match the account email under REG-012. Afterwards the owner or staff can edit the registration contact email independently. Neither address change transfers ownership. [Notifications](communications.md#rules) always use the current account email.
 - **REG-012:** Compare emails and document numbers ignoring case, whitespace, periods and hyphens. Display the submitted contact address with its punctuation intact.
-- **REG-013:** Owners can withdraw by confirming cancellation even when application refunds are disabled. Staff can cancel any registration. Cancellation releases any occupied seat immediately. [Refunds](payments-and-confirmation.md#rules) remain separate.
+- **REG-013:** Owners can withdraw by confirming cancellation even when application refunds are disabled. Staff can cancel any registration. Cancellation releases all occupied seats immediately. [Refunds](payments-and-confirmation.md#rules) remain separate.
 - **REG-014:** Apply ordinary duplicate checks to a repeated submission, including after a lost response.
 - **REG-015:** Minor competitors upload a signed guardian form at registration or before upgrading into competition. If a date change makes a form necessary, show the missing document separately from payment instructions and allow upload before participation. [PRIV-010](consent-and-privacy.md#rules) governs event-day checks.
 - **REG-016:** A cancelled registration is read-only for its owner. A replacement receives a new number even if a refund is pending. The application offers no reopening control. Only admins may manually reopen a record outside the application, subject to uniqueness and available capacity.
-- **REG-017:** Staff may close new registrations independently of dates. A full tournament can remain open. Warn applicants choosing competitor offerings about the waitlist under [CAP-008](capacity-and-waitlist.md#rules).
+- **REG-017:** Staff may close new registrations independently of dates. Registration can remain open when disciplines are full. Warn applicants about waitlists for selected disciplines under [CAP-008](capacity-and-waitlist.md#rules).
 - **REG-018:** Provide Portuguese and English labels, declarations, errors and outcomes. Keep the selected language through sign-in and refresh. Switching language preserves entered values. Staff-entered descriptions, tags and official documents remain in their supplied language.
 - **REG-019:** Choose one available offering at its current price. Preserve the purchased name, description and price across catalog changes. If the option or price becomes unavailable before submission, refresh the choices and require a new selection. Preserve entered information and the selected guardian file. Offer retry if refresh fails.
 - **REG-020:** Applicants may request any number of distinct category tags from this tournament, including none. Show names and eligibility descriptions to signed-in applicants only when tags exist. Owners can change tags on non-cancelled records separately from personal details while registration is open. Staff can correct tags at any time. Staff verify eligibility manually. Selection alone does not establish eligibility or require a separate approval workflow.
@@ -61,11 +61,11 @@ An attachment alone creates no declaration. Apply the event’s required conditi
 | --- | --- |
 | Awaiting payment | Agreed price and payment instructions. A rejected initial proof shows the reason and how to resubmit. |
 | Awaiting payment confirmation | Staff review may take one to two business days. No seat is reserved. |
-| Confirmed | The selected offering is confirmed. Only competitor offerings occupy seats. |
-| Waitlisted | Payment is approved. No seat is assigned and no second payment is required. |
+| Confirmed | An exempt offering is confirmed without a seat. For competitive offerings, show confirmation for each discipline with a seat. |
+| Waitlisted | Payment is approved. No seat is assigned in this discipline and no second payment is required. |
 | Cancelled | No payment prompt or proof upload. Any refund progress appears separately. |
 
-Show payment approval separately from seat status. Show the verified total, including zero, when available and the agreed price otherwise. Additional proof review does not replace an existing payment confirmation. After resubmission replace the previous rejection notice with the current review status. Owners and staff retain access to [proof history](payments-and-confirmation.md#rules).
+Show payment approval once and seat status for each selected discipline. A participant can be confirmed in one and waitlisted in another. Show the verified total, including zero, when available and the agreed price otherwise. Additional proof review does not replace an existing payment confirmation. After resubmission replace the previous rejection notice with the current review status. Owners and staff retain access to [proof history](payments-and-confirmation.md#rules).
 
 ## Acceptance criteria
 
@@ -79,7 +79,7 @@ Show payment approval separately from seat status. Show the verified total, incl
 - **REG-AC-008:** An unmatched email blocks creation. After submission, changing the registration contact email leaves sign-in and notification delivery unchanged. A conflicting contact email is rejected.
 - **REG-AC-009:** Email/document values differing only in case, whitespace, dots, or dashes are treated as the same value for the relevant comparison and uniqueness checks.
 - **REG-AC-010:** If the first submission succeeded but the response was lost, retrying reports a duplicate without creating another registration.
-- **REG-AC-011:** An approved competitor payment confirms a seat if available. Otherwise the participant is waitlisted. An approved exempt offering never enters the competitor waitlist.
+- **REG-AC-011:** An approved competitor payment confirms each available selection and waitlists each full selection. An approved exempt offering never enters the competitor waitlist.
 - **REG-AC-012:** Cancellation does not report a completed refund. Only recording completion triggers a refund confirmation attempt.
 - **REG-AC-013:** With application refunds either enabled or disabled, a confirmed athlete can withdraw. The registration shows as cancelled and the seat becomes available immediately. A waitlisted athlete who withdraws leaves the list without changing occupied capacity.
 - **REG-AC-014:** After cancellation a valid new registration receives a different number. The original link opens the cancelled record and its own refund history.

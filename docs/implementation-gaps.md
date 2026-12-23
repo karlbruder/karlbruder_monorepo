@@ -5,12 +5,13 @@
 
 This register groups gaps by topic. It compares the reviewed source at `cc19729` with the [requirements](../specs/README.md). When you pick a gap, recheck the code and tests, then link an existing issue or create one for that work. Remove the entry once the fix is verified.
 
-The [tournament model map](tournament-model.md) reviews storage implications at `c42f54e`. The roster and publication entries below reflect that follow-up.
+The [tournament model map](tournament-model.md) describes the updated branch foundations. The remaining gaps below include workflows that still need user interfaces.
 
 ## Registration and access
 
 | Area | Observed gap | How to verify the change |
 | --- | --- | --- |
+| [Discipline entries](../specs/tournaments/capacity-and-waitlist.md) | The backend tracks independent seats. Multi-discipline selection, package configuration and mixed outcome screens remain deferred. | Show each selection and its status, promote only the selected waiting entry and show one payment total. CAP-AC-012/013 |
 | [Website](../specs/public-website/presentation-and-navigation.md) and [catalog](../specs/tournaments/catalog.md) | Register and Brackets lead to the list. Event details lack a registration action and show competition menus early. | Both links open the correct Monomachia edition in the selected language. Stay on the website if identification fails or is ambiguous. Offer registration through sign-in while open, even when full. Keep the three advertised competitor options. WEB-003, CAT-014–015 |
 | [Account sessions](../specs/identity/authentication-and-access.md) | A failed remote sign-out can leave local access active. Sign-in can lose part of the return destination. | End local access on failure and explain the remote session risk. Return to the selected event with the original path, query and fragment after sign-in. |
 | [Public diagnostics](../specs/platform/data-storage.md) | Masked connection URLs still expose connection details. Tests expect URLs. | Check success and failure for both databases. Only approved status and schema information is public. Keep deployment checks independent. DATA-008 |
@@ -30,18 +31,15 @@ Use the [platform rules](../specs/tournaments/competition.md), [event exceptions
 | Area | Observed gap | How to verify the change |
 | --- | --- | --- |
 | [Start and conclusion](../specs/tournaments/catalog.md) | Catalog status follows dates. Internal events lack a staff start action. | Public competition opens on the start date. Internal member access waits for Start now, including direct links. Keep staff preparation available. Conclude on final publication across all disciplines or elapsed end date, whichever comes first. Preserve dates and allow unfinished work. CAT-015/016 |
-| Roster | Selection, manual import and CSV impose a ceiling of 60. Registration import can include exempt purchases. Reimport skips known registrations without reporting changes or conflicts. Late additions already work after round publication. | Apply configured capacity across sources. Test above 60 and unlimited. Reject a Royalty Pass at selection and import. Report reimport differences and preserve local overrides. Keep late entrants out of earlier published rounds. TC-005–007/027 |
-| Swiss rounds | The default and help use active entries. | Use configured capacity. Require an explicit count when unlimited. With 60 places and 30 entrants default to six and allow the Monomachia override to seven. TC-011 |
-| Clubs and draws | Same-club first-round pairings can be blocked outright. Opponent and judge preferences lack independent switches. | Allow unavoidable pairings, including manual edits. Toggle each preference mid-event without changing published draws. Ignore opponent clubs after round one. Verify explicit permission before unavoidable rematches. TC-028–031 |
-| Round publication | Published rounds retain body target points, duration and selected Arena details. They lack the exchange limit, control value and policy version. Arena configuration lacks optional names. | Review Arenas, judges and scoring before release. Preserve each published round through later settings changes, retries and corrections. Prevent edits that make existing brackets inaccessible. TC-005/008/009/024–026 |
-| Scoring | Control hits are fixed at three points and ordinary matches at seven valid exchanges. | Set control points per discipline and override its exchange limit by phase. Check previews, confirmation and corrections against the published values. TC-014/026 |
+| Roster | Reimport skips known registrations without reporting changes or conflicts. | Report differences, preserve local overrides and keep late entrants out of earlier published rounds. TC-005–007/027 |
+| Round publication | Effective rules and Arena details are stored. Corrections are still missing. | Preserve each published snapshot through corrections and retries. TC-005/008/009/024–026 |
 | [Cards and interrupted matches](#cards-and-interrupted-matches) | The current outcomes cover normal results and absences. Deductions are capped per color per athlete. | Verify each sanction, withdrawal and disqualification separately under TC-033/034 and the event rules below. |
-| Ties and tags | Deciding fights can end drawn. Remaining group ties block progression. Tag standings and deciding matches are missing. | Continue a tied deciding fight beyond either limit. Resolve remaining decisive group ties manually. Filter main-phase standings by tag, including external athletes and finalists. Retain existing cut matches and final seed order. MONO-017–019, MONO-AC-030–032 |
+| Ties and tags | Deciding fights can end drawn. Remaining group ties block progression. Tag standings and deciding matches are missing. | Continue a tied deciding fight beyond either limit. Resolve remaining decisive group ties manually. Filter main-phase standings by registration tags, including finalists. Unlinked entrants remain untagged. Retain existing cut matches and final seed order. MONO-017–019, MONO-AC-030–032 |
 | Corrections | Confirmation locks the match and publication blocks sporting changes. | Reopen with a reason, retain the prior result, flag affected decisions, recalculate and require explicit republication. Test after final publication. TC-019/020, RES-010 |
 
 ### Cards and interrupted matches
 
-Start with the [match editor](../frontend/src/features/brackets/components/match-detail.tsx), [accepted outcomes and roster actions](../backend/app/tournaments/routers/bracket_competition.py) and [scoring and standings](../backend/app/tournaments/services/bracket_competition.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
+Start with the [match editor](../frontend/src/features/brackets/components/match-detail.tsx), [accepted outcomes and roster actions](../backend/app/tournaments/services/competition_actions.py) and [scoring](../backend/app/tournaments/services/match_scoring.py) and [standings](../backend/app/tournaments/services/standings.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
 
 - **Warnings and deductions.** Staff can currently enter one yellow and one red amount per athlete per match. Record each decision separately. A verbal warning costs zero. Two yellow cards of two points each deduct four match points, including after a retry. Red cards deduct ranking points instead. Verify that repeated cards never escalate automatically. MONO-010/011, TC-AC-032.
 - **Outside a match.** Staff need to apply a red card to the selected phase or a black card to the athlete without opening a match. Deduct two from closed qualification before the final and verify the match scores stay intact and the final starts at zero. A yellow deduction goes into the next match. MONO-033, MONO-AC-029.
@@ -59,13 +57,6 @@ The [shared handlers](../backend/app/api/exception_handlers.py) map exceptions t
 - Inventory the affected responses and consumers before changing a contract. Start with competition and Arena errors. Check other domains individually. Preserve status codes and distinguish rematch authorization from ordinary conflicts.
 - Verify that changing the English explanation leaves the Portuguese and English messages correct. Test a known validation error, a stale edit, rematch authorization and an unknown response. Show a safe localized fallback without raw server details. See [competition feedback](../specs/tournaments/competition.md#feedback-and-exceptions) and [frontend guidance](../frontend/AGENTS.md#internationalization).
 
-### Match and exchange wording
-
-Use [match and exchange](../specs/taxonomy.md#application-vocabulary) for the contest and its individual actions. Keep Portuguese *luta* and *assalto*. The [English catalog](../frontend/src/locales/competition.ts) still shows “Bound history” and “Restart bound”. The event spec uses “bout” in MONO-030/032.
-
-- Check entry, counts, history, confirmation, screen-reader labels, validation messages, event prose and tests in both languages. Preserve the distinction between rounds and exchanges.
-- Coordinate backend wording changes with the error mapping above. Verify the same rejection still translates after rewording. Leave unrelated mathematical bounds, original source documents and internal identifiers alone unless a separate change needs them.
-
 ## Outdated wireframes
 
 **The application wireframes and competition prototype are out of date. Do not use them as the default design, behavior or acceptance reference.** Use the owning requirements, current design guidance and the running application. Use a historical example only when explicitly selected for review. Decide later whether to refresh or retire these artifacts.
@@ -82,6 +73,7 @@ Use [match and exchange](../specs/taxonomy.md#application-vocabulary) for the co
 
 - Recheck [competition coverage](../e2e/competition-scenarios.md) and [concurrent requests](backend-concurrency-testing.md). Earlier test failures need reproduction. Source review alone establishes no passing journeys.
 - Verify Monomachia capacity and offering classifications before roster import. Check hosted redirects, provider settings, access grants, deployment, CloudWatch masking with synthetic values (DEP-009), backups and recovery separately with the [operational guides](README.md). No live infrastructure was checked in this review.
+- Multi-discipline selection and package administration screens are deferred. Manual tags for unlinked competitors can wait. Monomachia organizers will use registered competitors only.
 - The shared registration form remains in use. A simpler Royalty Pass form and the integrated match clock (TC-032) can wait. Staff can time fights externally.
 - [Jogo do Esgriminho](../specs/esgriminho.md) lacks its own backend switch and launcher across screens. Keep the 50-click trigger. Remove the date-based evasive behavior from the actual Arena control. Only the game mascot should dodge the pointer.
 - [Deferred product questions](../specs/open-questions.md#deferred-questions) remain separate from agreed implementation work.

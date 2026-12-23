@@ -20,3 +20,4 @@ class TournamentArena(BaseModel):
     number: Mapped[int] = mapped_column(Integer, nullable=False)
     club: Mapped[str] = mapped_column(String(200), nullable=False, default="")
     judge_name: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    name: Mapped[str] = mapped_column(String(200), server_default="")

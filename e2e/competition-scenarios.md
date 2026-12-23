@@ -1,7 +1,7 @@
 # Competition scenarios
 
 **Created**: 2026-12-20
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-23
 
 These are test cases, not coverage claims. Use the [competition rules](../specs/tournaments/competition.md), [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules) and [implementation gaps](../docs/implementation-gaps.md#competition).
 
@@ -29,7 +29,7 @@ These are test cases, not coverage claims. Use the [competition rules](../specs/
 - For victory bonuses only, replace each negative score with zero. Preserve actual negative scores elsewhere.
 - Record two yellow cards worth two points each. Retry the save. The deduction remains four. Apply a red card to qualification after it closes and check that it leaves the final untouched.
 - Compare 0–0 with a nonzero draw. Verify zero ranking credit for the former and half a point each for the latter under Monomachia rules.
-- Filter main-phase standings by multiple tags, including external competitors and finalists. Resolve a decisive tag tie before showing a unique winner.
+- Filter main-phase standings by registration tags, including finalists. In a separate mixed-roster tournament, verify that unlinked external competitors remain in general standings without tags. Resolve a decisive tag tie before showing a unique winner.
 
 ## Results and corrections
 

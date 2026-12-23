@@ -1,8 +1,8 @@
 import { localeFor } from "@/lib/i18n";
-import type { Assault, Phase } from "@/features/brackets/api/competition";
+import type { MatchExchange, Phase } from "@/features/brackets/api/competition";
 
 export type Tab = "qualification" | "finals" | "results" | "manage";
-export type Selection = { phase: Phase; round: number; match: string };
+export type Selection = { phase: Phase; round: number; match: number };
 export type Act = (body: Record<string, unknown>) => Promise<unknown>;
 
 export const modalityLabels: Record<string, string> = {
@@ -15,7 +15,7 @@ export const modalityLabels: Record<string, string> = {
   sidesword: "sidesword",
 };
 
-export const assaultKinds: Record<Assault["kind"], string> = {
+export const exchangeKinds: Record<MatchExchange["kind"], string> = {
   limbs: "limbs",
   torso: "torso",
   head: "head",

@@ -20,6 +20,13 @@ it("shows discipline choices before any bracket configuration exists", async () 
   fireEvent.click(screen.getByRole("checkbox", { name: "Espada longa" }));
   expect(screen.getByRole("heading", { name: "Formato da competição" })).toBeInTheDocument();
   expect(screen.getByLabelText("Duração da luta (segundos)")).toHaveValue(180);
+  const opponents = screen.getByLabelText("Evitar atletas do mesmo clube na primeira rodada");
+  const judges = screen.getByLabelText("Evitar juízes do clube dos atletas");
+  expect(opponents).not.toBeChecked();
+  expect(judges).not.toBeChecked();
+  fireEvent.click(opponents);
+  expect(opponents).toBeChecked();
+  expect(judges).not.toBeChecked();
 });
 
 it("configures a positive match duration for an existing tournament modality", async () => {

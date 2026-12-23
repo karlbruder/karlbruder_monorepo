@@ -12,7 +12,7 @@ export const DEFAULT_SCORING: BracketScoring = {
 };
 
 export function isControlPointsSupported(control: BracketControlPoints): boolean {
-  return control.mode === "specific" && control.value === 3;
+  return control.mode === "specific" && control.value !== null && Number.isSafeInteger(control.value) && control.value >= 0;
 }
 
 export function isScoringSupported(scoring: BracketScoring): boolean {

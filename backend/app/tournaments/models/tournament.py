@@ -23,6 +23,8 @@ from app.core.db.base import BaseModel
 from app.core.files.models import ArchivedFile
 
 if TYPE_CHECKING:
+    from .tournament_bracket_settings import TournamentBracketSettings
+    from .tournament_discipline import TournamentDiscipline
     from app.tournaments.models.tournament_registration import TournamentRegistration
 
 
@@ -30,10 +32,6 @@ class Tournament(BaseModel):
     __tablename__ = "tournaments"
     __table_args__ = (
         UniqueConstraint("slug", name="uq_tournaments_slug"),
-        CheckConstraint(
-            "competitor_capacity IS NULL OR competitor_capacity >= 0",
-            name="ck_tournaments_capacity_nonnegative",
-        ),
         CheckConstraint(
             "registration_opens_on IS NULL OR registration_closes_on IS NULL "
             "OR registration_opens_on <= registration_closes_on",
@@ -58,16 +56,19 @@ class Tournament(BaseModel):
     is_internal: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
-    competitor_capacity: Mapped[int | None] = mapped_column(Integer)
+    competition_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+    location: Mapped[str | None] = mapped_column(String(300))
+    schedule: Mapped[str | None] = mapped_column(Text)
+    equipment_requirements: Mapped[str | None] = mapped_column(Text)
+
     registration_opens_on: Mapped[date | None] = mapped_column(Date)
     registration_closes_on: Mapped[date | None] = mapped_column(Date)
     is_registration_closed: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
     payment_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    location: Mapped[str | None] = mapped_column(String(300))
-    schedule: Mapped[str | None] = mapped_column(Text)
-    equipment_requirements: Mapped[str | None] = mapped_column(Text)
     refunds_allowed: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
@@ -77,6 +78,14 @@ class Tournament(BaseModel):
     cover_archive_id: Mapped[int | None] = mapped_column(
         ForeignKey("public.archived_files.id", ondelete="RESTRICT")
     )
+
+    sporting_settings: Mapped["TournamentBracketSettings | None"] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
+    disciplines: Mapped[list["TournamentDiscipline"]] = relationship(
+        passive_deletes="all", order_by="TournamentDiscipline.id"
+    )
+
     cover_archive: Mapped[ArchivedFile | None] = relationship()
 
     registrations: Mapped[list["TournamentRegistration"]] = relationship(

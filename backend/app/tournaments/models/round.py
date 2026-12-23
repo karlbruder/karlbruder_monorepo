@@ -7,11 +7,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.db.base import BaseModel
 
 
-class CompetitionRound(BaseModel):
-    __tablename__ = "competition_rounds"
+class Round(BaseModel):
+    __tablename__ = "rounds"
     __table_args__ = (
-        UniqueConstraint("phase_id", "number", name="uq_competition_round_number"),
-        CheckConstraint("number >= 1", name="ck_competition_round_number"),
+        UniqueConstraint("phase_id", "number", name="uq_phase_round_number"),
+        CheckConstraint("number >= 1", name="ck_round_number"),
         {"schema": "public"},
     )
 
@@ -24,8 +24,11 @@ class CompetitionRound(BaseModel):
     )
     closed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     published: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
-    pairing: Mapped[dict | None] = mapped_column(JSONB)
+    pairing_audit: Mapped[dict | None] = mapped_column(JSONB)
     points_limbs: Mapped[int | None] = mapped_column(Integer)
     points_torso: Mapped[int | None] = mapped_column(Integer)
     points_head: Mapped[int | None] = mapped_column(Integer)
     match_time_limit_seconds: Mapped[int | None] = mapped_column(Integer)
+    control_points: Mapped[int | None] = mapped_column(Integer)
+    max_exchanges_per_match: Mapped[int | None] = mapped_column(Integer)
+    policy_version: Mapped[int | None] = mapped_column(Integer)

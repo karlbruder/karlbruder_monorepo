@@ -117,7 +117,7 @@
   margin: 12px 0 20px;
 }
 
-/* Gerenciar confrontos */
+/* Gerenciar lutas */
 .payment-reviews > section:has(> .staff-bracket-edit)
   > h1 + p + p > a.st-manage-matches {
   display: flex;

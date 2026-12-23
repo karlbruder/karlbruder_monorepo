@@ -26,7 +26,7 @@ it("explains when earlier final rounds must close and shows publication errors b
     state: {
       points: { limbs: 1, torso: 3, head: 3 }, participants: [], qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true }],
       finals: [1, 2, 3].map(number => ({ number, matches: [], bye: null, closed: false, published: false })),
-      qualification_ties: [], final_ties: [], round_count: 1, completed: false, published: false,
+      qualification_ties: [], final_ties: [], qualification_round_count: 1, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
   } as Competition;
   const view = (current: Competition) => <MemoryRouter><CompetitionManage id={1} admin="staff" data={current} act={publish} busy={false} openMatch={() => {}} /></MemoryRouter>;
@@ -49,7 +49,7 @@ it("explains when earlier final rounds must close and shows publication errors b
 });
 
 it("applies, adjusts and removes a fighter's card deductions before saving", async () => {
-  const match = { id: "match", a: 1, b: 2, assaults: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 2 } as Match;
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 2 } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const save = vi.fn(async () => {});
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 3, head: 3 }} />);
@@ -78,7 +78,7 @@ it("blocks generation for an unsaved invalid count and confirms early qualificat
     state: {
       points: { limbs: 1, torso: 3, head: 3 }, participants: [0, 1, 2, 3].map(i => ({ id: i, name: `Atleta ${i}`, club: `Escola ${i}`, active: true })),
       qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true }], finals: [],
-      qualification_ties: [], final_ties: [], round_count: 2, completed: false, published: false,
+      qualification_ties: [], final_ties: [], qualification_round_count: 2, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
   } as Competition;
   render(<MemoryRouter><CompetitionManage id={1} admin="staff" data={data} act={act} busy={false} openMatch={() => {}} /></MemoryRouter>);
@@ -104,7 +104,7 @@ it("sends the selected arena numbers when generating a final", async () => {
     state: {
       points: { limbs: 1, torso: 3, head: 3 }, participants: [0, 1, 2, 3].map(i => ({ id: i, name: `Atleta ${i}`, club: `Escola ${i}`, active: true })),
       qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true }], finals: [],
-      qualification_ties: [], final_ties: [], round_count: 1, completed: false, published: false,
+      qualification_ties: [], final_ties: [], qualification_round_count: 1, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
   } as Competition;
   render(<MemoryRouter><CompetitionManage id={1} admin="staff" data={data} act={act} busy={false} openMatch={() => {}} /></MemoryRouter>);
@@ -114,7 +114,7 @@ it("sends the selected arena numbers when generating a final", async () => {
   expect(screen.getByRole("checkbox", { name: "Selecionar arena 3" })).not.toBeChecked();
   fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar arena 1" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar arena 3" }));
-  fireEvent.click(screen.getByRole("button", { name: "Gerar confrontos" }));
+  fireEvent.click(screen.getByRole("button", { name: "Gerar lutas" }));
   await waitFor(() => expect(act).toHaveBeenCalledWith({ action: "generate_finals", arena_numbers: [3] }));
 });
 
@@ -124,7 +124,7 @@ it("selects all configured arenas by default for a qualification round", () => {
     state: {
       points: { limbs: 1, torso: 3, head: 3 }, participants: [0, 1, 2, 3].map(i => ({ id: i, name: `Atleta ${i}`, club: `Escola ${i}`, active: true })),
       qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true, arenas: [{ number: 2 }] }], finals: [],
-      qualification_ties: [], final_ties: [], round_count: 2, completed: false, published: false,
+      qualification_ties: [], final_ties: [], qualification_round_count: 2, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
   } as Competition;
   render(<MemoryRouter><CompetitionManage id={1} admin="staff" data={data} act={vi.fn()} busy={false} openMatch={() => {}} /></MemoryRouter>);
@@ -137,7 +137,7 @@ it("selects all configured arenas by default for a qualification round", () => {
 it("keeps the public results visible during a background refresh and displays new results", async () => {
   const data = {
     revision: 1, modalities: [],
-    state: { points: { limbs: 1, torso: 3, head: 3 }, participants: [], qualification: [], finals: [], qualification_ties: [], final_ties: [], round_count: 2, completed: false, published: false },
+    state: { points: { limbs: 1, torso: 3, head: 3 }, participants: [], qualification: [], finals: [], qualification_ties: [], final_ties: [], qualification_round_count: 2, completed: false, published: false },
     standings: [], final_standings: [], round_standings: {},
   } as Competition;
   vi.spyOn(competitionApi, "getOverview").mockResolvedValue({ id: 1, name: "Torneio", description: null, location: null, starts_at: "2026-01-01", modalities: [{ modality: "longsword", points: data.state.points }] });
@@ -146,11 +146,11 @@ it("keeps the public results visible during a background refresh and displays ne
   vi.spyOn(competitionApi, "getCompetition").mockResolvedValueOnce(data).mockReturnValueOnce(pendingRefresh);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/tournaments/1?view=qualification&modality=longsword"]}><BracketCompetition id={1} viewerKey="guest" /></MemoryRouter></QueryClientProvider>);
-  expect(await screen.findByText("Nenhum confronto disponibilizado ainda.")).toBeInTheDocument();
+  expect(await screen.findByText("Nenhuma luta disponível ainda.")).toBeInTheDocument();
   let refresh!: Promise<void>;
   act(() => { refresh = client.refetchQueries({ queryKey: ["competition", 1, "longsword"] }); });
   await waitFor(() => expect(competitionApi.getCompetition).toHaveBeenCalledTimes(2));
-  expect(screen.getByText("Nenhum confronto disponibilizado ainda.")).toBeInTheDocument();
+  expect(screen.getByText("Nenhuma luta disponível ainda.")).toBeInTheDocument();
   expect(screen.queryByText("Atualizando...")).not.toBeInTheDocument();
   await act(async () => { resolveRefresh({ ...data, state: { ...data.state, qualification: [{ number: 1, matches: [], bye: null, closed: false, published: true }] } }); await refresh; });
   expect(await screen.findByText("Rodada 1")).toBeInTheDocument();
@@ -158,7 +158,7 @@ it("keeps the public results visible during a background refresh and displays ne
 });
 
 it("uses the configured match duration for regular and tie-break rounds", () => {
-  const match = { id: "match", a: 1, b: 2, assaults: [{ side: "a", kind: "limbs", seconds: 150 }], score_a: 1, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 0 } as Match;
+  const match = { id: 1, a: 1, b: 2, exchanges: [{ side: "a", kind: "limbs", seconds: 150 }], score_a: 1, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 0 } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const props = { m: match, round, names: { 1: "Ana", 2: "Bia" }, clubs: {}, admin: true, act: vi.fn(async () => {}), busy: false, close: () => {}, points: { limbs: 1, torso: 3, head: 3 }, timeLimit: 240 };
   const { rerender } = render(<MatchDetail {...props} phase="qualification" />);
@@ -171,11 +171,15 @@ it("shows localized match errors instead of backend details", async () => {
   const { LanguageProvider } = await import("@/components/language-provider");
   const { CompetitionRequestError } = await import("@/features/brackets/api/competition");
   window.localStorage.setItem("registrationLanguage", "en");
-  const match = { id: "m1", a: 1, b: 2, assaults: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 0 };
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 0 };
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true };
   const act = vi.fn().mockRejectedValue(new CompetitionRequestError("Match not found.", 409));
   render(<LanguageProvider><MemoryRouter><MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Ana", 2: "Bob" }} clubs={{ 1: "A", 2: "B" }} admin act={act} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} /></MemoryRouter></LanguageProvider>);
   expect(screen.getByRole("heading", { name: "Match details" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Exchanges" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Restart exchange" }));
+  expect(screen.getByLabelText("Exchange 1 time in seconds")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Remove exchange 1" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Save provisional score" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Match not found.");
   window.localStorage.removeItem("registrationLanguage");
@@ -186,7 +190,7 @@ it("renders qualification rounds and English number formatting", async () => {
   window.localStorage.setItem("registrationLanguage", "en");
   const data = {
     revision: 1, modalities: [],
-    state: { points: { limbs: 1, torso: 3, head: 3 }, participants: [], qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true }], finals: [], qualification_ties: [], final_ties: [], round_count: 1, completed: false, published: false },
+    state: { points: { limbs: 1, torso: 3, head: 3 }, participants: [], qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true }], finals: [], qualification_ties: [], final_ties: [], qualification_round_count: 1, completed: false, published: false },
     standings: [], final_standings: [], round_standings: {},
   } as Competition;
   vi.spyOn(competitionApi, "getOverview").mockResolvedValue({ id: 1, name: "Event", description: null, location: null, starts_at: "2026-01-01", modalities: [{ modality: "longsword", points: data.state.points }] });

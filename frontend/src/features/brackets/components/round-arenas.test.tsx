@@ -11,16 +11,16 @@ const arenas = [
   { number: 3, judge_name: "Maria", club: "Stahlfechter" },
 ];
 
-function match(id: string, arena: number, conflicts = 0): Match {
+function match(id: number, arena: number, conflicts = 0): Match {
   return {
-    id, a: 1, b: 2, assaults: [], score_a: 0, score_b: 0,
+    id, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0,
     confirmed: false, video: "", outcome: "normal", yellow_a: 0,
     yellow_b: 0, red_a: 0, red_b: 0, arena_number: arena, judge_club_conflict_count: conflicts,
   };
 }
 
 const round: Round = {
-  number: 1, arenas, matches: [match("m1", 1), match("m2", 2, 1), match("m3", 1)],
+  number: 1, arenas, matches: [match(1, 1), match(2, 2, 1), match(3, 1)],
   bye: null, published: true, closed: false,
 };
 
@@ -35,15 +35,15 @@ it("lets staff choose specific arenas and prevents an empty selection", async ()
   expect(screen.getByText("4", { exact: true })).toBeInTheDocument();
   expect(screen.getByText("Ana")).toBeInTheDocument();
   expect(screen.getByText("Maria")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Gerar confrontos" }));
+  fireEvent.click(screen.getByRole("button", { name: "Gerar lutas" }));
   await waitFor(() => expect(confirm).toHaveBeenCalledWith([1, 3]));
   fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar arena 1" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar arena 3" }));
-  expect(screen.getByRole("button", { name: "Gerar confrontos" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Gerar lutas" })).toBeDisabled();
 });
 
 it("groups matches by arena, displays unavoidable conflicts and filters the queues", () => {
-  render(<LanguageProvider><RoundArenaMatches round={round} staff renderMatch={m => <button key={m.id}>{m.id}</button>} /></LanguageProvider>);
+  render(<LanguageProvider><RoundArenaMatches round={round} staff renderMatch={m => <button key={m.id}>m{m.id}</button>} /></LanguageProvider>);
   const first = screen.getByRole("region", { name: "Arena 1" });
   const second = screen.getByRole("region", { name: "Arena 2" });
   expect(within(first).getByText("m1")).toBeInTheDocument();
@@ -56,7 +56,7 @@ it("groups matches by arena, displays unavoidable conflicts and filters the queu
 });
 
 it("does not show staff diagnostics in a public queue", () => {
-  render(<LanguageProvider><RoundArenaMatches round={round} renderMatch={m => <button key={m.id}>{m.id}</button>} /></LanguageProvider>);
+  render(<LanguageProvider><RoundArenaMatches round={round} renderMatch={m => <button key={m.id}>m{m.id}</button>} /></LanguageProvider>);
   expect(screen.queryByText("Paulo")).not.toBeInTheDocument();
   expect(screen.queryByText("Conflito de clube")).not.toBeInTheDocument();
   expect(screen.getByText("m2")).toBeInTheDocument();

@@ -1,0 +1,301 @@
+"""Apply one staff action under the tournament lock and bracket revision check."""
+
+from urllib.parse import urlparse
+from sqlalchemy.orm import Session
+from app.auth.models import User
+from app.auth.exceptions import AdminAccessRequiredException
+from app.auth.supabase.roles import get_application_role
+from app.tournaments.competition_schemas import Action
+from .competition_views import modality_for, projection
+from app.tournaments.services.competition_participants import prepare_participants
+from app.tournaments.services.competition_registrations import (
+    competition_registration_rows,
+    registration_entries,
+)
+from app.tournaments.services.arena_allocation import refresh_draft_arenas, select_arenas
+from app.tournaments.services.bracket_settings import load_bracket_settings
+from app.tournaments.services.competition_store import (
+    ensure_bracket,
+    freeze_published_round_settings,
+    load_competition_state,
+    save_competition_state,
+    tournament_is_finished,
+)
+from app.tournaments.services.tournament_catalog import load_visible_tournament
+from app.tournaments.services import bracket_competition as engine
+
+
+def video_url(value):
+    value = value.strip()
+    if not value:
+        return ""
+    parsed = urlparse(value)
+    if parsed.scheme != "https" or parsed.netloc.lower() not in {
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "youtu.be",
+    }:
+        engine.fail("Enter an HTTPS YouTube link.")
+    return value
+
+
+def apply_competition_action(
+    tournament_id: int, modality: str, payload: Action, session: Session, admin: User
+):
+    if get_application_role(admin) != "admin":
+        raise AdminAccessRequiredException()
+    # All mutations of this tournament serialize, including first creation.
+    t = load_visible_tournament(session, tournament_id, admin, lock=True)
+    settings = load_bracket_settings(session, t) or {}
+    option = modality_for(settings, modality)
+    points = option["points"]
+    qualification_format = settings.get("qualification_format")
+    finals_format = settings.get("finals_format")
+    if qualification_format not in ("none", "swiss") or finals_format not in (
+        "none",
+        "round_robin",
+    ):
+        raise engine.CompetitionError(
+            "Configure Swiss qualification and round-robin finals."
+        )
+    if qualification_format == "none" and finals_format == "none":
+        raise engine.CompetitionError("Configure at least one competition phase.")
+    if tournament_is_finished(session, tournament_id) and payload.action != "video":
+        raise engine.CompetitionError("Tournament is finished and cannot be edited")
+    row, state = load_competition_state(session, t, modality, points)
+    if payload.revision != (row.revision if row else 0):
+        raise engine.CompetitionError(
+            "The data changed. Refresh the page before trying again."
+        )
+    for phase in ("qualification_ties", "final_ties"):
+        state.setdefault(phase, [])
+    p = payload
+    action = p.action
+    try:
+        if state["completed"] and action != "video":
+            engine.fail("Final results are published. Sporting changes are locked.")
+        arenas = []
+        if action in ("generate_round", "generate_finals", "generate_ties"):
+            try:
+                arenas = select_arenas(settings, p.arena_count, p.arena_numbers)
+            except ValueError as error:
+                engine.fail(str(error))
+        if action == "set_round_count":
+            if qualification_format == "none":
+                engine.fail("The qualification phase is not configured.")
+            if (
+                state["finals"]
+                or state.get("qualification_ties")
+                or state.get("qualification_early_finish")
+            ):
+                engine.fail("Qualification has already ended.")
+            if state["qualification"] and not state["qualification"][-1]["closed"]:
+                engine.fail(
+                    "Close the current round before changing the number of rounds."
+                )
+            if state["qualification"] and (
+                p.qualification_round_count is None or p.qualification_round_count <= len(state["qualification"])
+            ):
+                engine.fail(
+                    "Enter a number greater than the rounds already generated. To finish now, use early completion."
+                )
+            state["qualification_round_count"] = p.qualification_round_count
+            state.pop("swiss_plan", None)
+        elif action == "finish_qualification_early":
+            if qualification_format == "none":
+                engine.fail("The qualification phase is not configured.")
+            engine.finish_qualification_early(
+                state, confirmed=p.confirm_early_finish, actor=str(admin.id)
+            )
+        elif action in ("add", "import", "import_csv"):
+            if action == "add":
+                entries = [(None, p.name, p.club, p.experience)]
+            elif action == "import_csv":
+                entries = [
+                    (None, item.name, item.club, item.experience)
+                    for item in p.competitors
+                ]
+            else:
+                if not p.pass_ids or not p.registration_ids:
+                    engine.fail("Select the passes and registrations to import.")
+                regs = competition_registration_rows(
+                    session, t, p.registration_ids, p.pass_ids, modality
+                )
+                if {r["id"] for r in regs} != set(p.registration_ids):
+                    engine.fail(
+                        "A registration is not confirmed or does not belong to this tournament and the selected passes."
+                    )
+                entries = registration_entries(regs)
+            capacity = option["competitor_capacity"]
+            try:
+                additions = prepare_participants(
+                    state["participants"], entries, capacity
+                )
+            except ValueError as error:
+                engine.fail(str(error))
+            state["participants"].extend(additions)
+        elif action == "active":
+            if state["finals"] or state["qualification_ties"]:
+                engine.fail("Attendance changes after tie-breaks require staff review.")
+            if state["qualification"] and not state["qualification"][-1]["closed"]:
+                engine.fail("Close the round before changing attendance.")
+            person = next(
+                (x for x in state["participants"] if x["id"] == p.participant_id), None
+            )
+            if not person:
+                engine.fail("Athlete not found.")
+            limit = option["competitor_capacity"]
+            if (
+                p.active
+                and not person["active"]
+                and limit is not None
+                and sum(x["active"] for x in state["participants"]) >= limit
+            ):
+                engine.fail(
+                    "Capacity reached. No competitors from this batch were added."
+                )
+            person["active"] = p.active
+        elif action == "generate_round":
+            if qualification_format == "none":
+                engine.fail("The qualification phase is not configured.")
+            engine.generate_round(
+                state,
+                allow_rematches=p.allow_rematches,
+                actor=str(admin.id),
+                seed=p.pairing_seed,
+                arenas=arenas,
+                require_finalists=finals_format != "none",
+            )
+        elif action == "edit_pairing":
+            if p.phase != "qualification":
+                engine.fail("Pairing review is only available during qualification.")
+            engine.edit_pairing(
+                state,
+                p.round_number,
+                p.pairs,
+                p.bye,
+                allow_rematches=p.allow_rematches,
+                actor=str(admin.id),
+            )
+        elif action == "generate_finals":
+            if finals_format == "none":
+                engine.fail("The finals phase is not configured.")
+            engine.generate_finals(
+                state,
+                arenas=arenas,
+                qualification_configured=qualification_format != "none",
+            )
+        elif action == "generate_ties":
+            if p.phase not in ("qualification", "finals"):
+                engine.fail("Invalid phase for a tie-break.")
+            if p.phase == "qualification" and state["finals"]:
+                engine.fail("The final phase has already been generated.")
+            engine.generate_ties(state, p.phase, arenas=arenas)
+        elif action == "publish_results":
+            engine.publish_results(state, finals_configured=finals_format != "none")
+        else:
+            r = next((x for x in state[p.phase] if x["number"] == p.round_number), None)
+            if not r:
+                engine.fail("Round not found.")
+            if (
+                p.phase != "qualification"
+                and action in ("publish_round", "close_round", "save_match")
+                and any(
+                    not prior["closed"]
+                    for prior in state[p.phase]
+                    if prior["number"] < r["number"]
+                )
+            ):
+                engine.fail("Close the previous final round first.")
+            if action == "publish_round":
+                if not p.publication_authorized:
+                    engine.fail("Confirm authorization to publish names and results.")
+                if p.phase == "qualification":
+                    engine.validate_pairing_publication(state, r)
+                if not r["published"]:
+                    refresh_draft_arenas(r, state, settings)
+                    freeze_published_round_settings(
+                        r,
+                        points,
+                        option["match_time_limit_seconds"],
+                        control_points=option["control_points"],
+                        max_exchanges_per_match=option["max_exchanges_per_match_by_phase"].get(
+                            p.phase, option["max_exchanges_per_match"]
+                        ),
+                    )
+                r["published"] = True
+                state["published"] = True
+            elif action == "close_round":
+                if not r["published"] or not all(m["confirmed"] for m in r["matches"]):
+                    engine.fail("Publish the round and confirm all matches.")
+                r["closed"] = True
+                if p.phase == "qualification":
+                    engine.update_round_target(state)
+            else:
+                m = next((x for x in r["matches"] if x["id"] == p.match_id), None)
+                if not m:
+                    engine.fail("Match not found.")
+                if action == "video":
+                    if p.video and not p.publication_authorized:
+                        engine.fail("Confirm authorization to publish the video.")
+                    m["video"] = video_url(p.video)
+                elif action == "save_match":
+                    if m["confirmed"]:
+                        engine.fail(
+                            "The result is confirmed. Scores and exchanges are locked."
+                        )
+                    if not r["published"] or r["closed"]:
+                        engine.fail("The round must be published and open.")
+                    if (
+                        p.video
+                        and not p.publication_authorized
+                        and p.video != m["video"]
+                    ):
+                        engine.fail("Confirm authorization to publish the video.")
+                    round_points = r.get("points") or points
+                    round_duration = (
+                        r.get("match_time_limit_seconds")
+                        or option["match_time_limit_seconds"]
+                    )
+                    if any(
+                        exchange.seconds is not None and exchange.seconds > round_duration
+                        for exchange in p.exchanges
+                    ):
+                        engine.fail("The recorded time exceeds the match duration.")
+                    engine.score_match(
+                        {
+                            **state,
+                            "points": round_points,
+                            "max_exchanges_per_match": r["max_exchanges_per_match"],
+                            "control_points": r["control_points"],
+                        },
+                        m,
+                        {
+                            **p.model_dump(
+                                include={
+                                    "exchanges",
+                                    "time_expired",
+                                    "confirmed",
+                                    "outcome",
+                                    "yellow_a",
+                                    "yellow_b",
+                                    "red_a",
+                                    "red_b",
+                                }
+                            ),
+                            "video": video_url(p.video),
+                        },
+                    )
+        if row is None:
+            row = ensure_bracket(session, t, modality)
+        save_competition_state(session, row, state)
+        row.revision += 1
+        session.flush()
+        state = load_competition_state(session, t, modality, points)[1]
+        response = projection(t, settings, row, state, True)
+        session.commit()
+        return response
+    except Exception:
+        session.rollback()
+        raise

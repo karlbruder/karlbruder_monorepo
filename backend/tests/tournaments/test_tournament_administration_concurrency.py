@@ -19,6 +19,7 @@ from app.tournaments.models import (
     RegistrationAcceptance,
     Tournament,
     TournamentRegistration,
+    TournamentDisciplineEntry,
     TournamentRegistrationDocument,
     TournamentProduct,
 )
@@ -74,6 +75,10 @@ def _event_and_payload(engine):
             TournamentProduct(tournament_id=tournament.id, product_id=product.id),
             Price(product_id=product.id, amount=Decimal("100.00")),
         ])
+        from app.tournaments.services.bracket_settings import replace_bracket_settings
+        from app.tournaments.services.discipline_entries import configure_offering
+        replace_bracket_settings(session,tournament,{"modalities":[{"modality":"longsword"}]})
+        configure_offering(session,session.scalar(select(TournamentProduct).where(TournamentProduct.tournament_id == tournament.id)))
         session.commit()
         token = calculate_registration_acceptance_digest(build_registration_acceptance_content(tournament, "pt"))
         payload = TournamentCreate(
@@ -83,7 +88,7 @@ def _event_and_payload(engine):
             is_internal=False,
             registration_opens_on=tournament.registration_opens_on,
             registration_closes_on=tournament.registration_closes_on,
-            competitor_capacity=0,
+            bracket_settings={"modalities": [{"modality": "longsword", "competitor_capacity": 0}]},
         )
         return tournament.id, token, payload
 
@@ -297,7 +302,7 @@ def test_capacity_edit_waits_for_inflight_confirmation(setup):
             with pytest.raises(RegistrationConflictError, match="confirmed"):
                 edit_result.result(timeout=10)
         with Session(engine) as session:
-            assert session.get(Tournament, tournament_id).competitor_capacity is None
+            assert session.get(Tournament, tournament_id).disciplines[0].competitor_capacity is None
             assert (
                 session.get(TournamentRegistration, registration_id).registration_status
                 == "confirmed"
@@ -512,8 +517,11 @@ def test_waitlist_confirmation_and_payment_approval_share_last_seat(setup):
             first = _register(session, tournament_id, token)
             second = _register(session, tournament_id, token, email="second@example.test", document="second")
             first.registration_status = "waitlist"
+            session.scalar(select(TournamentDisciplineEntry).where(
+                TournamentDisciplineEntry.registration_id == first.id
+            )).status = "waitlist"
             second.registration_status = "awaiting_payment_confirmation"
-            session.get(Tournament, tournament_id).competitor_capacity = 1
+            session.get(Tournament, tournament_id).disciplines[0].competitor_capacity = 1
             document = TournamentRegistrationDocument(
                 registration_id=second.id, document_type="payment_proof",
                 file=StoredFile(storage_key=f"fixture/{uuid4()}", original_file_name="proof.pdf", content_type="application/pdf", size_bytes=8),

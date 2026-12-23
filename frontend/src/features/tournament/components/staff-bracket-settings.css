@@ -29,7 +29,7 @@
 @media (max-width: 650px) {
   .staff-bracket-edit .staff-bracket-panel { padding: 14px; }
   .staff-bracket-format-grid { grid-template-columns: 1fr; }
-  .staff-bracket-points { gap: 6px; }
+  .staff-bracket-points { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 }
 
 /* === Karlbrüder | tournament management === */

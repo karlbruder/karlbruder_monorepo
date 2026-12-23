@@ -10,7 +10,8 @@ from app.tournaments.exceptions import (
     RegistrationConflictError,
 )
 from app.tournaments.models import Tournament, TournamentRegistration
-from app.tournaments.services.capacity import count_occupied_seats, registration_consumes_capacity
+from app.tournaments.services.discipline_entries import allocate_entries
+from app.tournaments.services.capacity import discipline_capacities, registration_consumes_capacity
 from app.tournaments.services.tournament_registrations import list_tournament_registrations_for_staff, require_registration_eligibility
 
 
@@ -22,16 +23,14 @@ def _require_admin(actor: User) -> None:
 def read_waitlist(session: Session, tournament_id: int, actor: User) -> dict:
     _require_admin(actor)
     registrations = list_tournament_registrations_for_staff(session, tournament_id, actor)
-    tournament = session.get(Tournament, tournament_id)
     return {
-        "competitor_capacity": tournament.competitor_capacity,
-        "confirmed_count": count_occupied_seats(session, tournament_id),
+        "disciplines": discipline_capacities(session, tournament_id),
         "registrations": [row for row in registrations if row["registration_status"] == "waitlist"],
     }
 
 
 def confirm_waitlist_registration(
-    session: Session, tournament_id: int, registration_number: str, actor: User,
+    session: Session, tournament_id: int, registration_number: str, actor: User, discipline_id: int | None = None,
 ) -> dict:
     _require_admin(actor)
     tournament = session.scalar(
@@ -47,8 +46,9 @@ def confirm_waitlist_registration(
     if registration is None or registration.registration_status != "waitlist":
         raise RegistrationConflictError("Registration is no longer on the waitlist")
     require_registration_eligibility(session, tournament, registration)
-    if registration_consumes_capacity(session, registration) and tournament.competitor_capacity is not None and count_occupied_seats(session, tournament_id) >= tournament.competitor_capacity:
-        raise RegistrationConflictError("No seat is available")
-    registration.registration_status = "confirmed"
+    if registration_consumes_capacity(session, registration):
+        allocate_entries(session, registration, require_space=True, discipline_id=discipline_id, waitlist_only=True)
+    else:
+        registration.registration_status = "confirmed"
     session.commit()
-    return {"registration_status": "confirmed"}
+    return {"registration_status": registration.registration_status}

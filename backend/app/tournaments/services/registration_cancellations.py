@@ -165,6 +165,9 @@ def cancel_tournament_registration(session: Session, tournament_id: int, number:
             )
             if approved_proof is None:
                 raise RegistrationConflictError("Payment requires approved registration proof before cancellation")
+        from app.tournaments.models import TournamentDisciplineEntry
+        for entry in session.scalars(select(TournamentDisciplineEntry).where(TournamentDisciplineEntry.registration_id == registration.id)):
+            entry.status = "cancelled"
         registration.registration_status = "cancelled"
         now = datetime.now(UTC)
         if tournament.refunds_allowed:

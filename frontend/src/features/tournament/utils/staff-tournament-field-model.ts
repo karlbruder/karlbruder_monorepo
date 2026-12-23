@@ -53,7 +53,7 @@ export function staffTournamentFieldValuesFromEvent(event: StaffTournament): Sta
     endsOn: event.ends_at ? tournamentDateInputValue(String(event.ends_at)) : "",
     location: textValue(event.location),
     schedule: textValue(event.schedule),
-    competitorCapacity: textValue(event.competitor_capacity),
+    competitorCapacity: textValue(event.bracket_settings?.modalities.length === 1 ? event.bracket_settings.modalities[0].competitor_capacity : null),
     paymentDueOn: event.payment_due_at ? tournamentDateInputValue(String(event.payment_due_at)) : "",
     registrationOpensOn: textValue(event.registration_opens_on),
     registrationClosesOn: textValue(event.registration_closes_on),

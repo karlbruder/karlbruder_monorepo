@@ -12,6 +12,12 @@ describe("competition error localization", () => {
     expect(i18n.t(competitionErrorKey(error), { ns: "competitionErrors", lng: "en" })).toBe("Match not found.");
   });
 
+  it("translates the exchange time rejection in both languages", () => {
+    const key = competitionErrorKey(new CompetitionRequestError("Exchange times must be in ascending order.", 409));
+    expect(i18n.t(key, { ns: "competitionErrors", lng: "en" })).toBe("Exchange times must be in ascending order.");
+    expect(i18n.t(key, { ns: "competitionErrors", lng: "pt" })).toBe("Os tempos dos assaltos devem estar em ordem crescente.");
+  });
+
   it("maps each known server identifier to its localized resource", () => {
     for (const [code, key] of Object.entries(competitionErrorKeys)) {
       const error = new CompetitionRequestError(code, 409);

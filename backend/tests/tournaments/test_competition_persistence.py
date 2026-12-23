@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 
 from app.tournaments.models import (
     Bracket,
-    CompetitionRound,
+    Round,
     Competitor,
     SwissPlanPairing,
     Tournament,
@@ -60,7 +60,7 @@ def _add_competitors(client, path, headers, count):
 
 def test_generated_round_stores_swiss_plan_pairings_and_a_valid_pairing_audit(setup):
     client, key, session, _ = setup
-    tournament_id = _create_event(client, key)
+    tournament_id = _create_event(client, key, competitor_capacity=5)
     _configure(session, tournament_id)
     session.commit()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
@@ -76,20 +76,20 @@ def test_generated_round_stores_swiss_plan_pairings_and_a_valid_pairing_audit(se
     pairings = session.scalars(select(SwissPlanPairing)).all()
     assert pairings
     assert any(pairing.competitor_b_id is None for pairing in pairings)
-    pairing = session.scalar(select(CompetitionRound.pairing))
+    pairing = session.scalar(select(Round.pairing_audit))
     assert pairing["seed"] == "persist-plan"
     loaded = client.get(path, headers=headers).json()
-    assert loaded["state"]["qualification"][0]["pairing"]["seed"] == "persist-plan"
+    assert loaded["state"]["qualification"][0]["pairing_audit"]["seed"] == "persist-plan"
 
 
-def test_staff_can_edit_a_pairing_after_the_draft_is_reloaded(setup):
+def test_pairing_edit_preserves_draw_order_and_unchanged_match_id_after_reload(setup):
     client, key, session, _ = setup
-    tournament_id = _create_event(client, key)
+    tournament_id = _create_event(client, key, competitor_capacity=6)
     _configure(session, tournament_id, finals_format="round_robin")
     session.commit()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
     headers = _headers(key, role="admin")
-    revision = _add_competitors(client, path, headers, 4)
+    revision = _add_competitors(client, path, headers, 6)
     generated = client.post(path + "/actions", headers=headers, json={
         "action": "generate_round",
         "revision": revision,
@@ -98,6 +98,9 @@ def test_staff_can_edit_a_pairing_after_the_draft_is_reloaded(setup):
     assert generated.status_code == 200, generated.text
     round_ = generated.json()["state"]["qualification"][0]
     pairs = [[match["a"], match["b"]] for match in round_["matches"]]
+    original_ids = {match["id"] for match in round_["matches"]}
+    retained_id = round_["matches"][2]["id"]
+    pairs[0][1], pairs[1][1] = pairs[1][1], pairs[0][1]
     edited = client.post(path + "/actions", headers=headers, json={
         "action": "edit_pairing",
         "revision": generated.json()["revision"],
@@ -107,31 +110,39 @@ def test_staff_can_edit_a_pairing_after_the_draft_is_reloaded(setup):
         "bye": round_["bye"],
     })
     assert edited.status_code == 200, edited.text
-    audit = edited.json()["state"]["qualification"][0]["pairing"]
+    draft = edited.json()["state"]["qualification"][0]
+    ids = [match["id"] for match in draft["matches"]]
+    assert set(ids) & original_ids == {retained_id}
+    assert ids[0] > retained_id
+    session.expire_all()
+    loaded = client.get(path, headers=headers).json()["state"]["qualification"][0]
+    assert [match["id"] for match in loaded["matches"]] == ids
+    audit = loaded["pairing_audit"]
     assert audit["edits"]
     assert "original" in audit
 
 
 def test_invalid_pairing_audit_is_rejected_before_save(setup):
     client, key, session, _ = setup
-    tournament_id = _create_event(client, key)
+    tournament_id = _create_event(client, key, competitor_capacity=4)
     _configure(session, tournament_id)
     tournament = session.get(Tournament, tournament_id)
     bracket = ensure_bracket(session, tournament, "longsword")
     state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
+    state["capacity"] = 4
     state["participants"] = [
         {"id": index, "name": f"Athlete {index}", "club": f"Club {index}", "active": True}
         for index in range(4)
     ]
     engine.generate_round(state, actor="admin", seed="invalid-audit", require_finalists=False)
-    state["qualification"][0]["pairing"]["seed"] = ""
+    state["qualification"][0]["pairing_audit"]["seed"] = ""
     with pytest.raises(engine.CompetitionError, match="pairing audit is invalid"):
         save_competition_state(session, bracket, state)
 
 
 def test_early_finish_and_published_order_use_bracket_and_competitor_columns(setup):
     client, key, session, _ = setup
-    tournament_id = _create_event(client, key)
+    tournament_id = _create_event(client, key, competitor_capacity=4)
     _configure(session, tournament_id)
     session.commit()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
@@ -159,7 +170,7 @@ def test_early_finish_and_published_order_use_bracket_and_competitor_columns(set
             "phase": "qualification",
             "round_number": 1,
             "match_id": match["id"],
-            "assaults": [{"side": "a", "kind": "head", "seconds": 10}],
+            "exchanges": [{"side": "a", "kind": "head", "seconds": 10}],
             "time_expired": True,
             "confirmed": True,
         })

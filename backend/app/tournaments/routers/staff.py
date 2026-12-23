@@ -276,8 +276,9 @@ def confirm_waitlist_registration(
     registration_number: str,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
+    discipline_id: int | None = None,
 ):
-    return waitlist.confirm_waitlist_registration(session, tournament_id, registration_number, admin)
+    return waitlist.confirm_waitlist_registration(session, tournament_id, registration_number, admin, discipline_id)
 
 
 @router.post("/{tournament_id}/tags", response_model=TagRead, status_code=201)

@@ -18,7 +18,6 @@ export type TournamentDraft = {
   ends_on: string;
   location: string;
   schedule: string;
-  competitor_capacity: number | null;
   registration_opens_on: string;
   registration_closes_on: string;
   payment_due_on: string;
@@ -27,6 +26,8 @@ export type TournamentDraft = {
   is_internal: boolean;
   is_registration_closed: boolean;
   refunds_allowed: boolean;
+  avoid_club_opponents?: boolean;
+  avoid_club_judges?: boolean;
   modalities: BracketSettings["modalities"];
   qualification_format: BracketSettings["qualification_format"];
   finals_format: BracketSettings["finals_format"];

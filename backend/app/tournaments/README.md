@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-23
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -29,7 +29,7 @@ and event year. Duplicate slugs return 409.
 `starts_at` and `ends_at` are event timestamps. The current backend accepts a missing end date. Registration uses inclusive
 `registration_opens_on` and `registration_closes_on` dates in fixed UTC−03:00.
 Staff may close registration independently with `is_registration_closed`.
-A null `competitor_capacity` means unlimited capacity. `payment_due_at` is a
+Each discipline has a capacity. Null means unlimited on a discipline. The tournament-level field mirrors a single discipline and returns null for multiple disciplines. `payment_due_at` is a
 timestamp.
 
 ## Staff tournament configuration
@@ -38,7 +38,7 @@ Only admins can use `/api/staff/tournaments`. Guests receive 401 and signed-in
 non-admins receive 403.
 
 - `GET /api/staff/tournaments` lists all tournaments with pagination.
-- `POST /api/staff/tournaments` creates a tournament.
+- `POST /api/staff/tournaments` creates a tournament with at least one discipline.
 - `GET /api/staff/tournaments/{tournament_id}` reads its configuration.
 - `PUT /api/staff/tournaments/{tournament_id}` replaces the configuration using
   the create fields. The last staff save takes effect.
@@ -46,7 +46,7 @@ non-admins receive 403.
   409 if any registration exists, including a cancelled registration.
 
 Staff projections include `pix_key`. Public catalog responses do not. A duplicate
-slug or a capacity below confirmed participation returns 409. A failed database
+slug or a capacity below either confirmed seats or the active roster returns 409. A failed database
 transaction does not publish a partial configuration. Saving configuration sends no automatic notice.
 
 Current gaps against [catalog](../../../specs/tournaments/catalog.md#rules) and
@@ -121,16 +121,16 @@ and at most ten integer digits. Unknown properties are rejected. Existing
 price records and order-item snapshots are unchanged. Staff must review all
 linked tournaments before applying shared changes in the interface.
 
-`GET /api/staff/tournaments/{id}/registration-totals` returns `total`,
-`confirmed_count`, and `competitor_capacity`. Total includes every registration
-status. Capacity is null when unlimited. Only confirmed registrations whose products consume capacity occupy seats. The staff registration list includes `product_name` from the order-item
+`GET /api/staff/tournaments/{id}/registration-totals` returns `total` and
+`confirmed_count`. Total includes every registration
+status. The confirmed count here counts registrations. Use the registration summary for occupied seats by discipline. The staff registration list includes `product_name` from the order-item
 snapshot or null when no snapshot exists. Guests receive 401 and authenticated
 non-admins receive 403 on these staff resources.
 
 The staff athlete list requests `GET /api/staff/tournaments/{id}/registration-summary`
 once per summary load, independently of list filters. Admin access is required.
 The response includes tournament and offering counts, seat availability and BRL
-totals from a single query. Each monetary metric includes a decimal string with
+totals. Discipline counts are grouped separately so one purchase contributes its amount once. Each monetary metric includes a decimal string with
 two fractional digits, a completeness flag and a missing-registration count.
 
 The latest upgrade price takes precedence over the original order item amount.
@@ -143,9 +143,7 @@ application do not change it.
 
 `PATCH /api/staff/tournaments/{id}/products/{offering_id}/capacity` changes
 `consumes_capacity` only before the first purchase of that offering. A later
-change returns 409. New offerings default to true. The migration preserves existing
-seat counts. Follow the [product setup runbook](../../../docs/runbooks/tournament-product-setup.md#one-time-capacity-reconciliation)
-for explicit legacy reconciliation.
+change returns 409. New offerings default to true. Existing events need [manual discipline setup](../../../docs/runbooks/tournament-product-setup.md#existing-tournaments).
 
 ### Reading and editing registrations
 
@@ -433,7 +431,7 @@ Payment deadlines and closed registration windows do not prevent review.
 
 Approval records the review, payment, association, and participation outcome in
 one transaction. For an active registration, initial approval confirms an
-exempt offering or determines the competitor’s place based on capacity.
+exempt offering or checks capacity for each selected discipline. A mixed result keeps the overall status on the waitlist until every selection is confirmed. Staff must identify the discipline when more than one entry is waiting.
 Initial rejection returns it to `awaiting_payment`. Additional approvals add
 receipts without changing participation. Additional rejections preserve the
 original approval. Discounts come from complimentary upgrade decisions.
@@ -488,34 +486,52 @@ for target and financial rules.
 
 ## Sporting persistence
 
+Follow the [tournament hierarchy](../../../docs/tournament-model.md#tournament-hierarchy) and [application vocabulary](../../../specs/taxonomy.md#application-vocabulary). A tournament is a competition. Keep `Competition` out of model prefixes and suffixes. A phase groups rounds. A round groups matches. A match records an ordered list of `exchanges` as `MatchExchange` rows.
+
+The discipline defines `max_exchanges_per_match`. A value in `max_exchanges_per_match_by_phase` overrides it for that phase. Publication freezes the effective limit on the round. `Round.pairing_audit` holds the Swiss draw evidence and authorization history. Match rows identify the actual opponents.
+
 Keep competition and Arena error identifiers stable in English for translation. The bracket router distinguishes a rematch decision with `PAIRING_AUTHORIZATION_REQUIRED`. The application explains the conflict in the selected language.
 
-Staff still send and receive `bracket_settings` on the tournament API. The
-backend stores that configuration as catalog `disciplines`, tournament
-discipline rows, and arenas. Each tournament discipline stores
-`qualification_format` and `finals_format` plus scoring. `none` means that
-phase is skipped. The API uses the same names.
+Staff send and receive `bracket_settings` on the tournament API. The
+shared `TournamentBracketSettings` stores `qualification_format` and
+`finals_format`. A value of `none` skips the phase. Both club preferences
+default to false and apply across disciplines. Each modality carries its
+own `competitor_capacity`. Its `TournamentDisciplineRules` stores scoring
+and match limits. Payment review, the waitlist and registration summaries
+report capacity and occupancy in `disciplines`.
 Monomachia-only rules such as the top-four cut live in `services/monomachia.py`.
 The public competition routes keep the existing `/competition/{modality}` paths
 and the nested JSON projection used by the frontend.
 
-Each configured discipline has one bracket. A competitor is a snapshot of a
+Each configured discipline has its own capacity and at most one bracket.
+See the [model map](../../../docs/tournament-model.md) for registration and roster counts. A competitor is a snapshot of a
 person entered in that bracket. The competitor `id` is the identifier used by
 matches, byes, and first blood. The snapshot stores the event-local name,
-club, experience, optional registration link, optional account `user_id`,
+club, experience, optional discipline entry link, optional account `user_id`,
 and active flag. Catalog discipline slugs are inserted by seed scripts.
-Phases, rounds, matches, and exchanges are separate rows. Reserved Swiss
-pairings live in `swiss_plan_pairings`. Those rows are not official matches.
+Matches use their integer primary key in staff actions and result views.
+`display_order` preserves the draw order across pairing edits.
+`round_arena_id` links the match to its optional assignment. The response
+shows the assigned Arena number.
+
+Reserved Swiss pairings live in `swiss_plan_pairings`. Those rows are not official matches.
 A null opponent marks the reserved bye. An early qualification finish is
-recorded with an actor and timestamp on the bracket. Completed and planned
-round counts are derived from the stored rounds. The published ranking is
+recorded with an actor and timestamp on the bracket.
+
+Before the first draw, a null `qualification_round_count` keeps the
+default responsive to capacity changes. The staff response previews that
+default in `qualification_round_count`. It supplies `configured_round_count` for the reset
+control when staff have entered an override. The first draw records the
+effective target in both `qualification_planned_round_count` and
+`qualification_round_count`. Later edits change only `qualification_round_count`.
+Closed qualification rounds determine the completed count. The published ranking is
 `competitors.final_position`. The pairing audit remains JSON on the
 qualification round and is checked against `pairing_audit_schema` before save.
 Standings are calculated from confirmed results.
 
 Sporting configuration and competitor entry stay editable until the tournament
 is finished. A discipline that already has a bracket cannot be removed.
-Published rounds keep the scoring and duration frozen at publication,
+Published rounds freeze scoring, control points, exchange limits, policy version and duration,
 including tie-break rounds. A competitor who has not appeared in a
 published round stays off the public roster. Qualification-only results
 keep withdrawn competitors readable after publication. Confirmed match

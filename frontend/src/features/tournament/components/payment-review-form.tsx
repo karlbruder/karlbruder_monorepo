@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { modalityLabelKeys } from "@/features/tournament/types/bracket-settings";
 import { useTranslation } from "react-i18next";
 import { type TranslationKey } from "@/lib/i18n";
 import { useLanguage } from "@/hooks/use-language";
@@ -10,6 +12,7 @@ import { PaymentReviewDocument } from "@/features/tournament/components/payment-
 export function PaymentReviewForm({ detail, userId, reload }: {
   detail: ReviewDetail; userId: string; reload: () => Promise<ReviewDetail | undefined>;
 }) {
+  const { t: tStaff } = useTranslation("staffTournament");
   const { t } = useTranslation("common");
   const { locale } = useLanguage();
   const client = useQueryClient();
@@ -99,9 +102,12 @@ export function PaymentReviewForm({ detail, userId, reload }: {
       </li>)}</ul></section>
     </div><aside className="review-card"><h2>{t("paymentReview")}</h2><dl>
       {fact("registrationFee", money(detail.registration_fee_amount))}{fact("paymentDeadline", detail.payment_due_at ? new Date(detail.payment_due_at).toLocaleString(locale) : null)}
-      {fact("occupiedSeats", detail.confirmed_count)}{fact("capacity", detail.competitor_capacity ?? t("unlimited"))}
+      {detail.disciplines.map(({ id, discipline, capacity, occupied }) => <Fragment key={id}>
+        {detail.disciplines.length > 1 && <div><dt>{tStaff(modalityLabelKeys[discipline])}</dt><dd>{occupied} / {capacity ?? t("unlimited")}</dd></div>}
+        {detail.disciplines.length === 1 && <>{fact("occupiedSeats", occupied)}{fact("capacity", capacity ?? t("unlimited"))}</>}
+      </Fragment>)}
     </dl>{additional ? <p>{t("reviewDoesNotChangeParticipation")}</p> : cancelled ? <p>{t("cancelledAfterReview")}</p> : <p>{t("capacityWillCheckedWhenSaving")}</p>}
-      {!additional && !cancelled && detail.consumes_capacity !== false && detail.competitor_capacity !== null && detail.confirmed_count >= detail.competitor_capacity && <p className="review-notice">{t("noPlaceAvailableApprovalAddsWaitlist")}</p>}
+      {!additional && !cancelled && detail.consumes_capacity !== false && detail.disciplines.length === 1 && detail.disciplines[0].capacity !== null && detail.disciplines[0].occupied >= detail.disciplines[0].capacity && <p className="review-notice">{t("noPlaceAvailableApprovalAddsWaitlist")}</p>}
       {detail.payment_due_at && Date.parse(detail.payment_due_at) < openedAt && <p>{t("deadlinePassedStaffCanStillReview")}</p>}
       {changed && !mutation.data && <p role="alert">{t("paymentReviewStaleNotice")}</p>}
       {!mutation.data && <button disabled={busy} onClick={() => void refresh()}>{t("refreshReview")}</button>}

@@ -1,7 +1,7 @@
 # Tournament communications
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-21
+**Last updated**: 2026-12-23
 
 ## Goal
 
@@ -19,7 +19,7 @@ Participants need to know when they have a place, when a payment needs attention
 
 - **COM-004:** Attempt each required notice once after the decision is saved. If address lookup or sending fails, tell staff that the decision stands and the email failed. Staff may follow up manually. Repeating the same decision must not resend the notice.
 - **COM-005:** Staff decide whether to contact someone before assigning a place under [CAP-005](capacity-and-waitlist.md#rules). Once staff confirm a waitlisted participant, automatically send the same confirmation as for direct entry. Opening a seat or contacting someone does not confirm participation.
-- **COM-006:** On initial payment approval, email the participant the resulting status. For confirmation, identify the confirmed registration. For waitlist entry, explain that payment was approved, no seat is confirmed and no second payment is needed. Send refund confirmation only when staff record a completed refund in the application.
+- **COM-006:** On initial payment approval, email the participant the outcome for their registration. Identify each confirmed and waitlisted discipline. Explain that payment is approved and no second payment is needed for a waitlisted place. Send refund confirmation only when staff record a completed refund in the application.
 - **COM-009:** When staff reject initial or additional proof for an active registration, include the reason and how to resubmit. For additional proof, explain that participation status is unchanged. Reviewing proof after cancellation does not trigger a payment decision notice.
 
 Registration receipts, payment instructions, missing guardian form warnings, cancellation and upgrade outcomes are available in the application. These events, proof uploads, additional payment approvals and routine corrections do not trigger email. Staff handle payment reminders and event changes manually. [Monomachia refund correspondence](events/monomachia-2027.md#withdrawal-and-refunds) remains a guild responsibility.

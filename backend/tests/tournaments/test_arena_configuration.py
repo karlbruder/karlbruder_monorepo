@@ -54,7 +54,7 @@ def test_arena_settings_are_in_staff_schema_only():
 @pytest.mark.parametrize(("overrides", "code", "message"), [
     ({"qualification_format": "round_robin"}, "unsupported_competition_format", "Unsupported competition format"),
     ({"scoring": {"method": "afterblow"}}, "unsupported_scoring_method", "Unsupported scoring method"),
-    ({"scoring": {"control_points": {"mode": "specific", "value": 2}}}, "unsupported_control_points", "Unsupported control points"),
+    ({"scoring": {"control_points": {"mode": "specific", "value": -1}}}, "unsupported_control_points", "Unsupported control points"),
 ])
 def test_unsupported_bracket_settings_return_stable_english_error_type(overrides, code, message):
     with pytest.raises(ValidationError) as exc:

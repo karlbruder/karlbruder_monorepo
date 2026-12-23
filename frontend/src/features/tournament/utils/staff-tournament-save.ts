@@ -25,6 +25,7 @@ export function saveErrorMessage(error: unknown, t: TFunction<"staffTournament">
   if (error.status === 409) {
     if (error.detail === "Tournament slug already exists")
       return t("slugInUse");
+    if (error.detail === "Capacity cannot be below the active roster") return t("capacityBelowRoster");
     if (error.detail === "Capacity cannot be below confirmed participation")
       return t("capacityBelowConfirmed");
     return t("tournamentConflict");
@@ -32,10 +33,10 @@ export function saveErrorMessage(error: unknown, t: TFunction<"staffTournament">
   if (error.status !== 422) return generic;
   if (error.detail === "Refunds require a cancellation policy") return t("publishCancellationPolicyBeforeRefunds");
   if (Array.isArray(error.detail)) {
-    const validationMessages: [string, StaffTournamentFieldLabelKey | "chooseSwissAndRoundRobin" | "onlyCleanScoring" | "selectControlPointsOfThree" | "endDateBeforeStart" | "registrationCloseBeforeOpen"][] = [
+    const validationMessages: [string, StaffTournamentFieldLabelKey | "chooseSwissAndRoundRobin" | "onlyCleanScoring" | "selectControlPoints" | "endDateBeforeStart" | "registrationCloseBeforeOpen"][] = [
       ["unsupported_competition_format", "chooseSwissAndRoundRobin"],
       ["unsupported_scoring_method", "onlyCleanScoring"],
-      ["unsupported_control_points", "selectControlPointsOfThree"],
+      ["unsupported_control_points", "selectControlPoints"],
       ["ends_at must not precede starts_at", "endDateBeforeStart"],
       ["registration_closes_on must not precede registration_opens_on", "registrationCloseBeforeOpen"],
     ];
@@ -70,6 +71,7 @@ export function tournamentPayloadFromFields(
     refunds_allowed: values.refundsAllowed,
   };
   for (const field of staffTournamentAdministrativeFields) {
+    if (field.key === "competitorCapacity") continue;
     const value = values[field.key].trim();
     payload[field.payloadKey] = !value
       ? null
@@ -77,9 +79,7 @@ export function tournamentPayloadFromFields(
         ? value === originalValues[field.key]
           ? event[field.payloadKey]
           : tournamentInstantFromDateInput(value, field.payloadKey)
-        : field.payloadKey === "competitor_capacity"
-          ? Number(value)
-          : value;
+        : value;
   }
   return payload;
 }

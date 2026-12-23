@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { modalityLabelKeys } from "@/features/tournament/types/bracket-settings";
 import { useTranslation } from "react-i18next";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useState } from "react";
@@ -14,6 +16,7 @@ type Props = { userId: string; tournamentId: string };
 type Action = { number: string; name: string; type: "confirm" | "cancel" };
 
 export function Waitlist({ userId, tournamentId }: Props) {
+  const { t: tStaff } = useTranslation("staffTournament");
   const { t } = useTranslation("registration");
   const { t: tCommon } = useTranslation("common");
   const query = useQuery({ queryKey: ["waitlist", userId, tournamentId], queryFn: ({ signal }) => getWaitlist(userId, tournamentId, signal), refetchOnMount: "always" });
@@ -21,7 +24,7 @@ export function Waitlist({ userId, tournamentId }: Props) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<{ message: string; refund?: boolean } | null>(null);
-  const remaining = query.data?.competitor_capacity == null ? null : Math.max(0, query.data.competitor_capacity - query.data.confirmed_count);
+  const full = query.data?.disciplines.every(({ capacity, occupied }) => capacity !== null && occupied >= capacity);
 
   async function submit() {
     if (!action || pending) return;
@@ -65,9 +68,11 @@ export function Waitlist({ userId, tournamentId }: Props) {
     {query.isError && !query.data && <p role="alert">{t("couldNotLoadWaitlist")} <button onClick={() => void query.refetch()}>{tCommon("retry")}</button></p>}
     {query.data && <>
       <div className="waitlist-facts">
-        <div><strong>{query.data.confirmed_count}{query.data.competitor_capacity !== null && ` / ${query.data.competitor_capacity}`}</strong><span>{t("occupiedSeats")}</span></div>
+        {query.data.disciplines.map(({ id, discipline, occupied, capacity }, _, all) => <Fragment key={id}>
+          <div><strong>{occupied}{capacity !== null && ` / ${capacity}`}</strong><span>{all.length > 1 && tStaff(modalityLabelKeys[discipline]) + " · "}{t("occupiedSeats")}</span></div>
+          <div><strong>{capacity === null ? t("unlimited") : Math.max(0, capacity - occupied)}</strong><span>{t("availableSeats")}</span></div>
+        </Fragment>)}
         <div><strong>{query.data.registrations.length}</strong><span>{t("participantsWaiting")}</span></div>
-        <div><strong>{remaining === null ? t("unlimited") : remaining}</strong><span>{t("availableSeats")}</span></div>
       </div>
       <div className="registration-notice"><strong>{t("noAutomaticPromotion")}</strong><p>{t("freeSeatDoesNotChangeRegistration")}</p></div>
       <button type="button" onClick={() => void query.refetch()} disabled={query.isFetching}>{tCommon("refresh")}</button>
@@ -75,7 +80,7 @@ export function Waitlist({ userId, tournamentId }: Props) {
       {query.isError && <p role="alert">{t("couldNotRefreshWaitlist")}</p>}
       {query.data.registrations.length === 0 ? <div className="operational-empty"><p>{t("noPaidRegistrationsWaiting")}</p></div> : <div className="review-table-scroll" role="region" aria-labelledby="waitlist-title" tabIndex={0}>
         <table className="review-table waitlist-table"><thead><tr><th scope="col">{t("participant")}</th><th scope="col">{tCommon("registration")}</th><th scope="col">Tags</th><th scope="col">{tCommon("payment")}</th><th scope="col">{t("actions")}</th></tr></thead><tbody>
-          {query.data.registrations.map(item => <tr key={item.registration_number}><th scope="row">{item.social_name || item.full_name}</th><td>{item.registration_number}{item.parental_consent_required && <p>{t("parentalConsentFormRequired")}</p>}</td><td><TagPills tags={item.tags} /></td><td>{t("approved")}</td><td><div className="waitlist-actions"><button type="button" disabled={(remaining === 0 && item.consumes_capacity !== false) || pending} onClick={() => { setError(""); setAction({ number: item.registration_number, name: item.social_name || item.full_name, type: "confirm" }); }}>{t("confirmParticipation")}</button><button type="button" disabled={pending} onClick={() => { setError(""); setAction({ number: item.registration_number, name: item.social_name || item.full_name, type: "cancel" }); }}>{t("cancelRegistration")}</button></div></td></tr>)}
+          {query.data.registrations.map(item => <tr key={item.registration_number}><th scope="row">{item.social_name || item.full_name}</th><td>{item.registration_number}{item.parental_consent_required && <p>{t("parentalConsentFormRequired")}</p>}</td><td><TagPills tags={item.tags} /></td><td>{t("approved")}</td><td><div className="waitlist-actions"><button type="button" disabled={(full && item.consumes_capacity !== false) || pending} onClick={() => { setError(""); setAction({ number: item.registration_number, name: item.social_name || item.full_name, type: "confirm" }); }}>{t("confirmParticipation")}</button><button type="button" disabled={pending} onClick={() => { setError(""); setAction({ number: item.registration_number, name: item.social_name || item.full_name, type: "cancel" }); }}>{t("cancelRegistration")}</button></div></td></tr>)}
         </tbody></table></div>}
       <p className="muted">{t("waitlistOrderNotice")}</p>
       {action && <div className="review-card" aria-labelledby="waitlist-action-title"><h2 id="waitlist-action-title">{action.type === "confirm" ? t("confirmParticipationQuestion") : t("cancelRegistrationQuestion")}</h2><p>{action.name} · {action.number}</p><p>{action.type === "confirm" ? t("confirmParticipationNotice") : t("cancelWaitlistNotice")}</p>{error && <p role="alert">{error}</p>}<button type="button" disabled={pending} onClick={() => void submit()}>{action.type === "confirm" ? t("confirmParticipation") : t("confirmCancellationWaitlist")}</button>{" "}<button type="button" disabled={pending} onClick={() => { setAction(null); setError(""); }}>{t("goBack")}</button>{error && <> {" "}<button type="button" onClick={() => void query.refetch()}>{tCommon("refresh")}</button></>}</div>}

@@ -18,7 +18,7 @@ export function RoundCountSettings({ roundCount, configuredRoundCount, busy, act
   async function save(value: number | null) {
     setSaved(false);
     try {
-      await act({ action: "set_round_count", round_count: value });
+      await act({ action: "set_round_count", qualification_round_count: value });
       setDraft(null);
       onDraftChange?.(false);
       setSaved(true);

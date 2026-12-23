@@ -5,7 +5,7 @@ type CancellationRegistration = { tournamentId: number; registrationNumber: stri
 
 type FixtureData = {
   password_recovery: { id: string; email: string; password: string }
-  staff_role_changes: { manager_id: string; manager_email: string; target_id: string; target_email: string; public_id: number; internal_id: number }
+  staff_role_changes: { manager_id: string; manager_email: string; target_id: string; target_email: string; public_tournament_id: number; internal_tournament_id: number }
   authorization: {
     owner_tournament_id: number
     other_tournament_id: number

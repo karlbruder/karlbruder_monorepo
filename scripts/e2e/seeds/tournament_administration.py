@@ -3,18 +3,20 @@
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
+from app.tournaments.services.discipline_entries import allocate_entries
 from sqlalchemy.orm import Session
+from seeds.disciplines import seed_tournament, seed_offering
 
 from app.auth.models import User
 from app.karlmart.catalog.models import Price, Product
-from app.tournaments.models import Tournament, TournamentPaymentSettings, TournamentProduct
+from app.tournaments.models import TournamentPaymentSettings
 from app.tournaments.schemas import RegistrationCreate
 from app.tournaments.services.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest
 from app.tournaments.services.tournament_registrations import create_tournament_registration
 
 
 def seed_tournament_administration(session: Session, accounts: dict) -> dict:
-    tournament = Tournament(
+    tournament = seed_tournament(session,
         name='E2E Administration Sentinel', slug='e2e-administration-sentinel',
         starts_at=datetime.now(UTC) + timedelta(days=60),
         location='Sentinel venue', description='Sentinel description',
@@ -25,7 +27,7 @@ def seed_tournament_administration(session: Session, accounts: dict) -> dict:
     session.commit()
     now = datetime.now(UTC)
     today = now.astimezone(timezone(timedelta(hours=-3))).date()
-    capacity_event = Tournament(
+    capacity_event = seed_tournament(session,
         name='E2E Capacity Safeguards', slug='e2e-capacity-safeguards',
         starts_at=now + timedelta(days=45), registration_opens_on=today - timedelta(days=5),
         registration_closes_on=today + timedelta(days=20), competitor_capacity=2,
@@ -34,7 +36,7 @@ def seed_tournament_administration(session: Session, accounts: dict) -> dict:
     product = Product(name='Capacity entry', description='Synthetic entry')
     session.add_all([capacity_event, product])
     session.flush()
-    option = TournamentProduct(tournament_id=capacity_event.id, product_id=product.id)
+    option = seed_offering(session,tournament_id=capacity_event.id, product_id=product.id)
     price = Price(product_id=product.id, amount=Decimal('100.00'))
     session.add_all([option, price, TournamentPaymentSettings(tournament_id=capacity_event.id, pix_key='capacity-original@example.test')])
     session.commit()
@@ -53,7 +55,7 @@ def seed_tournament_administration(session: Session, accounts: dict) -> dict:
         )
         registration = create_tournament_registration(session, capacity_event.id, owner, payload, '127.0.0.1')
         if account != 'capacity-unpaid':
-            registration.registration_status = 'confirmed'
+            allocate_entries(session, registration)
             session.commit()
         registrations.append(registration.registration_number)
     return {'sentinel_tournament_id': tournament.id, 'capacity_tournament_id': capacity_event.id,

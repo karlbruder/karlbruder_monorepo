@@ -22,3 +22,31 @@ export function bracketSettingsError(settings: BracketSettings | null, t: TFunct
   }
   return "";
 }
+
+// The single-discipline form displays capacity alongside the event details.
+export function preserveDisciplineSettings(previous: BracketSettings | null, next: BracketSettings, capacity: string) {
+  const before = previous?.modalities ?? [];
+  if (before.length === 1 && next.modalities.length > 1) {
+    const modalities = next.modalities.map(item => item.modality === before[0].modality
+      ? { ...item, competitor_capacity: capacity.trim() ? Number(capacity) : null }
+      : item);
+    return { settings: { ...next, modalities }, capacity: "" };
+  }
+  if (before.length > 1 && next.modalities.length === 1) {
+    const [remaining] = next.modalities;
+    const scoring = next.scoring ?? DEFAULT_SCORING;
+    const control = remaining.control_points ?? scoring.control_points?.value ?? 3;
+    return {
+      settings: {
+        ...next,
+        scoring: { ...scoring, control_points: { mode: "specific" as const, value: control } },
+      },
+      capacity: String(remaining.competitor_capacity ?? ""),
+    };
+  }
+  return { settings: next, capacity };
+}
+
+export function withDisciplineCapacity(modalities: BracketSettings["modalities"], capacity: number | null) {
+  return modalities.length === 1 ? [{ ...modalities[0], competitor_capacity: capacity }] : modalities;
+}

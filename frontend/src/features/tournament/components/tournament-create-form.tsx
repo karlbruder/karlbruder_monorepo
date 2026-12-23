@@ -6,7 +6,7 @@ import "@/features/tournament/components/tournament-documents.css";
 import { StaffBracketSettings } from "@/features/tournament/components/staff-bracket-settings";
 import type { BracketSettings } from "@/features/tournament/types/bracket-settings";
 import type { AdditionalDocumentDraft, TournamentDraft, TournamentTagDraft } from "@/features/tournament/types/tournament-draft";
-import { bracketSettingsError, emptyBracketSettings } from "@/features/tournament/utils/staff-bracket-settings";
+import { withDisciplineCapacity, preserveDisciplineSettings, bracketSettingsError, emptyBracketSettings } from "@/features/tournament/utils/staff-bracket-settings";
 import { staffScoringIsSupported } from "@/features/tournament/utils/staff-bracket-scoring";
 import { StaffTournamentAdministrativeFields } from "@/features/tournament/components/staff-tournament-fields";
 import { emptyStaffTournamentFieldValues } from "@/features/tournament/utils/staff-tournament-field-model";
@@ -170,7 +170,6 @@ export function TournamentCreateForm({
         ends_on: values.endsOn,
         location: values.location.trim(),
         schedule: values.schedule.trim(),
-        competitor_capacity: participantCapacity,
         registration_opens_on: values.registrationOpensOn,
         registration_closes_on: values.registrationClosesOn,
         payment_due_on: values.paymentDueOn,
@@ -179,7 +178,9 @@ export function TournamentCreateForm({
         is_internal: values.isInternal,
         is_registration_closed: values.isRegistrationClosed,
         refunds_allowed: values.refundsAllowed,
-        modalities: bracketSettings.modalities,
+        avoid_club_opponents: bracketSettings.avoid_club_opponents,
+        avoid_club_judges: bracketSettings.avoid_club_judges,
+        modalities: withDisciplineCapacity(bracketSettings.modalities, participantCapacity),
         qualification_format: bracketSettings.qualification_format,
         finals_format: bracketSettings.finals_format,
         scoring,
@@ -208,11 +209,15 @@ export function TournamentCreateForm({
         <fieldset disabled={saving} className="staff-bracket-edit">
           <p>{tStaff("datesUseBrowserTimeZone", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}</p>
 
-          <StaffTournamentAdministrativeFields values={values} onChange={setValues} />
+          <StaffTournamentAdministrativeFields multipleDisciplines={(bracketSettings?.modalities.length ?? 0) > 1} values={values} onChange={setValues} />
 
           <StaffBracketSettings
             value={bracketSettings}
-            onChange={setBracketSettings}
+            onChange={next => {
+              const { settings, capacity } = preserveDisciplineSettings(bracketSettings, next, values.competitorCapacity);
+              setBracketSettings(settings);
+              if (capacity !== values.competitorCapacity) setValues({ ...values, competitorCapacity: capacity });
+            }}
             disabled={saving}
           />
 

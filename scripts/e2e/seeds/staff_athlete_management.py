@@ -3,14 +3,16 @@
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
+from app.tournaments.services.discipline_entries import allocate_entries
 from sqlalchemy.orm import Session
+from seeds.disciplines import seed_tournament, seed_offering
 
 from app.auth.models import User
 from app.core.files import get_file_storage
 from app.core.files.archiving import archive_file
 from app.karlmart.catalog.models import Price, Product
-from app.tournaments.models import (RegistrationTag, Tournament, TournamentDocument, TournamentDocumentVersion,
-                                    TournamentPaymentSettings, TournamentProduct, TournamentTag)
+from app.tournaments.models import (RegistrationTag, TournamentDocument, TournamentDocumentVersion,
+                                    TournamentPaymentSettings, TournamentTag)
 from app.tournaments.schemas import RegistrationCreate
 from app.tournaments.services.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest, current_policy_versions
 from app.tournaments.services.tournament_registrations import create_tournament_registration
@@ -21,13 +23,13 @@ def seed_staff_athlete_management(session: Session, accounts: dict) -> dict:
     today = now.astimezone(timezone(timedelta(hours=-3))).date()
     events = []
     for label in ('owner', 'unrelated'):
-        event = Tournament(name=f'E2E Athlete Management {label}', slug=f'e2e-athlete-management-{label}',
+        event = seed_tournament(session,name=f'E2E Athlete Management {label}', slug=f'e2e-athlete-management-{label}',
             starts_at=now + timedelta(days=30), registration_opens_on=today - timedelta(days=1),
             registration_closes_on=today + timedelta(days=10), competitor_capacity=5, location='Fixture venue')
         product = Product(name=f'Athlete entry {label}', description='Synthetic entry')
         session.add_all([event, product])
         session.flush()
-        option = TournamentProduct(tournament_id=event.id, product_id=product.id)
+        option = seed_offering(session,tournament_id=event.id, product_id=product.id)
         price = Price(product_id=product.id, amount=Decimal('100.00'))
         session.add_all([option, price, TournamentPaymentSettings(tournament_id=event.id, pix_key='fixture@example.test')])
         session.flush()
@@ -48,7 +50,7 @@ def seed_staff_athlete_management(session: Session, accounts: dict) -> dict:
             declares_truthful_information=True, declares_has_required_equipment=True, declares_physically_fit=True,
             accepts_rules=True, accepts_data_processing=True, acknowledges_inherent_risks=True, accepts_cancellation_policy=True)
         registration = create_tournament_registration(session, event.id, user, payload, '127.0.0.1')
-        registration.registration_status = 'confirmed'
+        allocate_entries(session, registration)
         session.commit()
         events.append((event, registration))
     event, registration = events[1]

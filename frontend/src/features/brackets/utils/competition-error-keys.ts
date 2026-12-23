@@ -1,6 +1,7 @@
 import type { competitionErrors } from "@/locales/competition-errors";
 
 export const competitionErrorKeys: Readonly<Record<string, keyof typeof competitionErrors.en>> = {
+  "Enter a round count for unlimited capacity.": "roundCountRequired",
   "At least two active athletes are required.": "notEnoughActiveAthletes",
   "At least four active athletes are required for the final.": "notEnoughFinalists",
   "An organizer must authorize rematches.": "rematchOrganizerRequired",
@@ -27,18 +28,16 @@ export const competitionErrorKeys: Readonly<Record<string, keyof typeof competit
   "The final phase has already been generated.": "finalAlreadyGenerated",
   "The rules require four active finalists.": "fourActiveFinalistsRequired",
   "This result is confirmed. Later changes require review.": "confirmedResultRequiresReview",
-  "Bound times must be in ascending order.": "boundTimesOutOfOrder",
-  "A match can have at most seven valid bounds.": "tooManyBounds",
-  "A non-scoring bound cannot have a winning side.": "nonScoringBoundHasWinner",
+  "Exchange times must be in ascending order.": "exchangeTimesOutOfOrder",
+  "The exchange limit has been reached.": "tooManyExchanges",
+  "A non-scoring exchange cannot have a winning side.": "nonScoringExchangeHasWinner",
   "Select the side that scored.": "scoringSideRequired",
-  "Record seven bounds or confirm that time expired.": "incompleteBounds",
+  "Reach the exchange limit or confirm that time expired.": "incompleteExchanges",
   "Close all three final rounds.": "finalRoundsIncomplete",
   "A finalist is inactive. Review their status before publication.": "inactiveFinalist",
   "The athlete list is invalid for pairing.": "invalidPairingAthletes",
   "No qualification rounds remain.": "noQualificationRoundsRemain",
-  "Athletes from the same or equivalent clubs cannot meet in the first round.": "firstRoundSameClub",
   "Each active athlete must appear exactly once. Check the bye and remaining matches.": "invalidAthleteOccurrences",
-  "The first round cannot be generated without same-club matches. Review active athletes and clubs.": "firstRoundSameClubUnavoidable",
   "No complete pairing is possible. Review the active athletes.": "noCompletePairing",
   "Could not schedule the remaining rounds. Review the active athletes.": "remainingRoundsCannotBeScheduled",
   "No competitors selected.": "noCompetitorsSelected",
@@ -67,7 +66,7 @@ export const competitionErrorKeys: Readonly<Record<string, keyof typeof competit
   "Publish the round and confirm all matches.": "roundOrMatchesIncomplete",
   "Match not found.": "matchNotFound",
   "Confirm authorization to publish the video.": "videoAuthorizationRequired",
-  "The result is confirmed. Scores and bounds are locked.": "confirmedScoreLocked",
+  "The result is confirmed. Scores and exchanges are locked.": "confirmedScoreLocked",
   "The round must be published and open.": "roundNotPublishedOrClosed",
-  "The recorded time exceeds the match duration.": "boundTimeExceedsMatchDuration"
+  "The recorded time exceeds the match duration.": "exchangeTimeExceedsMatchDuration"
 };

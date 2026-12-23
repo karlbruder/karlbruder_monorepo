@@ -1,7 +1,6 @@
 """Monomachia-specific sporting rules used by the shared bracket engine."""
 
 FINALIST_COUNT = 4
-VALID_EXCHANGE_LIMIT = 7
 
 
 def build_four_finalist_round_robin_pairings(

@@ -43,19 +43,19 @@ export type Standing = Participant & {
   byes: number;
   fights: number;
 };
-export type Assault = {
+export type MatchExchange = {
   side: "a" | "b" | "none";
   kind: "limbs" | "torso" | "head" | "control" | "none" | "inconclusive";
   seconds: number | null;
   points?: number;
   number?: number;
 };
-export type CompetitionArena = { number: number; club?: string; judge_name?: string };
+export type CompetitionArena = { name?: string; number: number; club?: string; judge_name?: string };
 export type Match = {
-  id: string;
+  id: number;
   a: number;
   b: number;
-  assaults: Assault[];
+  exchanges: MatchExchange[];
   score_a: number;
   score_b: number;
   confirmed: boolean;
@@ -83,12 +83,14 @@ export type PairingAudit = {
   edits?: unknown[];
 };
 export type Round = {
+  max_exchanges_per_match?: number;
+  control_points?: number;
   number: number;
   matches: Match[];
   bye: number | null;
   closed: boolean;
   published: boolean;
-  pairing?: PairingAudit;
+  pairing_audit?: PairingAudit;
   arenas?: CompetitionArena[];
   points?: Modality["points"];
   match_time_limit_seconds?: number;
@@ -96,6 +98,7 @@ export type Round = {
 export type Phase = "qualification" | "finals" | "qualification_ties" | "final_ties";
 export type Competition = {
   revision: number;
+  modality?: string;
   available_arenas?: CompetitionArena[];
   modalities: Modality[];
   qualification_format?: string | null;
@@ -107,7 +110,8 @@ export type Competition = {
     finals: Round[];
     qualification_ties: Round[];
     final_ties: Round[];
-    round_count: number | null;
+    qualification_round_count: number | null;
+    qualification_planned_round_count?: number | null;
     configured_round_count?: number | null;
     qualification_early_finish?: { completed_rounds: number; planned_rounds: number } | null;
     completed: boolean;
@@ -170,8 +174,8 @@ const path = (id: number, modality: string, staff = false) =>
 export const getCompetition = (id: number, modality: string, signal?: AbortSignal, account?: string) =>
   request<Competition>(path(id, modality, !!account), signal, account);
 
-export const getRegistrations = (id: number, account: string, signal?: AbortSignal) =>
-  request<Registration[]>(`/staff/tournaments/${id}/competition-registrations`, signal, account);
+export const getRegistrations = (id: number, account: string, signal?: AbortSignal, modality?: string) =>
+  request<Registration[]>(`/staff/tournaments/${id}/competition-registrations${modality ? `?modality=${encodeURIComponent(modality)}` : ""}`, signal, account);
 
 export const mutateCompetition = (id: number, modality: string, account: string, body: object) =>
   request<Competition>(`${path(id, modality, true)}/actions`, undefined, account, body);

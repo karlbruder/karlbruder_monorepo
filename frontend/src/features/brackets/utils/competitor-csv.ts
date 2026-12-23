@@ -3,7 +3,6 @@ export type CsvParseKey =
   | "csvUnexpectedAfterQuotes"
   | "csvUnclosedQuotes"
   | "csvNoCompetitors"
-  | "csvTooManyCompetitors"
   | "csvRowMissingFields"
   | "csvRowInvalidYears";
 
@@ -83,7 +82,6 @@ export function parseCompetitorCsv(source: string): CsvCompetitor[] {
     ["escola", "clube", "school", "club"].includes(normalize(first[1]));
   const data = hasHeader ? records.slice(1) : records;
   if (!data.length) throw new CsvParseError("csvNoCompetitors");
-  if (data.length > 60) throw new CsvParseError("csvTooManyCompetitors");
   return data.map((columns, index) => {
     const number = index + (hasHeader ? 2 : 1);
     if (![2, 3].includes(columns.length) || columns.slice(0, 2).some(value => !value || [...value].length > 200 || /[\r\n]/.test(value))) {

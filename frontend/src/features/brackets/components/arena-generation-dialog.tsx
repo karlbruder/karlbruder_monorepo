@@ -86,7 +86,7 @@ export function ArenaGenerationDialog({
               <input type="checkbox" checked={numbers.includes(arena.number)} disabled={busy} aria-label={`${t("selectArena")} ${arena.number}`} onChange={event => { const checked = event.target.checked; setNumbers(current => checked ? [...current, arena.number] : current.filter(number => number !== arena.number)); setError(null); }} />
               <span className="bc-arena-index">{arena.number}</span>
               <div>
-                <strong>Arena {arena.number}</strong>
+                <strong>Arena {arena.number}{arena.name && ` · ${arena.name}`}</strong>
                 <span>{arena.judge_name?.trim() || t("judgeNotSpecified")}</span>
                 <small>{arena.club?.trim() || t("clubNotSpecifiedArena")}</small>
               </div>

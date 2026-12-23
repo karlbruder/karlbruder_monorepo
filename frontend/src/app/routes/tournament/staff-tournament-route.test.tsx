@@ -12,7 +12,7 @@ import { createQueryClient } from "@/lib/query-client";
 
 vi.mock("@/lib/supabase-client", () => ({ supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: { access_token: "staff-token", user: { id: "staff" } } }, error: null })) } } }));
 const admin = { access_token: "staff-token", user: { id: "staff", app_metadata: { karlbruder_role: "admin" }, user_metadata: {} } } as unknown as Session;
-const event = { id: 1, name: "First event", slug: "first", starts_at: "2027-01-17T12:00:00Z", is_internal: false, is_registration_closed: false, competitor_capacity: null, pix_key: "fixture" };
+const event = { id: 1, name: "First event", slug: "first", starts_at: "2027-01-17T12:00:00Z", is_internal: false, is_registration_closed: false, pix_key: "fixture" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const fetchMock = vi.fn();
 function tree(path: string, session: Session | null = admin, ready = true, client: QueryClient = createQueryClient()) {
@@ -82,7 +82,8 @@ it("lists multiple tournaments and saves tournament settings independently of do
   await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
   const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PUT")!;
   const payload = JSON.parse(init.body);
-  expect(payload).toMatchObject({ name: "Updated event", competitor_capacity: null, pix_key: "fixture", refunds_allowed: true });
+  expect(payload).not.toHaveProperty("competitor_capacity");
+  expect(payload).toMatchObject({ name: "Updated event", pix_key: "fixture", refunds_allowed: true });
   for (const field of ["rules_text", "rules_url", "cancellation_policy_text", "cancellation_policy_url"]) {
     expect(payload).not.toHaveProperty(field);
   }
@@ -105,7 +106,8 @@ it("opens the saved tournament for document uploads after creating it", async ()
   fireEvent.click(screen.getByRole("button", { name: "Criar torneio" }));
   await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true));
   const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "POST")!;
-  expect(JSON.parse(init.body)).toMatchObject({ name: "New event", competitor_capacity: 8, is_internal: false, refunds_allowed: false });
+  expect(JSON.parse(init.body)).not.toHaveProperty("competitor_capacity");
+  expect(JSON.parse(init.body)).toMatchObject({ name: "New event", bracket_settings: { modalities: [{ competitor_capacity: 8 }] }, is_internal: false, refunds_allowed: false });
   await waitFor(() => expect(screen.getAllByRole("button", { name: "Enviar arquivo" })).toHaveLength(3));
 });
 it("publishes both policies independently and keeps the current file on a failed replacement", async () => {
@@ -476,7 +478,7 @@ it("removes a policy only after confirmation and leaves its upload action availa
 it.each([
   ["unsupported_competition_format", "Use Sistema suíço ou nenhuma fase de qualificação", "Use Swiss or no qualification"],
   ["unsupported_scoring_method", "Apenas Ponto limpo", "Only clean scoring"],
-  ["unsupported_control_points", "Selecione o valor específico", "Select a specific control point"],
+  ["unsupported_control_points", "Informe um número inteiro não negativo", "Enter a nonnegative whole number"],
 ])("translates the %s validation code without displaying the server message", async (code, pt, en) => {
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
     if (init?.method === "PUT") return json({ detail: [{ type: code, msg: "internal server identifier", loc: ["body"] }] }, 422);
@@ -496,7 +498,7 @@ it.each([
 
 it("shows staff operations, products, tags, and administrative fields on tournament detail", async () => {
   render(tree("/staff/tournaments/1"));
-  expect(await screen.findByRole("link", { name: "Gerenciar confrontos" })).toHaveAttribute("href", "/staff/tournaments/1/competition");
+  expect(await screen.findByRole("link", { name: "Gerenciar lutas" })).toHaveAttribute("href", "/staff/tournaments/1/competition");
   expect(screen.getByRole("link", { name: "Gerenciar atletas" })).toHaveAttribute("href", "/staff/tournaments/1/athletes");
   expect(screen.getByRole("link", { name: "Comunicação" })).toHaveAttribute("href", "/staff/tournaments/1/messaging");
   expect(screen.getByRole("link", { name: "Lista de espera" })).toHaveAttribute("href", "/staff/tournaments/1/waitlist");

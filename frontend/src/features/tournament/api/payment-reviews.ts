@@ -1,3 +1,4 @@
+import type { DisciplineCapacity } from "@/features/tournament/types/bracket-settings";
 import { apiFetch } from "@/lib/api-client";
 
 export type ReviewQueue = {
@@ -21,7 +22,7 @@ export type ReviewDetail = {
   };
   tournament_name: string; registration_fee_amount: string | number | null;
   consumes_capacity?: boolean;
-  payment_due_at: string | null; competitor_capacity: number | null; confirmed_count: number;
+  payment_due_at: string | null; disciplines: DisciplineCapacity[];
   equipment_requirements: string | null; latest_document_id: number | null;
   documents: { id: number; document_type: string; original_file_name: string; content_type: string; size_bytes: number; submitted_at: string }[];
   reviews: ProofReview[];

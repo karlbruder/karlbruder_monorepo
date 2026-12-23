@@ -4,9 +4,11 @@ import type { StaffTournamentFieldValues } from "@/features/tournament/types/sta
 
 export function StaffTournamentAdministrativeFields({
   values,
+  multipleDisciplines,
   onChange,
 }: {
   values: StaffTournamentFieldValues;
+  multipleDisciplines?: boolean;
   onChange: (values: StaffTournamentFieldValues) => void;
 }) {
   const { t } = useTranslation("staffTournament");
@@ -19,7 +21,7 @@ export function StaffTournamentAdministrativeFields({
     <section className="staff-bracket-panel">
       <h2>{t("administrativeSettings")}</h2>
       <div className="staff-form-grid">
-        {staffTournamentAdministrativeFields.map(field => (
+        {staffTournamentAdministrativeFields.filter(field => !multipleDisciplines || field.key !== "competitorCapacity").map(field => (
           <label key={field.key} className={field.wide || field.multiline || field.key === "name" ? "staff-field-wide" : undefined}>
             {t(field.labelKey)}
             {field.multiline ? (

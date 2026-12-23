@@ -83,17 +83,17 @@ test('staff role changes persist and fresh sessions enforce access', async ({ br
       await checkIdentity(role)
       const staffStatus = role === 'admin' ? 200 : 403
       expect((await get('/staff/users')).status()).toBe(staffStatus)
-      for (const id of [data.public_id, data.internal_id]) {
+      for (const id of [data.public_tournament_id, data.internal_tournament_id]) {
         expect((await get(`/staff/tournaments/${id}`)).status()).toBe(staffStatus)
       }
-      expect((await get(`/tournaments/${data.internal_id}`)).status()).toBe(role === 'regular_user' ? 404 : 200)
+      expect((await get(`/tournaments/${data.internal_tournament_id}`)).status()).toBe(role === 'regular_user' ? 404 : 200)
       if (role === 'guild_member') {
-        await target.goto(`/tournaments/${data.internal_id}/registration`)
+        await target.goto(`/tournaments/${data.internal_tournament_id}/registration`)
         await expect(target.locator('body')).toContainText('E2E Staff Roles internal')
         await capture(target, testInfo, '02-member-internal-registration')
       }
       if (role === 'admin') {
-        for (const [kind, id] of [['public', data.public_id], ['internal', data.internal_id]] as const) {
+        for (const [kind, id] of [['public', data.public_tournament_id], ['internal', data.internal_tournament_id]] as const) {
           await target.goto(`/staff/tournaments/${id}`)
           await expect(target.getByLabel('Nome do torneio', { exact: true })).toHaveValue(`E2E Staff Roles ${kind}`)
           await capture(target, testInfo, `${kind === "public" ? "05" : "06"}-admin-${kind}-tournament`)
@@ -109,7 +109,7 @@ test('staff role changes persist and fresh sessions enforce access', async ({ br
           const denied = await apiFetch(`/staff/tournaments/${tournamentId}`, {}, options)
           const me = await apiFetch('/users/me', {}, options)
           return { denied: denied.status, me: me.status, id: (await me.json()).id }
-        }, { accountId: data.target_id, tournamentId: data.public_id })
+        }, { accountId: data.target_id, tournamentId: data.public_tournament_id })
         expect(result).toEqual({ denied: 403, me: 200, id: data.target_id })
       }
     }

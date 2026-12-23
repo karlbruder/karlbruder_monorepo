@@ -20,12 +20,14 @@ type Props = {
   value: BracketScoring;
   onChange: (value: BracketScoring) => void;
   disabled?: boolean;
+  showControl?: boolean;
 };
 
 export function ScoringSettings({
   value,
   onChange,
   disabled = false,
+  showControl = true,
 }: Props) {
   const { t } = useTranslation("competition");
   const groupId = useId();
@@ -120,9 +122,8 @@ export function ScoringSettings({
         </div>
       )}
 
+      {showControl && <>
       <div className="scoring-divider" />
-
-      {/* Control points */}
 
       <div
         className="scoring-control"
@@ -213,6 +214,7 @@ export function ScoringSettings({
           </div>
         )}
       </div>
+      </>}
     </fieldset>
   );
 }

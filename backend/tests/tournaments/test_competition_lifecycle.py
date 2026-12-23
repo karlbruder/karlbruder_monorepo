@@ -67,7 +67,7 @@ def _generate_round(client, path, headers, revision, seed):
 
 def test_removing_a_started_discipline_keeps_the_bracket(setup):
     client, key, session, _ = setup
-    tournament_id = _create_event(client, key)
+    tournament_id = _create_event(client, key, competitor_capacity=8)
     _configure(session, tournament_id, modalities=[
         {"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}},
         {"modality": "sabre", "points": {"limbs": 1, "torso": 2, "head": 3}},
@@ -96,7 +96,7 @@ def test_removing_a_started_discipline_keeps_the_bracket(setup):
 
 def test_late_competitor_stays_off_the_public_roster_until_a_published_round(setup):
     client, key, session, _ = setup
-    tournament_id = _create_event(client, key)
+    tournament_id = _create_event(client, key, competitor_capacity=8)
     _configure(session, tournament_id)
     session.commit()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
@@ -126,7 +126,7 @@ def test_late_competitor_stays_off_the_public_roster_until_a_published_round(set
 
 def test_published_round_keeps_scoring_and_duration_after_settings_change(setup):
     client, key, session, _ = setup
-    tournament_id = _create_event(client, key)
+    tournament_id = _create_event(client, key, competitor_capacity=8)
     _configure(session, tournament_id)
     session.commit()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
@@ -154,7 +154,7 @@ def test_published_round_keeps_scoring_and_duration_after_settings_change(setup)
         "phase": "qualification",
         "round_number": 1,
         "match_id": match["id"],
-        "assaults": [{"side": "a", "kind": "head", "seconds": 150}],
+        "exchanges": [{"side": "a", "kind": "head", "seconds": 150}],
     })
     assert saved.status_code == 200, saved.text
     scored = saved.json()["state"]["qualification"][0]
@@ -165,7 +165,7 @@ def test_published_round_keeps_scoring_and_duration_after_settings_change(setup)
 
 def test_qualification_only_results_use_qualification_standings(setup):
     client, key, session, _ = setup
-    tournament_id = _create_event(client, key)
+    tournament_id = _create_event(client, key, competitor_capacity=2)
     _configure(session, tournament_id, finals_format="none")
     session.commit()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
@@ -187,7 +187,7 @@ def test_qualification_only_results_use_qualification_standings(setup):
         "phase": "qualification",
         "round_number": 1,
         "match_id": match["id"],
-        "assaults": [{"side": "a", "kind": "head", "seconds": 10}],
+        "exchanges": [{"side": "a", "kind": "head", "seconds": 10}],
         "time_expired": True,
         "confirmed": True,
     })
@@ -212,7 +212,7 @@ def test_qualification_only_results_use_qualification_standings(setup):
 
 def test_qualification_only_publication_keeps_withdrawn_competitors_readable(setup):
     client, key, session, _ = setup
-    tournament_id = _create_event(client, key)
+    tournament_id = _create_event(client, key, competitor_capacity=2)
     _configure(session, tournament_id, finals_format="none")
     session.commit()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
@@ -234,7 +234,7 @@ def test_qualification_only_publication_keeps_withdrawn_competitors_readable(set
         "phase": "qualification",
         "round_number": 1,
         "match_id": match["id"],
-        "assaults": [{"side": "a", "kind": "head", "seconds": 10}],
+        "exchanges": [{"side": "a", "kind": "head", "seconds": 10}],
         "time_expired": True,
         "confirmed": True,
     })

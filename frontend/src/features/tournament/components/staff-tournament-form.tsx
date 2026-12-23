@@ -9,7 +9,7 @@ import {
 } from "@/features/tournament/api/staff-tournaments";
 import { StaffBracketSettings } from "@/features/tournament/components/staff-bracket-settings";
 import type { BracketSettings } from "@/features/tournament/types/bracket-settings";
-import { bracketSettingsError } from "@/features/tournament/utils/staff-bracket-settings";
+import { withDisciplineCapacity, preserveDisciplineSettings, bracketSettingsError } from "@/features/tournament/utils/staff-bracket-settings";
 import { staffScoringIsSupported } from "@/features/tournament/utils/staff-bracket-scoring";
 import { StaffTournamentAdministrativeFields } from "@/features/tournament/components/staff-tournament-fields";
 import { staffTournamentFieldValuesFromEvent } from "@/features/tournament/utils/staff-tournament-field-model";
@@ -32,18 +32,19 @@ export function StaffTournamentForm({
   const { t } = useTranslation("staffTournament");
   const { t: tCompetition } = useTranslation("competition");
   const [originalBracketSettings] = useState<BracketSettings | null>(
-    () => (event?.bracket_settings as BracketSettings | null | undefined) ?? null,
+    () => event.bracket_settings ?? null,
   );
   const [bracketSettings, setBracketSettings] = useState<BracketSettings | null>(
     originalBracketSettings,
   );
+  const [originalValues] = useState(() => staffTournamentFieldValuesFromEvent(event));
+  const [values, setValues] = useState(originalValues);
   const competitionSettingsChanged =
+    values.competitorCapacity !== originalValues.competitorCapacity ||
     JSON.stringify(bracketSettings) !== JSON.stringify(originalBracketSettings);
   const validateCompetitionSettings = competitionSettingsChanged;
   const unsupportedScoring = !staffScoringIsSupported(bracketSettings);
 
-  const [originalValues] = useState(() => staffTournamentFieldValuesFromEvent(event));
-  const [values, setValues] = useState(originalValues);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState<unknown>(null);
@@ -93,7 +94,11 @@ export function StaffTournamentForm({
     try {
       const payload = tournamentPayloadFromFields(values, originalValues, event);
       if (bracketSettings && competitionSettingsChanged) {
-        payload.bracket_settings = bracketSettings;
+        const capacity = values.competitorCapacity.trim();
+        payload.bracket_settings = {
+          ...bracketSettings,
+          modalities: withDisciplineCapacity(bracketSettings.modalities, capacity ? Number(capacity) : null),
+        };
       }
       const saved = await saveStaffTournament(
         userId,
@@ -123,11 +128,15 @@ export function StaffTournamentForm({
         {t("datesUseBrowserTimeZone", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}
       </p>
 
-      <StaffTournamentAdministrativeFields values={values} onChange={setValues} />
+      <StaffTournamentAdministrativeFields multipleDisciplines={(bracketSettings?.modalities.length ?? 0) > 1} values={values} onChange={setValues} />
 
       <StaffBracketSettings
         value={bracketSettings}
-        onChange={setBracketSettings}
+        onChange={next => {
+          const { settings, capacity } = preserveDisciplineSettings(bracketSettings, next, values.competitorCapacity);
+          setBracketSettings(settings);
+          if (capacity !== values.competitorCapacity) setValues({ ...values, competitorCapacity: capacity });
+        }}
         disabled={pending}
       />
 

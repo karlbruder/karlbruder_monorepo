@@ -44,7 +44,7 @@ export function RoundArenaMatches({
             <span className="bc-arena-filter-label">{t("view")}</span>
             <select id={filterId} value={selectedFilter} onChange={event => setFilter(event.target.value)}>
               <option value="all">{t("allArenas")}</option>
-              {arenas.map(arena => <option key={arena.number} value={arena.number}>Arena {arena.number}</option>)}
+              {arenas.map(arena => <option key={arena.number} value={arena.number}>Arena {arena.number}{staff && arena.name && ` · ${arena.name}`}</option>)}
               {!!unassigned.length && <option value="unassigned">{t("unassigned")}</option>}
             </select>
           </label>
@@ -74,7 +74,7 @@ export function RoundArenaMatches({
                 <div className="bc-arena-lane-title">
                   <span className="bc-arena-index">{arena.number}</span>
                   <div>
-                    <h4>Arena {arena.number}</h4>
+                    <h4>Arena {arena.number}{staff && arena.name && ` · ${arena.name}`}</h4>
                     {staff && <>
                       <strong>{arena.judge_name?.trim() || t("judgeNotSpecified")}</strong>
                       <small>{arena.club?.trim() || t("clubNotSpecifiedArena")}</small>

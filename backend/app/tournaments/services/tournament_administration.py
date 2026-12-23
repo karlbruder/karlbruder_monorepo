@@ -1,12 +1,11 @@
 """Staff tournament configuration with serialized capacity and deletion checks."""
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
-from app.tournaments.services.capacity import count_occupied_seats
 from app.tournaments.exceptions import (
     RegistrationConflictError,
     RegistrationNotAllowedError,
@@ -14,6 +13,8 @@ from app.tournaments.exceptions import (
 )
 from app.core.files.models import ArchivedFile
 from app.tournaments.models import (
+    Bracket,
+    TournamentDiscipline,
     Tournament,
     TournamentPaymentSettings,
     TournamentProduct,
@@ -133,14 +134,6 @@ def update_tournament(
             .where(TournamentPaymentSettings.tournament_id == tournament_id)
             .execution_options(populate_existing=True)
         )
-        confirmed = count_occupied_seats(session, tournament_id)
-        if (
-            payload.competitor_capacity is not None
-            and payload.competitor_capacity < confirmed
-        ):
-            raise RegistrationConflictError(
-                "Capacity cannot be below confirmed participation"
-            )
         duplicate = session.scalar(
             select(Tournament.id).where(
                 Tournament.slug == values["slug"], Tournament.id != tournament_id
@@ -153,8 +146,17 @@ def update_tournament(
             raise ValueError("Refunds require a cancellation policy")
         for name, value in values.items():
             setattr(tournament, name, value)
-        if "bracket_settings" in payload.model_fields_set:
-            replace_bracket_settings(session, tournament, payload.bracket_settings)
+        previous_settings = load_bracket_settings(session, tournament)
+        _apply_disciplines(session, tournament, payload)
+        if previous_settings != load_bracket_settings(session, tournament):
+            # A staff member may still have the previous draft rules open.
+            session.execute(
+                update(Bracket)
+                .where(Bracket.tournament_discipline_id.in_(
+                    select(TournamentDiscipline.id).where(TournamentDiscipline.tournament_id == tournament_id)
+                ))
+                .values(revision=Bracket.revision + 1)
+            )
         pix_key = (payload.pix_key or "").strip() or None
         if payment is None and pix_key is not None:
             session.add(
@@ -224,8 +226,7 @@ def create_tournament_configuration(
     try:
         session.add(tournament)
         session.flush()
-        if payload.bracket_settings is not None:
-            replace_bracket_settings(session, tournament, payload.bracket_settings)
+        _apply_disciplines(session, tournament, payload)
         create_tournament_payment_settings(session, tournament.id, payload.pix_key)
         add_offerings(session, actor, tournament, OfferingInput(
             existing_product_ids=payload.existing_product_ids, new_products=payload.new_products
@@ -242,3 +243,15 @@ def create_tournament_configuration(
             raise RegistrationConflictError("Tournament slug already exists") from error
         raise
     return response
+
+def _apply_disciplines(session: Session, tournament: Tournament, payload: TournamentCreate) -> None:
+    settings = payload.bracket_settings
+    if settings is None:
+        if "bracket_settings" in payload.model_fields_set:
+            raise RegistrationConflictError("Select at least one discipline.")
+        values = load_bracket_settings(session, tournament)
+    else:
+        values = settings.model_dump(exclude_unset=True)
+    if not values:
+        raise RegistrationConflictError("Select at least one discipline.")
+    replace_bracket_settings(session, tournament, values)

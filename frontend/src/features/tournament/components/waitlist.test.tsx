@@ -12,7 +12,7 @@ vi.mock("@/features/tournament/api/registration-refunds", () => ({ cancelRegistr
 vi.mock("@/features/tournament/components/tag-pills", () => ({ TagPills: () => null }));
 const item = { registration_number: "R1", full_name: "Ana", social_name: null, registration_status: "waitlist", parental_consent_required: false, tags: [] };
 function renderPage() { renderWithQuery(<MemoryRouter><Waitlist userId="staff" tournamentId="42" /></MemoryRouter>); }
-beforeEach(async () => { vi.resetAllMocks(); await i18n.changeLanguage("en"); mocks.get.mockResolvedValue({ competitor_capacity: 2, confirmed_count: 1, registrations: [item] }); });
+beforeEach(async () => { vi.resetAllMocks(); await i18n.changeLanguage("en"); mocks.get.mockResolvedValue({ disciplines: [{ id: 1, discipline: "longsword", capacity: 2, occupied: 1 }], registrations: [item] }); });
 afterEach(cleanup);
 
 it("shows paid participants and confirms the selected registration", async () => {
@@ -26,7 +26,7 @@ it("shows paid participants and confirms the selected registration", async () =>
 });
 
 it("disables confirmation when the event is full", async () => {
-  mocks.get.mockResolvedValue({ competitor_capacity: 1, confirmed_count: 1, registrations: [item] });
+  mocks.get.mockResolvedValue({ disciplines: [{ id: 1, discipline: "longsword", capacity: 1, occupied: 1 }], registrations: [item] });
   renderPage();
   expect(await screen.findByRole("button", { name: "Confirm participation" })).toBeDisabled();
 });

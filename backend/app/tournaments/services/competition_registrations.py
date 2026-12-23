@@ -3,39 +3,79 @@
 from sqlalchemy import select
 
 from app.karlmart.catalog.models.product import Product
+from app.tournaments.models import (
+    TournamentDisciplineEntry,
+    TournamentDiscipline,
+    Discipline,
+)
 from app.tournaments.models.tournament_product import TournamentProduct
 from app.tournaments.models.tournament_registration import TournamentRegistration
 from app.tournaments.services.competition_participants import practice_years_from_start
 
 
-def competition_registration_rows(session, tournament, registration_ids=None, pass_ids=None):
+def competition_registration_rows(
+    session, tournament, registration_ids=None, pass_ids=None, modality=None
+):
     query = (
         select(TournamentRegistration, TournamentProduct.id, Product.name)
-        .join(TournamentProduct, TournamentRegistration.tournament_product_id == TournamentProduct.id)
+        .join(
+            TournamentProduct,
+            TournamentRegistration.tournament_product_id == TournamentProduct.id,
+        )
+        .join(
+            TournamentDisciplineEntry,
+            TournamentDisciplineEntry.registration_id == TournamentRegistration.id,
+        )
+        .join(
+            TournamentDiscipline,
+            TournamentDiscipline.id
+            == TournamentDisciplineEntry.tournament_discipline_id,
+        )
+        .join(Discipline, Discipline.id == TournamentDiscipline.discipline_id)
         .join(Product, TournamentProduct.product_id == Product.id)
         .where(
             TournamentRegistration.tournament_id == tournament.id,
-            TournamentRegistration.registration_status == "confirmed",
+            TournamentRegistration.registration_status.in_(("confirmed", "waitlist")),
+            TournamentDiscipline.tournament_id == tournament.id,
+            TournamentDisciplineEntry.status == "confirmed",
+            TournamentProduct.consumes_capacity.is_(True),
             TournamentProduct.tournament_id == tournament.id,
         )
     )
+    if modality is not None:
+        query = query.where(Discipline.slug == modality)
     if registration_ids is not None:
         query = query.where(
             TournamentRegistration.id.in_(registration_ids),
             TournamentProduct.id.in_(pass_ids or []),
         )
     return [
-        {"id": registration.id, "name": (registration.social_name or "").strip() or registration.full_name,
-         "club": registration.club or "", "pass_id": pass_id,
-         "pass_name": pass_name, "registration_status": registration.registration_status,
-         "hema_started_year": registration.hema_started_year,
-         "source_tournament_id": tournament.id, "source_tournament_name": tournament.name}
-        for registration, pass_id, pass_name in session.execute(query.order_by(TournamentRegistration.id)).all()
+        {
+            "id": registration.id,
+            "name": (registration.social_name or "").strip() or registration.full_name,
+            "club": registration.club or "",
+            "pass_id": pass_id,
+            "pass_name": pass_name,
+            "registration_status": "confirmed" if modality else registration.registration_status,
+            "hema_started_year": registration.hema_started_year,
+            "source_tournament_id": tournament.id,
+            "source_tournament_name": tournament.name,
+        }
+        for registration, pass_id, pass_name in session.execute(
+            query.order_by(TournamentRegistration.id)
+        )
+        .unique()
+        .all()
     ]
 
 
 def registration_entries(rows):
     return [
-        (row["id"], row["name"], row["club"], practice_years_from_start(row["hema_started_year"]))
+        (
+            row["id"],
+            row["name"],
+            row["club"],
+            practice_years_from_start(row["hema_started_year"]),
+        )
         for row in rows
     ]

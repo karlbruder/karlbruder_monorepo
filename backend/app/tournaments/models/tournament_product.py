@@ -1,6 +1,6 @@
 """A catalog product offered for a tournament."""
 
-from sqlalchemy import Boolean, ForeignKey, UniqueConstraint, text
+from sqlalchemy import CheckConstraint, Integer, Boolean, ForeignKey, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db.base import BaseModel
@@ -9,6 +9,7 @@ from app.core.db.base import BaseModel
 class TournamentProduct(BaseModel):
     __tablename__ = "tournament_products"
     __table_args__ = (
+        CheckConstraint("max_disciplines_per_registration >= 0", name="ck_offering_max_disciplines_per_registration"),
         UniqueConstraint(
             "tournament_id", "product_id", name="uq_tournament_products_tournament_product"
         ),
@@ -23,3 +24,4 @@ class TournamentProduct(BaseModel):
     )
 
     consumes_capacity: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    max_disciplines_per_registration: Mapped[int] = mapped_column(Integer, server_default="1")

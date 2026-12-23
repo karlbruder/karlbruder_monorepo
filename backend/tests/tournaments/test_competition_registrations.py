@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
-from app.tournaments.models import Competitor, Tournament, TournamentRegistration
+from app.tournaments.models import TournamentDisciplineEntry, Competitor, Tournament, TournamentRegistration
 from app.tournaments.services.bracket_settings import replace_bracket_settings
 from tests.tournaments.test_tournament_registrations import (
     _create_event, _headers, _post_registration, _registration, setup as registration_setup,
@@ -19,8 +19,8 @@ def roster_setup(monkeypatch, db_session):
 
 def test_confirmed_roster_is_tournament_scoped_and_revalidated_on_import(setup):
     client, key, session, _ = setup
-    event_id = _create_event(client, key)
-    other_id = _create_event(client, key)
+    event_id = _create_event(client, key, competitor_capacity=8)
+    other_id = _create_event(client, key, competitor_capacity=8)
     event = session.get(Tournament, event_id)
     replace_bracket_settings(session, event, {
         "qualification_format": "swiss", "finals_format": "round_robin",
@@ -42,6 +42,8 @@ def test_confirmed_roster_is_tournament_scoped_and_revalidated_on_import(setup):
             TournamentRegistration.registration_number == response.json()["registration_number"]
         ))
         registration.registration_status = status
+        if status == "confirmed":
+            session.scalar(select(TournamentDisciplineEntry).where(TournamentDisciplineEntry.registration_id == registration.id)).status = "confirmed"
         records.append(registration)
         session.flush()
 
@@ -55,15 +57,18 @@ def test_confirmed_roster_is_tournament_scoped_and_revalidated_on_import(setup):
     pass_id = records[0].tournament_product_id
     action_path = f"/api/staff/tournaments/{event_id}/competition/longsword/actions"
     payload = {"revision": 0, "action": "import", "registration_ids": [records[0].id], "pass_ids": [pass_id]}
+    entry = session.scalar(select(TournamentDisciplineEntry).where(TournamentDisciplineEntry.registration_id == records[0].id))
+    entry.status = "waitlist"
     records[0].registration_status = "waitlist"
     session.flush()
     assert client.post(action_path, headers=admin, json=payload).status_code == 409
+    entry.status = "confirmed"
     records[0].registration_status = "confirmed"
     session.flush()
     imported = client.post(action_path, headers=admin, json=payload)
     assert imported.status_code == 200, imported.text
     assert [person["registration_id"] for person in imported.json()["state"]["participants"]] == [records[0].id]
-    snapshot = session.scalar(select(Competitor).where(Competitor.registration_id == records[0].id))
+    snapshot = session.scalar(select(Competitor).where(Competitor.discipline_entry_id == entry.id))
     assert snapshot is not None
     assert snapshot.user_id == records[0].user_id
     payload["revision"] = 1

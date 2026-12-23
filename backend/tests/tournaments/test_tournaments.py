@@ -78,6 +78,7 @@ def _event(name="Fixture Tournament", *, internal=False, **overrides):
     return {
         "name": name,
         "slug": f"fixture-{_slug_serial}",
+        "bracket_settings": {"modalities": [{"modality": "longsword"}]},
         "starts_at": "2027-01-17T12:00:00Z",
         "is_internal": internal,
         **overrides,
@@ -128,12 +129,12 @@ def test_internal_event_is_hidden_from_guest_and_regular_user(client):
     """Guests and regular users see only public events. Guild members and admins also see internal ones."""
     test_client, key = client
     admin = _headers(key, "admin")
-    public_id = test_client.post(
+    public_tournament_id = test_client.post(
         "/api/staff/tournaments",
         json=_event("Public Fixture", slug="public-fixture"),
         headers=admin,
     ).json()["id"]
-    internal_id = test_client.post(
+    internal_tournament_id = test_client.post(
         "/api/staff/tournaments",
         json=_event("Internal Fixture", internal=True, slug="internal-fixture"),
         headers=admin,
@@ -142,10 +143,10 @@ def test_internal_event_is_hidden_from_guest_and_regular_user(client):
     for headers in ({}, _headers(key, "regular_user"), _headers(key)):
         listing = test_client.get("/api/tournaments", headers=headers)
         assert listing.status_code == 200
-        assert [item["id"] for item in listing.json()["items"]] == [public_id]
+        assert [item["id"] for item in listing.json()["items"]] == [public_tournament_id]
         assert (
             test_client.get(
-                f"/api/tournaments/{internal_id}", headers=headers
+                f"/api/tournaments/{internal_tournament_id}", headers=headers
             ).status_code
             == 404
         )
@@ -160,12 +161,12 @@ def test_internal_event_is_hidden_from_guest_and_regular_user(client):
         headers = _headers(key, role)
         listing = test_client.get("/api/tournaments", headers=headers)
         assert {item["id"] for item in listing.json()["items"]} == {
-            public_id,
-            internal_id,
+            public_tournament_id,
+            internal_tournament_id,
         }
         assert (
             test_client.get(
-                f"/api/tournaments/{internal_id}", headers=headers
+                f"/api/tournaments/{internal_tournament_id}", headers=headers
             ).status_code
             == 200
         )
@@ -174,7 +175,7 @@ def test_internal_event_is_hidden_from_guest_and_regular_user(client):
             for event in test_client.get(
                 "/api/tournaments", params={"name": "Internal Fixture"}, headers=headers
             ).json()["items"]
-        ] == [internal_id]
+        ] == [internal_tournament_id]
 
 
 def test_list_filters_by_name_and_event_dates_and_duplicate_slug_conflicts(client):
@@ -410,32 +411,32 @@ def test_tournament_products_follow_visibility_and_keep_empty_catalogs(client, d
 
     test_client, key = client
     admin = _headers(key, "admin")
-    public_id = test_client.post("/api/staff/tournaments", json=_event(), headers=admin).json()["id"]
-    internal_id = test_client.post("/api/staff/tournaments", json=_event(internal=True), headers=admin).json()["id"]
+    public_tournament_id = test_client.post("/api/staff/tournaments", json=_event(), headers=admin).json()["id"]
+    internal_tournament_id = test_client.post("/api/staff/tournaments", json=_event(internal=True), headers=admin).json()["id"]
     product = Product(name="Internal entry", description="Members only")
     db_session.add(product)
     db_session.flush()
     db_session.add_all([
-        TournamentProduct(tournament_id=internal_id, product_id=product.id),
+        TournamentProduct(tournament_id=internal_tournament_id, product_id=product.id),
         Price(product_id=product.id, amount=Decimal("50.00")),
     ])
     db_session.flush()
 
-    assert test_client.get(f"/api/tournaments/{public_id}/products").json() == []
+    assert test_client.get(f"/api/tournaments/{public_tournament_id}/products").json() == []
     assert test_client.get("/api/tournaments/999999999/products").status_code == 404
     for headers in ({}, _headers(key, "regular_user")):
-        assert test_client.get(f"/api/tournaments/{internal_id}/products", headers=headers).status_code == 404
+        assert test_client.get(f"/api/tournaments/{internal_tournament_id}/products", headers=headers).status_code == 404
     for headers in (_headers(key, "guild_member"), admin):
-        response = test_client.get(f"/api/tournaments/{internal_id}/products", headers=headers)
+        response = test_client.get(f"/api/tournaments/{internal_tournament_id}/products", headers=headers)
         assert response.status_code == 200
         assert [item["name"] for item in response.json()] == ["Internal entry"]
-    tournament = db_session.get(Tournament, internal_id)
+    tournament = db_session.get(Tournament, internal_tournament_id)
     tournament.is_internal = False
     db_session.flush()
-    assert test_client.get(f"/api/tournaments/{internal_id}/products").status_code == 200
+    assert test_client.get(f"/api/tournaments/{internal_tournament_id}/products").status_code == 200
     tournament.is_internal = True
     db_session.flush()
-    assert test_client.get(f"/api/tournaments/{internal_id}/products").status_code == 404
+    assert test_client.get(f"/api/tournaments/{internal_tournament_id}/products").status_code == 404
 
 
 def test_policy_versions_are_scoped_visible_and_retained(client, db_session):
@@ -452,8 +453,8 @@ def test_policy_versions_are_scoped_visible_and_retained(client, db_session):
     storage.read_object_bytes.side_effect = lambda key, **kw: objects[key]
     storage.store_file.side_effect = lambda key, body, content_type: objects.update({key: body})
     storage.delete_file.side_effect = lambda key: objects.pop(key, None)
-    public_id = test_client.post("/api/staff/tournaments", json=_event(), headers=admin).json()["id"]
-    internal_id = test_client.post("/api/staff/tournaments", json=_event(internal=True), headers=admin).json()["id"]
+    public_tournament_id = test_client.post("/api/staff/tournaments", json=_event(), headers=admin).json()["id"]
+    internal_tournament_id = test_client.post("/api/staff/tournaments", json=_event(internal=True), headers=admin).json()["id"]
 
     def publish(tournament_id, purpose, body):
         base = f"/api/staff/tournaments/{tournament_id}/policy-documents/{purpose}"
@@ -465,55 +466,55 @@ def test_policy_versions_are_scoped_visible_and_retained(client, db_session):
         assert result.status_code == 201, result.text
         return result.json()
 
-    base = f"/api/staff/tournaments/{public_id}/policy-documents/rules"
+    base = f"/api/staff/tournaments/{public_tournament_id}/policy-documents/rules"
     assert test_client.post(base + "/upload-url", headers=regular).status_code == 403
     assert test_client.post(base, headers=regular, json={"storage_key": "x", "original_file_name": "x"}).status_code == 403
     first_pdf = b"%PDF-1.4 first"
-    first = publish(public_id, "rules", first_pdf)
-    staff_path = f"/api/staff/tournaments/{public_id}"
+    first = publish(public_tournament_id, "rules", first_pdf)
+    staff_path = f"/api/staff/tournaments/{public_tournament_id}"
     assert test_client.put(staff_path, headers=admin, json=_event(refunds_allowed=True)).status_code == 422
-    cancellation = publish(public_id, "cancellation_policy", b"%PDF-1.4 cancel")
+    cancellation = publish(public_tournament_id, "cancellation_policy", b"%PDF-1.4 cancel")
     saved = test_client.put(staff_path, headers=admin, json=_event(refunds_allowed=True))
     assert saved.status_code == 200, saved.text
     assert saved.json()["refunds_allowed"] is True
-    second = publish(public_id, "rules", b"%PDF-1.4 second")
+    second = publish(public_tournament_id, "rules", b"%PDF-1.4 second")
     hidden_pdf = b"%PDF-1.4 hidden"
-    hidden = publish(internal_id, "rules", hidden_pdf)
-    current = test_client.get(f"/api/tournaments/{public_id}/policy-documents", headers=regular).json()
+    hidden = publish(internal_tournament_id, "rules", hidden_pdf)
+    current = test_client.get(f"/api/tournaments/{public_tournament_id}/policy-documents", headers=regular).json()
     assert current["rules"]["id"] == second["id"]
     assert current["cancellation_policy"]["id"] == cancellation["id"]
     from sqlalchemy import select
     from app.tournaments.models import TournamentDocument
 
-    rules = db_session.scalar(select(TournamentDocument).where(TournamentDocument.tournament_id == public_id, TournamentDocument.purpose == "rules"))
+    rules = db_session.scalar(select(TournamentDocument).where(TournamentDocument.tournament_id == public_tournament_id, TournamentDocument.purpose == "rules"))
     assert rules.current_version.id == second["id"]
     assert [version.id for version in rules.versions] == [second["id"], first["id"]]
     storage.read_object_bytes.reset_mock()
-    old_url = f"/api/tournaments/{public_id}/policy-documents/rules/{first['id']}/download-url"
+    old_url = f"/api/tournaments/{public_tournament_id}/policy-documents/rules/{first['id']}/download-url"
     old = test_client.get(old_url, headers=regular)
     assert test_client.get(old_url).status_code == 404
     assert old.status_code == 200
     assert old.json()["content_type"] == "application/pdf"
     assert objects[old.json()["download_url"].removeprefix("https://archive.example.test/")] == first_pdf
     storage.read_object_bytes.assert_not_called()
-    hidden_url = f"/api/tournaments/{internal_id}/policy-documents/rules/{hidden['id']}/download-url"
+    hidden_url = f"/api/tournaments/{internal_tournament_id}/policy-documents/rules/{hidden['id']}/download-url"
     assert test_client.get(hidden_url, headers=regular).status_code == 404
     hidden_response = test_client.get(hidden_url, headers=member)
     assert hidden_response.status_code == 200
     assert objects[hidden_response.json()["download_url"].removeprefix("https://archive.example.test/")] == hidden_pdf
-    assert test_client.get(f"/api/tournaments/{internal_id}/policy-documents", headers=regular).status_code == 404
-    assert test_client.get(f"/api/tournaments/{internal_id}/policy-documents", headers=member).status_code == 200
-    assert test_client.get(f"/api/tournaments/{public_id}/policy-documents/rules/{hidden['id']}/download-url").status_code == 404
-    assert test_client.get(f"/api/tournaments/{public_id}/policy-documents/cancellation_policy/{first['id']}/download-url").status_code == 404
+    assert test_client.get(f"/api/tournaments/{internal_tournament_id}/policy-documents", headers=regular).status_code == 404
+    assert test_client.get(f"/api/tournaments/{internal_tournament_id}/policy-documents", headers=member).status_code == 200
+    assert test_client.get(f"/api/tournaments/{public_tournament_id}/policy-documents/rules/{hidden['id']}/download-url").status_code == 404
+    assert test_client.get(f"/api/tournaments/{public_tournament_id}/policy-documents/cancellation_policy/{first['id']}/download-url").status_code == 404
     staged = test_client.post(base + "/upload-url", headers=admin).json()["storage_key"]
     objects[staged] = b"invalid"
     assert test_client.post(base, headers=admin, json={"storage_key": staged, "original_file_name": "bad.pdf"}).status_code == 415
-    assert test_client.get(f"/api/tournaments/{public_id}/policy-documents", headers=regular).json()["rules"]["id"] == second["id"]
+    assert test_client.get(f"/api/tournaments/{public_tournament_id}/policy-documents", headers=regular).json()["rules"]["id"] == second["id"]
     for body, expected in [(b"", 422), (b"%PDF" + b"x" * (10 * 1024 * 1024), 413)]:
         staged = test_client.post(base + "/upload-url", headers=admin).json()["storage_key"]
         objects[staged] = body
         assert test_client.post(base, headers=admin, json={"storage_key": staged, "original_file_name": "bad.pdf"}).status_code == expected
-    assert test_client.delete(f"/api/staff/tournaments/{internal_id}", headers=admin).status_code == 204
+    assert test_client.delete(f"/api/staff/tournaments/{internal_tournament_id}", headers=admin).status_code == 204
 
 
 def test_policy_publication_failure_preserves_previous_version(client, db_session, monkeypatch):
