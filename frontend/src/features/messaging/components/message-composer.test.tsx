@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { setTestLanguage } from "@/testing/set-test-language";
+import "@/lib/i18n";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery } from "@/testing/render-with-query";
 import { MessageComposer } from "@/features/messaging/components/message-composer";
@@ -40,7 +42,7 @@ async function typeMessage(text: string) {
 
 it("starts empty, allows selecting everyone and removing a recipient before review", async () => {
   mocks.preview.mockResolvedValue({ token: "token", sender: "staff@example.test", subject: "Aviso", html: "<p>Olá</p>", count: 1, recipients: [recipients[1]] });
-  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" recipients={recipients} />);
   expect(screen.getByText(/^0 selecionado/)).toBeInTheDocument();
   expect(screen.getByLabelText("De")).toHaveValue("staff@example.test");
   fireEvent.focus(screen.getByRole("combobox", { name: "Para" }));
@@ -62,7 +64,7 @@ it("starts empty, allows selecting everyone and removing a recipient before revi
 it("retries an uncertain confirmation with the same token", async () => {
   mocks.preview.mockResolvedValue({ token: "same-token", sender: "staff@example.test", subject: "Aviso", html: "<p>Olá</p>", count: 1, recipients: [recipients[0]] });
   mocks.confirm.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce({ id: 1, recipients: [] });
-  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" recipients={recipients} />);
   fireEvent.focus(screen.getByRole("combobox", { name: "Para" }));
   fireEvent.click(screen.getByRole("option", { name: /Ana/ }));
   fireEvent.change(screen.getByLabelText("Assunto"), { target: { value: "Aviso" } });
@@ -100,7 +102,7 @@ it("reviews only files still in the draft and loads inline previews through the 
   mocks.preview.mockResolvedValue({ token: "review", sender: "staff@example.test", subject: "Aviso", html:
     '<p>Olá</p><img src="cid:poster@example.test" alt="poster.png"><img src="https://example.test/tracker" onerror="x()">',
     count: 1, recipients: [recipients[0]], files: [image, attachment] });
-  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" recipients={recipients} />);
   fireEvent.focus(screen.getByRole("combobox", { name: "Para" }));
   fireEvent.click(screen.getByRole("option", { name: /Ana/ }));
   fireEvent.change(screen.getByLabelText("Assunto"), { target: { value: "Aviso" } });
@@ -136,7 +138,7 @@ it("reviews only files still in the draft and loads inline previews through the 
 
 it("rejects unsupported files and surfaces a failed upload without adding it", async () => {
   mocks.upload.mockRejectedValue(new Error("http-413"));
-  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" recipients={recipients} />);
   const picker = screen.getByLabelText("Anexar arquivo");
   fireEvent.change(picker, { target: { files: [new File(["unsafe"], "index.html", { type: "text/html" })] } });
   expect(screen.getByRole("alert")).toHaveTextContent("Escolha um arquivo PDF, PNG ou JPEG");
@@ -149,10 +151,18 @@ it("rejects unsupported files and surfaces a failed upload without adding it", a
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
+it("shows attachment validation errors in English", async () => {
+  await setTestLanguage("en");
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" recipients={recipients} />);
+  fireEvent.change(screen.getByLabelText("Attach file"), { target: { files: [new File(["unsafe"], "index.html", { type: "text/html" })] } });
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose a PDF, PNG or JPEG file.");
+  expect(mocks.upload).not.toHaveBeenCalled();
+});
+
 it("blocks review during an upload and until a failed file is removed", async () => {
   let failUpload: (error: Error) => void = () => {};
   mocks.upload.mockReturnValue(new Promise((_resolve, reject) => { failUpload = reject; }));
-  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" recipients={recipients} />);
   fireEvent.focus(screen.getByRole("combobox", { name: "Para" }));
   fireEvent.click(screen.getByRole("option", { name: /Ana/ }));
   fireEvent.change(screen.getByLabelText("Assunto"), { target: { value: "Aviso" } });
@@ -171,7 +181,7 @@ it("cancels an in-progress upload when the user removes it", async () => {
     signal = uploadSignal;
     return new Promise((_resolve, reject) => uploadSignal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError"))));
   });
-  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" recipients={recipients} />);
   fireEvent.change(screen.getByLabelText("Anexar arquivo"), { target: { files: [new File(["pdf"], "file.pdf", { type: "application/pdf" })] } });
   fireEvent.click(screen.getByRole("button", { name: "Cancelar envio" }));
   expect(signal?.aborted).toBe(true);
@@ -182,7 +192,7 @@ it("cancels an in-progress upload when the user removes it", async () => {
 it("uploads a pasted image through the same private file workflow", async () => {
   vi.stubGlobal("URL", Object.assign(class extends URL {}, { createObjectURL: vi.fn(() => "blob:pasted"), revokeObjectURL: vi.fn() }));
   mocks.upload.mockResolvedValue({ id: 20, kind: "inline", file_name: "pasted.png", content_type: "image/png", size_bytes: 3, cid: "pasted@example.test" });
-  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" recipients={recipients} />);
   const editor = await screen.findByRole("textbox", { name: "Mensagem" });
   const image = new File(["png"], "pasted.png", { type: "image/png" });
   fireEvent.paste(editor, { clipboardData: { files: [image], getData: () => "" } });
@@ -199,7 +209,7 @@ it("keeps an image usable when removal is undone before review", async () => {
     return { token: "review", sender: "staff@example.test", subject: "Aviso", html, count: 1, recipients: [recipients[0]], files: [image] };
   });
   mocks.getFile.mockResolvedValue(new Blob(["image"], { type: "image/png" }));
-  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" recipients={recipients} />);
   fireEvent.focus(screen.getByRole("combobox", { name: "Para" }));
   fireEvent.click(screen.getByRole("option", { name: /Ana/ }));
   fireEvent.change(screen.getByLabelText("Assunto"), { target: { value: "Aviso" } });
@@ -216,7 +226,7 @@ it("keeps an image usable when removal is undone before review", async () => {
 });
 
 it("searches and selects recipients with the keyboard", () => {
-  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" recipients={recipients} />);
   const input = screen.getByRole("combobox", { name: "Para" });
   fireEvent.focus(input);
   fireEvent.change(input, { target: { value: "bia@" } });
@@ -231,7 +241,7 @@ it("searches and selects recipients with the keyboard", () => {
 
 it("retains the draft and offers another review when account emails are unavailable", async () => {
   mocks.preview.mockRejectedValueOnce(new Error("http-503"));
-  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" recipients={recipients} />);
   fireEvent.focus(screen.getByRole("combobox", { name: "Para" }));
   fireEvent.click(screen.getByRole("option", { name: /Ana/ }));
   fireEvent.change(screen.getByLabelText("Assunto"), { target: { value: "Aviso" } });
@@ -246,7 +256,7 @@ it("retains the draft and offers another review when account emails are unavaila
 
 it("defaults to the signed-in sender and includes an edited sender in review", async () => {
   mocks.preview.mockResolvedValue({ token: "token", sender: "support@karlbruder.com", subject: "Aviso", html: "<p>Olá</p>", count: 1, recipients: [recipients[0]] });
-  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" language="pt" recipients={recipients} />);
+  renderWithQuery(<MessageComposer userId="staff" senderEmail="staff@example.test" recipients={recipients} />);
   expect(screen.getByLabelText("De")).toHaveValue("staff@example.test");
   fireEvent.change(screen.getByLabelText("De"), { target: { value: "support@karlbruder.com" } });
   fireEvent.focus(screen.getByRole("combobox", { name: "Para" }));

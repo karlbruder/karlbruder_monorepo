@@ -1,0 +1,136 @@
+/* Competitor registration uses the competition color palette. */
+.bc-page .bc-roster-import,
+.bc-page .bc-import-body {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.bc-page .bc-import-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.bc-page .bc-import-tabs button {
+  min-height: 44px;
+  font-weight: 650;
+}
+.bc-page .bc-import-body {
+  padding: 16px;
+  border: 1px solid var(--bc-line);
+  border-radius: 12px;
+}
+.bc-page .bc-import-passes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 8px;
+}
+.bc-page .bc-import-event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.bc-page .bc-import-event + .bc-import-event {
+  border-top: 1px solid var(--bc-line);
+  padding-top: 14px;
+}
+.bc-page .bc-import-event-name {
+  margin: 0;
+  color: var(--bc-ink);
+  font-size: .95rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.bc-page .bc-import-passes > label.bc-import-pass {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px solid var(--bc-line);
+  border-radius: 8px;
+  background: var(--bc-surface);
+  cursor: pointer;
+}
+.bc-page .bc-import-passes > label.bc-import-pass:hover {
+  border-color: var(--bc-accent);
+}
+.bc-page .bc-import-passes > label.bc-import-pass:has(input:checked) {
+  border-color: var(--bc-accent);
+  background: var(--bc-wine-soft);
+}
+.bc-page .bc-import-pass-name {
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+.bc-page .bc-import-pass-count {
+  margin: 0;
+  color: var(--bc-muted);
+  font-size: .85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-align: right;
+}
+.bc-page .bc-import-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bc-page .bc-roster-import p.bc-muted {
+  max-inline-size: none;
+}
+@media (max-width: 600px) {
+  .bc-page .bc-import-passes { grid-template-columns: minmax(0, 1fr); }
+  .bc-page .bc-import-passes > label.bc-import-pass { min-height: 56px; }
+}
+@media (max-width: 360px) {
+  .bc-page .bc-import-passes > label.bc-import-pass {
+    grid-template-columns: 18px minmax(0, 1fr);
+  }
+  .bc-page .bc-import-pass-count { grid-column: 2; text-align: left; }
+}
+.bc-page .bc-import-preview {
+  max-height: 280px;
+  overflow: auto;
+  border: 1px solid var(--bc-line);
+  border-radius: 9px;
+  padding: 8px 12px;
+}
+.bc-page .bc-import-person { padding: 10px 0; }
+.bc-page .bc-import-person + .bc-import-person { border-top: 1px solid var(--bc-line); }
+.bc-page .bc-import-person span { overflow-wrap: anywhere; }
+.bc-page .bc-import-person small { display: block; }
+.bc-page .bc-import-preview table th,
+.bc-page .bc-import-preview table td {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.bc-page .bc-import-actions { display: flex; justify-content: flex-end; }
+@media (max-width: 600px) {
+  .bc-page .bc-import-tabs { grid-template-columns: 1fr; }
+  .bc-page .bc-import-body { padding: 12px; }
+  .bc-page .bc-import-actions button { width: 100%; }
+}
+
+/* Registration status is informational and does not change payments. */
+.bc-page .bc-import-person {
+  flex-wrap: wrap;
+}
+.bc-page .bc-import-person-info {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.bc-page .bc-import-status {
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--bc-muted);
+  background: var(--bc-bg);
+  border: 1px solid var(--bc-line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-left: auto;
+}
+.bc-page .bc-import-status-confirmed {
+  color: var(--bc-positive);
+  background: var(--bc-positive-soft);
+}

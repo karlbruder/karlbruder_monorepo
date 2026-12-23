@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { setTestLanguage } from "@/testing/set-test-language";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQuery } from "@/testing/render-with-query";
@@ -7,9 +8,9 @@ import { listPendingUpgradeRequests } from "@/features/tournament/api/registrati
 
 vi.mock("@/features/tournament/api/registration-upgrades", () => ({ listPendingUpgradeRequests: vi.fn() }));
 const item = { id: 1, tournament_id: 2, tournament_name: "Tournament", registration_number: "T2-001", full_name: "Athlete", product_name: "Plus", quoted_amount: "200.00", created_at: "2026-12-04T12:00:00Z" };
-beforeEach(() => vi.mocked(listPendingUpgradeRequests).mockResolvedValue({ items: [item], total: 1, offset: 0, limit: 50 }));
+beforeEach(async () => { await setTestLanguage("en"); vi.mocked(listPendingUpgradeRequests).mockResolvedValue({ items: [item], total: 1, offset: 0, limit: 50 }); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
-function render() { return renderWithQuery(<MemoryRouter><RegistrationUpgradeQueue userId="staff" language="en" /></MemoryRouter>); }
+function render() { return renderWithQuery(<MemoryRouter><RegistrationUpgradeQueue userId="staff" /></MemoryRouter>); }
 
 it("links each pending request to its tournament registration review", async () => {
   render();

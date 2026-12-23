@@ -1,7 +1,7 @@
 # End-to-end tests
 
 **Created**: 2026-11-20
-**Last updated**: 2026-12-09
+**Last updated**: 2026-12-22
 
 Browser journeys exercise the application across real service boundaries with
 synthetic data. For rules about changing E2E tests and fixtures, also read
@@ -34,7 +34,7 @@ make test-e2e
 To watch the tests run in a browser on the host:
 
 ```sh
-./scripts/e2e/run.sh --headed --workers=1
+./scripts/e2e/run.sh --headed
 ```
 
 To pause and step through a journey with Playwright Inspector:
@@ -60,6 +60,10 @@ flowchart LR
 
 The runner uses a fresh disposable stack and cleans it up after success or
 failure. It generates temporary Auth keys, a certificate, and fixture metadata.
+Tests use Playwright’s default worker count and parallelism. Different test files
+can run concurrently. Pass `--workers` to the runner to override the worker count.
+Debug mode uses one worker through Playwright’s `--debug` option.
+
 Normal tests exclude `tests/seed.spec.ts`, which is the agent exploration entry
 point. The [seed package](../scripts/e2e/seeds/) creates synthetic accounts and
 other data for isolated user journeys across the application. Its
@@ -101,6 +105,11 @@ verification code from Mailpit, and lands signed in on tournament registration.
 
 The staff role changes journey checks persisted roles, fresh Auth sessions, and
 access across dedicated public and internal tournaments.
+
+The external-roster journey imports CSV athletes without registrations, preserves
+name and school homonyms after reload, and rejects an invalid file before import.
+See [competition scenarios](competition-scenarios.md) for additional cases and
+[implementation gaps](../docs/implementation-gaps.md) for outstanding work.
 
 ## Maintaining feature seeds
 

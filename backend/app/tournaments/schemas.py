@@ -8,6 +8,8 @@ from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
+from pydantic_core import PydanticCustomError
+
 from pydantic import (
     AwareDatetime,
     BaseModel,
@@ -23,17 +25,154 @@ from app.karlmart.catalog.schemas import ProductDraft
 from app.tournaments.services import TOURNAMENT_SLUG_PATTERN
 
 
+Modality = Literal[
+    "longsword",
+    "sabre",
+    "rapier",
+    "rapier_dagger",
+    "singlestick",
+    "sword_buckler",
+    "sidesword",
+]
+
+CompetitionFormat = Literal[
+    "none",
+    "round_robin",
+    "double_elimination",
+    "single_elimination",
+    "swiss",
+]
+
+QualificationFormat = Literal[
+    "none",
+    "round_robin",
+    "double_elimination",
+    "single_elimination",
+    "swiss",
+]
+
+
+class ModalityPoints(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    limbs: int = Field(ge=0, le=3, strict=True)
+    torso: int = Field(ge=0, le=3, strict=True)
+    head: int = Field(ge=0, le=3, strict=True)
+
+    @model_validator(mode="after")
+    def validate_points(self):
+        if self.limbs == self.torso == self.head == 0:
+            raise ValueError(
+                "At least one region must award points"
+            )
+
+        return self
+
+
+class TournamentModality(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    modality: Modality
+    points: ModalityPoints = Field(default_factory=lambda: ModalityPoints(limbs=1, torso=2, head=3))
+    competitor_capacity: int | None = Field(default=None, ge=0)
+    control_points: int | None = Field(default=None, ge=0, strict=True)
+    max_exchanges_per_match: int = Field(default=7, gt=0, strict=True)
+    max_exchanges_per_match_by_phase: dict[Literal["qualification","finals","qualification_ties","final_ties"], Annotated[int, Field(gt=0, strict=True)]] = Field(default_factory=dict)
+    match_time_limit_seconds: int = Field(default=180, gt=0, strict=True)
+
+
+ScoringMethod = Literal[
+    "clean",
+    "subtraction",
+    "afterblow",
+]
+
+
+ControlPointsMode = Literal["unchanged", "add_one", "specific"]
+
+
+class ControlPointsConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: ControlPointsMode = "specific"
+    value: int | None = Field(default=3, strict=True)
+
+
+class ScoringConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    method: ScoringMethod = "clean"
+
+    double_enabled: bool = Field(
+        default=False,
+        strict=True,
+    )
+
+    control_points: ControlPointsConfig = Field(default_factory=ControlPointsConfig)
+
+
+class ArenaDefinition(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    number: int = Field(ge=1, le=60, strict=True)
+    club: str = Field(default="", max_length=200)
+    name: str = Field(default="", max_length=200)
+    judge_name: str = Field(default="", max_length=200)
+
+
+class BracketSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    scoring: ScoringConfig = Field(
+        default_factory=ScoringConfig
+    )
+
+    modalities: list[TournamentModality] = Field(
+        min_length=1,
+        max_length=7,
+    )
+
+    avoid_club_opponents: bool = False
+    avoid_club_judges: bool = False
+    qualification_format: QualificationFormat = "swiss"
+    finals_format: CompetitionFormat = "round_robin"
+    arenas: list[ArenaDefinition] = Field(default_factory=list, max_length=60)
+
+    @model_validator(mode="after")
+    def validate_modalities(self):
+        names = [
+            item.modality
+            for item in self.modalities
+        ]
+
+        if len(names) != len(set(names)):
+            raise ValueError("Duplicate modalities")
+
+        numbers = [arena.number for arena in self.arenas]
+        if numbers != list(range(1, len(numbers) + 1)):
+            raise ValueError("Arenas must be numbered consecutively from 1")
+
+        return self
+    
+
+class DisciplineCapacity(BaseModel):
+    id: int
+    discipline: str
+    capacity: int | None
+    occupied: int
+
+
 class TournamentCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    bracket_settings: BracketSettings | None = None
 
     name: str = Field(min_length=1, max_length=200)
     slug: str | None = None
     description: str | None = None
-    discipline: str | None = Field(default=None, max_length=80)
     starts_at: AwareDatetime
     ends_at: AwareDatetime | None = None
     is_internal: bool
-    competitor_capacity: int | None = Field(default=None, ge=0)
     registration_opens_on: date | None = None
     registration_closes_on: date | None = None
     is_registration_closed: bool = False
@@ -43,6 +182,54 @@ class TournamentCreate(BaseModel):
     equipment_requirements: str | None = None
     refunds_allowed: StrictBool = False
     pix_key: str | None = Field(default=None, max_length=512)
+
+    @model_validator(mode="after")
+    def validate_competition_format(self):
+        settings = self.bracket_settings
+
+        if settings is not None:
+            if settings.qualification_format == "none" and settings.finals_format == "none":
+                raise PydanticCustomError(
+                    "unsupported_competition_format", "Unsupported competition format"
+                )
+            if settings.qualification_format not in ("none", "swiss"):
+                raise PydanticCustomError(
+                    "unsupported_competition_format", "Unsupported competition format"
+                )
+            if settings.finals_format not in ("none", "round_robin"):
+                raise PydanticCustomError(
+                    "unsupported_competition_format", "Unsupported competition format"
+                )
+
+        return self
+
+
+    @model_validator(mode="after")
+    def validate_scoring_method(self):
+        settings = self.bracket_settings
+
+        if settings is None:
+            return self
+
+        scoring = settings.scoring
+
+        if (
+            scoring.method != "clean"
+            or scoring.double_enabled
+        ):
+            raise PydanticCustomError(
+                "unsupported_scoring_method", "Unsupported scoring method"
+            )
+
+        if (
+            scoring.control_points.mode != "specific"
+            or scoring.control_points.value is None or scoring.control_points.value < 0
+        ):
+            raise PydanticCustomError(
+                "unsupported_control_points", "Unsupported control points"
+            )
+
+        return self
 
     @field_validator("name")
     @classmethod
@@ -82,10 +269,13 @@ class TournamentCreate(BaseModel):
 
 
 class OfferingProductDraft(ProductDraft):
+    disciplines: list[Modality] = Field(default_factory=list)
+    max_disciplines_per_registration: int = Field(default=1, ge=1)
     consumes_capacity: bool = True
 
 
 class StaffTournamentCreate(TournamentCreate):
+    bracket_settings: BracketSettings
     existing_product_ids: list[int] = Field(default_factory=list)
     new_products: list[OfferingProductDraft] = Field(default_factory=list)
 
@@ -102,6 +292,7 @@ class LinkedTournamentRead(BaseModel):
     offering_id: int
     consumes_capacity: bool
     capacity_editable: bool
+    bracket_settings: BracketSettings | None = None
 
 
 class StaffProductRead(BaseModel):
@@ -118,7 +309,6 @@ class StaffProductRead(BaseModel):
 class StaffRegistrationTotals(BaseModel):
     total: int
     confirmed_count: int
-    competitor_capacity: int | None
 
 
 class TournamentRead(BaseModel):
@@ -128,11 +318,9 @@ class TournamentRead(BaseModel):
     name: str
     slug: str
     description: str | None
-    discipline: str | None
     starts_at: datetime
     ends_at: datetime | None
     is_internal: bool
-    competitor_capacity: int | None
     registration_opens_on: date | None
     registration_closes_on: date | None
     is_registration_closed: bool
@@ -155,6 +343,9 @@ class TournamentList(BaseModel):
 
 class StaffTournamentRead(TournamentRead):
     pix_key: str | None
+    bracket_settings: BracketSettings | None = None
+    cover_file_name: str | None = None
+    cover_content_type: str | None = None
 
 
 class StaffTournamentList(BaseModel):
@@ -179,7 +370,7 @@ class RegistrationDetails(BaseModel):
     city: str = Field(min_length=1, max_length=150)
     state_or_province: str | None = Field(default=None, max_length=150)
     country: str = Field(min_length=1, max_length=150)
-    school_or_team_name: str | None = Field(default=None, max_length=200)
+    club: str | None = Field(default=None, max_length=200)
     instructor_name: str | None = Field(default=None, max_length=200)
     hema_experience_description: str | None = Field(default=None, max_length=100)
     hema_started_year: int | None = Field(default=None, ge=1)
@@ -210,6 +401,7 @@ class RegistrationCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    disciplines: list[Modality] = Field(default_factory=list)
     tag_ids: list[int] = Field(default_factory=list)
     tournament_product_id: int = Field(gt=0)
     price_id: int = Field(gt=0)
@@ -225,7 +417,7 @@ class RegistrationCreate(BaseModel):
     city: str = Field(min_length=1, max_length=150)
     state_or_province: str | None = Field(default=None, max_length=150)
     country: str = Field(min_length=1, max_length=150)
-    school_or_team_name: str | None = Field(default=None, max_length=200)
+    club: str | None = Field(default=None, max_length=200)
     instructor_name: str | None = Field(default=None, max_length=200)
     hema_experience_description: str | None = Field(default=None, max_length=100)
     hema_started_year: int | None = Field(default=None, ge=1)
@@ -426,6 +618,7 @@ class RegistrationRead(BaseModel):
     tournament_id: int
     registration_number: str
     registration_status: str
+    discipline_entries: dict[str,str] = Field(default_factory=dict)
     product_name: str | None = None
     product_description: str | None = None
     upgrade_version: int = 0
@@ -442,7 +635,7 @@ class RegistrationRead(BaseModel):
     city: str
     state_or_province: str | None
     country: str
-    school_or_team_name: str | None
+    club: str | None
     instructor_name: str | None
     hema_experience_description: str | None
     hema_started_year: int | None
@@ -523,8 +716,7 @@ class StaffPaymentReviewDetail(BaseModel):
     tournament_name: str
     registration_fee_amount: Decimal | None
     payment_due_at: datetime | None
-    competitor_capacity: int | None
-    confirmed_count: int
+    disciplines: list[DisciplineCapacity]
     equipment_requirements: str | None
     latest_document_id: int | None
     documents: list[StaffReviewDocumentRead]
@@ -613,8 +805,7 @@ class StaffAthleteSummaryRead(StaffRegistrationSummaryRead):
 
 
 class StaffWaitlistRead(BaseModel):
-    competitor_capacity: int | None
-    confirmed_count: int
+    disciplines: list[DisciplineCapacity]
     registrations: list[StaffRegistrationSummaryRead]
 
 
@@ -690,7 +881,16 @@ class PolicyDocumentRead(BaseModel):
 
 def policy_document_read(document) -> PolicyDocumentRead:
     file = document.archive.file
-    return PolicyDocumentRead(id=document.id, document_id=document.document.id, title=document.document.title, purpose=document.document.purpose, is_public=document.document.is_public, original_file_name=file.original_file_name, content_type=file.content_type, size_bytes=file.size_bytes)
+    return PolicyDocumentRead(
+        id=document.id,
+        document_id=document.document.id,
+        title=document.document.title,
+        purpose=document.document.purpose,
+        is_public=document.document.is_public,
+        original_file_name=file.original_file_name,
+        content_type=file.content_type,
+        size_bytes=file.size_bytes,
+    )
 
 
 class PublicDocumentRead(BaseModel):
@@ -744,11 +944,10 @@ class SummaryProduct(BaseModel):
 
 
 class RegistrationSummaryRead(BaseModel):
+    disciplines: list[DisciplineCapacity]
     tournament_id: int
     generated_at: datetime
     counts: SummaryCounts
-    capacity: int | None
-    remaining_seats: int | None
     money: SummaryMoney
     products: list[SummaryProduct]
 

@@ -1,0 +1,33 @@
+ .gitignore                                         |   3 [32m+[m
+ .../app/tournaments/routers/bracket_competition.py |  97 [32m+++[m[31m-[m
+ .../tournaments/services/bracket_competition.py    | 155 [32m+++++[m[31m--[m
+ .../services/competition_participants.py           |  40 [32m++[m
+ backend/app/tournaments/services/swiss_pairing.py  | 356 [32m+++++++++++++++[m
+ backend/poetry.lock                                | 106 [32m++++[m[31m-[m
+ backend/pyproject.toml                             |   6 [32m+[m[31m-[m
+ .../tests/tournaments/test_bracket_competition.py  |  32 [32m+[m[31m-[m
+ .../tournaments/test_competition_participants.py   |  45 [32m++[m
+ backend/tests/tournaments/test_swiss_pairing.py    | 182 [32m++++++++[m
+ frontend/public/images/esgriminho_still.png        | Bin [31m0[m -> [32m910708[m bytes
+ frontend/src/app/router.tsx                        |  13 [32m+[m[31m-[m
+ frontend/src/app/routes/brackets-create-route.tsx  |   4 [32m+[m[31m-[m
+ .../tournament/bracket-competition-route.tsx       |  46 [32m+[m[31m-[m
+ .../routes/tournament/staff-tournament-list.css    |  56 [32m+++[m
+ .../routes/tournament/staff-tournament-route.tsx   |  81 [32m+++[m[31m-[m
+ frontend/src/features/brackets/api/competition.ts  |  12 [32m+[m[31m-[m
+ .../brackets/components/bracket-competition.tsx    | 179 [32m+++++++[m[31m-[m
+ .../features/brackets/components/brackets-home.tsx |  42 [32m+[m[31m-[m
+ .../brackets/components/competitor-csv.test.ts     |  23 [32m+[m
+ .../features/brackets/components/competitor-csv.ts |  78 [32m++++[m
+ .../brackets/components/competitor-import.tsx      | 249 [32m+++++++++++[m
+ .../brackets/components/esgriminho-game.tsx        | 100 [32m+++++[m
+ .../features/brackets/components/match-result.ts   |  17 [32m+[m
+ .../brackets/components/swiss-pairing-editor.tsx   | 118 [32m+++++[m
+ .../brackets/styles/bracket-competition.css        |  77 [32m+++[m[31m-[m
+ frontend/src/features/brackets/styles/brackets.css |   7 [32m+[m[31m-[m
+ .../features/brackets/styles/competitor-import.css |  83 [32m++++[m
+ .../features/brackets/styles/esgriminho-game.css   |  37 [32m++[m
+ .../components/staff-bracket-settings.css          |  22 [32m+[m[31m-[m
+ .../components/staff-tournament-documents.tsx      |   4 [32m+[m[31m-[m
+ .../components/staff-tournament-form.tsx           | 488 [32m+++++++++++++++++[m[31m----[m
+ 32 files changed, 2497 insertions(+), 261 deletions(-)

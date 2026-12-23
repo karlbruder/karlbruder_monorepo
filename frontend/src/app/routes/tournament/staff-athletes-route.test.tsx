@@ -2,20 +2,25 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithQuery } from "@/testing/render-with-query";
-import { getRegistrationSummary, listStaffRegistrations } from "@/features/tournament/api/tournaments";
+import { getRegistrationSummary, listStaffRegistrations } from "@/features/tournament/api/staff-registrations";
 import { StaffAthletesRoute } from "@/app/routes/tournament/staff-athletes-route";
 
 vi.mock("@/features/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { access_token: "token", user: { id: "staff" } } }) }));
-vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "pt" }) }));
-vi.mock("@/features/tournament/components/tournament-tags", () => ({ RegistrationTags: ({ staff }: { staff: boolean }) => <p>{staff ? "Staff tag controls" : "Owner tag controls"}</p>, TagPills: () => null }));
-const summary = { tournament_id: 42, generated_at: "2026-12-01", counts: { total: 1, confirmed: 1, cancelled: 0, occupied_seats: 1 }, capacity: 64 as number | null, remaining_seats: 63 as number | null, money: { currency: "BRL" as const, registration_prices: { amount: "100.00", complete: true, missing_registration_count: 0 }, discounts: { amount: "0.00", complete: true, missing_registration_count: 0 }, after_discounts: { amount: "100.00", complete: true, missing_registration_count: 0 }, received: { amount: "100.00", complete: true, missing_registration_count: 0 } }, products: [] };
-vi.mock("@/features/tournament/api/tournaments", () => ({
+vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "pt", locale: "pt-BR" }) }));
+vi.mock("@/features/tournament/components/registration-tags", () => ({ RegistrationTags: ({ staff }: { staff: boolean }) => <p>{staff ? "Staff tag controls" : "Owner tag controls"}</p> }));
+vi.mock("@/features/tournament/components/tag-pills", () => ({ TagPills: () => null }));
+const summary = { tournament_id: 42, generated_at: "2026-12-01", counts: { total: 1, confirmed: 1, cancelled: 0, occupied_seats: 1 }, disciplines: [{ id: 1, discipline: "longsword" as const, capacity: 64, occupied: 1 }], money: { currency: "BRL" as const, registration_prices: { amount: "100.00", complete: true, missing_registration_count: 0 }, discounts: { amount: "0.00", complete: true, missing_registration_count: 0 }, after_discounts: { amount: "100.00", complete: true, missing_registration_count: 0 }, received: { amount: "100.00", complete: true, missing_registration_count: 0 } }, products: [] };
+vi.mock("@/features/tournament/api/staff-registrations", () => ({
   getRegistrationSummary: vi.fn(async () => summary),
   listStaffRegistrations: vi.fn(async () => [{ product_name: "Plena" as string | null, registration_number: "R1", full_name: "Ana", social_name: null, registration_status: "confirmed", parental_consent_required: true, tags: [] }]),
+}));
+vi.mock("@/features/tournament/api/registrations", () => ({
   getOwnRegistration: async () => ({ registration_number: "R1", registration_status: "cancelled", tournament_id: 42, full_name: "Ana", product_name: "Plena", product_description: "Benefícios mantidos: almoço e camiseta", email: "ana@example.test", birth_date: "2000-01-01", identity_document_type: "passport", identity_document_number: "123", phone: "123", city: "Cidade", country: "Brasil", hema_experience_description: "2 anos", previous_tournament_count: 0, emergency_contact_name: "Contato", emergency_contact_phone: "456" }),
-  getTournament: async () => ({ id: 42, name: "Torneio Exemplo" }),
   updateRegistrationDetails: async () => undefined,
   RegistrationRequestError: class extends Error {},
+}));
+vi.mock("@/features/tournament/api/tournament-event", () => ({
+  getTournament: async () => ({ id: 42, name: "Torneio Exemplo" }),
 }));
 afterEach(cleanup);
 
@@ -48,7 +53,7 @@ it("shows purchased offering and tournament totals even when search has no match
 
 
 it("shows an unlimited capacity and zero registrations in the summary", async () => {
-  vi.mocked(getRegistrationSummary).mockResolvedValueOnce({ ...summary, counts: { total: 0, confirmed: 0, cancelled: 0, occupied_seats: 0 }, capacity: null, remaining_seats: null });
+  vi.mocked(getRegistrationSummary).mockResolvedValueOnce({ ...summary, counts: { total: 0, confirmed: 0, cancelled: 0, occupied_seats: 0 }, disciplines: [{ id: 1, discipline: "longsword" as const, capacity: null, occupied: 0 }] });
   renderWithQuery(<MemoryRouter initialEntries={["/staff/tournaments/42/athletes"]}><Routes><Route path="/staff/tournaments/:tournamentId/athletes" element={<StaffAthletesRoute />} /></Routes></MemoryRouter>);
   expect((await screen.findByText(/Inscrições totais: 0/)).parentElement).toHaveTextContent("Confirmadas: 0");
 });
@@ -56,7 +61,7 @@ it("shows an unlimited capacity and zero registrations in the summary", async ()
 
 it("shows a missing historical product and retries unavailable totals", async () => {
   vi.mocked(listStaffRegistrations).mockResolvedValueOnce([{ product_name: null, registration_number: "R1", full_name: "Ana", social_name: null, registration_status: "confirmed", parental_consent_required: false, tags: [] }]);
-  vi.mocked(getRegistrationSummary).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ ...summary, counts: { total: 1, confirmed: 0, cancelled: 0, occupied_seats: 0 }, capacity: 0, remaining_seats: 0 });
+  vi.mocked(getRegistrationSummary).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ ...summary, counts: { total: 1, confirmed: 0, cancelled: 0, occupied_seats: 0 }, disciplines: [{ id: 1, discipline: "longsword" as const, capacity: 0, occupied: 0 }] });
   renderWithQuery(<MemoryRouter initialEntries={["/staff/tournaments/42/athletes"]}><Routes><Route path="/staff/tournaments/:tournamentId/athletes" element={<StaffAthletesRoute />} /></Routes></MemoryRouter>);
   expect(await screen.findByRole("cell", { name: "Indisponível" })).toBeInTheDocument();
   expect(await screen.findByRole("alert")).toHaveTextContent("Resumo indisponível");

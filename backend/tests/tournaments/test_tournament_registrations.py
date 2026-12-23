@@ -103,6 +103,8 @@ def _post_registration(
             session.flush()
             offering = TournamentProduct(tournament_id=tournament_id, product_id=product.id)
             session.add(offering)
+            from app.tournaments.services.discipline_entries import configure_offering
+            configure_offering(session, offering)
             session.add(Price(product_id=product.id, amount=Decimal("100.00")))
             session.flush()
         price = session.scalar(select(Price).where(Price.product_id == offering.product_id))
@@ -164,6 +166,7 @@ def _event(*, internal=False, **overrides):
     return {
         "name": "Fixture Tournament",
         "slug": f"fixture-{_slug_serial}",
+        "bracket_settings": {"modalities": [{"modality": "longsword", "competitor_capacity": overrides.pop("competitor_capacity", None)}]},
         "starts_at": "2027-01-17T12:00:00Z",
         "is_internal": internal,
         "registration_opens_on": "2026-10-01",
@@ -295,7 +298,7 @@ def test_list_registrations_returns_own_rows_for_participants_and_all_rows_for_a
     """Each participant lists only their registrations. Admins list everyone. Guests get 401."""
     client, key, db_session, _storage = setup
     event_id = _create_event(client, key)
-    internal_id = _create_event(client, key, internal=True)
+    internal_tournament_id = _create_event(client, key, internal=True)
     owner_a_id = uuid4()
     owner_b_id = uuid4()
     owner_a = _headers(key, user_id=owner_a_id, email="a@example.test")
@@ -345,7 +348,7 @@ def test_list_registrations_returns_own_rows_for_participants_and_all_rows_for_a
     regular = _headers(key)
     assert (
         client.get(
-            f"/api/tournaments/{internal_id}/registrations", headers=regular
+            f"/api/tournaments/{internal_tournament_id}/registrations", headers=regular
         ).status_code
         == 404
     )
@@ -422,7 +425,7 @@ def test_authentication_owner_claims_and_required_input(setup):
                 email="F.I.X.T.U.R.E@example.test",
                 hema_experience_description=None,
                 hema_started_year=2020,
-                school_or_team_name="",
+                club="",
                 instructor_name="",
                 state_or_province="",
                 category_or_eligibility_note="",
@@ -494,27 +497,27 @@ def test_internal_participation_and_tournament_scope(setup):
     An inscription number from one tournament is not found on another.
     """
     client, key, _, _storage = setup
-    public_id = _create_event(client, key)
-    internal_id = _create_event(client, key, internal=True)
+    public_tournament_id = _create_event(client, key)
+    internal_tournament_id = _create_event(client, key, internal=True)
     regular = _headers(key)
     member = _headers(key, role="guild_member")
-    assert _post_registration(client, internal_id, regular).status_code == 404
-    created = _post_registration(client, internal_id, member)
+    assert _post_registration(client, internal_tournament_id, regular).status_code == 404
+    created = _post_registration(client, internal_tournament_id, member)
     assert created.status_code == 201
     number = created.json()["registration_number"]
     assert (
         client.get(
-            f"/api/tournaments/{internal_id}/registrations/{number}", headers=regular
+            f"/api/tournaments/{internal_tournament_id}/registrations/{number}", headers=regular
         ).status_code
         == 404
     )
     assert (
         client.get(
-            f"/api/tournaments/{public_id}/registrations/{number}", headers=member
+            f"/api/tournaments/{public_tournament_id}/registrations/{number}", headers=member
         ).status_code
         == 404
     )
-    assert _post_registration(client, public_id, member).status_code == 201
+    assert _post_registration(client, public_tournament_id, member).status_code == 201
 
 
 def test_normalized_duplicates_repeated_create_and_cancelled_replacement(setup):
@@ -842,7 +845,7 @@ def test_payment_proof_presigned_submit_replace_and_read(setup):
         select(Tournament).where(Tournament.id == event_id)
     )
     serial_before = tournament_before.next_registration_number
-    capacity_before = tournament_before.competitor_capacity
+    capacity_before = tournament_before.disciplines[0].competitor_capacity
 
     proof_base = f"/api/tournaments/{event_id}/registrations/{number}/payment-proof"
     other = _headers(key, email="other@example.test")
@@ -922,7 +925,7 @@ def test_payment_proof_presigned_submit_replace_and_read(setup):
         select(Tournament).where(Tournament.id == event_id)
     )
     assert tournament_after.next_registration_number == serial_before
-    assert tournament_after.competitor_capacity == capacity_before
+    assert tournament_after.disciplines[0].competitor_capacity == capacity_before
     assert client.get(f"{proof_base}", headers=other).status_code == 404
 
 
@@ -1184,12 +1187,14 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
             slug=f"concurrent-{uuid4().hex}",
             starts_at=datetime(2027, 1, 17, 12, tzinfo=UTC),
             is_internal=False,
-            competitor_capacity=0,
             registration_opens_on=date(2026, 10, 1),
             registration_closes_on=date(2026, 10, 31),
         )
         session.add(event)
         session.flush()
+        from app.tournaments.services.bracket_settings import replace_bracket_settings
+        from app.tournaments.services.discipline_entries import configure_offering
+        replace_bracket_settings(session,event,{"modalities":[{"modality":"longsword","competitor_capacity":0}]})
         product = Product(name="Concurrent entry", description="Tournament entry")
         session.add(product)
         session.flush()
@@ -1197,6 +1202,7 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
         price = Price(product_id=product.id, amount=Decimal("100.00"))
         session.add_all([offering, price])
         session.flush()
+        configure_offering(session,offering)
         offering_id, price_id = offering.id, price.id
         session.commit()
         event_id = event.id
@@ -1452,6 +1458,8 @@ def _staff_update_payload(client, event_id, key, **changes):
     )
     assert response.status_code == 200, response.text
     current = response.json()
+    if "competitor_capacity" in changes:
+        current["bracket_settings"]["modalities"][0]["competitor_capacity"] = changes.pop("competitor_capacity")
     return {
         **{name: current[name] for name in TournamentCreate.model_fields},
         **changes,
@@ -1519,7 +1527,8 @@ def test_staff_capacity_and_deletion_preserve_closed_registered_tournament(setup
     event_id = _create_event(client, key)
     assert _post_registration(client, event_id, _headers(key)).status_code == 201
     registration = session.scalar(select(TournamentRegistration))
-    registration.registration_status = "confirmed"
+    from app.tournaments.services.discipline_entries import allocate_entries
+    allocate_entries(session, registration)
     session.commit()
     admin = _headers(key, role="admin")
     rejected = _staff_update_payload(client, event_id, key, competitor_capacity=0)
@@ -1543,7 +1552,7 @@ def test_staff_capacity_and_deletion_preserve_closed_registered_tournament(setup
         == 409
     )
     session.expire_all()
-    assert session.get(Tournament, event_id).competitor_capacity == 1
+    assert session.get(Tournament, event_id).disciplines[0].competitor_capacity == 1
     assert (
         session.scalar(select(TournamentRegistration)).registration_status
         == "confirmed"
@@ -1989,6 +1998,33 @@ def test_registration_records_displayed_policies_and_rejects_replacement(
     assert storage.objects[storage_key][0] == _pdf_bytes(b"second.pdf")
 
 
+def test_engine_migration_preserves_club_when_renaming_registration_field(setup):
+    """A registration keeps its affiliation across the master and engine schemas."""
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import text
+
+    client, key, session, _ = setup
+    event = _create_event(client, key)
+    response = _post_registration(client, event, _headers(key), _registration(club="Fixture Club"))
+    assert response.status_code == 201, response.text
+
+    connection = session.connection()
+    config = Config()
+    config.set_main_option("script_location", "alembic")
+    config.attributes["connection"] = connection
+
+    command.downgrade(config, "7413b618a82b")
+    assert connection.scalar(text(
+        "SELECT school_or_team_name FROM public.tournament_registrations"
+    )) == "Fixture Club"
+    connection.execute(text(
+        "UPDATE public.tournament_registrations SET school_or_team_name = 'Updated Club'"
+    ))
+    command.upgrade(config, "head")
+    assert connection.scalar(text("SELECT club FROM public.tournament_registrations")) == "Updated Club"
+
+
 def test_policy_migration_preserves_earlier_acceptances_and_uploads(setup):
     """PRIV-003/009: remove obsolete columns and keep earlier evidence and files."""
     from alembic import command
@@ -2050,6 +2086,9 @@ def test_policy_migration_preserves_earlier_acceptances_and_uploads(setup):
             assert after == rows
 
     owner = _headers(key)
+    # Existing master tournaments receive their discipline through manual setup.
+    from app.tournaments.services.bracket_settings import replace_bracket_settings
+    replace_bracket_settings(session,session.get(Tournament,event),{"modalities":[{"modality":"longsword"}]})
     with_documents = _post_registration(client, event, owner)
     assert with_documents.status_code == 201, with_documents.text
     assert with_documents.json()["rules_version_id"] == current_rules

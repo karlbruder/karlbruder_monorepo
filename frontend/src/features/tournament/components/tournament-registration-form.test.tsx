@@ -3,15 +3,16 @@ vi.mock("@/lib/supabase-client", () => ({ supabase: { auth: { getSession: vi.fn(
 import { renderWithQuery as render } from "@/testing/render-with-query";
 import { acceptanceEvidence } from "@/testing/acceptance-evidence";
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setTestLanguage } from '@/testing/set-test-language'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { Session } from '@supabase/supabase-js'
 import TournamentRegistrationForm from '@/features/tournament/components/tournament-registration-form'
-import type { Tournament } from '@/features/tournament/api/tournaments'
-import { getTournamentProducts } from '@/features/tournament/api/tournaments'
+import type { Tournament } from "@/features/tournament/api/tournament-event";
+import { getTournamentProducts } from "@/features/tournament/api/tournament-offered-products";
 import { getTags } from '@/features/tournament/api/tournament-tags'
 
-vi.mock('@/features/tournament/api/tournaments', async (importOriginal) => ({
-  ...await importOriginal<typeof import('@/features/tournament/api/tournaments')>(),
+vi.mock('@/features/tournament/api/tournament-offered-products', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/features/tournament/api/tournament-offered-products')>(),
   getTournamentProducts: vi.fn(),
 }))
 
@@ -22,7 +23,6 @@ const tournament: Tournament = {
   id: 42,
   name: 'Monomachia Karlbrüder 2027',
   slug: 'monomachia-2027',
-  discipline: 'longsword',
   starts_at: '2027-01-17T12:00:00Z',
   location: null,
   registration_opens_on: '2026-11-01',
@@ -172,7 +172,8 @@ describe('Athlete submits their own registration and sees the result', () => {
   it('renders the server-provided English declaration and submits its token without an image choice', async () => {
     const request = vi.fn().mockResolvedValue(response(201, created))
     vi.stubGlobal('fetch', request)
-    render(<TournamentRegistrationForm tournament={tournament} user={session.user} language="en" />)
+    await setTestLanguage('en')
+    render(<TournamentRegistrationForm tournament={tournament} user={session.user} />)
     expect(screen.getByRole('checkbox', { name: 'Sample rules declaration *' })).toBeInTheDocument()
     expect(screen.getAllByRole('checkbox')).toHaveLength(7)
     expect(screen.getAllByRole("checkbox").map(checkbox => checkbox.getAttribute("name"))).toEqual([
@@ -199,10 +200,11 @@ describe('Athlete submits their own registration and sees the result', () => {
     expect(screen.getByText(/not yet confirmed or reserved/)).toBeInTheDocument()
   })
 
-  it('shows English validation without sending or preaccepting declarations', () => {
+  it('shows English validation without sending or preaccepting declarations', async () => {
+    await setTestLanguage('en')
     const request = vi.fn()
     vi.stubGlobal('fetch', request)
-    render(<TournamentRegistrationForm tournament={tournament} user={session.user} language="en" />)
+    render(<TournamentRegistrationForm tournament={tournament} user={session.user} />)
     fireEvent.submit(screen.getByRole('form', { name: 'Registration form' }))
     expect(request).not.toHaveBeenCalled()
     expect(screen.getByText('Review the highlighted fields before submitting.')).toBeInTheDocument()
@@ -220,9 +222,10 @@ describe('Athlete submits their own registration and sees the result', () => {
     [401, null, 'Your session expired.'],
     [503, null, 'We could not submit the registration now.'],
   ])('shows HTTP %i in English and retains entered fields', async (status, detail, expected) => {
+    await setTestLanguage('en')
     const request = vi.fn().mockResolvedValue(response(status, { detail }))
     vi.stubGlobal('fetch', request)
-    render(<TournamentRegistrationForm tournament={tournament} user={session.user} language="en" />)
+    render(<TournamentRegistrationForm tournament={tournament} user={session.user} />)
     await fillRequiredEnglish()
     fireEvent.submit(screen.getByRole('form', { name: 'Registration form' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(expected)
@@ -238,7 +241,7 @@ describe('Athlete submits their own registration and sees the result', () => {
     await fillRequired()
     change(/Nome social/, ' Ana ')
     change(/Estado \/ província/, 'SP')
-    change(/Escola \/ equipe/, ' Escola Teste ')
+    change(/Clube/, ' Escola Teste ')
     change(/Instrutor responsável/, ' Instrutor Teste ')
     change(/Referência HEMA Ratings/, ' profile-123 ')
     change(/Lateralidade/, 'left')
@@ -260,7 +263,7 @@ describe('Athlete submits their own registration and sees the result', () => {
       full_name: 'Ana Teste', social_name: 'Ana', birth_date: '2000-01-01',
       identity_document_type: 'passport', identity_document_number: 'AB-123', email: 'athlete@example.test',
       phone: '+55 11 0000-0000', city: 'São Carlos', state_or_province: 'SP', country: 'Brasil',
-      school_or_team_name: 'Escola Teste', instructor_name: 'Instrutor Teste',
+      club: 'Escola Teste', instructor_name: 'Instrutor Teste',
       hema_experience_description: '2 anos', hema_started_year: null,
       previous_tournament_count: 0, hema_ratings_reference: 'profile-123', handedness: 'left',
       category_or_eligibility_note: 'Categoria iniciante', emergency_contact_name: 'Contato Teste',
@@ -464,12 +467,13 @@ describe('Athlete submits their own registration and sees the result', () => {
     expect(screen.getByRole('form', { name: 'Formulário de inscrição' })).toBeInTheDocument()
   })
 
-  it.each(['pt', 'en'] as const)('shows the document card and one missing policy in %s', (language) => {
+  it.each(['pt', 'en'] as const)('shows the document card and one missing policy in %s', async (language) => {
+    await setTestLanguage(language)
     const partial = { ...tournamentWithPolicies, acceptance_content: {
       ...tournamentWithPolicies.acceptance_content,
       [language]: { ...tournamentWithPolicies.acceptance_content[language], policies: { ...policies, cancellation_policy: { document: null } } },
     } }
-    render(<TournamentRegistrationForm tournament={partial} user={session.user} language={language} />)
+    render(<TournamentRegistrationForm tournament={partial} user={session.user} />)
     const card = screen.getByRole('region', { name: /Documentos do torneio|Tournament documents/ })
     expect(within(card).getByRole('button', { name: /rules-v1.pdf/ })).toBeInTheDocument()
     expect(within(card).getAllByText(/conteúdo ainda não disponível|content is not yet available/i)).toHaveLength(1)
@@ -486,8 +490,9 @@ describe('Athlete submits their own registration and sees the result', () => {
     expect(screen.getByRole('link', { name: /Política de Privacidade/ })).toHaveAttribute('target', '_blank')
   })
 
-  it('labels the minor document as a parental consent form in English', () => {
-    render(<TournamentRegistrationForm tournament={tournament} user={session.user} language="en" />)
+  it('labels the minor document as a parental consent form in English', async () => {
+    await setTestLanguage('en')
+    render(<TournamentRegistrationForm tournament={tournament} user={session.user} />)
     fireEvent.change(screen.getByLabelText(/Date of birth/), { target: { value: '2010-06-01' } })
     expect(screen.getByLabelText(/Signed parental consent form/)).toBeInTheDocument()
   })
@@ -517,7 +522,8 @@ it('retries a failed policy file request and opens the exact version without cha
   const tab = { opener: window, closed: false, location: { replace: vi.fn() }, close: vi.fn() }
   vi.stubGlobal('open', vi.fn(() => tab))
   vi.stubGlobal('fetch', request)
-  render(<TournamentRegistrationForm tournament={tournamentWithPolicies} user={session.user} language="en" />)
+  await setTestLanguage('en')
+  render(<TournamentRegistrationForm tournament={tournamentWithPolicies} user={session.user} />)
   const rules = screen.getByRole('button', { name: /Regras especiais · rules-v1.pdf/ })
   const cancellation = screen.getByRole('button', { name: /Política de cancelamento · cancellation.pdf/ })
   expect(cancellation).toHaveTextContent('PNG')
@@ -563,7 +569,8 @@ it('keeps the policy control pending until the file body arrives and reports an 
   vi.stubGlobal('fetch', vi.fn()
     .mockResolvedValueOnce(response(200, { download_url: 'https://files.example.test/rules' }))
     .mockResolvedValueOnce({ ok: true, blob: () => pendingFile }))
-  render(<TournamentRegistrationForm tournament={tournamentWithPolicies} user={session.user} language="en" />)
+  await setTestLanguage('en')
+  render(<TournamentRegistrationForm tournament={tournamentWithPolicies} user={session.user} />)
   const rules = screen.getByRole('button', { name: /Regras especiais · rules-v1.pdf/ })
 
   fireEvent.click(rules)
@@ -577,7 +584,7 @@ it('keeps the policy control pending until the file body arrives and reports an 
 })
 
 it('opens a custom document from its tile without adding a declaration', async () => {
-  const guide = { id: 23, document_id: 23, title: "Competitor's Guide", original_file_name: 'guide.pdf', content_type: 'application/pdf' }
+  const guide = { id: 23, document_id: 23, is_public: false, title: "Competitor's Guide", original_file_name: 'guide.pdf', content_type: 'application/pdf' }
   const signedUrl = 'https://files.example.test/guide'
   const objectUrl = 'blob:http://localhost/guide'
   const request = vi.fn()
@@ -587,7 +594,8 @@ it('opens a custom document from its tile without adding a declaration', async (
   vi.stubGlobal('URL', class extends URL { static createObjectURL = vi.fn(() => objectUrl) })
   vi.stubGlobal('fetch', request)
   vi.stubGlobal('open', vi.fn(() => tab))
-  render(<TournamentRegistrationForm tournament={tournament} user={session.user} language="en" additionalDocuments={[guide]} />)
+  await setTestLanguage('en')
+  render(<TournamentRegistrationForm tournament={tournament} user={session.user} additionalDocuments={[guide]} />)
   const card = screen.getByRole('region', { name: 'Tournament documents' })
   expect(card.nextElementSibling).toContainElement(screen.getByRole('heading', { name: /Safety and participation/ }))
   expect(screen.queryByRole('checkbox', { name: /Competitor's Guide/ })).not.toBeInTheDocument()

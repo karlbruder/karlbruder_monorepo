@@ -6,7 +6,7 @@ test.describe('Tournament registration', () => {
   test('Guest signs in and registers for the selected tournament', async ({ page }, testInfo) => {
     const { registration_tournament_id: tournamentId } = fixtureData()
 
-    await page.goto(`/tournaments/registration?tournament_id=${tournamentId}`)
+    await page.goto(`/tournaments/${tournamentId}/registration`)
     await expect(page.getByRole('heading', { name: 'E2E Registration' })).toBeVisible()
     await capture(page, testInfo, '01-guest-selected-tournament')
     await page.getByRole('link', { name: 'Entrar com e-mail' }).click()
@@ -14,7 +14,7 @@ test.describe('Tournament registration', () => {
     await page.getByLabel('E-mail', { exact: true }).fill('participant@example.test')
     await page.getByLabel('Senha', { exact: true }).fill(fixturePassword)
     await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-    await expect(page).toHaveURL(new RegExp(`/tournaments/registration\\?tournament_id=${tournamentId}$`))
+    await expect(page).toHaveURL(new RegExp(`/tournaments/${tournamentId}/registration$`))
     await expect(page.getByRole('form', { name: 'Formulário de inscrição' })).toBeVisible()
 
     const form = page.getByRole('form', { name: 'Formulário de inscrição' })

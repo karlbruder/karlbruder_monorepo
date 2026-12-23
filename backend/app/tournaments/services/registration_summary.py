@@ -13,7 +13,7 @@ from app.karlmart.catalog.models import Price, Product
 from app.karlmart.orders.models import OrderItem
 from app.karlmart.payments.models import Payment, Refund
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
-from app.tournaments.models import RegistrationUpgradeEvent, Tournament, TournamentProduct, TournamentRegistration
+from app.tournaments.models import RegistrationUpgradeEvent, TournamentDisciplineEntry, Tournament, TournamentProduct, TournamentRegistration
 
 
 def read_tournament_registration_summary(
@@ -49,6 +49,9 @@ def read_tournament_registration_summary(
         .group_by(RegistrationUpgradeEvent.registration_id)
         .subquery()
     )
+    seats = (select(TournamentDisciplineEntry.registration_id, func.count().label("occupied"))
+        .where(TournamentDisciplineEntry.status == "confirmed")
+        .group_by(TournamentDisciplineEntry.registration_id).subquery())
     latest_upgrade = RegistrationUpgradeEvent.__table__.alias("latest_upgrade")
     r = TournamentRegistration
     include_price = (r.registration_status != "cancelled") | (
@@ -60,7 +63,6 @@ def read_tournament_registration_summary(
     stmt = (
         select(
             Tournament.id,
-            Tournament.competitor_capacity,
             TournamentProduct.id.label("offering_id"),
             Product.name,
             Product.is_active,
@@ -73,9 +75,7 @@ def read_tournament_registration_summary(
             func.count(r.id)
             .filter(r.registration_status == "cancelled")
             .label("cancelled"),
-            func.count(r.id)
-            .filter(r.registration_status == "confirmed", TournamentProduct.consumes_capacity.is_(True))
-            .label("occupied"),
+            func.coalesce(func.sum(seats.c.occupied).filter(r.registration_status != "cancelled", TournamentProduct.consumes_capacity.is_(True)),0).label("occupied"),
             func.coalesce(func.sum(price), 0).label("prices"),
             func.coalesce(func.sum(discount), 0).label("discounts"),
             func.count(r.id)
@@ -93,6 +93,7 @@ def read_tournament_registration_summary(
                 r.tournament_product_id == TournamentProduct.id,
             ),
         )
+        .outerjoin(seats,seats.c.registration_id == r.id)
         .outerjoin(OrderItem, OrderItem.id == r.order_item_id)
         .outerjoin(upgrades, upgrades.c.registration_id == r.id)
         .outerjoin(latest_upgrade, latest_upgrade.c.id == upgrades.c.latest_id)
@@ -100,7 +101,6 @@ def read_tournament_registration_summary(
         .where(Tournament.id == tournament_id)
         .group_by(
             Tournament.id,
-            Tournament.competitor_capacity,
             TournamentProduct.id,
             Product.id,
             Product.name,
@@ -136,15 +136,13 @@ def read_tournament_registration_summary(
         for key in ("total", "confirmed", "cancelled", "occupied_seats")
     }
     missing = sum(row.missing_prices for row in rows)
-    capacity = rows[0].competitor_capacity
+    from .capacity import discipline_capacities
+    capacities = discipline_capacities(session,tournament_id)
     return {
         "tournament_id": tournament_id,
         "generated_at": datetime.now(UTC),
         "counts": totals,
-        "capacity": capacity,
-        "remaining_seats": None
-        if capacity is None
-        else capacity - totals["occupied_seats"],
+        "disciplines": capacities,
         "money": {
             "currency": "BRL",
             "registration_prices": _summary_metric(sum(row.prices for row in rows), missing),

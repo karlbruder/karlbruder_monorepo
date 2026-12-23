@@ -1,20 +1,18 @@
-import { appCopy } from "@/utils/app-copy";
-import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
+import { useTranslation } from "react-i18next";
+import { type TranslationKey } from "@/lib/i18n";
 
 export function GoogleSignInButton({
-  language,
   loading,
   onSignIn,
   secondary = true,
-  labelKey = "Continuar com Google",
+  labelKey = "continueWithGoogle",
 }: {
-  language: AppLanguage;
   loading: boolean;
   onSignIn: () => Promise<void>;
   secondary?: boolean;
-  labelKey?: AppCopyKey;
+  labelKey?: TranslationKey;
 }) {
-  const t = (key: AppCopyKey) => appCopy(language, key);
+  const { t } = useTranslation("common");
   return (
     <button
       className={`google-btn${secondary ? " secondary" : ""}`}
@@ -22,7 +20,7 @@ export function GoogleSignInButton({
       onClick={onSignIn}
       disabled={loading}
     >
-      {t(loading ? "Entrando..." : labelKey)}
+      {t(loading ? "signingIn" : labelKey)}
     </button>
   );
 }

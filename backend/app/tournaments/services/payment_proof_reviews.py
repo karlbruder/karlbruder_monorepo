@@ -20,7 +20,7 @@ from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
 from app.core.files import FileStorage
-from app.tournaments.services.capacity import count_occupied_seats, registration_consumes_capacity
+from app.tournaments.services.capacity import discipline_capacities, registration_consumes_capacity
 from app.tournaments.exceptions import (
     RegistrationResourceNotFoundError,
     RegistrationConflictError,
@@ -153,7 +153,6 @@ def read_payment_review(
         .where(PaymentProofReview.document_id.in_(proof_ids))
         .order_by(PaymentProofReview.id)
     )
-    confirmed_count = count_occupied_seats(session, tournament.id)
     selected_id = proof_ids[0] if proof_ids else None
     if document_id is not None:
         selected_id = document_id
@@ -165,8 +164,7 @@ def read_payment_review(
             select(OrderItem.unit_amount).where(OrderItem.id == registration.order_item_id)
         ),
         payment_due_at=tournament.payment_due_at,
-        competitor_capacity=tournament.competitor_capacity,
-        confirmed_count=confirmed_count,
+        disciplines=discipline_capacities(session, tournament.id),
         equipment_requirements=tournament.equipment_requirements,
         latest_document_id=selected_id,
         documents=[
@@ -316,14 +314,11 @@ def _approve_registration_payment(
         return
     if not initial:
         return
-    confirmed = count_occupied_seats(session, tournament.id)
-    registration.registration_status = (
-        "confirmed"
-        if not registration_consumes_capacity(session, registration)
-        or tournament.competitor_capacity is None
-        or confirmed < tournament.competitor_capacity
-        else "waitlist"
-    )
+    if registration_consumes_capacity(session, registration):
+        from .discipline_entries import allocate_entries
+        allocate_entries(session, registration)
+    else:
+        registration.registration_status = "confirmed"
 
 
 def record_payment_review_decision(

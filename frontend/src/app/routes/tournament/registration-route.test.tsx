@@ -26,7 +26,6 @@ const tournament = {
   id: 42,
   name: 'Monomachia Karlbrüder 2027',
   slug: 'monomachia-2027',
-  discipline: 'longsword',
   starts_at: '2027-01-17T12:00:00Z',
   location: null,
   registration_opens_on: '2026-11-01',
@@ -41,23 +40,15 @@ const signedInSession = {
   user: { id: 'athlete-uuid', email: 'athlete@example.test', user_metadata: {} },
 } as Session
 
-const monomachiaListUrl = '/api/tournaments?name=Monomachia&starts_from=2027-01-01&starts_to=2027-12-31&limit=2'
-
-function catalogBody(response: unknown) {
-  if (response && typeof response === 'object' && 'items' in response) return response
-  if (response === null) return { items: [], total: 0, limit: 2, offset: 0 }
-  return { items: [response], total: 1, limit: 2, offset: 0 }
-}
-
 function mockTournament(response: unknown = tournament) {
   const request = vi.fn(async (url: string) => {
-    if (url.endsWith('/api/tournaments/42/registrations') || url.endsWith('/api/tournaments/42/documents')) {
+    if (url.endsWith('/registrations') || url.endsWith('/documents') || url.endsWith('/products')) {
       return { ok: true, status: 200, json: async () => [] }
     }
     return {
       ok: true,
       status: 200,
-      json: async () => catalogBody(response),
+      json: async () => response,
     }
   })
   vi.stubGlobal('fetch', request)
@@ -69,7 +60,7 @@ function App() {
 }
 
 function renderApp() {
-  const entry = `${window.location.pathname}${window.location.search}` || '/tournaments/registration'
+  const entry = `${window.location.pathname}${window.location.search}` || '/tournaments/42/registration'
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <App />
@@ -78,7 +69,7 @@ function renderApp() {
 }
 
 beforeEach(() => {
-  window.history.replaceState({}, '', '/tournaments/registration')
+  window.history.replaceState({}, '', '/tournaments/42/registration')
   window.localStorage.clear()
   vi.stubEnv('VITE_API_BASE_URL', '/api')
   vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: null }, error: null })
@@ -96,10 +87,10 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('Monomachia registration entry', () => {
+describe('Tournament registration entry', () => {
   it('uses the URL language before the saved preference, localizes facts, and keeps OAuth on that route', async () => {
     window.localStorage.setItem('registrationLanguage', 'pt')
-    window.history.replaceState({}, '', '/tournaments/registration?source=landing&lang=en')
+    window.history.replaceState({}, '', '/tournaments/42/registration?source=landing&lang=en')
     renderApp()
 
     expect(await screen.findByRole('heading', { name: tournament.name })).toBeInTheDocument()
@@ -112,13 +103,13 @@ describe('Monomachia registration entry', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }))
     await waitFor(() => expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/tournaments/registration?source=landing&lang=en` },
+      options: { redirectTo: `${window.location.origin}/tournaments/42/registration?source=landing&lang=en` },
     }))
   })
 
   it('falls back from an invalid URL language to the saved preference and preserves other query parameters on switch', async () => {
     window.localStorage.setItem('registrationLanguage', 'en')
-    window.history.replaceState({}, '', '/tournaments/registration?source=landing&lang=fr')
+    window.history.replaceState({}, '', '/tournaments/42/registration?source=landing&lang=fr')
     renderApp()
     expect(await screen.findByRole('heading', { name: 'Personal registration' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /^Language/ }))
@@ -129,7 +120,7 @@ describe('Monomachia registration entry', () => {
   })
 
   it('defaults to Portuguese for an invalid language with no saved preference and retains a switch after remount', async () => {
-    window.history.replaceState({}, '', '/tournaments/registration?lang=invalid')
+    window.history.replaceState({}, '', '/tournaments/42/registration?lang=invalid')
     const view = renderApp()
     expect(await screen.findByRole('heading', { name: 'Inscrição pessoal' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /^Idioma/ }))
@@ -142,7 +133,7 @@ describe('Monomachia registration entry', () => {
   })
 
   it('shows a session restoration error in English on the private route', async () => {
-    window.history.replaceState({}, '', '/tournaments/registration?lang=en')
+    window.history.replaceState({}, '', '/tournaments/42/registration?lang=en')
     vi.mocked(supabase.auth.getSession).mockRejectedValue(new Error('auth unavailable'))
     renderApp()
     expect(await screen.findByRole('alert')).toHaveTextContent('We could not restore your session.')
@@ -150,7 +141,7 @@ describe('Monomachia registration entry', () => {
   })
 
   it('translates sign-out errors on the English private route', async () => {
-    window.history.replaceState({}, '', '/tournaments/registration?lang=en')
+    window.history.replaceState({}, '', '/tournaments/42/registration?lang=en')
     vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null })
     vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: { message: 'unavailable' } } as Awaited<ReturnType<typeof supabase.auth.signOut>>)
     renderApp()
@@ -173,13 +164,13 @@ describe('Monomachia registration entry', () => {
     expect(screen.getAllByRole('checkbox').every((checkbox) => !(checkbox as HTMLInputElement).checked)).toBe(true)
     expect(window.location.search).toBe('?lang=en')
   })
-  it('loads the unique Monomachia catalog match through /api and leaves unknown event facts unconfirmed', async () => {
+  it('loads the selected tournament through /api and leaves unknown event facts unconfirmed', async () => {
     const request = mockTournament()
     renderApp()
 
     expect(await screen.findByRole('heading', { name: tournament.name })).toBeInTheDocument()
-    expect(request).toHaveBeenCalledWith(monomachiaListUrl, expect.objectContaining({ signal: expect.any(AbortSignal) }))
-    expect(screen.getByText('Espada longa (longsword)')).toBeInTheDocument()
+    expect(request).toHaveBeenCalledWith('/api/tournaments/42', expect.objectContaining({ signal: expect.any(AbortSignal) }))
+    expect(screen.queryByText('Espada longa (longsword)')).not.toBeInTheDocument()
     expect(screen.getByText(new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(tournament.starts_at)))).toBeInTheDocument()
     expect(screen.getAllByText('A confirmar')).toHaveLength(1)
     expect(screen.getByText(/De .* a /)).toBeInTheDocument()
@@ -200,12 +191,12 @@ describe('Monomachia registration entry', () => {
   })
 
   it('returns Google sign-in to the registration route with its query string', async () => {
-    window.history.pushState({}, '', '/tournaments/registration?source=landing')
+    window.history.pushState({}, '', '/tournaments/42/registration?source=landing')
     renderApp()
     fireEvent.click(await screen.findByRole('button', { name: 'Entrar com Google' }))
     await waitFor(() => expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/tournaments/registration?source=landing` },
+      options: { redirectTo: `${window.location.origin}/tournaments/42/registration?source=landing` },
     }))
   })
 
@@ -218,7 +209,6 @@ describe('Monomachia registration entry', () => {
   })
 
   it.each([
-    ['multiple matches', { items: [tournament, { ...tournament, id: 43 }], total: 2, limit: 2, offset: 0 }],
     ['an unsafe ID', { ...tournament, id: Number.MAX_SAFE_INTEGER + 1 }],
     ['missing event fields', { id: 42, slug: 'monomachia-2027' }],
   ])('fails closed on %s', async (_case, body) => {
@@ -232,7 +222,7 @@ describe('Monomachia registration entry', () => {
   it('offers retry after a network error and loads the event on retry', async () => {
     const request = vi.fn()
       .mockRejectedValueOnce(new Error('network'))
-      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => catalogBody(tournament) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => tournament })
     vi.stubGlobal('fetch', request)
     renderApp()
     expect(await screen.findByRole('alert')).toHaveTextContent('Tente novamente.')
@@ -256,7 +246,7 @@ function mockLinkedRegistration(status = "waitlist", paymentStatus = 200) {
   vi.stubGlobal("fetch", request); return request;
 }
 it("loads the email-linked registration for a different tournament using the active token", async () => {
-  window.history.replaceState({}, "", "/tournaments/registration?tournament_id=77&registration_number=T77-001");
+  window.history.replaceState({}, "", "/tournaments/77/registration?registration_number=T77-001");
   vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null });
   const request = mockLinkedRegistration(); renderApp();
   await screen.findByText("Lista de espera");
@@ -266,7 +256,7 @@ it("loads the email-linked registration for a different tournament using the act
   expect(screen.queryByRole("form")).not.toBeInTheDocument();
 });
 it("preserves the tournament and exact registration through email and Google sign-in", async () => {
-  const target = "/tournaments/registration?tournament_id=77&registration_number=T77-001&lang=en";
+  const target = "/tournaments/77/registration?registration_number=T77-001&lang=en";
   window.history.replaceState({}, "", target); const request = mockLinkedRegistration(); renderApp();
   const link = await screen.findByRole("link", { name: "Sign in with email" });
   expect(link).toHaveAttribute("href", `/account/sign-in?${new URLSearchParams({ returnTo: target })}`);
@@ -275,7 +265,7 @@ it("preserves the tournament and exact registration through email and Google sig
   await waitFor(() => expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({ provider: "google", options: { redirectTo: `${window.location.origin}${target}` } }));
 });
 it.each(["", "foreign", "cancelled"])("keeps a linked %s outcome separate from another active registration", async scenario => {
-  window.history.replaceState({}, "", "/tournaments/registration?tournament_id=77&registration_number=T77-001");
+  window.history.replaceState({}, "", "/tournaments/77/registration?registration_number=T77-001");
   vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null });
   const request = mockLinkedRegistration(scenario === "cancelled" ? "cancelled" : "waitlist", scenario === "cancelled" ? 200 : 404); renderApp();
   if (scenario === "cancelled") await screen.findByText("Cancelada");
@@ -284,15 +274,17 @@ it.each(["", "foreign", "cancelled"])("keeps a linked %s outcome separate from a
   expect(request.mock.calls.some(([url]) => url.endsWith("/registrations"))).toBe(false);
 });
 it.each([
-  "tournament_id=0&registration_number=T77-001", "tournament_id=oops", "registration_number=T77-001",
-  "tournament_id=77&registration_number=", "tournament_id=77&tournament_id=42", "tournament_id=9007199254740992",
-])("rejects malformed link parameters %s without loading another tournament", async query => {
-  window.history.replaceState({}, "", `/tournaments/registration?${query}`); const request = mockLinkedRegistration(); renderApp();
+  "/tournaments/oops/registration?registration_number=T77-001",
+  "/tournaments/0/registration?registration_number=T77-001",
+  "/tournaments/77/registration?registration_number=",
+  "/tournaments/77/registration?registration_number=T77-001&registration_number=T77-002",
+])("rejects malformed link parameters %s without loading another tournament", async path => {
+  window.history.replaceState({}, "", path); const request = mockLinkedRegistration(); renderApp();
   expect(await screen.findByRole("alert")).toHaveTextContent("Este link de inscrição não é válido.");
   expect(request).not.toHaveBeenCalled();
 });
 it("shows a missing linked tournament without falling back to Monomachia", async () => {
-  window.history.replaceState({}, "", "/tournaments/registration?tournament_id=77&registration_number=T77-001");
+  window.history.replaceState({}, "", "/tournaments/77/registration?registration_number=T77-001");
   vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null });
   const request = vi.fn().mockResolvedValue({ ok: false, status: 404 }); vi.stubGlobal("fetch", request); renderApp();
   await screen.findByRole("alert"); expect(request).toHaveBeenCalledTimes(1); expect(request.mock.calls[0][0]).toBe("/api/tournaments/77");
@@ -307,7 +299,7 @@ it("returns from email sign-in to the exact registration named in the notificati
     vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null });
     signedIn?.(); return { data: { session: signedInSession, user: signedInSession.user }, error: null };
   });
-  window.history.replaceState({}, "", "/tournaments/registration?tournament_id=77&registration_number=T77-001");
+  window.history.replaceState({}, "", "/tournaments/77/registration?registration_number=T77-001");
   mockLinkedRegistration(); renderApp();
   fireEvent.click(await screen.findByRole("link", { name: "Entrar com e-mail" }));
   fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "athlete@example.test" } });
@@ -319,7 +311,7 @@ it("returns from email sign-in to the exact registration named in the notificati
 it("does not contradict a confirmed outcome on the default personal registration page", async () => {
   vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null });
   vi.stubGlobal("fetch", vi.fn(async (url: string) => ({ ok: true, json: async () => {
-    if (url === monomachiaListUrl) return catalogBody(tournament);
+    if (url === "/api/tournaments/42") return tournament;
     if (url.endsWith("/registrations")) return [{ tournament_id: 42, registration_number: "T42-001", registration_status: "confirmed", full_name: "Fixture", email: "athlete@example.test", parental_consent_required: false }];
     if (url.endsWith("/registrations/T42-001")) return { tournament_id: 42, registration_number: "T42-001", registration_status: "confirmed", full_name: "Fixture", email: "athlete@example.test", parental_consent_required: false };
     return { registration_number: "T42-001", registration_status: "confirmed", registration_fee_amount: null, payment_due_at: null, payment_options: { pix: { pix_key: null } }, latest_payment_proof: null, current_review: null };

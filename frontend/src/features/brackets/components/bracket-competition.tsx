@@ -1,0 +1,283 @@
+import { useState } from "react";
+import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { type Phase } from "@/features/brackets/api/competition";
+import { tournamentDisplayName } from "@/features/brackets/utils/tournament-display-name";
+import { CompetitionManage } from "@/features/brackets/components/competition-manage";
+import { CompetitionRanking } from "@/features/brackets/components/competition-ranking";
+import { MatchCard, RoundCard } from "@/features/brackets/components/match-card";
+import { MatchDetail } from "@/features/brackets/components/match-detail";
+import { TournamentOverview } from "@/features/brackets/components/tournament-overview";
+import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
+import { competitionAreas, modalityLabels, type Selection, type Tab } from "@/features/brackets/utils/competition-view";
+import {
+  useCompetition,
+  useCompetitionMutation,
+  useCompetitionOverview,
+} from "@/features/brackets/hooks/use-competition";
+import "@/features/brackets/styles/bracket-competition.css";
+import "@/features/brackets/styles/match-athlete.css";
+import { routes } from "@/routes";
+
+function CompetitionPanel({
+  id,
+  modality,
+  admin,
+  viewerKey,
+  tab,
+}: {
+  id: number;
+  modality: string;
+  admin?: string;
+  viewerKey: string;
+  tab: Tab;
+}) {
+  const { t: tr } = useTranslation("competition");
+  const { t: tErrors } = useTranslation("competitionErrors");
+  const [round, setRound] = useState<number | null>(null);
+  const [detail, setDetail] = useState<Selection | null>(null);
+  const query = useCompetition(id, modality, viewerKey, admin);
+  const mutation = useCompetitionMutation(id, modality, viewerKey, admin);
+
+  if (query.isLoading) return <p role="status">{tr("loadingCompetition")}</p>;
+  if (query.isError || !query.data) {
+    return (
+      <div role="alert" className="bc-panel">
+        <p>{tErrors(competitionErrorKey(query.error))}</p>
+        <button onClick={() => void query.refetch()}>{tr("tryAgain")}</button>
+      </div>
+    );
+  }
+
+  const data = query.data;
+  const { state } = data;
+  const names = Object.fromEntries(state.participants.map(participant => [participant.id, participant.name]));
+  const clubs = Object.fromEntries(state.participants.map(participant => [participant.id, participant.club]));
+  const phase: Phase = tab === "finals" ? "finals" : "qualification";
+  const tiePhase: Phase = phase === "qualification" ? "qualification_ties" : "final_ties";
+  const selected = state[phase].find(item => item.number === round);
+  const detailRound = detail ? state[detail.phase].find(item => item.number === detail.round) : undefined;
+  const detailMatch = detailRound?.matches.find(match => match.id === detail?.match);
+  const rows = phase === "qualification" ? data.standings : data.final_standings;
+  const filtered = selected ? (data.round_standings[`${phase}-${selected.number}`] ?? []) : rows;
+
+  return (
+    <>
+      {mutation.isError && !detail && <p role="alert" className="bc-error">{tErrors(competitionErrorKey(mutation.error))}</p>}
+      {tab === "manage" && admin ? (
+        <CompetitionManage
+          key={`${id}-${modality}-${admin}`}
+          id={id}
+          admin={admin}
+          data={data}
+          act={mutation.mutateAsync}
+          busy={mutation.isPending}
+          openMatch={setDetail}
+        />
+      ) : tab === "results" ? (
+        <section className="bc-panel bc-results">
+          <div className="bc-heading-group">
+            <span className="bc-kicker">{tr("podiumOfficialResults")}</span>
+            <h2>{tr("finalStandings")}</h2>
+          </div>
+          {state.completed ? (
+            <>
+              <div className="bc-podium">
+                {[1, 0, 2].map(index => {
+                  const standing = data.final_standings[index];
+                  return standing ? (
+                    <div key={standing.id} className={`bc-place place-${index + 1}`}>
+                      <span className="bc-podium-medal" aria-hidden="true">{index + 1 === 1 ? "♛" : index + 1 === 2 ? "Ⅱ" : "Ⅲ"}</span>
+                      <span className="bc-place-label">{tr("placeLabel", { place: index + 1 })}</span>
+                      <strong>{standing.name}</strong>
+                      <small className="bc-podium-club">{standing.club}</small>
+                    </div>
+                  ) : null;
+                })}
+              </div>
+              <CompetitionRanking rows={data.final_standings} title={tr("officialResults")} />
+            </>
+          ) : <p className="bc-empty">{tr("podiumUnavailableNotice")}</p>}
+        </section>
+      ) : (
+        <div className="bc-columns">
+          <CompetitionRanking
+            rows={filtered}
+            title={selected ? tr("roundAthletes", { number: selected.number }) : phase === "qualification" ? tr("overallStandings") : tr("finalPhaseStandings")}
+          />
+          <section className="bc-panel bc-confrontations">
+            <div className="bc-row">
+              <h2>{selected ? `${tr("round")} ${selected.number}` : phase === "qualification" ? tr("qualificationRounds") : tr("finalMatches")}</h2>
+              {selected && <button onClick={() => setRound(null)}>{tr("backToRounds")}</button>}
+            </div>
+            {selected ? (
+              <>
+                <p className="bc-muted">{tr("statisticsForThisRound")}</p>
+                {selected.bye && <p>{tr("bye")}: {names[selected.bye]}</p>}
+                <RoundArenaMatches
+                  key={`${phase}-${selected.number}`}
+                  round={selected}
+                  staff={!!admin}
+                  renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} onClick={() => setDetail({ phase, round: selected.number, match: match.id })} />}
+                />
+              </>
+            ) : phase === "finals" ? (
+              <div className={`bc-final-grid${state.finals.some(item => item.arenas?.length) ? " bc-final-arenas" : ""}`}>
+                {state.finals.map(item => (
+                  <div key={item.number} className="bc-final-round">
+                    <RoundCard round={item} onClick={() => setRound(item.number)} />
+                    <RoundArenaMatches
+                      round={item}
+                      staff={!!admin}
+                      renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} onClick={() => setDetail({ phase, round: item.number, match: match.id })} />}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="bc-round-grid">
+                {state.qualification.map(item => <RoundCard key={item.number} round={item} onClick={() => setRound(item.number)} />)}
+              </div>
+            )}
+            {!!state[tiePhase].length && (
+              <>
+                <h3>{tr("tieBreakMatches")}</h3>
+                {state[tiePhase].map(item => (
+                  <div key={item.number}>
+                    <p>{tr("extraRound")} {item.number}</p>
+                    <RoundArenaMatches
+                      round={item}
+                      staff={!!admin}
+                      renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} onClick={() => setDetail({ phase: tiePhase, round: item.number, match: match.id })} />}
+                    />
+                  </div>
+                ))}
+              </>
+            )}
+            {!state[phase].length && <p className="bc-empty">{tr("noMatchesAvailableYet")}</p>}
+          </section>
+        </div>
+      )}
+      {detail && detailRound && detailMatch && (
+        <MatchDetail
+          key={detail.match}
+          m={detailMatch}
+          round={detailRound}
+          phase={detail.phase}
+          names={names}
+          clubs={clubs}
+          admin={tab === "manage" && !!admin}
+          act={mutation.mutateAsync}
+          busy={mutation.isPending}
+          close={() => setDetail(null)}
+          points={detailRound.points ?? state.points}
+          timeLimit={detailRound.match_time_limit_seconds ?? data.modalities.find(item => item.modality === modality)?.match_time_limit_seconds ?? 180}
+        />
+      )}
+    </>
+  );
+}
+
+export function BracketCompetition({
+  id,
+  admin,
+  account,
+  viewerKey,
+  canManage = false,
+}: {
+  id: number;
+  admin?: string;
+  account?: string;
+  viewerKey: string;
+  canManage?: boolean;
+}) {
+  const { t: tr } = useTranslation("competition");
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const overview = useCompetitionOverview(id, viewerKey);
+  const requested = params.get("view");
+  const tab = admin ? "manage" : competitionAreas.find(area => area.id === requested && area.id !== "manage")?.id;
+  const Container = admin ? "section" : "main";
+  const backPath = admin ? routes.staffTournamentHref(id) : routes.tournaments;
+  const choose = (view?: Tab, modality?: string) => {
+    const next = new URLSearchParams(params);
+    if (view && !admin) next.set("view", view);
+    else next.delete("view");
+    if (modality) next.set("modality", modality);
+    setParams(next);
+  };
+
+  if (overview.isLoading) return <Container className="bc-page"><p role="status">{tr("loadingTournament")}</p></Container>;
+  if (!overview.data || overview.isError) return <Container className="bc-page"><p role="alert">{tr("tournamentUnavailable")}</p><Link to={backPath}>{tr("back")}</Link></Container>;
+
+  const tournament = overview.data;
+  const selected = params.get("modality");
+  const current = tournament.modalities.find(modality => modality.modality === selected)?.modality ?? tournament.modalities[0]?.modality;
+  return (
+    <Container className={`bc-page${admin ? " bc-staff-page" : ""}`}>
+      <Link className="bc-back-link" to={backPath}>
+        ← {admin ? tr("manageTournament") : tr("backToTournaments")}
+      </Link>
+      <header className={`bc-hero ${tab ? "bc-hero-compact" : ""}`}>
+        <div className="bc-hero-copy">
+          <small>KARLBRÜDER / {admin ? tr("administration") : tr("competition")}</small>
+          <h1>{tournamentDisplayName(tournament.name, tournament.starts_at)}</h1>
+          {tournament.location && <p>{tournament.location}</p>}
+          {!tab && <div className="bc-hero-tags">{tournament.modalities.map(modality => <span key={modality.modality}>{(modalityLabels[modality.modality] ? tr(modalityLabels[modality.modality]) : modality.modality)}</span>)}</div>}
+        </div>
+        <div className="bc-hero-emblem" aria-hidden="true">⚔</div>
+      </header>
+      {!tab ? (
+        <TournamentOverview
+          t={tournament}
+          account={account}
+          viewerKey={viewerKey}
+          canManage={canManage}
+          onOpen={view => {
+            if (view === "manage") {
+              if (!canManage) return;
+              const search = new URLSearchParams();
+              if (current) search.set("modality", current);
+              navigate({
+                pathname: routes.staffTournamentCompetitionHref(id),
+                search: search.toString(),
+              });
+              return;
+            }
+            choose(view, current);
+          }}
+        />
+      ) : (
+        <>
+          <div className="bc-row bc-section-heading">
+            <div className="bc-heading-group">
+              <span className="bc-kicker">{tr("competitionTitle")}</span>
+              <h2>{admin ? tr("manageMatches") : tr(competitionAreas.find(area => area.id === tab)?.title ?? "")}</h2>
+            </div>
+            {admin ? <Link to={routes.tournamentHref(id)}>{tr("viewPublicPage")}</Link> : <button type="button" onClick={() => choose(undefined, current)}>{tr("tournamentOverview")}</button>}
+          </div>
+          {!current ? (
+            <section className="bc-panel">
+              <p>{tr("disciplinesHaveNotBeenConfiguredYet")}</p>
+              {admin && <Link to={backPath}>{tr("configureTournament")}</Link>}
+            </section>
+          ) : (
+            <>
+              <div className="bc-modality">
+                <label>
+                  <span>{tr("discipline")}</span>
+                  <select value={current} onChange={event => choose(tab, event.target.value)}>
+                    {tournament.modalities.map(modality => <option value={modality.modality} key={modality.modality}>{(modalityLabels[modality.modality] ? tr(modalityLabels[modality.modality]) : modality.modality)}</option>)}
+                  </select>
+                </label>
+                {admin && <span className="bc-chip">{tr("administratorMode")}</span>}
+              </div>
+              <CompetitionPanel key={`${id}-${current}-${tab}-${viewerKey}`} id={id} modality={current} admin={admin} viewerKey={viewerKey} tab={tab} />
+            </>
+          )}
+        </>
+      )}
+    </Container>
+  );
+}

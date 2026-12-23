@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-23
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -23,13 +23,13 @@ An invalid token returns 401, including on routes that allow guests.
 
 The catalog accepts a case-insensitive `name` filter. `starts_from` and `starts_to`
 filter the event start by inclusive calendar dates in UTC−03:00. A tournament slug
-is unique. Staff may provide it or let the application derive it from the name,
-discipline, and event year. Duplicate slugs return 409.
+is unique. Staff may provide it or let the application derive it from the name
+and event year. Duplicate slugs return 409.
 
-`starts_at` and `ends_at` are event timestamps. Registration uses inclusive
+`starts_at` and `ends_at` are event timestamps. The current backend accepts a missing end date. Registration uses inclusive
 `registration_opens_on` and `registration_closes_on` dates in fixed UTC−03:00.
 Staff may close registration independently with `is_registration_closed`.
-A null `competitor_capacity` means unlimited capacity. `payment_due_at` is a
+Each discipline has a capacity. Null means unlimited on a discipline. The tournament-level field mirrors a single discipline and returns null for multiple disciplines. `payment_due_at` is a
 timestamp.
 
 ## Staff tournament configuration
@@ -38,17 +38,27 @@ Only admins can use `/api/staff/tournaments`. Guests receive 401 and signed-in
 non-admins receive 403.
 
 - `GET /api/staff/tournaments` lists all tournaments with pagination.
-- `POST /api/staff/tournaments` creates a tournament.
+- `POST /api/staff/tournaments` creates a tournament with at least one discipline.
 - `GET /api/staff/tournaments/{tournament_id}` reads its configuration.
 - `PUT /api/staff/tournaments/{tournament_id}` replaces the configuration using
   the create fields. The last staff save takes effect.
-- `DELETE /api/staff/tournaments/{tournament_id}` deletes a tournament with no
-  registrations. It returns 204 on success and 409 if a registration exists.
+- `DELETE /api/staff/tournaments/{tournament_id}` returns 204 on success and
+  409 if any registration exists, including a cancelled registration.
 
 Staff projections include `pix_key`. Public catalog responses do not. A duplicate
-slug or a capacity below confirmed participation returns 409. A failed database
-transaction does not publish a partial configuration. Tournament change
-notifications are not implemented. Future results must also prevent deletion.
+slug or a capacity below either confirmed seats or the active roster returns 409. A failed database
+transaction does not publish a partial configuration. Saving configuration sends no automatic notice.
+
+Current gaps against [catalog](../../../specs/tournaments/catalog.md#rules) and
+[ADM-015](../../../specs/tournaments/administration.md#rules) include optional
+end dates, permitting public events to become internal and no explicit check for
+generated brackets or results before deletion. The editor converts local dates
+to UTC timestamps. Direct time-zone questions to the guild by email.
+
+Only a staff IT administrator may exceptionally remove a protected tournament
+directly in the database. Foreign keys may block deletion and cascading deletes
+can remove related records. Review dependencies and the effect on registration
+and competition history before any such intervention.
 
 ## Registration
 
@@ -111,24 +121,29 @@ and at most ten integer digits. Unknown properties are rejected. Existing
 price records and order-item snapshots are unchanged. Staff must review all
 linked tournaments before applying shared changes in the interface.
 
-`GET /api/staff/tournaments/{id}/registration-totals` returns `total`,
-`confirmed_count`, and `competitor_capacity`. Total includes every registration
-status. Capacity is null when unlimited. Only confirmed registrations whose products consume capacity occupy seats. The staff registration list includes `product_name` from the order-item
+`GET /api/staff/tournaments/{id}/registration-totals` returns `total` and
+`confirmed_count`. Total includes every registration
+status. The confirmed count here counts registrations. Use the registration summary for occupied seats by discipline. The staff registration list includes `product_name` from the order-item
 snapshot or null when no snapshot exists. Guests receive 401 and authenticated
 non-admins receive 403 on these staff resources.
 
-`GET /api/staff/tournaments/{id}/registration-summary` returns counts, occupied
-seats, capacity, and product-level and tournament-level monetary metrics. It is
-independent of athlete-list filters. Prices come from order items. Received amounts
-come from verified payments, less completed refunds. Refund eligibility at
-cancellation determines whether cancelled prices remain included. Staff access
-is required.
+The staff athlete list requests `GET /api/staff/tournaments/{id}/registration-summary`
+once per summary load, independently of list filters. Admin access is required.
+The response includes tournament and offering counts, seat availability and BRL
+totals. Discipline counts are grouped separately so one purchase contributes its amount once. Each monetary metric includes a decimal string with
+two fractional digits, a completeness flag and a missing-registration count.
+
+The latest upgrade price takes precedence over the original order item amount.
+The current calculation sums upgrade discounts only. Individual guild subsidies
+under [SUM-005](../../../specs/tournaments/registration-summary.md#rules) are
+still unsupported. A verified zero payment counts when retaining a cancelled
+entry’s price with application refunds disabled. Received includes verified
+payments less refunds marked completed. Returns handled entirely outside the
+application do not change it.
 
 `PATCH /api/staff/tournaments/{id}/products/{offering_id}/capacity` changes
 `consumes_capacity` only before the first purchase of that offering. A later
-change returns 409. New offerings default to true. The migration preserves existing
-seat counts. Follow the [product setup runbook](../../../docs/runbooks/tournament-product-setup.md#one-time-capacity-reconciliation)
-for explicit legacy reconciliation.
+change returns 409. New offerings default to true. Existing events need [manual discipline setup](../../../docs/runbooks/tournament-product-setup.md#existing-tournaments).
 
 ### Reading and editing registrations
 
@@ -151,7 +166,7 @@ form necessary.
 
 Identity uses `identity_document_type` and `identity_document_number`. Other
 participant fields include `social_name`, `state_or_province`,
-`school_or_team_name`, `instructor_name`, `hema_experience_description`,
+`club`, `instructor_name`, `hema_experience_description`,
 `hema_started_year`, `previous_tournament_count`, `hema_ratings_reference`,
 and `category_or_eligibility_note`. Experience may be free text or a start year.
 A HEMA Ratings reference need not be a URL. Category notes are not staff approval.
@@ -176,8 +191,8 @@ reads return `rules_version_id` and `cancellation_policy_version_id`.
 Athletes can open recorded versions from the read-only declarations panel.
 
 The registration form displays uploaded policies and requests an authorized
-download when an athlete opens one. Final legal wording remains open under
-PRIV-Q1.
+download when an athlete opens one. The guild approves wording outside the application under
+[PRIV-012](../../../specs/tournaments/consent-and-privacy.md#rules).
 
 ### Tags
 
@@ -198,8 +213,13 @@ contact details, payment data, and safety notes.
 
 ## Documents and storage
 
+[The tournament document service](services/tournament_documents.py) manages policy
+and additional files, staff publication and anonymous downloads. Public searches
+and guest downloads share the same current-version and visibility checks.
+Registration uploads and the tournament cover have separate access rules.
+
 The core files capability owns `StoredFile`, `ArchivedFile`, and storage
-operations. Tournament services decide each file's purpose, validation, access,
+operations. Archives retain a SHA-256 digest, archival time and available source and final URLs. Tournament services decide each file's purpose, validation, access,
 and retention. There is no generic endpoint that grants access from a file ID.
 Production uses private S3 storage. Local development uses Ministack. See
 [decision 0008](../../../specs/decisions/0008-shared-files-and-archives.md) for
@@ -366,25 +386,28 @@ product and price. Tournament payment settings optionally store a `pix_key`.
 A blank key creates no settings row. The public catalog does not expose the key.
 
 The owner reads `GET .../registrations/{registration_number}/payment` for the
-registration status, purchased price, deadline, optional Pix key, and latest
-proof metadata. Other callers, including admins, receive 404. An absent key is
-returned as null.
+purchased price, verified payment total, deadline, optional Pix key, latest proof
+metadata and proof history. A signed-in user other than the owner receives
+404, even with admin access. An absent key is returned as null.
 
 The owner requests `POST .../payment-proof/upload-url`, uploads using its
 required headers, then submits `storage_key` and `original_file_name` to
 `POST .../payment-proof`. The optional filename supplied when requesting the URL
 also determines the extension retained in storage keys. A first valid proof sets
 `awaiting_payment_confirmation`. Replacement is allowed while awaiting payment
-or confirmation. Earlier proofs are retained, but the owner download route
-`GET .../payment-proof` returns only the latest.
+or confirmation. Confirmed and waitlisted owners can submit additional
+proofs. Cancelled registrations reject new uploads. The owner download route
+`GET .../payment-proof` defaults to the latest proof. Supply `document_id`
+to open an earlier proof belonging to the same registration.
 
 ### Staff review
 
 `GET /api/staff/tournaments/payment-reviews` lists pending reviews across
 tournaments. It supports pagination and an exact `registration_number` filter.
-The queue includes the latest undecided proof for registrations awaiting review,
-including eligible cancelled registrations. It omits contact, identity, safety,
-and storage fields.
+Before the first approval, the queue includes only the newest proof if undecided.
+After approval, every later undecided proof is listed individually. Pending
+proofs remain reviewable after cancellation. The queue omits contact details,
+identity document numbers, safety notes and storage fields.
 
 `GET /api/staff/tournaments/payment-reviews/{registration_number}` returns the
 staff registration projection, price, deadline, capacity, proof history,
@@ -402,13 +425,16 @@ at most two decimal places. Rejection requires a nonblank reason and no amount.
 The amount received can differ from the purchased price. The server records the
 actor and time.
 
-Only the latest undecided proof is eligible. Stale or repeated decisions return
-409. Approval of an active minor's registration also requires a parental form.
+Stale or repeated decisions return 409. Initial approval of an active minor’s
+registration also requires a parental form.
 Payment deadlines and closed registration windows do not prevent review.
 
 Approval records the review, payment, association, and participation outcome in
-one transaction. An active registration becomes `confirmed` or `waitlist` based
-on capacity. Rejection returns an active registration to `awaiting_payment`.
+one transaction. For an active registration, initial approval confirms an
+exempt offering or checks capacity for each selected discipline. A mixed result keeps the overall status on the waitlist until every selection is confirmed. Staff must identify the discipline when more than one entry is waiting.
+Initial rejection returns it to `awaiting_payment`. Additional approvals add
+receipts without changing participation. Additional rejections preserve the
+original approval. Discounts come from complimentary upgrade decisions.
 A new proof clears the current rejection projection while retaining its history.
 A cancelled registration stays cancelled when its pending proof is reviewed.
 
@@ -458,6 +484,59 @@ the reviewed preview. A changed price or verified total rejects the decision.
 See [decision 0012](../../../specs/decisions/0012-registration-upgrades-and-no-downgrades.md)
 for target and financial rules.
 
+## Sporting persistence
+
+Follow the [tournament hierarchy](../../../docs/tournament-model.md#tournament-hierarchy) and [application vocabulary](../../../specs/taxonomy.md#application-vocabulary). A tournament is a competition. Keep `Competition` out of model prefixes and suffixes. A phase groups rounds. A round groups matches. A match records an ordered list of `exchanges` as `MatchExchange` rows.
+
+The discipline defines `max_exchanges_per_match`. A value in `max_exchanges_per_match_by_phase` overrides it for that phase. Publication freezes the effective limit on the round. `Round.pairing_audit` holds the Swiss draw evidence and authorization history. Match rows identify the actual opponents.
+
+Keep competition and Arena error identifiers stable in English for translation. The bracket router distinguishes a rematch decision with `PAIRING_AUTHORIZATION_REQUIRED`. The application explains the conflict in the selected language.
+
+Staff send and receive `bracket_settings` on the tournament API. The
+shared `TournamentBracketSettings` stores `qualification_format` and
+`finals_format`. A value of `none` skips the phase. Both club preferences
+default to false and apply across disciplines. Each modality carries its
+own `competitor_capacity`. Its `TournamentDisciplineRules` stores scoring
+and match limits. Payment review, the waitlist and registration summaries
+report capacity and occupancy in `disciplines`.
+Monomachia-only rules such as the top-four cut live in `services/monomachia.py`.
+The public competition routes keep the existing `/competition/{modality}` paths
+and the nested JSON projection used by the frontend.
+
+Each configured discipline has its own capacity and at most one bracket.
+See the [model map](../../../docs/tournament-model.md) for registration and roster counts. A competitor is a snapshot of a
+person entered in that bracket. The competitor `id` is the identifier used by
+matches, byes, and first blood. The snapshot stores the event-local name,
+club, experience, optional discipline entry link, optional account `user_id`,
+and active flag. Catalog discipline slugs are inserted by seed scripts.
+Matches use their integer primary key in staff actions and result views.
+`display_order` preserves the draw order across pairing edits.
+`round_arena_id` links the match to its optional assignment. The response
+shows the assigned Arena number.
+
+Reserved Swiss pairings live in `swiss_plan_pairings`. Those rows are not official matches.
+A null opponent marks the reserved bye. An early qualification finish is
+recorded with an actor and timestamp on the bracket.
+
+Before the first draw, a null `qualification_round_count` keeps the
+default responsive to capacity changes. The staff response previews that
+default in `qualification_round_count`. It supplies `configured_round_count` for the reset
+control when staff have entered an override. The first draw records the
+effective target in both `qualification_planned_round_count` and
+`qualification_round_count`. Later edits change only `qualification_round_count`.
+Closed qualification rounds determine the completed count. The published ranking is
+`competitors.final_position`. The pairing audit remains JSON on the
+qualification round and is checked against `pairing_audit_schema` before save.
+Standings are calculated from confirmed results.
+
+Sporting configuration and competitor entry stay editable until the tournament
+is finished. A discipline that already has a bracket cannot be removed.
+Published rounds freeze scoring, control points, exchange limits, policy version and duration,
+including tie-break rounds. A competitor who has not appeared in a
+published round stays off the public roster. Qualification-only results
+keep withdrawn competitors readable after publication. Confirmed match
+results stay locked.
+
 ## Code and persistence boundaries
 
 `routers/__init__.py` assembles the routes. `routers/anonymous.py` owns catalog
@@ -470,7 +549,7 @@ requires admin access. Services also enforce record-level rules.
 Tournament services own registration, proof review, and their associations.
 Karlmart owns shared payment and refund facts. Payment review and cancellation
 lock the tournament and registration in the same order and commit related facts
-in one transaction. See the [payment persistence contract](../../../specs/tournaments/payments-and-confirmation.md#persistence-contract),
+in one transaction. See the [payment rules](../../../specs/tournaments/payments-and-confirmation.md#rules),
 [decision 0009](../../../specs/decisions/0009-shared-payments-and-domain-associations.md),
 and [decision 0010](../../../specs/decisions/0010-database-functions-trigger-and-procedures.md).
 

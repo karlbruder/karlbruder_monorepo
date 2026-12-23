@@ -1,7 +1,7 @@
 # Karlbrüder backend
 
 **Created**: 2026-01-09
-**Last updated**: 2026-12-11
+**Last updated**: 2026-12-22
 
 FastAPI service for the Karlbrüder application, using PostgreSQL for persistence and Poetry for dependency management.
 
@@ -111,6 +111,32 @@ Swagger UI is at `/api/docs`, with its redirect helper at
 ReDoc is disabled.
 Throttling is not implemented.
 
+### Identity and staff accounts
+
+Protected routes use a Supabase bearer token. The backend checks its signature
+against the project signing keys (ES256 or RS256), issuer, audience, expiry,
+required claims and authenticated role. `GET /api/users/me` returns the verified
+identity. The subject UUID identifies the owner of a registration. Missing or
+invalid credentials return 401. Verification outages return 503.
+
+Only admins may use these account operations. Other signed-in users receive 403.
+Keep the privileged Supabase key on the backend.
+
+- `GET /api/staff/users` returns account IDs, email addresses and effective roles.
+  Page numbers start at 1. The default page size is 50. The allowed range is 1
+  to 100. Follow `next_page` until null to search the complete directory.
+- `PATCH /api/staff/users/{user_id}` accepts only `role`. Valid values are
+  `regular_user`, `guild_member` and `admin`. The backend updates only
+  `app_metadata.karlbruder_role` through Supabase Auth administration.
+  Invalid requests return 422, missing accounts 404 and provider outages 503.
+  Admin promotions log the actor and target IDs.
+
+Missing or unrecognized role claims resolve to regular user. If the last admin
+is demoted, an authorized Supabase operator can restore the role through Auth
+administration. The account needs refreshed credentials to use the restored role.
+See [identity and access](../specs/identity/authentication-and-access.md#authorization-rules)
+and the [frontend account guide](../frontend/README.md#account-routes-and-supabase-redirect-urls).
+
 ## Database lifecycle
 
 FastAPI lifespan initializes and disposes sync and async resources. Domain workflows
@@ -131,6 +157,8 @@ are provided. Apply Alembic head before starting the API.
 
 These endpoints are public. Database diagnostics report schema presence separately from connectivity. Inspect the response body. They do not verify migrations. Connection failures return 503 and are logged.
 
+**Known gap against [DATA-008](../specs/platform/data-storage.md#rules).** Both database checks currently return a connection URL on success. Masking the password leaves the host, database name and username visible. The response and the tests that expect this URL need updating. Deployment verification uses liveness and metadata separately.
+
 ### Logging
 
 The backend writes readable console logs by default. Set `LOG_JSON=true` for JSON output.
@@ -139,8 +167,9 @@ Set `LOG_LEVEL` to change verbosity. The default is `INFO`.
 Use the response's `X-Request-ID` to find its logs. Successful health checks are
 quiet. If you change a health route, update any deployment probe that calls it.
 
-See [backend logging in the deployment spec](../specs/platform/deployment.md#backend-logging)
-for log fields and CloudWatch behavior.
+Request start and outcome events share an ID. Outcomes include route, status and duration. Health requests skip the start event. Successful health checks and trailing-slash redirects skip the outcome event. Startup and shutdown failures produce diagnostics. Tracebacks omit frame locals. In local and test JSON mode the traceback prints separately.
+
+Access logs can include request paths, query strings, full URLs, user agent, host, origin and the best-effort client IP. Correlation fields include a dedicated session ID from `X-Session-ID`, the AWS trace root, Sentry trace ID and verified user UUID when available. The active Sentry span takes precedence over trace headers. The backend emits these fields directly. Verify cloud masking separately under [DEP-009](../specs/platform/deployment.md#shared-rules).
 
 ## Domain migrations
 
@@ -185,7 +214,7 @@ verification. Set `SMTP_ENABLED=true`, `SMTP_HOST`, `SMTP_PORT` (normally 587),
 `SMTP_USERNAME`, `SMTP_PASSWORD`, and `APP_BASE_URL`. Credentials belong in backend
 environment configuration or Secrets Manager. Do not put them in browser settings.
 `APP_BASE_URL` is the browser application origin without a path, credentials, query,
-or fragment. Links open `/tournaments/registration` with `tournament_id` and
+or fragment. Links open `/tournaments/{tournament_id}/registration` with
 `registration_number`. The application still enforces ownership after sign-in.
 
 `SMTP_TIMEOUT_SECONDS` defaults to 5 and must be greater than 0 and at most 30.
@@ -239,9 +268,6 @@ between commit and delivery can lose a notice. The payment-review decision comma
 read privileges remain deployment checks. Tests mock lookup and SMTP.
 
 
-## Deferred concurrency test methodology
+## Concurrency tests
 
-A future issue will introduce a `concurrency` pytest marker and a shared race-test
-methodology. See the [testing specification](../specs/platform/testing.md).
-The dedicated payment-review concurrency suite is deferred. Existing tests remain.
-Transaction locks and atomic payment/capacity behavior remain in the implementation.
+See the [deferred test plan](../docs/backend-concurrency-testing.md) for competing registration, payment and seat decisions.

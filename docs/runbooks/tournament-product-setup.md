@@ -1,7 +1,7 @@
 # Configure tournament registration products
 
 **Created**: 2026-11-14
-**Last updated**: 2026-12-11
+**Last updated**: 2026-12-23
 
 Guild staff configure registration products in the application. Confirm the
 name, description, BRL price, and included benefits with the tournament organizer
@@ -40,50 +40,13 @@ product links the same product to another tournament, so future changes affect
 all linked tournaments. See [catalog rules](../../specs/tournaments/catalog.md#rules)
 and [registration rules](../../specs/tournaments/registration.md#rules).
 
-## One-time capacity reconciliation
+## Existing tournaments
 
-The migration gives every existing tournament offering `consumes_capacity = true`.
-This preserves the occupied-seat counts in place before deployment. The normal
-interface cannot change an offering after its first purchase.
+The [discipline revision](../tournament-model.md#migration-boundary) requires manual setup for existing events. The previous one-time correction of the offering capacity flag alone cannot restore discipline entries.
 
-Identify the existing Royalty Pass using its tournament ID and product ID. Verify
-the offering ID with the organizer. Do not select it by name alone. Pause
-registration creation, payment review, waitlist confirmation, cancellation, and
-tournament capacity edits during reconciliation. Apply the migration using the
-[migration guide](../database-migrations.md).
+1. Before applying the revision, record the discipline, capacity, offering classifications and confirmed and waitlisted counts. Pause registration and staff changes until verification is complete.
+2. Have the database administrator configure Monomachia longsword with 60 places. Create the shared bracket settings and the discipline’s match rules. Enable opponent club avoidance before the first draw. Verify the [event rules](../../specs/tournaments/events/monomachia-2027.md) and the [model map](../tournament-model.md#current-model). Link each competitive offering to longsword with a selection limit of one. Keep the Royalty Pass exempt with no choices and a limit of zero. Verify offerings by ID.
+3. Reconstruct the competitive discipline entries from the current registrations and their status. Keep confirmed and waitlisted places distinct. Pending registrations reserve nothing. Cancelled registrations occupy no seats. Exempt registrations have no entries.
+4. Compare the staff summary and payment totals with the earlier counts. Check a sample of eligible and ineligible registrations in the roster selector. Resume writes after verification.
 
-In a privileged SQL session, replace `:tournament_id` and `:product_id` with the
-verified IDs. Review the offering ID and confirmed registrations before changing
-anything. Each confirmed registration will release one competitor seat.
-
-```sql
-SELECT tp.id AS offering_id, t.id AS tournament_id, t.name,
-       tp.product_id, tp.consumes_capacity, COUNT(r.id) AS seats_to_release
-FROM public.tournament_products AS tp
-JOIN public.tournaments AS t ON t.id = tp.tournament_id
-LEFT JOIN public.tournament_registrations AS r
-  ON r.tournament_id = tp.tournament_id
- AND r.tournament_product_id = tp.id
- AND r.registration_status = 'confirmed'
-WHERE tp.tournament_id = :tournament_id AND tp.product_id = :product_id
-GROUP BY tp.id, t.id, t.name;
-```
-
-After verifying the result, replace `:offering_id` with its offering ID. Run the
-update in a transaction. Inspect the returned row before committing. Roll back if
-it is not the expected offering. This is a one-time correction of legacy data.
-
-```sql
-BEGIN;
-UPDATE public.tournament_products
-SET consumes_capacity = false
-WHERE id = :offering_id AND tournament_id = :tournament_id
-  AND product_id = :product_id AND consumes_capacity = true
-RETURNING id, tournament_id, product_id, consumes_capacity;
--- Inspect the returned row, then issue COMMIT or ROLLBACK.
-```
-
-Recheck occupied and available seats in the staff summary. Compare the reduction
-with the confirmed count above. Waitlisted registrations remain on the waitlist
-until staff selects them. Resume writes after verification. Other tournaments
-using the same product are unaffected.
+Staff select who attended separately. Do not populate the competition roster from seat counts.

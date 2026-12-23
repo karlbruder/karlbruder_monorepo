@@ -1,18 +1,23 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EditDialog } from "@/components/edit-dialog";
 import { applyUpgrade, getUpgradeRequests, getUpgradeTargets } from "@/features/tournament/api/registration-upgrades";
-import type { OwnerRegistration } from "@/features/tournament/api/tournaments";
-import { cents, formatRegistrationMoney, registrationDiscount } from "@/features/tournament/utils/registration-money";
-import type { AppLanguage } from "@/utils/app-copy";
+import type { OwnerRegistration } from "@/features/tournament/api/registrations";
+import { formatRegistrationMoney } from "@/features/tournament/utils/format-registration-money";
+import { cents, registrationDiscount } from "@/features/tournament/utils/registration-payment-amounts";
+import { useLanguage } from "@/hooks/use-language";
+import { routes } from "@/routes";
 
 type Mode = "paid" | "complimentary";
-type Props = { registration: OwnerRegistration; userId: string; language: AppLanguage; onChanged: () => Promise<unknown> };
+type Props = { registration: OwnerRegistration; userId: string; onChanged: () => Promise<unknown> };
 type Choice = { id: number; targetId: number; name: string; amount: string; description?: string };
 
-export function StaffRegistrationUpgrades({ registration, userId, language, onChanged }: Props) {
-  const en = language === "en";
+export function StaffRegistrationUpgrades({ registration, userId, onChanged }: Props) {
+  const { t } = useTranslation("registration");
+  const { t: tCommon } = useTranslation("common");
+  const { locale } = useLanguage();
   const client = useQueryClient();
   const formId = useId();
   const [mode, setMode] = useState<Mode | null>(null);
@@ -57,42 +62,42 @@ export function StaffRegistrationUpgrades({ registration, userId, language, onCh
     setSaved(false);
   }
   if (!enabled) return <div className="record-upgrades">
-    <div className="record-upgrade-actions"><button type="button" disabled>{en ? "Change registration" : "Alterar Inscrição"}</button></div>
-    <p className="muted">{en ? "Available after the registration is confirmed." : "Disponível após a confirmação da inscrição."}</p>
+    <div className="record-upgrade-actions"><button type="button" disabled>{t("changeRegistrationStaff")}</button></div>
+    <p className="muted">{t("availableAfterConfirmation")}</p>
   </div>;
-  if (targets.isError || requests.isError) return <p role="alert">{en ? "Registration options unavailable." : "Opções de inscrição indisponíveis."} <button type="button" onClick={() => void refresh()}>{en ? "Try again" : "Tentar novamente"}</button></p>;
-  if (targets.isPending || requests.isPending) return <p role="status">{en ? "Loading registration options…" : "Carregando opções de inscrição…"}</p>;
-  const money = (value: number) => formatRegistrationMoney(value, language);
+  if (targets.isError || requests.isError) return <p role="alert">{t("registrationOptionsUnavailable")} <button type="button" onClick={() => void refresh()}>{tCommon("retry")}</button></p>;
+  if (targets.isPending || requests.isPending) return <p role="status">{t("loadingRegistrationOptions")}</p>;
+  const money = (value: number) => formatRegistrationMoney(value, locale);
   const remaining = choice && received != null ? Math.max(0, cents(choice.amount) - cents(received) - prior) : 0;
   return <div className="record-upgrades">
-    {saved && <p role="status">{en ? "Registration updated." : "Inscrição alterada."}</p>}
+    {saved && <p role="status">{t("registrationUpdated")}</p>}
     <div className="record-upgrade-actions">
-      {paidChoices.length > 0 && <button type="button" disabled={mutation.isPending} aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); openEditor("paid"); }}>{en ? "Review paid request" : "Revisar solicitação paga"}</button>}
-      <button type="button" disabled={mutation.isPending || freeChoices.length === 0} aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); openEditor("complimentary"); }}>{en ? "Change registration" : "Alterar Inscrição"}</button>
+      {paidChoices.length > 0 && <button type="button" disabled={mutation.isPending} aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); openEditor("paid"); }}>{t("reviewPaidRequest")}</button>}
+      <button type="button" disabled={mutation.isPending || freeChoices.length === 0} aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); openEditor("complimentary"); }}>{t("changeRegistrationStaff")}</button>
     </div>
-    {freeChoices.length === 0 && <p className="muted">{en ? "No registration changes are available." : "Não há opções de alteração disponíveis para esta inscrição."}</p>}
-    {mode && choices.length > 0 && <EditDialog title={mode === "paid" ? (en ? "Review request" : "Revisar solicitação") : (en ? "Change registration" : "Alterar Inscrição")}
-      closeLabel={en ? "Close" : "Fechar"} busy={mutation.isPending} onClose={() => setMode(null)}>
+    {freeChoices.length === 0 && <p className="muted">{t("noRegistrationChangesAvailable")}</p>}
+    {mode && choices.length > 0 && <EditDialog title={mode === "paid" ? t("reviewRequest") : t("changeRegistrationStaff")}
+      closeLabel={tCommon("close")} busy={mutation.isPending} onClose={() => setMode(null)}>
       <section className="record-upgrade-preview">
-        {choices.length > 1 && <fieldset disabled={mutation.isPending}><legend>{en ? "Destination tier" : "Tipo de inscrição de destino"}</legend>{choices.map(item =>
+        {choices.length > 1 && <fieldset disabled={mutation.isPending}><legend>{t("destinationTier")}</legend>{choices.map(item =>
           <label className="record-choice" key={item.id}><input type="radio" name={formId} checked={selected === item.id} onChange={() => setSelected(item.id)} />{item.name} · {money(cents(item.amount))}</label>
         )}</fieldset>}
         {choice && <>
-          <p className="record-transition"><span>{registration.product_name ?? (en ? "Unavailable" : "Indisponível")}</span> → <strong>{choice.name}</strong></p>
-          {choice.description && <details><summary>{en ? "Description" : "Descrição"}</summary><p>{choice.description}</p></details>}
-          {received == null ? <p role="status">{en ? "Verified receipts unavailable." : "Recebido verificado indisponível."}</p> : <>
+          <p className="record-transition"><span>{registration.product_name ?? tCommon("unavailable")}</span> → <strong>{choice.name}</strong></p>
+          {choice.description && <details><summary>{tCommon("description")}</summary><p>{choice.description}</p></details>}
+          {received == null ? <p role="status">{t("verifiedReceiptsUnavailable")}</p> : <>
             <dl className="record-ledger">
-              <div><dt>{en ? "Destination tier price" : "Preço da inscrição de destino"}</dt><dd>{money(cents(choice.amount))}</dd></div>
-              <div><dt>{en ? "Verified receipts" : "Recebido verificado"}</dt><dd>{money(cents(received))}</dd></div>
-              <div><dt>{en ? "Previous discount" : "Desconto anterior"}</dt><dd>{money(prior)}</dd></div>
-              {mode === "complimentary" && <div><dt>{en ? "Total discount" : "Desconto total"}</dt><dd>{money(prior + remaining)}</dd></div>}
-              <div className="record-ledger-result"><dt>{mode === "paid" ? (en ? "Remaining to cover" : "Valor restante") : (en ? "New discount" : "Novo desconto")}</dt><dd>{money(remaining)}</dd></div>
+              <div><dt>{t("destinationTierPrice")}</dt><dd>{money(cents(choice.amount))}</dd></div>
+              <div><dt>{t("verifiedReceipts")}</dt><dd>{money(cents(received))}</dd></div>
+              <div><dt>{t("previousDiscount")}</dt><dd>{money(prior)}</dd></div>
+              {mode === "complimentary" && <div><dt>{t("totalDiscount")}</dt><dd>{money(prior + remaining)}</dd></div>}
+              <div className="record-ledger-result"><dt>{mode === "paid" ? t("remainingToCover") : t("newDiscount")}</dt><dd>{money(remaining)}</dd></div>
             </dl>
             {mode === "paid" && remaining > 0 && <p className="review-notice" id={`${formId}-payment-reason`}>
-              {en ? `Verify another ${money(remaining)} in payments before applying this request.` : `Confirme mais ${money(remaining)} em pagamentos antes de aplicar esta solicitação.`}{" "}
-              <Link to={`/staff/payment-reviews/${encodeURIComponent(number)}`}>{en ? "Review payment proofs" : "Revisar comprovantes"}</Link>
+              {t("verifyMorePayments", { amount: money(remaining) })}{" "}
+              <Link to={routes.staffPaymentReviewHref(number)}>{t("reviewPaymentProofs")}</Link>
             </p>}
-            <UpgradeConfirmation key={JSON.stringify([mode, choice.id, choice.amount, received, prior, version, mutation.isError])} mode={mode} en={en}
+            <UpgradeConfirmation key={JSON.stringify([mode, choice.id, choice.amount, received, prior, version, mutation.isError])} mode={mode}
               busy={mutation.isPending} onCancel={() => setMode(null)}
               blocked={mutation.isPending || mutation.isError || (mode === "paid" && remaining > 0)}
               onConfirm={() => mutation.mutate({ target_offering_id: choice.targetId, expected_version: version, mode, requirements_checked: true,
@@ -100,18 +105,20 @@ export function StaffRegistrationUpgrades({ registration, userId, language, onCh
           </>}
         </>}
       </section>
-      {mutation.isError && <p role="alert">{en ? "Could not change registration. The registration, price, payment or capacity may have changed." : "Não foi possível alterar a inscrição. A inscrição, o preço, o pagamento ou a capacidade podem ter mudado."} <button type="button" disabled={refreshing} onClick={() => void refresh()}>{en ? "Refresh" : "Atualizar"}</button></p>}
+      {mutation.isError && <p role="alert">{t("couldNotChangeRegistration")} <button type="button" disabled={refreshing} onClick={() => void refresh()}>{tCommon("refresh")}</button></p>}
     </EditDialog>}
   </div>;
 }
 
-function UpgradeConfirmation({ mode, en, blocked, busy, onConfirm, onCancel }: { mode: Mode; en: boolean; blocked: boolean; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
+function UpgradeConfirmation({ mode, blocked, busy, onConfirm, onCancel }: { mode: Mode; blocked: boolean; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
+  const { t } = useTranslation("registration");
+  const { t: tCommon } = useTranslation("common");
   const [checked, setChecked] = useState(false);
   return <form onSubmit={event => { event.preventDefault(); if (checked && !blocked) onConfirm(); }}>
     <label className="record-choice"><input type="checkbox" checked={checked} onChange={event => setChecked(event.target.checked)} required />
-      {en ? "I checked the participation requirements." : "Conferi os requisitos de participação."}
+      {t("checkedParticipationRequirements")}
     </label>
-    <div className="edit-dialog-actions"><button type="submit" className="registration-submit" disabled={blocked || !checked}>{mode === "paid" ? (en ? "Apply request" : "Aplicar solicitação") : (en ? "Confirm change" : "Confirmar alteração")}</button>
-    <button type="button" disabled={busy} onClick={onCancel}>{en ? "Cancel" : "Cancelar"}</button></div>
+    <div className="edit-dialog-actions"><button type="submit" className="registration-submit" disabled={blocked || !checked}>{mode === "paid" ? t("applyRequest") : t("confirmChange")}</button>
+    <button type="button" disabled={busy} onClick={onCancel}>{tCommon("cancel")}</button></div>
   </form>;
 }

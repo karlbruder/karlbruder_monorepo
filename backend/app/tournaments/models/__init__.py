@@ -6,6 +6,7 @@ from .tournament_document_version import TournamentDocumentVersion
 from .tournament_tag import TournamentTag
 from .registration_tag import RegistrationTag
 from .tournament_product import TournamentProduct
+from .tournament_product_discipline import TournamentProductDiscipline
 from .tournament_registration import TournamentRegistration
 from .tournament_registration_document import TournamentRegistrationDocument
 from .registration_acceptance import RegistrationAcceptance
@@ -14,6 +15,20 @@ from .payment_proof_review import PaymentProofReview
 from .payment_proof_payment import PaymentProofPayment
 from .registration_upgrade_request import RegistrationUpgradeRequest
 from .registration_upgrade_event import RegistrationUpgradeEvent
+from .discipline import Discipline
+from .tournament_bracket_settings import TournamentBracketSettings
+from .tournament_arena import TournamentArena
+from .tournament_discipline import TournamentDiscipline
+from .tournament_discipline_rules import TournamentDisciplineRules
+from .tournament_discipline_entry import TournamentDisciplineEntry
+from .competitor import Competitor
+from .bracket import Bracket
+from .swiss_plan_pairing import SwissPlanPairing
+from .phase import Phase
+from .round import Round
+from .round_arena import RoundArena
+from .match import Match
+from .match_exchange import MatchExchange
 
 __all__ = [
     "Tournament",
@@ -22,6 +37,7 @@ __all__ = [
     "TournamentTag",
     "RegistrationTag",
     "TournamentProduct",
+    "TournamentProductDiscipline",
     "TournamentRegistration",
     "TournamentRegistrationDocument",
     "RegistrationAcceptance",
@@ -30,4 +46,18 @@ __all__ = [
     "PaymentProofPayment",
     "RegistrationUpgradeRequest",
     "RegistrationUpgradeEvent",
+    "Discipline",
+    "TournamentBracketSettings",
+    "TournamentArena",
+    "TournamentDiscipline",
+    "TournamentDisciplineRules",
+    "TournamentDisciplineEntry",
+    "Competitor",
+    "Bracket",
+    "SwissPlanPairing",
+    "Phase",
+    "Round",
+    "RoundArena",
+    "Match",
+    "MatchExchange",
 ]

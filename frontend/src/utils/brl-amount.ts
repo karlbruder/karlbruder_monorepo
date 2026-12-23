@@ -8,7 +8,7 @@ export function normalizeBrlAmount(text: string): string {
   return text.trim().replace(",", ".");
 }
 
-export function formatBrlAmount(amount: string | number | null, language: string): string {
-  return amount == null ? (language === "en" ? "Price unavailable" : "Preço indisponível")
-    : new Intl.NumberFormat(language === "en" ? "en-US" : "pt-BR", { style: "currency", currency: "BRL" }).format(Number(amount));
+export function formatBrlAmount(amount: string | number | null, locale: string, unavailableLabel: string): string {
+  return amount == null ? unavailableLabel
+    : new Intl.NumberFormat(locale === "en" || locale === "en-US" ? "en-US" : "pt-BR", { style: "currency", currency: "BRL" }).format(Number(amount));
 }

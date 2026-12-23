@@ -37,3 +37,6 @@ ministack/data/
 
 # Playwright agent browser output
 .playwright-mcp/
+/visualizar_supabase_env.py
+
+/visualizar_*.py

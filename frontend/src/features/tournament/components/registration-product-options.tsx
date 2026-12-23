@@ -1,0 +1,38 @@
+import { useTranslation } from "react-i18next";
+import { useLanguage } from "@/hooks/use-language";
+import type { TournamentProduct } from "@/features/tournament/api/tournament-offered-products";
+import type { RegistrationFormErrors } from "@/features/tournament/utils/read-registration";
+
+export function RegistrationProductOptions({
+  products,
+  productsState,
+  selectedProductId,
+  errors,
+  onSelect,
+  onRetry,
+}: {
+  products: TournamentProduct[];
+  productsState: "loading" | "ready" | "error";
+  selectedProductId: number | null;
+  errors: RegistrationFormErrors;
+  onSelect: (productId: number) => void;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation("common");
+  const { locale } = useLanguage();
+
+  return (
+    <section className="registration-card registration-section" aria-labelledby="registration-option-title">
+      <h2 id="registration-option-title">{t("registrationType")}</h2>
+      {productsState === "loading" && <p role="status">{t("loadingOptions")}</p>}
+      {productsState === "error" && <p role="alert">{t("couldNotLoadOptions")} <button type="button" onClick={onRetry}>{t("retry")}</button></p>}
+      {productsState === "ready" && products.length === 0 && <p>{t("noRegistrationTypesAvailable")}</p>}
+      {products.some(product => product.id === selectedProductId && product.consumes_capacity && product.capacity_full) && <p className="registration-notice" role="status">{t("competitorSeatsFullWaitlistNotice")}</p>}
+      {products.map(product => <label key={product.id} className="registration-option">
+        <input type="radio" name="tournament_product_id" value={product.id} checked={selectedProductId === product.id} disabled={product.price_id === null} onChange={() => onSelect(product.id)} />
+        <span><strong>{product.name}</strong><br />{product.description}<br />{product.amount === null ? t("priceNotYetAvailable") : new Intl.NumberFormat(locale, { style: "currency", currency: product.currency ?? "BRL" }).format(Number(product.amount))}</span>
+      </label>)}
+      {errors.tournament_product_id && <p role="alert">{t("selectAvailableRegistrationType")}</p>}
+    </section>
+  );
+}

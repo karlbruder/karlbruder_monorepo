@@ -1,5 +1,4 @@
 import { apiFetch } from "@/lib/api-client";
-import { useQuery } from "@tanstack/react-query";
 import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
 import { formatBrlAmount, isValidBrlAmount, normalizeBrlAmount } from "@/utils/brl-amount";
 
@@ -28,33 +27,17 @@ async function request<T>(userId: string, path: string, init: RequestInit = {}):
   return response.json();
 }
 
-export function useStaffProducts(userId: string, tournamentId?: string, enabled = true) {
-  return useQuery({
-    queryKey: ["staff-products", userId, tournamentId ?? "all"],
-    enabled,
-    queryFn: async ({ signal }) => {
-      const path = tournamentId ? `/staff/tournaments/${encodeURIComponent(tournamentId)}/products` : "/staff/tournaments/products";
-      const products = await request<StaffProduct[]>(userId, path, { signal });
-      if (!Array.isArray(products)) throw new Error("Invalid product list");
-      return products;
-    },
-  });
+export function listStaffProducts(userId: string, tournamentId?: string, signal?: AbortSignal) {
+  const path = tournamentId ? `/staff/tournaments/${encodeURIComponent(tournamentId)}/products` : "/staff/tournaments/products";
+  return request<StaffProduct[]>(userId, path, { signal });
 }
 
 export function addTournamentProducts(userId: string, tournamentId: string, selection: OfferingSelection) {
   return request<StaffProduct[]>(userId, `/staff/tournaments/${encodeURIComponent(tournamentId)}/products`, { method: "POST", body: JSON.stringify(selection) });
 }
-export function editProduct(userId: string, id: number, details: { name: string; description: string }) {
-  return request(userId, `/staff/products/${id}`, { method: "PATCH", body: JSON.stringify(details) });
-}
-export function changeProductPrice(userId: string, id: number, amount: string) {
-  return request(userId, `/staff/products/${id}/prices`, { method: "POST", body: JSON.stringify({ amount }) });
-}
+
 export function changeOfferingCapacity(userId: string, tournamentId: string, offeringId: number, consumesCapacity: boolean) {
   return request(userId, `/staff/tournaments/${encodeURIComponent(tournamentId)}/products/${offeringId}/capacity`, { method: "PATCH", body: JSON.stringify({ consumes_capacity: consumesCapacity }) });
-}
-export function deactivateProduct(userId: string, id: number) {
-  return request(userId, `/staff/products/${id}/deactivate`, { method: "POST" });
 }
 
 export function validProductDraft(draft: ProductDraft): boolean {
@@ -64,6 +47,6 @@ export function validProductDraft(draft: ProductDraft): boolean {
 export function normalizedDraft(draft: ProductDraft): ProductDraft {
   return { name: draft.name.trim(), description: draft.description.trim(), amount: normalizeBrlAmount(draft.amount), consumes_capacity: draft.consumes_capacity ?? true };
 }
-export function formatProductPrice(amount: StaffProduct["amount"], language: string): string {
-  return formatBrlAmount(amount, language);
+export function formatProductPrice(amount: StaffProduct["amount"], locale: string, unavailableLabel: string): string {
+  return formatBrlAmount(amount, locale, unavailableLabel);
 }

@@ -1,13 +1,7 @@
 # Architecture
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-04
-
-| Field | Value |
-| --- | --- |
-| Status | Draft |
-| Scope | Application boundaries and explicit local/production stacks |
-| Sources | Product-owner overview, registration answers, and stack clarification; [project source map](README.md#project-source-map); source inspection on 17 October 2026 |
+**Last updated**: 2026-12-22
 
 ## Application boundaries
 
@@ -37,6 +31,7 @@ flowchart LR
         Frontend["frontend: development server"] -->|/api requests| Backend["backend: FastAPI"]
         Backend --> Database["PostgreSQL container: public schema"]
         Backend --> Storage["Ministack: local S3"]
+        Backend -->|SMTP| Mailpit["Mailpit: local inbox"]
     end
     Browser -->|Supabase SDK sign-in| Auth["Hosted Supabase Auth"]
     Backend -->|Verify tokens with public signing keys| Auth
@@ -89,10 +84,14 @@ Guild staff (admins) have full application access across all tournaments, includ
 
 The backend checks a trusted admin role. Choosing its storage representation is an implementation task, not another product permission-model question. User-editable profile metadata cannot grant the role.
 
+## Little Swordsman Game
+
+Keep [Jogo do Esgriminho](esgriminho.md) in its own application feature under [decision 0006](decisions/0006-frontend-application-structure.md). The application layout hosts the launcher. The feature reads its availability from backend settings and has no dependency on competition settings.
+
 ## Application request routing
 
 - Requests to the application origin at `/api` or under `/api/` go to the backend. The `/api` prefix is preserved, matching backend routes such as `/api/users/me`.
-- Other application-origin requests go to the frontend container. Frontend routes such as `/tournaments/registration` must work on direct navigation and refresh.
+- Other application-origin requests go to the frontend container. Frontend routes such as `/tournaments/:tournamentId/registration` must work on direct navigation and refresh.
 - An unknown API route stays a backend response; it must not fall through to frontend SPA HTML.
 - Supabase SDK requests go to the configured Supabase Auth service. The application-origin routing rule does not proxy all external authentication traffic through Nginx.
 - In local development, forwarding from the development server must preserve the same browser-facing `/api` contract. A separate local Nginx container is not required by this decision.
@@ -124,7 +123,7 @@ The backend checks a trusted admin role. Choosing its storage representation is 
 | Registration | Athlete information for a tournament, registration number, owner, and lifecycle |
 | Payment evidence and review | Restricted proof and guild staff payment decision associated with a registration |
 | Consent record | Recorded participant choices and acceptance details |
-| Results | Tournament outcomes available to authorized viewers after publication |
+| Results | Published schedules, saved provisional scores, confirmed outcomes and final standings for the [permitted audience](tournaments/results.md#confirmed-direction) |
 | Membership, future | Association membership and monthly dues, independent of tournaments |
 | Equipment, future | Admin-only guild inventory of equipment, type, quantity, and condition; no loans or tournament reservations |
 
@@ -152,26 +151,11 @@ flowchart TD
     M -.-> F
 ```
 
-These concepts do not prescribe one table per concept. Issue #20 provides a starting schema, not a complete schema for every future workflow.
-
-## Observed implementation baseline
-
-Source inspection on 4 November 2026 established the following implementation baseline. It does not verify live deployments or runtime integrations.
-
-- `backend/app/api/` owns router assembly, HTTP exception mappings, health/metadata endpoints, and shared HTTP helpers. It owns no business rules or domain models. `backend/app/main.py` creates FastAPI and configures middleware, documentation, and database lifespan. `backend/app/core/db/` provides the timestamped model base and sync/async engine/session factories. Existing domain workflows use synchronous sessions. Swagger UI, its redirect helper, and OpenAPI live at `/api/docs`, `/api/docs/oauth2-redirect`, and `/api/openapi.json`. ReDoc is disabled. Health routes and checks are grouped in `backend/app/api/health/`.
-- `backend/app/auth/` owns verified identities, token services, route dependencies, and auth exception definitions. Its router exposes `GET /api/users/me`. Domain exceptions remain with their owners and are translated into HTTP responses by the API package.
-- `frontend/src/app/router.tsx` mounts account sign-in, sign-up, confirmation, recovery, and password-change routes, the authenticated home, and tournament registration. The auth feature uses Supabase for Google and email/password authentication, session restoration, and sign-out.
-- `landing/src/App.js` serves the homepage and `/monomachia`. Tournament registration and private document handling live in the application.
-- Local Compose runs landing, frontend, backend, PostgreSQL, Ministack, and small nginx server for the frontend wireframes. The frontend uses Vite on 5173 for serving, health checks, and `/api` forwarding to the backend. The API prefix is preserved. See [local development](platform/local-development.md#observed-configuration-and-gaps) for configuration details and remaining gaps.
-- Production Compose uses the separate `nginx` service to send application `/api` requests directly to the backend, preserving the prefix. Other application requests go to the frontend image, whose own Nginx serves the built assets. The API path does not pass through the frontend container.
-- Health and metadata endpoints are documented in the [backend README](../backend/README.md#diagnostics). Frontend production build configuration is documented in the [frontend README](../frontend/README.md#configuration).
-- Tournament registration, private uploads, acceptance records, and financial evidence records are implemented. Staff publishes rules and cancellation policies as versioned documents. Registration acceptance records the displayed policy version IDs. Staff payment-review commands now persist exact-proof decisions and capacity outcomes atomically. Refund commands remain future work. The [tournament API guide](../backend/app/tournaments/README.md) describes the implemented routes and persistence boundaries.
-- The payment-instructions read currently returns 404 to an admin who does not own the registration. This differs from the global admin-access requirement in ARCH-014 and AUTH-008. The API guide describes the implemented restriction. It does not establish a product-policy exception.
-- Application CI runs in Docker. The deployment workflow targets `dev` on qualifying pushes to `master`. Workflow and rollout details belong in the [deployment guide](../docs/deployment.md). Backend SMTP and current-account email lookup clients now exist. Lifespan owns their resources. The decision command invokes Portuguese payment-review notices after commit. Real SES delivery and hosted Auth read privileges remain unverified.
+See the [backend guide](../backend/README.md), [frontend guide](../frontend/README.md) and [public website guide](../landing/README.md) for current service structure and setup. See [deployment](../docs/deployment.md) for image selection and rollout checks.
 
 ## Acceptance criteria
 
-- **ARCH-AC-001:** A non-admin user cannot read another user's private registration record or mutate it by changing a request identifier. The limited participant-directory projection follows PRIV-006; admins retain their authorized global access.
+- **ARCH-AC-001:** A non-admin user cannot read another user's private registration record or mutate it by changing a request identifier. Only staff can browse the participant directory under [PRIV-006](tournaments/consent-and-privacy.md#rules).
 - **ARCH-AC-002:** A signed-in user without the admin role cannot perform administrative actions.
 - **ARCH-AC-003:** Switching supported domain database destinations changes configuration rather than business-rule implementations.
 - **ARCH-AC-004:** Public website assets and responses contain no private registration records or payment proofs.
@@ -184,7 +168,7 @@ Source inspection on 4 November 2026 established the following implementation ba
 
 ## Decisions and deferred work
 
-The questions from this architecture round are resolved: admins have global access, Cloudflare manages public TLS/DNS, Nginx serves the HTTPS origin, and local development retains its existing default ports. Role storage and forwarding configuration are implementation details rather than additional product questions.
+The [stack decision](decisions/0003-local-and-production-stacks.md) records the local and hosted boundaries.
 
 How `frontend/src` is organized is [decision 0006](decisions/0006-frontend-application-structure.md). That decision does not change the service boundaries in this document.
 

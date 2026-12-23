@@ -29,7 +29,7 @@ async function openProof(page: Page, context: BrowserContext, name: string, expe
 test('Proof history survives replacement, staff queue review, and paid and complimentary upgrades', async ({ browser }, testInfo) => {
   test.setTimeout(90000)
   const data = fixtureData().payment_resubmission
-  const registrationUrl = `/tournaments/registration?tournament_id=${data.tournament_id}&registration_number=${data.registration_number}`
+  const registrationUrl = `/tournaments/${data.tournament_id}/registration?registration_number=${data.registration_number}`
   const reviewUrl = `/staff/payment-reviews/${encodeURIComponent(data.registration_number)}`
   const ownerContext = await browser.newContext({ baseURL: 'http://localhost:5174' })
   const staffContext = await browser.newContext({ baseURL: 'http://localhost:5174' })

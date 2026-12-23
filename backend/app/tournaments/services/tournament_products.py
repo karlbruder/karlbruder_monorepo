@@ -8,7 +8,9 @@ from app.auth.models import AnonymousUser, User
 from app.auth.supabase.roles import get_application_role
 from app.karlmart.catalog import services as catalog
 from app.tournaments.exceptions import RegistrationConflictError, RegistrationResourceNotFoundError
-from app.tournaments.services.capacity import count_occupied_seats
+from app.tournaments.services.discipline_entries import configure_offering
+from app.tournaments.services.capacity import discipline_capacities
+from app.tournaments.models import TournamentProductDiscipline
 from app.tournaments.services.tournament_catalog import can_view_internal_tournaments
 from app.karlmart.catalog.models import Price, Product
 from app.tournaments.models import RegistrationUpgradeEvent, Tournament, TournamentProduct, TournamentRegistration
@@ -28,7 +30,7 @@ def list_tournament_products(
     )
     query = (
         select(Tournament.id, TournamentProduct.id, Product.id, Product.name,
-               Product.description, Price.id, Price.amount, Price.currency, TournamentProduct.consumes_capacity, Tournament.competitor_capacity)
+               Product.description, Price.id, Price.amount, Price.currency, TournamentProduct.consumes_capacity)
         .select_from(Tournament)
         .outerjoin(TournamentProduct, TournamentProduct.tournament_id == Tournament.id)
         .outerjoin(Product, and_(Product.id == TournamentProduct.product_id, Product.is_active.is_(True)))
@@ -41,12 +43,24 @@ def list_tournament_products(
     rows = session.execute(query).all()
     if not rows:
         return None
-    occupied = count_occupied_seats(session, tournament_id)
+
+    full = {
+        row["id"]: row["capacity"] is not None and row["occupied"] >= row["capacity"]
+        for row in discipline_capacities(session, tournament_id)
+    }
+    availability = {}
+    for offering_id, discipline_id in session.execute(
+        select(TournamentProductDiscipline.tournament_product_id,
+               TournamentProductDiscipline.tournament_discipline_id)
+        .where(TournamentProductDiscipline.tournament_discipline_id.in_(full.keys()))
+    ):
+        availability.setdefault(offering_id, []).append(full[discipline_id])
+
     return [
         TournamentProductRead(id=row[1], product_id=row[2], name=row[3],
                               description=row[4], price_id=row[5], amount=row[6],
                               currency=row[7], consumes_capacity=row[8],
-                              capacity_full=row[9] is not None and occupied >= row[9])
+                              capacity_full=row[8] and all(availability.get(row[1], [False])))
         for row in rows if row[2] is not None
     ]
 
@@ -93,11 +107,14 @@ def add_offerings(session: Session, actor: User, tournament: Tournament, payload
             TournamentProduct.product_id == product.id,
         )) is not None:
             raise RegistrationConflictError("Product already offered")
-        session.add(TournamentProduct(tournament_id=tournament.id, product_id=product.id))
+        offering = TournamentProduct(tournament_id=tournament.id, product_id=product.id)
+        session.add(offering)
+        configure_offering(session, offering)
     for draft in payload.new_products:
         product = catalog.create_product(session, draft)
-        session.add(TournamentProduct(tournament_id=tournament.id, product_id=product.id,
-                                      consumes_capacity=draft.consumes_capacity))
+        offering = TournamentProduct(tournament_id=tournament.id, product_id=product.id, consumes_capacity=draft.consumes_capacity)
+        session.add(offering)
+        configure_offering(session, offering, draft.disciplines, draft.max_disciplines_per_registration)
     session.flush()
 
 
@@ -144,7 +161,9 @@ def update_offering_capacity(
         ).limit(1)) is not None
         if purchased and offering.consumes_capacity != consumes_capacity:
             raise RegistrationConflictError("Capacity classification cannot change after purchase")
-        offering.consumes_capacity = consumes_capacity
+        if offering.consumes_capacity != consumes_capacity:
+            offering.consumes_capacity = consumes_capacity
+            configure_offering(session, offering)
         session.flush()
         result = {"id": offering.id, "consumes_capacity": offering.consumes_capacity}
         session.commit()

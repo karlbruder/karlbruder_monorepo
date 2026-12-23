@@ -1,20 +1,22 @@
-import { appCopy, type AppCopyKey, type AppLanguage } from "@/utils/app-copy";
+import { useTranslation } from "react-i18next";
+import { type TranslationKey } from "@/lib/i18n";
 
-function statusLabel(status: string): AppCopyKey {
+function statusLabel(status: string): TranslationKey {
   switch (status) {
-    case "awaiting_payment": return "Aguardando pagamento";
-    case "awaiting_payment_confirmation": return "Aguardando confirmação do pagamento";
-    case "confirmed": return "Confirmada";
-    case "waitlist": return "Lista de espera";
-    case "cancelled": return "Cancelada";
-    default: return "Situação indisponível";
+    case "awaiting_payment": return "awaitingPayment";
+    case "awaiting_payment_confirmation": return "awaitingPaymentConfirmation";
+    case "confirmed": return "confirmedRegistration";
+    case "waitlist": return "waitlist";
+    case "cancelled": return "cancelled";
+    default: return "statusUnavailable";
   }
 }
 
-export function RegistrationStatus({ status, language }: { status: string; language: AppLanguage }) {
+export function RegistrationStatus({ status }: { status: string }) {
+  const { t } = useTranslation("common");
   return (
     <span className={`registration-status registration-status-${status}`}>
-      {appCopy(language, statusLabel(status))}
+      {t(statusLabel(status))}
     </span>
   );
 }

@@ -1,24 +1,22 @@
+import { useTranslation } from "react-i18next";
 import { AuthPageFrame } from "@/features/auth/components/auth-page-frame";
-import { appCopy } from "@/utils/app-copy";
 import { useSearchParams } from "react-router-dom";
-import { useLanguage } from "@/hooks/use-language";
 import PasswordRecoveryForm from "@/features/auth/components/password-recovery-form";
-import { accountRoutes } from "@/config/account-routes";
+import { routes } from "@/routes";
+
 import { getReturnToPath } from "@/features/auth/utils/account-navigation";
 
 export default function PasswordRecoveryRoute() {
-  const { language } = useLanguage();
+  const { t } = useTranslation("common");
   const [searchParams] = useSearchParams();
-  const returnTo = getReturnToPath(searchParams) ?? accountRoutes.signIn;
+  const returnTo = getReturnToPath(searchParams) ?? routes.signIn;
   return (
     <AuthPageFrame
-      language={language}
-      title={appCopy(language, "Recuperar acesso")}
-      subtitle={appCopy(language, "Recuperar acesso")}
+      title={t("recoverAccess")}
+      subtitle={t("recoverAccess")}
       showTournamentRegistrationMessage={false}
     >
       <PasswordRecoveryForm
-        language={language}
         returnTo={returnTo}
       />
     </AuthPageFrame>

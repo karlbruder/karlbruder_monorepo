@@ -1,0 +1,166 @@
+/* Shared arena configuration for creation and management. */
+
+.arena-settings {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+.arena-settings h2 {
+  margin: 0;
+}
+
+.arena-settings-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.arena-checkbox-track {
+  position: relative;
+  width: 100%;
+  height: 100px;
+  min-width: 0;
+  border: 1px solid var(--line, var(--tc-border, #dedbd4));
+  border-radius: 10px;
+  background: var(--surface-inset, var(--tc-surface, #f8f6f2));
+  box-sizing: border-box;
+}
+
+.arena-settings label:is(.arena-static-toggle, .arena-dodging-toggle) {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: max-content;
+  max-width: 100%;
+  min-height: 45px;
+  padding: 9px 13px;
+  margin: 0;
+  border: 1px solid var(--line, var(--tc-border, #dedbd4));
+  border-radius: 8px;
+  background: var(--surface, var(--tc-surface, #fff));
+  color: inherit;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.arena-settings label.arena-static-toggle {
+  width: 100%;
+}
+
+.arena-settings label.arena-dodging-toggle {
+  position: absolute;
+}
+
+.arena-dodging-toggle[data-corner="top-left"] {
+  top: 0;
+  left: 0;
+}
+
+.arena-dodging-toggle[data-corner="top-right"] {
+  top: 0;
+  right: 0;
+}
+
+.arena-dodging-toggle[data-corner="bottom-left"] {
+  bottom: 0;
+  left: 0;
+}
+
+.arena-dodging-toggle[data-corner="bottom-right"] {
+  bottom: 0;
+  right: 0;
+}
+
+.arena-settings :is(.arena-static-toggle, .arena-dodging-toggle):has(input:checked) {
+  border-color: var(--accent, var(--tc-primary, #722d2a));
+  background: var(--wine-tint, #f2e2df);
+}
+
+.arena-settings :is(.arena-static-toggle, .arena-dodging-toggle) input[type="checkbox"] {
+  appearance: auto;
+  flex: 0 0 18px;
+  width: 18px;
+  min-width: 18px;
+  max-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  max-height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent, var(--tc-primary, #722d2a));
+}
+
+.arena-settings :is(.arena-static-toggle, .arena-dodging-toggle):focus-within {
+  outline: 2px solid #c48a53;
+  outline-offset: 2px;
+}
+
+.arena-assignments {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.arena-settings .arena-count {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.arena-settings .arena-count input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 45px;
+  box-sizing: border-box;
+}
+
+.arena-settings .arena-assignment {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid var(--line, var(--tc-border, #dedbd4));
+  border-radius: 8px;
+}
+
+.arena-settings .arena-assignment legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+.arena-settings .arena-assignment label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.arena-settings .arena-assignment input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 650px) {
+  .arena-settings-row,
+  .arena-settings .arena-assignment {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (pointer: coarse) {
+  .arena-checkbox-track {
+    height: 46px;
+  }
+}

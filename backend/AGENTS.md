@@ -40,15 +40,6 @@ Name functions by action and subject, such as `create_tournament_registration`, 
 
 `__init__.py` may expose a small public API, including mapped classes and service entry points. Keep business logic out. Do not re-export every helper or hide cycles. Prefer direct submodule imports when they clarify ownership.
 
-## Database migrations
-
-- Generate revisions from `backend/` with `poetry run alembic revision --autogenerate -m "describe the schema change"`. Apply existing migrations to the disposable development database first. Review generated operations, especially data changes and downgrade behavior.
-- Use the checked-in `alembic.ini`. It generates `YYYYMMDD_HHMMSS_<revision>_<slug>.py` filenames and `Create Date` metadata in UTC. The prefix sorts by UTC generation time to the second. Same-second timestamps can tie. Every filename must match its recorded UTC creation timestamp and 12-character hexadecimal revision ID. Let Alembic generate the revision ID and timestamp. Do not handwrite migration files, backdate names, pass `--rev-id`, or remove the generated creation timestamp. For data-only migrations, use the same command without `--autogenerate`.
-- Keep one migration head. Check `alembic heads` and `alembic history` before generation. If the base branch gains a migration, rebase and reconcile the dependency chain before delivery. `down_revision` determines execution order. A filename date must match `Create Date` and must not precede its parent's filename date.
-- During local development on an unmerged branch, resolve migration conflicts after rebasing or merging `master` by rewriting that branch's migrations onto the migration head from `master`. Do not create an Alembic merge revision or run `alembic merge` to join the heads. Update branch-only `down_revision` references and operations, rename files, and change revision IDs or regenerate branch-only revisions when needed. Keep filenames and `Create Date` metadata consistent. Regenerated revisions use Alembic's generated timestamps and IDs. Preserve the intended schema and data transformations and verify them against the new base.
-- Revisions already on `master` remain immutable. The local-development reconciliation rule permits rewriting unmerged branch-only revisions. If they were applied locally, plan a downgrade with the old files or a disposable database rebuild before replacement. Rewriting revisions used by a deployed or shared database requires explicit user authorization and a database transition plan. Follow the [migration guide](../docs/database-migrations.md) for generation and verification.
-- Run `tests/test_migrations.py` in the Compose test stack and the migration upgrade/check/downgrade round trip. Every migration must retain its `Create Date` metadata. Legacy dates were backfilled from their filenames at midnight UTC with explicit user authorization. The owner also authorized the one-time historical identity normalization documented in the migration guide. This does not permit further edits to published revisions.
-
 ## Dependency direction and shared capabilities
 
 - `app/api/` assembles routers and maps domain errors to HTTP. It owns no business rules, domain models, or persistence workflows. Domain services and models do not import API assembly. Routers call services. Services do not import routers.
@@ -191,9 +182,17 @@ These existing paths and behaviors are migration gaps, not precedents for new bo
 
 - Auth settings still live in `config/`. Moving them into auth requires preserving startup validation and environment-specific defaults. Leave them there during unrelated work.
 
-## Migrations, queries, and external calls
+## Database migrations
 
-Alembic owns schema changes. Never edit a revision already on `master`. A branch-only revision may be edited when `git diff master` shows it as added. Read [migration notes](../docs/database-migrations.md) before applying, resetting, or repairing migrations.
+Read the [migration guide](../docs/database-migrations.md) before generating, applying, resetting or repairing migrations.
+
+- Keep revisions on `master` immutable. Confirm branch-only files appear as additions in `git diff master`. After merging or rebasing, rewrite or regenerate only those revisions on the latest master head. Keep one linear chain. Never run `alembic merge` or create a merge revision.
+- Before replacing locally applied revisions, plan a downgrade with the old files or a disposable database rebuild. Rewriting shared or deployed history requires explicit owner authorization and a transition plan. The historical normalization grants no further permission.
+- From `backend/`, check `alembic heads` and `alembic history`. Upgrade a disposable database to the base head. Use `poetry run alembic revision --autogenerate -m "describe the schema change"`. Omit `--autogenerate` for data-only changes.
+- Use the checked-in configuration. Let Alembic generate the UTC `Create Date`, 12-character lowercase hexadecimal ID and `YYYYMMDD_HHMMSS_<revision>_<slug>.py` filename. Never handwrite revisions, backdate files, pass `--rev-id` or remove timestamps. Filename times must match the recorded UTC second and cannot precede the parent. Ties are allowed. Execution follows `down_revision`.
+- Review upgrade and downgrade operations for data preservation, especially renames. Update references. Verify heads and history, run `tests/test_migrations.py` in the Compose test stack and complete the [migration round trip](../docs/database-migrations.md#verification).
+
+## Queries and external calls
 
 Keep queries simple. Use service-level `selectinload` or `joinedload` to avoid per-row relationship queries. Preserve tournament-list pagination.
 

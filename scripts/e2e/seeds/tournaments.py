@@ -6,11 +6,12 @@ from decimal import Decimal
 
 import boto3
 from sqlalchemy.orm import Session
+from seeds.disciplines import seed_tournament, seed_offering
 
 from app.auth.models import User
 from app.core.files.models import ArchivedFile, StoredFile
 from app.karlmart.catalog.models import Price, Product
-from app.tournaments.models import Tournament, TournamentDocument, TournamentDocumentVersion, TournamentPaymentSettings, TournamentProduct
+from app.tournaments.models import Tournament, TournamentDocument, TournamentDocumentVersion, TournamentPaymentSettings
 from app.tournaments.schemas import RegistrationCreate
 from app.tournaments.services.registration_acceptances import (
     build_registration_acceptance_content,
@@ -44,13 +45,13 @@ def seed_tournaments(session: Session, accounts: dict) -> dict:
         ('registration', 'E2E Registration'), ('payment', 'E2E Payment'),
         ('waitlist', 'E2E Waitlist'), ('waitlist-refund', 'E2E Waitlist Refund'),
     ]:
-        tournament = Tournament(name=name, slug=f'e2e-{slug}', starts_at=now + timedelta(days=30),
+        tournament = seed_tournament(session,name=name, slug=f'e2e-{slug}', starts_at=now + timedelta(days=30),
             registration_opens_on=today - timedelta(days=1), registration_closes_on=today + timedelta(days=10),
             competitor_capacity=1, location='Fixture venue')
         product = Product(name='E2E entry', description='Synthetic tournament entry')
         session.add_all([tournament, product])
         session.flush()
-        option = TournamentProduct(tournament_id=tournament.id, product_id=product.id)
+        option = seed_offering(session,tournament_id=tournament.id, product_id=product.id)
         price = Price(product_id=product.id, amount=Decimal('100.00'))
         session.add_all([option, price, TournamentPaymentSettings(tournament_id=tournament.id, pix_key='fixture@example.test')])
         session.flush()

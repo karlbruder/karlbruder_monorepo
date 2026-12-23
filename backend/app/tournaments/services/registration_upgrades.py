@@ -14,7 +14,6 @@ from app.karlmart.payments.models import Payment
 from app.tournaments.exceptions import RegistrationConflictError, RegistrationResourceNotFoundError
 from app.tournaments.models import (RegistrationUpgradeEvent,
     RegistrationUpgradeRequest, Tournament, TournamentProduct, TournamentRegistration)
-from app.tournaments.services.capacity import count_occupied_seats
 from app.tournaments.services.tournament_catalog import load_visible_tournament
 from app.tournaments.services.tournament_registrations import require_registration_eligibility
 
@@ -104,8 +103,16 @@ def execute_upgrade(session: Session, actor: User, tournament_id: int, number: s
             raise RegistrationConflictError("Eligibility confirmation is required")
         require_registration_eligibility(session, tournament, registration)
         source = session.get(TournamentProduct, registration.tournament_product_id)
-        if target.consumes_capacity and not source.consumes_capacity and tournament.competitor_capacity is not None and count_occupied_seats(session, tournament_id) >= tournament.competitor_capacity:
-            raise RegistrationConflictError("No seat is available")
+        from .discipline_entries import select_entries, allocate_entries, offering_disciplines
+        from app.tournaments.models import TournamentDisciplineEntry
+        if not source.consumes_capacity:
+            select_entries(session, registration, target)
+            session.flush()
+            allocate_entries(session, registration, require_space=True)
+        else:
+            selected = set(session.scalars(select(TournamentDisciplineEntry.tournament_discipline_id).where(TournamentDisciplineEntry.registration_id == registration.id)))
+            if len(selected) > target.max_disciplines_per_registration or not selected <= {d.id for d in offering_disciplines(session, target).values()}:
+                raise RegistrationConflictError("Upgrade would change discipline selection.")
         request = None
         if mode == "paid":
             request = session.scalar(select(RegistrationUpgradeRequest).where(

@@ -1,57 +1,56 @@
+import { type TranslationKey } from "@/lib/i18n";
 import { isAuthRetryableFetchError, isAuthWeakPasswordError, type AuthError } from "@supabase/supabase-js";
-import { appCopy } from "@/utils/app-copy";
-import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
 
 export type AuthErrorField = "email" | "password" | "passwordRepeat" | "code";
 
 export type SupabaseAuthErrorContext = "sign_in" | "sign_up" | "recover" | "update_password" | "verify_email" | "resend_verification";
 
-const AUTH_ERROR_COPY: Partial<Record<string, AppCopyKey>> = {
-  bad_code_verifier: "Não foi possível concluir o acesso. Tente novamente.",
-  captcha_failed: "Não foi possível concluir o acesso. Tente novamente.",
-  email_address_invalid: "Informe um endereço de e-mail válido.",
-  email_address_not_authorized: "Não foi possível enviar o e-mail para este endereço. Verifique o e-mail informado.",
-  email_exists: "Este e-mail já está em uso.",
-  email_not_confirmed: "Confirme seu e-mail antes de entrar.",
-  email_provider_disabled: "Novas contas por e-mail estão desativadas no momento.",
-  flow_state_expired: "Este link expirou ou já foi usado. Solicite um novo link.",
-  flow_state_not_found: "Este link expirou ou já foi usado. Solicite um novo link.",
-  invalid_credentials: "E-mail ou senha incorretos. Tente novamente.",
-  invite_not_found: "Este link expirou ou já foi usado. Solicite um novo link.",
-  mfa_verification_failed: "Código incorreto ou expirado. Tente novamente.",
-  otp_expired: "Este link expirou ou já foi usado. Solicite um novo link.",
-  over_email_send_rate_limit: "Aguarde alguns minutos antes de tentar novamente.",
-  over_request_rate_limit: "Aguarde alguns minutos antes de tentar novamente.",
-  reauthentication_needed: "Confirme sua identidade antes de alterar a senha.",
-  reauthentication_not_valid: "Código incorreto ou expirado. Tente novamente.",
-  same_password: "A nova senha precisa ser diferente da senha atual.",
-  session_expired: "Sua sessão expirou",
-  session_not_found: "Sua sessão expirou",
-  signup_disabled: "Novas contas por e-mail estão desativadas no momento.",
-  user_already_exists: "Este e-mail já está em uso.",
-  user_banned: "Esta conta está suspensa. Entre em contato com a organização.",
-  validation_failed: "Informe um endereço de e-mail válido.",
-  weak_password: "Use uma senha com pelo menos 8 caracteres, com letras maiúsculas e minúsculas, números e símbolos.",
+const AUTH_ERROR_COPY: Partial<Record<string, TranslationKey>> = {
+  bad_code_verifier: "unableToCompleteSignIn",
+  captcha_failed: "unableToCompleteSignIn",
+  email_address_invalid: "enterValidEmailAddress",
+  email_address_not_authorized: "unableToSendEmailToAddress",
+  email_exists: "emailAlreadyInUse",
+  email_not_confirmed: "confirmEmailBeforeSigningIn",
+  email_provider_disabled: "emailSignUpDisabledAtMoment",
+  flow_state_expired: "linkExpiredOrUsed",
+  flow_state_not_found: "linkExpiredOrUsed",
+  invalid_credentials: "incorrectEmailPassword",
+  invite_not_found: "linkExpiredOrUsed",
+  mfa_verification_failed: "incorrectExpiredCode",
+  otp_expired: "linkExpiredOrUsed",
+  over_email_send_rate_limit: "waitFewMinutesBeforeTrying",
+  over_request_rate_limit: "waitFewMinutesBeforeTrying",
+  reauthentication_needed: "confirmIdentityBeforeChangingPassword",
+  reauthentication_not_valid: "incorrectExpiredCode",
+  same_password: "newPasswordMustDiffer",
+  session_expired: "sessionExpired",
+  session_not_found: "sessionExpired",
+  signup_disabled: "emailSignUpDisabledAtMoment",
+  user_already_exists: "emailAlreadyInUse",
+  user_banned: "accountSuspendedContactOrganizers",
+  validation_failed: "enterValidEmailAddress",
+  weak_password: "passwordPolicyRequirements",
 };
 
-const CONTEXT_ERROR_COPY: Partial<Record<SupabaseAuthErrorContext, Partial<Record<string, AppCopyKey>>>> = {
+const CONTEXT_ERROR_COPY: Partial<Record<SupabaseAuthErrorContext, Partial<Record<string, TranslationKey>>>> = {
   verify_email: {
-    otp_expired: "Código incorreto ou expirado. Tente novamente.",
-    validation_failed: "Código incorreto ou expirado. Tente novamente.",
+    otp_expired: "incorrectExpiredCode",
+    validation_failed: "incorrectExpiredCode",
   },
 };
 
-const WEAK_PASSWORD_LENGTH_COPY_KEY: AppCopyKey = "Use pelo menos 8 caracteres na senha.";
-const WEAK_PASSWORD_PWNED_COPY_KEY: AppCopyKey =
-  "Esta senha apareceu em vazamentos conhecidos. Escolha outra.";
+const WEAK_PASSWORD_LENGTH_COPY_KEY: TranslationKey = "passwordMinimumLength";
+const WEAK_PASSWORD_PWNED_COPY_KEY: TranslationKey =
+  "passwordFoundInBreach";
 
-const CONTEXT_FALLBACK: Record<SupabaseAuthErrorContext, AppCopyKey> = {
-  sign_in: "Não foi possível entrar. Tente novamente.",
-  sign_up: "Não foi possível criar a conta. Tente novamente.",
-  recover: "Não foi possível enviar o link de recuperação. Tente novamente.",
-  update_password: "Não foi possível atualizar a senha. Tente novamente.",
-  verify_email: "Não foi possível verificar o código. Tente novamente.",
-  resend_verification: "Não foi possível reenviar o código. Tente novamente.",
+const CONTEXT_FALLBACK: Record<SupabaseAuthErrorContext, TranslationKey> = {
+  sign_in: "unableToSignYouIn",
+  sign_up: "unableToCreateAccount",
+  recover: "unableToSendRecoveryLink",
+  update_password: "unableToUpdatePassword",
+  verify_email: "unableToVerifyCode",
+  resend_verification: "unableToResendCode",
 };
 
 function readAuthErrorCode(error: AuthError): string | undefined {
@@ -61,7 +60,7 @@ function readAuthErrorCode(error: AuthError): string | undefined {
   return undefined;
 }
 
-function weakPasswordCopyKey(error: AuthError): AppCopyKey {
+function weakPasswordCopyKey(error: AuthError): TranslationKey {
   if (isAuthWeakPasswordError(error)) {
     if (error.reasons.includes("pwned")) {
       return WEAK_PASSWORD_PWNED_COPY_KEY;
@@ -96,7 +95,7 @@ export function isSupabaseAuthServiceUnavailable(error: unknown): boolean {
 export function supabaseAuthErrorCopyKey(
   error: unknown,
   context: SupabaseAuthErrorContext,
-): AppCopyKey {
+): TranslationKey {
   if (!isSupabaseAuthError(error)) {
     return CONTEXT_FALLBACK[context];
   }
@@ -114,23 +113,15 @@ export function supabaseAuthErrorCopyKey(
   return CONTEXT_FALLBACK[context];
 }
 
-export function supabaseAuthErrorMessage(
-  error: unknown,
-  language: AppLanguage,
-  context: SupabaseAuthErrorContext,
-): string {
-  return appCopy(language, supabaseAuthErrorCopyKey(error, context));
-}
-
 export function supabaseAuthRedirectErrorCopyKey(
   errorCode: string | null,
   context: SupabaseAuthErrorContext,
-): AppCopyKey {
+): TranslationKey {
   if (errorCode && AUTH_ERROR_COPY[errorCode]) {
     return AUTH_ERROR_COPY[errorCode]!;
   }
   if (errorCode === "access_denied") {
-    return "Este link expirou ou já foi usado. Solicite um novo link.";
+    return "linkExpiredOrUsed";
   }
   return CONTEXT_FALLBACK[context];
 }

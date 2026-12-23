@@ -34,7 +34,7 @@ test('minor consent remains private and accessible to the owner and staff while 
   const anonymous = await request.newContext()
   try {
     await signIn(owner, 'minor-owner')
-    await owner.goto(`/tournaments/registration?tournament_id=${id}`)
+    await owner.goto(`/tournaments/${id}/registration`)
     const form = owner.getByRole('form', { name: 'Formulário de inscrição' })
     await form.getByRole('radio', { name: /Minor consent entry/ }).check()
     const birthYear = new Date().getUTCFullYear() - 15

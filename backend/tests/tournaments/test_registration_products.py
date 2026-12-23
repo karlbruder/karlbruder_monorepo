@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 import pytest
+from app.tournaments.services.discipline_entries import configure_offering
 
 from app.karlmart.catalog.models import Price, Product
 from app.karlmart.orders.models import Order, OrderItem
@@ -30,6 +31,7 @@ def test_registration_snapshots_the_selected_product_and_price(setup):
     price = Price(product_id=product.id, amount=Decimal("100.00"))
     offering = TournamentProduct(tournament_id=tournament_id, product_id=product.id)
     session.add_all([price, offering])
+    configure_offering(session, offering)
     session.flush()
     headers = _headers(key)
     response = _post_registration(client, tournament_id, headers, _registration(
@@ -68,6 +70,7 @@ def test_registration_rejects_a_product_from_another_tournament(setup):
     price = Price(product_id=product.id, amount=Decimal("100.00"))
     offering = TournamentProduct(tournament_id=other_tournament_id, product_id=product.id)
     session.add_all([price, offering])
+    configure_offering(session, offering)
     session.flush()
     response = _post_registration(client, tournament_id, _headers(key), _registration(
         tournament_product_id=offering.id, price_id=price.id,

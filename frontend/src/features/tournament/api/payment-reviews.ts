@@ -1,5 +1,5 @@
+import type { DisciplineCapacity } from "@/features/tournament/types/bracket-settings";
 import { apiFetch } from "@/lib/api-client";
-import { useQuery } from "@tanstack/react-query";
 
 export type ReviewQueue = {
   items: { registration_number: string; tournament_id: number; tournament_name: string; full_name: string; document_id: number; submitted_at: string }[];
@@ -14,7 +14,7 @@ export type ReviewDetail = {
     tournament_id: number; registration_number: string; registration_status: string;
     full_name: string; social_name: string | null; birth_date: string;
     identity_document_type: string; identity_document_number: string;
-    school_or_team_name: string | null; instructor_name: string | null;
+    club: string | null; instructor_name: string | null;
     hema_experience_description: string | null; hema_started_year: number | null;
     previous_tournament_count: number; category_or_eligibility_note: string | null;
     declares_has_required_equipment: boolean; declares_physically_fit: boolean;
@@ -22,7 +22,7 @@ export type ReviewDetail = {
   };
   tournament_name: string; registration_fee_amount: string | number | null;
   consumes_capacity?: boolean;
-  payment_due_at: string | null; competitor_capacity: number | null; confirmed_count: number;
+  payment_due_at: string | null; disciplines: DisciplineCapacity[];
   equipment_requirements: string | null; latest_document_id: number | null;
   documents: { id: number; document_type: string; original_file_name: string; content_type: string; size_bytes: number; submitted_at: string }[];
   reviews: ProofReview[];
@@ -59,10 +59,4 @@ export function decidePaymentReview(userId: string, number: string, decision: Re
 }
 export function getReviewDocument(userId: string, number: string, id: number) {
   return request<{ download_url: string }>(userId, `/${encodeURIComponent(number)}/documents/${id}/download-url`);
-}
-export function usePaymentReviewQueue(userId: string, filter: string, offset: number) {
-  return useQuery({ queryKey: ["payment-reviews", userId, "queue", filter, offset], queryFn: ({ signal }) => listPendingPaymentProofs(userId, filter, offset, signal) });
-}
-export function usePaymentReview(userId: string, number: string, documentId?: number) {
-  return useQuery({ queryKey: ["payment-reviews", userId, "detail", number, documentId], queryFn: ({ signal }) => getPaymentReview(userId, number, signal, documentId) });
 }

@@ -10,31 +10,35 @@ outside this history.
 
 ## Initial schema and reset prerequisite
 
-Revision `4526d7138762` is the parentless initial schema. It includes shared
-model timestamps, with columns ordered `id`, `created_at`, `updated_at`, then
-domain fields. The owner authorized replacing the earlier development schema
-with this fresh baseline. It has no upgrade path from that schema.
+Revision `4526d7138762` starts a fresh history. There is no upgrade path
+from the earlier development schema. Only developers still on that schema
+need to remove the old development domain tables and `public.alembic_version`
+before applying this baseline. Leave Supabase-managed `auth` objects intact.
 
-Before adopting this baseline, the user must remove the old development domain
-tables and `public.alembic_version`. Leave Supabase-managed `auth` objects intact.
-This repository change does not reset a developer or production database.
-The owner approved updating this initial revision before production deployment
-to store `awaiting_payment_confirmation` and remove manual acceptance version fields and tournament policy snapshots and archive references. Local databases that already applied
-the previous baseline need to be rebuilt before running this version. Future
-revisions published on `master` remain immutable.
+### Historical exceptions before launch
 
-The owner authorized editing the Karlmart revision `12aa5d0c34bb` before the
-launch reset. It includes `tournaments.refunds_allowed`, cancellation eligibility evidence,
-and the tournament refund and pricing schema. Local databases that applied an earlier
-form of the revision need a rebuild to pick up these changes.
+The owner authorized replacing the development schema and revising the initial
+and Karlmart (`12aa5d0c34bb`) migrations before the launch reset. The initial
+schema adopted `awaiting_payment_confirmation` and removed manual acceptance
+versions, tournament policy snapshots and archive references. Karlmart added
+refund eligibility evidence, `tournaments.refunds_allowed` and pricing and refund
+records. Both revisions dropped application-defined trigger functions.
+
+Editing files does not update an existing database. Earlier development copies
+need a rebuild or separate migration. Direct corrections must keep payment and
+refund records consistent. See [decision 0010](../specs/decisions/0010-database-functions-trigger-and-procedures.md).
+
+## Revision identity normalization
+
+With owner approval, the first ten revisions received historical timestamps
+using their filename dates at midnight UTC. Their original creation times are
+unknown. Only the docstrings changed during that backfill.
 
 The public-document visibility revision is now `7413b618a82b`, following
 `d5c9c9f3ddd5`. It was originally mislabeled `20261205_0001`, then corrected to
 `20261223_0001` before identity normalization. Its `Create Date` records the
 corrected file's recreation on December 23, not its original creation time.
 Git records the original file's first commit on December 21.
-
-## Revision identity normalization
 
 On December 23, 2026, the owner explicitly authorized replacing all eleven
 historical date-based revision IDs with 12-character hexadecimal IDs, after
@@ -65,36 +69,19 @@ This one-time authorization does not permit future edits to published history.
 
 ## Generating migrations
 
-From `backend/`, apply the existing history to a disposable development database,
-then run `poetry run alembic revision --autogenerate -m "describe the schema change"`.
-For a data-only migration, omit `--autogenerate`. Review the generated upgrade and
-downgrade operations. Autogeneration cannot infer every data transformation.
+From `backend/`, check `alembic heads` and `alembic history`. Apply the
+existing history to a disposable development database, then run
+`poetry run alembic revision --autogenerate -m "describe the schema change"`.
+For a data-only migration, omit `--autogenerate`. Review both directions.
+For example, replace a generated drop and add with a rename when existing
+values must survive.
 
-The checked-in `alembic.ini` generates `YYYYMMDD_HHMMSS_<revision>_<slug>.py` filenames
-and `Create Date` timestamps in UTC. The prefix sorts filenames by generation
-time to the second, including within the same day. The revision ID remains
-independent. Same-second timestamps can tie, so filename order is not a total
-ordering guarantee. `down_revision` remains authoritative. Every revision uses
-this filename format and a 12-character hexadecimal revision ID.
-Do not write filenames, dates, or IDs by hand. Keep the generated timestamp.
-Check `alembic heads` and `alembic history` before generation and keep one head.
-If another migration lands during development, reconcile the dependency chain
-before delivery. Alembic executes `down_revision` dependencies. Filename dates
-must match their recorded creation dates and must not precede their parents.
-
-`backend/tests/test_migrations.py` checks these dates and exercises actual
-generation with the repository config and template. Every revision must have
-`Create Date` metadata. With explicit owner authorization, the ten legacy
-revisions were backfilled using their filename dates at `00:00:00+00:00`. These
-are conventional historical dates, not recovered filesystem creation times.
-The timestamp backfill changed only docstrings. The subsequent identity
-normalization updated filenames, revision IDs, and dependency references without
-changing operations. Same-day legacy timestamps can be equal because their
-unknown times were set to midnight. Dependency references retain their order.
-Filesystem birth times and modification times change during checkout or copying.
-Git records commit times, which can be later than file creation. The test uses
-the recorded timestamp as the durable creation record. It cannot prove
-that someone has not falsified both the name and the recorded timestamp.
+Let Alembic generate the filename, UTC timestamp and 12-character lowercase
+hexadecimal ID using the checked-in configuration. Never set them by hand.
+The filename must match the UTC second in `Create Date` and cannot predate
+the parent. Timestamps may tie. Alembic follows `down_revision` for execution
+order. The migration tests check recorded timestamps and exercise generation
+with the repository configuration and template.
 
 ## Reconciling an unmerged branch with master
 
@@ -137,9 +124,3 @@ Use root `compose.test.yml` with a unique disposable project name. Run
 `alembic upgrade head`, `alembic check`, `alembic downgrade base`,
 `alembic upgrade head`, and `alembic check`. Always remove the test project with
 `down -v`. Do not use `make db-reset` to verify migrations.
-
-The owner authorized editing the initial and Karlmart revisions to remove
-application-defined trigger functions before rebuilding the database. Existing
-databases retain the old objects until rebuilt or separately migrated. Editing
-an applied revision does not change an existing database. Direct corrections
-must keep related payment and refund records consistent. See [decision 0010](../specs/decisions/0010-database-functions-trigger-and-procedures.md).

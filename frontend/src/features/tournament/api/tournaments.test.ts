@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createRegistration, listOwnRegistrations, listPersonalRegistrations, listStaffRegistrations, requestParentalConsentFormUploadUrl, uploadFileToPresignedUrl, type RegistrationCreate } from '@/features/tournament/api/tournaments'
+import { createRegistration, listOwnRegistrations, type RegistrationCreate } from "@/features/tournament/api/registrations";
+import { listPersonalRegistrations, listStaffRegistrations } from "@/features/tournament/api/staff-registrations";
+import { requestParentalConsentFormUploadUrl } from "@/features/tournament/api/parental-consent";
+import { uploadFileToPresignedUrl } from "@/features/tournament/api/presigned-upload";
 import { setApiUnauthorizedHandler } from '@/lib/api-client'
 import { endSessionScope } from '@/lib/session-scope'
 
@@ -20,7 +23,7 @@ const payload: RegistrationCreate = {
   city: 'Fixture City',
   state_or_province: null,
   country: 'Fixture Country',
-  school_or_team_name: null,
+  club: null,
   instructor_name: null,
   hema_experience_description: '2 years',
   hema_started_year: null,
@@ -174,7 +177,7 @@ describe('tournament registration API', () => {
 })
 
 it("retains a current rejection reason and rejects malformed review evidence", async () => {
-  const { getPaymentInstructions } = await import("@/features/tournament/api/tournaments");
+  const { getPaymentInstructions } = await import("@/features/tournament/api/payment-proofs");
   vi.stubEnv("VITE_API_BASE_URL", "/api");
   const body = { registration_number: "T1", registration_status: "awaiting_payment", registration_fee_amount: "10.00", payment_due_at: null,
     payment_options: { pix: { pix_key: null } }, latest_payment_proof: null,
@@ -186,7 +189,7 @@ it("retains a current rejection reason and rejects malformed review evidence", a
   await expect(getPaymentInstructions(1, "T1", "owner")).rejects.toThrow();
 });
 it("rejects payment responses for a different registration", async () => {
-  const { getPaymentInstructions } = await import("@/features/tournament/api/tournaments");
+  const { getPaymentInstructions } = await import("@/features/tournament/api/payment-proofs");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ registration_number: "other", registration_status: "confirmed", registration_fee_amount: null, payment_due_at: null, payment_options: { pix: { pix_key: null } }, latest_payment_proof: null }) }));
   await expect(getPaymentInstructions(1, "T1", "owner")).rejects.toThrow();
 });

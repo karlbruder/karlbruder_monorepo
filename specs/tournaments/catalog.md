@@ -1,88 +1,95 @@
 # Tournament catalog
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-22
-
-| Field | Value |
-| --- | --- |
-| Status | Draft |
-| Scope | Initial tournament platform |
-| Applications | frontend, backend |
-| Sources | Product-owner overview; [#20](https://github.com/karlbruder/karlbruder_monorepo/issues/20); Monomachia source requirements, sections 1 and 8 |
+**Last updated**: 2026-12-23
 
 ## Goal
 
-Let application users discover the tournaments Karlbrüder hosts, review participation conditions, and find registration and published results.
+Visitors and participants need to find an event, understand its conditions and know when to register. Staff maintain the event information and shared products that applicants rely on.
 
 ## Rules
 
-- **CAT-001:** The catalog supports multiple tournaments with stable identifiers. Each tournament has a required unique slug. When staff omit the slug, it is derived from the display name, discipline, and the year of `starts_at`. The list is paginated and can be filtered by display name and by the event start date. `starts_at` and `ends_at` are the event dates. The registration window is separate. Selecting an event scopes its information, registration, and results to that event.
-- **CAT-002:** A tournament can describe name, description, discipline, start/end dates, location, schedule, registration window, payment deadline, capacity, rules, equipment requirements, and cancellation policy.
-- **CAT-010:** The initial date-only editor interprets event and payment dates in the staff member's browser time zone. Event starts use 00:00:00 and event ends and payment deadlines use 23:59:59 in that zone. This is an intentional simplification. Different staff time zones can produce different instants for the same selected date. The athlete interface displays event and registration boundaries in the browser time zone. Event-specific time zones and configurable times remain future work.
-- **CAT-003:** Event details communicate the registration date range and capacity status. When capacity is full, the registration page warns that approved payment will lead to the waitlist unless a seat becomes available. Being full does not itself prevent submission or proof upload. Staff may explicitly close new registrations; the backend enforces that closure. Submission never guarantees a seat.
+- **CAT-001:** List visible tournaments in pages. Support display-name search and filtering by start date. Each tournament has a stable identity and a unique slug. If staff omit the slug, derive it from the name and start year. Keep details, registration and results specific to the selected tournament.
+- **CAT-002:** Staff configure the event name, description, dates, location, schedule, registration window, payment deadline, discipline capacities, rules, equipment requirements and cancellation policy. Creation requires at least one discipline. Staff may accept the default sporting settings. Show bracket formats, scoring and arenas once a discipline is selected.
+- **CAT-013:** Require both event dates when creating or editing a tournament. The end date cannot precede the start date. Equal dates mean one full day. The staff editor uses the browser’s time zone, from midnight on the start date through 23:59:59 on the end date. Payment deadlines use 23:59:59. The registration window is independent.
+- **CAT-003:** Event details communicate the registration date range and availability per discipline. Warn applicants which selected disciplines will be waitlisted on payment approval unless space opens. Being full does not itself prevent submission or proof upload. Staff may close new registrations. Closed events reject new submissions. Submission never guarantees a seat.
+- **CAT-014:** Give every tournament a registration entry on its details page. Show the description, accessible documents, registration dates and availability. Before opening, show when registration begins if known. While open, show Register even when competitor seats are full. Preserve the selected event and language through sign-in. When closed, explain that new registrations are unavailable.
+- **CAT-015:** Public competition navigation opens on the scheduled start date. Internal tournaments require guild staff to select **Start now**, even on the scheduled day. Only internal tournaments offer this action. Until competition opens, visitors with event access can see the description, permitted documents and registration information. Keep qualification, finals, standings, podium and the management shortcut off the overview. Staff can prepare brackets through administration. Starting early leaves scheduled dates and age checks unchanged.
+- **CAT-016:** Show **Concluded** for either tournament type as soon as all configured disciplines have published final results or the scheduled last day has passed, whichever happens first. No separate finish action is required. Preserve both scheduled dates. Elapsed time alone never publishes results or prevents staff from finishing outstanding matches and publishing results. Configuration locking follows CAT-008.
 - **CAT-004:** Published information must distinguish confirmed facts from unknown details. Unknown prices, dates, policies, or locations are not presented as final values.
-- **CAT-005:** Guests and regular users can browse public, non-internal tournaments. Internal tournaments are excluded from public listings and restricted to guild members, including guild staff (admins), for viewing and participation. The backend enforces these rules on direct requests as well as listings.
+- **CAT-005:** Everyone can browse public tournaments. Only guild members, including admins, can view or enter internal events. Enforce access on listings and direct requests. Once public, a tournament cannot become internal, even before anyone registers.
 - **CAT-006:** Catalog display does not replace server-side checks of registration windows, eligibility, duplicates, and capacity.
-- **CAT-007:** Monomachia 2027 uses the same tournament capability as later events. Its v1 discipline is `longsword`, following issue #20's single-discipline starting model.
-- **CAT-008:** Guild staff may edit any tournament facts at any time, including after registrations begin, subject to domain constraints such as the confirmed-capacity minimum. Participant notifications about tournament fact changes are deferred. Future notification work covers event dates, registration dates, payment deadline, schedule, location, regulation, equipment requirements, and cancellation policy. Preserve earlier policy acceptances when documents change.
-- **CAT-009:** The tournament catalog lists and describes `Tournament` resources. Staff configure event facts and the products offered for each tournament. Each registration product has a name, description of included benefits, and a price in BRL. A tournament may offer multiple products. Staff can create products or reuse existing active products during tournament creation and for existing tournaments. A shared product remains one product across its linked tournaments. Staff can see every linked tournament before changing it. Pix destination and receiving-account details are payment configuration.
-- **CAT-010:** Staff may change a product name, description, or price for future registrations, or deactivate the product. The change affects every linked tournament. The staff interface shows those tournaments and the shared effect before confirmation. Deactivation makes the product unavailable for new registrations in all linked tournaments. An existing order retains the selected product name, description, and agreed amount. Price terms are fixed when the price record is created. A new amount uses a new price record, even before a purchase.
-- **CAT-011:** Staff manage shared products from a standalone screen, separate from any tournament. Staff can list and search all products, including inactive products and products no tournament offers. Staff can create a product with a name, description and initial BRL price without attaching it to a tournament. Staff can edit details, change the price, deactivate, reactivate and view price history. Before an edit, price change, deactivation or reactivation takes effect, the screen shows the product's known uses and requires confirmation, even when there are none. Linked tournaments are the known uses today. A price change shows the current and new amounts in the review and adds a new price record. It is rejected before review when the amount equals the current price. The tournament workflow can still change the same price.
-- **CAT-012:** Reactivation makes an inactive product available again for new registrations in every linked tournament, at its current price. Reactivating an active product is rejected. An inactive product cannot be edited or repriced until it is reactivated. Existing orders keep their recorded terms.
+- **CAT-007:** The same catalog and registration rules apply across tournaments. Each event specifies its own disciplines and offerings.
+- **CAT-008:** Staff may edit event details after registration opens, subject to visibility, capacity and [competition constraints](competition.md#rules). Configuration locks when all configured disciplines have completed brackets. A calendar end date alone does not lock editing. Preserve earlier acceptances. Changes send no email. Staff can [announce them manually](communications.md#staff-announcements).
+- **CAT-009:** Staff can create products or search for active products to reuse when creating or editing an event. Each product has a name, a description of benefits and a BRL price. Keep selections visible and removable before saving. If another admin has already linked a selection, refresh the offerings and retain other selections and drafts for retry.
+- **CAT-010:** Before staff change a shared product, show every linked tournament and require confirmation, even when none are linked. Name, description and price changes apply across those tournaments. Existing orders retain the agreed name, description and price. Show both prices before a price change. Reject an unchanged price before review. Keep previous prices even when nobody bought at that price.
+- **CAT-011:** Staff can search and manage all products independently of a tournament, including inactive and unlinked products. They can create products, edit details, change prices, view price history, deactivate and reactivate products. Price changes are also available within tournament management.
+- **CAT-012:** Apply the same review to deactivation and reactivation. Deactivation stops new sales across all linked tournaments. Inactive products cannot be edited or repriced. Reactivation restores availability everywhere the product is linked at its current price. Reject reactivation of an active product.
 
-Each tournament offering declares whether confirmed registrations consume competitor capacity under [CAP-011](capacity-and-waitlist.md#rules). Staff may change this classification only before the first purchase of that offering. After its first purchase, the classification is immutable for that tournament. Create a new product for a different classification. The same product may have a different classification in another tournament. Product quantities and inventory are separate future capabilities.
+A shared product can occupy a seat in one tournament and be exempt in another. [CAP-011](capacity-and-waitlist.md#rules) governs classification. Product quantities and inventory are separate future capabilities.
 
-Registration uses catalog products and order items. Staff configure tournament offerings in the application. Each registration uses its order item price.
-
-When refreshing an existing tournament's offerings after an attachment conflict,
-exclude products already linked to that tournament from the pending selection.
-Preserve other selected products and new product drafts so staff can retry.
+Explain unsupported competition formats, scoring methods and control point settings in Portuguese or English. Keep validation identifiers stable and hide technical diagnostic text.
 
 ## Tournament documents
 
-In staff settings, place documents in a separate section after tournament details and tags. Once a tournament has been saved, staff can upload or replace the rules and cancellation policy independently. Each is optional. Show the current file and reveal the uploader when staff choose to upload or replace a file. Accept PDF, JPEG, or PNG up to 10 MiB per policy. Uploading makes the staff-selected file current. Public visibility is a separate staff choice. Show progress, success, or failure on the affected document, and keep the current file available until its replacement succeeds. Preserve earlier versions and their acceptance references. See [WF-12](../design/app-wireframes/index.html#WF-12/edit).
+Staff can choose a cover, tags, rules, cancellation policy and additional documents during creation. Show the outcome of each upload after saving the event. Keep the current file available until replacement succeeds.
 
-Staff can rename, replace, or remove each current policy or additional document. A title is trimmed and contains 1 to 200 characters. Rename keeps the file and its version unchanged. Replacement keeps the document identity and title. Removal takes the document out of current lists. It preserves the document record, all file versions and acceptance evidence. Replacement also preserves archived files and acceptance evidence. A failed change leaves the current title, file, and visibility unchanged. Uploading a new file for a removed policy restores the same document record. Changing a title does not change registration acceptance terms.
+- Rules and cancellation policy are independently optional. Application refunds require a published policy that permits them.
+- Additional documents such as schedules and visitor guides have their own titles. They do not change registration declarations or policy versions.
+- Accept PDF, JPEG or PNG up to 10 MiB per document. Titles must contain 1 to 200 characters after trimming. Renaming preserves the file and version. Replacement preserves the title and document identity. Removal hides the document. Republishing a policy restores its identity. Preserve archived files and [acceptance evidence](consent-and-privacy.md#rules). A failed change leaves the previous state intact.
+- Staff can independently upload, replace or remove a JPEG or PNG cover up to 10 MiB. Use the shared [private archive](../decisions/0008-shared-files-and-archives.md). Display the cover on tournament cards and competition pages. Exclude it from declarations and registration documents.
 
-Staff choose for each current document whether it is public. The choice covers policy documents and additional documents. A new document is private. Existing documents stay private until staff make them public. Staff can change the choice at any time, alone or together with the title, and a failed change leaves both unchanged. Only admins can change it. A public document is open to anyone without signing in, so the staff interface says so before confirming. Making a document private stops issuing new anonymous download links immediately. Previously issued links remain valid until they expire. Replacing a document keeps its choice. Removing a document takes it out of current lists and clears its public visibility. It does not delete the document record or any archived file. Uploading a new file for a removed policy restores the same document record, but staff must make it public again. Documents of internal tournaments are never public, whatever staff choose. Registration documents, payment proofs, and parental consent forms are never public.
+Signed-in viewers see the document section on the event and registration screens only when they can open at least one file. Identify each file by title and format. Indicate that it opens in a new tab and check access when opened. In a visible section mark missing policies “conteúdo ainda não disponível”. Opening additional files through the tournament requires sign-in and event access. Guests can open only current public policies there.
 
-Anonymous visitors can find public documents across tournaments, filter them by title, and open the current file of each. The public view shows the document title, tournament name, file name, type, and size. Signed-in viewers keep the access described below. Guests reach only public policy documents of a non-internal tournament, at their current version. Guests cannot reach additional documents through the tournament routes.
+### Public document access
 
-Below the registration policies, staff can add additional tournament documents. Each document has a staff-entered title and a PDF, JPEG, or PNG file up to 10 MiB. Uploading an additional document leaves policy versions and registration acceptance terms unchanged. See [WF-12](../design/app-wireframes/index.html#WF-12/policyadditional).
+Only guild staff can make a current policy or additional document public. All documents start private. Explain before selection that anyone can open a public file without signing in. Staff can change visibility alone or with the title. A failed change preserves both. Replacing a file keeps its visibility. Removing it clears visibility, even if staff later restore the policy.
 
-The signed-in tournament view and registration form show a document section when there is at least one file the viewer can open. Each tile shows the document title, file format, and new-tab icon. In a visible section, show “conteúdo ainda não disponível” for missing rules and cancellation policies. Signed-in viewers can open additional documents using the tournament's catalog visibility rules. Open files in a new tab on demand through an authorized download. The separate tournament details screen in [WF-02](../design/app-wireframes/index.html#WF-02/athlete) remains a design proposal.
-
-Registration records the policy versions displayed at acceptance. Staff can enable refunds after publishing a cancellation policy that permits them.
+Visitors can search public documents across tournaments by title and see the tournament, title, file name, format and size. Only the current file is available. Revoking access stops new download links immediately. Existing links work until expiry. Internal tournament files, registration uploads, payment proofs and guardian forms remain private regardless of the selection.
 
 ## User flow
 
-The user selects a tournament, reads its available details, and enters registration at `/tournaments/registration`. Signing in is required to register, and a user registers only themselves. In the later results capability, non-internal results may be public; internal results require guild membership, including the inherited access of guild staff.
+Public and staff catalogs use the same status rules. Concluded takes precedence over Live. Before competition opens, show the applicable registration information.
 
-Guild staff (admins) can create and manage all tournaments. API naming and display ordering are implementation choices. Staff can delete a tournament only when it has no registrations. This applies even after registrations close. A future tournament with match results must also be protected from deletion. This specification does not introduce a draft/published/archived lifecycle absent from the agreed Tournament model.
+| Event timing | Labels |
+| --- | --- |
+| More than three months away | Future, plus Registrations open when applicable |
+| Within three months, before registration | Coming soon |
+| Within three months, registration open | Registrations open |
+| Registration closed before the event, including manual closure | Up next and Registrations closed, regardless of distance |
+| Competition open under CAT-015 and neither conclusion condition met | Live |
+| Final results published for every discipline or scheduled end passed | Concluded |
+
+Visitors can open event details and [permitted results](results.md#confirmed-direction). Participants sign in to register themselves. [Administration](administration.md#staff-tournament-configuration) governs saving and deletion.
 
 ## Acceptance criteria
 
-- **CAT-AC-001:** At least two configured tournaments can be listed and opened without duplicating event-specific application code.
+- **CAT-AC-001:** Visitors can find two visible tournaments by name or start date and open each separately.
 - **CAT-AC-002:** Selecting one tournament never displays another tournament's prices, rules, registration, or results by mistake.
-- **CAT-AC-003:** A closed registration window prevents registration through the API even if a stale page displays an active button.
+- **CAT-AC-003:** A stale registration button cannot bypass a closed window.
 - **CAT-AC-004:** Unknown event facts remain visibly unconfirmed until configured.
 - **CAT-AC-005:** A guest can view public tournament listings and details, while a guest or non-member regular user cannot list or retrieve internal tournaments.
 - **CAT-AC-006:** A guild member or guild staff user can view internal tournaments. Administrative event changes require the admin role.
-- **CAT-AC-007:** Staff can rename, replace, and remove each current tournament document. Failed changes preserve its previous state. Tournament edits preserve prior acceptance evidence. Notifications about changed tournament facts remain future work.
+- **CAT-AC-007:** Staff can rename, replace, and remove each current tournament document. Failed changes preserve its previous state. Tournament edits preserve prior acceptance evidence. Saving the change sends no automatic email.
+- **CAT-AC-008:** Explicitly closing new registrations rejects new submissions even within the date window. A full event that remains open displays a waitlist warning without claiming that form submission itself assigns waitlist status.
 - **CAT-AC-009:** Staff can configure multiple registration products with distinct prices and descriptions during tournament creation and for an existing tournament. Staff can reuse a product and see each linked tournament before a shared change.
 - **CAT-AC-010:** Changing or deactivating a shared product affects future availability or terms across its linked tournaments. Existing registrations retain the agreed product name, description, and amount. A new amount creates a new price record.
 - **CAT-AC-011:** An admin can create, find, edit, change the price of, deactivate, reactivate and view the price history of a product that no tournament offers, without database access. Cancelling a confirmation leaves the product unchanged. A confirmed price change adds a price record, keeps the earlier record in the history and leaves existing registrations at their agreed amount. Guests and non-admin users cannot perform these operations through direct API requests.
 - **CAT-AC-012:** After reactivation, the product is offered again in every linked tournament at its current price. Existing registrations still keep the product name, description and amount captured when they were created.
-- **CAT-AC-008:** Explicitly closing new registrations rejects new submissions even within the date window. A full event that remains open displays a waitlist warning without claiming that form submission itself assigns waitlist status.
-- **CAT-AC-013:** Staff can make each current tournament document public or private. New documents start private. Anonymous visitors can find and open only current public documents of non-internal tournaments, without signing in. Making a document private, removing it, or replacing its file takes effect on the next request and never exposes an older version. Internal tournament documents, registration documents, payment proofs, and parental consent forms are never reachable anonymously. Only admins can change visibility. A rejected change leaves title and visibility unchanged.
-
-## Open questions
-
-None. Tournament listing uses the existing resource, and editing rules and the notification deferral are defined above. Actual event values are configuration inputs, not unanswered product decisions.
+- **CAT-AC-013:** Reject a missing date or an end before the start. A public event scheduled for 15 May only stays Live that day if final results remain outstanding. On 16 May it shows Concluded.
+- **CAT-AC-014:** An admin cannot make a public event internal through the editor or a direct request. The event stays public with zero registrations and with existing registrations.
+- **CAT-AC-015:** With all configured brackets completed, an edit fails even before the calendar end. Passing the end date alone leaves an unfinished tournament editable.
+- **CAT-AC-016:** Open a tournament from the catalog while registration is open. Register leads to that tournament’s form after sign-in. Repeat for a different tournament without using a homepage shortcut.
+- **CAT-AC-017:** Before registration opens or after it closes, the visitor can read the event description and permitted documents without starting a new registration. While registration is open but full, Register remains available under CAT-003.
+- **CAT-AC-018:** Registration closes on 10 January and the public tournament begins on 16 January. On 11 January the overview shows registration closed and no competition menus. On 16 January viewers can open competition sections. Only staff see the management shortcut.
+- **CAT-AC-019:** On the scheduled start day of an internal event, a member cannot open the competition, even by direct link, until staff select Start now. Members cannot start it. Starting early also opens access without moving the scheduled dates. Public events have no start button.
+- **CAT-AC-020:** An event runs 16–17 January. Publishing one of two disciplines on the 16th leaves it Live. Publishing the second that day immediately shows Concluded. Both dates remain unchanged.
+- **CAT-AC-021:** If results are outstanding on 18 January, the same event shows Concluded. Staff can still finish matches and publish results. No unpublished podium appears.
+- **CAT-AC-022:** A guest cannot find or open a private document. After staff make it public, the guest can find it by title and open its current file. Replacement offers only the new file. Revocation or removal prevents new links. Repeat with an internal tournament and verify that the document stays unavailable to guests.
 
 ## Deferred questions
 
-- **CAT-Q3:** Beyond the initial single-discipline model, how should tournament categories and multi-discipline participation work?
+- **CAT-Q3:** For future multi-discipline selection, how should upgrades that change the selected disciplines handle existing seats and waitlists?
 
 Future category-specific capacity belongs in [CAP-Q5](capacity-and-waitlist.md#deferred-questions). Internal-event eligibility and guest visibility are already decided.
 

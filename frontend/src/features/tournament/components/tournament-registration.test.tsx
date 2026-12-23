@@ -12,7 +12,6 @@ const tournament = {
   id: 42,
   name: 'Monomachia Karlbrüder 2027',
   slug: 'monomachia-2027',
-  discipline: 'longsword',
   starts_at: '2027-01-17T12:00:00Z',
   location: null,
   registration_opens_on: '2026-11-01',
@@ -27,20 +26,14 @@ const signedInSession = {
   user: { id: 'athlete-uuid', email: 'athlete@example.test', user_metadata: {} },
 } as Session
 
-const monomachiaListUrl = '/api/tournaments?name=Monomachia&starts_from=2027-01-01&starts_to=2027-12-31&limit=2'
-
-function catalogBody(response: unknown) {
-  if (response && typeof response === 'object' && 'items' in response) return response
-  if (response === null) return { items: [], total: 0, limit: 2, offset: 0 }
-  return { items: [response], total: 1, limit: 2, offset: 0 }
-}
-
 function mockTournament(response: unknown = tournament) {
-  const request = vi.fn(async (url: string) => ({
-    ok: true,
-    status: 200,
-    json: async () => url.endsWith("/registrations") || url.endsWith("/documents") ? [] : catalogBody(response),
-  }))
+  const request = vi.fn(async (url: string) => {
+    if (url.endsWith("/registrations") || url.endsWith("/documents") || url.endsWith("/products")) {
+      return { ok: true, status: 200, json: async () => [] }
+    }
+    if (response === null) return { ok: false, status: 404, json: async () => null }
+    return { ok: true, status: 200, json: async () => response }
+  })
   vi.stubGlobal('fetch', request)
   return request
 }
@@ -48,7 +41,7 @@ function mockTournament(response: unknown = tournament) {
 
 beforeEach(() => {
   vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null });
-  window.history.replaceState({}, '', '/tournaments/registration')
+  window.history.replaceState({}, '', '/tournaments/42/registration')
   window.localStorage.clear()
   vi.stubEnv('VITE_API_BASE_URL', '/api')
   mockTournament()
@@ -66,10 +59,10 @@ describe('Tournament registration', () => {
     const guide = { id: 23, document_id: 23, title: 'Guia do competidor', original_file_name: 'guide.pdf', content_type: 'application/pdf' }
     const request = vi.fn(async (url: string) => ({
       ok: true, status: 200, json: async () => url.endsWith('/documents') ? [guide]
-        : url.endsWith('/registrations') ? [] : catalogBody({ ...tournament, is_registration_closed: true }),
+        : url.endsWith('/registrations') ? [] : { ...tournament, is_registration_closed: true },
     }))
     vi.stubGlobal('fetch', request)
-    render(<TournamentRegistration user={signedInSession.user} authReady authError={null} signInButton={null} />)
+    render(<TournamentRegistration tournamentId={42} user={signedInSession.user} authReady authError={null} signInButton={null} />)
     expect(await screen.findByRole('button', { name: /Guia do competidor · guide.pdf/ })).toHaveTextContent('PDF')
     expect(screen.getAllByText(/conteúdo ainda não disponível/)).toHaveLength(2)
     const documentCall = request.mock.calls.find(([url]) => url.endsWith('/api/tournaments/42/documents'))
@@ -86,17 +79,18 @@ describe('Tournament registration', () => {
         } },
       },
     })
-    render(<TournamentRegistration user={signedInSession.user} authReady authError={null} signInButton={null} />)
+    render(<TournamentRegistration tournamentId={42} user={signedInSession.user} authReady authError={null} signInButton={null} />)
     expect(await screen.findByRole('region', { name: 'Documentos do torneio' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /rules.pdf/ })).toBeInTheDocument()
     expect(screen.getByText(/Política de cancelamento: conteúdo ainda não disponível/)).toBeInTheDocument()
     expect(screen.queryByRole('form', { name: 'Formulário de inscrição' })).not.toBeInTheDocument()
   })
 
-  it('shows an unavailable state when the catalog has no match, without choosing another event', async () => {
+  it('shows an unavailable state when the selected tournament is missing', async () => {
     const request = mockTournament(null)
     render(
       <TournamentRegistration
+        tournamentId={42}
         user={null}
         authReady
         authError={null}
@@ -104,7 +98,7 @@ describe('Tournament registration', () => {
       />,
     )
     expect(await screen.findByRole('alert')).toHaveTextContent('Este torneio não está disponível.')
-    expect(request).toHaveBeenCalledWith(monomachiaListUrl, expect.anything())
+    expect(request).toHaveBeenCalledWith('/api/tournaments/42', expect.anything())
     expect(screen.queryByRole('form', { name: 'Formulário de inscrição' })).not.toBeInTheDocument()
   })
 
@@ -112,6 +106,7 @@ describe('Tournament registration', () => {
     mockTournament({ ...tournament, is_registration_closed: true })
     const view = render(
       <TournamentRegistration
+        tournamentId={42}
         user={signedInSession.user}
         authReady
         authError={null}
@@ -124,6 +119,7 @@ describe('Tournament registration', () => {
     mockTournament(null)
     render(
       <TournamentRegistration
+        tournamentId={42}
         user={null}
         authReady
         authError={null}
@@ -137,6 +133,7 @@ describe('Tournament registration', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401 }))
     render(
       <TournamentRegistration
+        tournamentId={42}
         user={null}
         authReady
         authError={null}
@@ -146,7 +143,7 @@ describe('Tournament registration', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('O acesso aos dados do torneio foi recusado.')
   })
 
-  it("posts the registration to the ID returned by the catalog lookup and opens the payment panel", async () => {
+  it("posts the registration to the selected tournament ID and opens the payment panel", async () => {
     const resolvedTournament = { ...tournament, id: 73 };
     const paymentPayload = {
       registration_number: "T73-000001-1",
@@ -158,8 +155,8 @@ describe('Tournament registration', () => {
     };
     const request = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith("/products")) return { ok: true, status: 200, json: async () => [{ id: 1, product_id: 2, name: "Inscrição Plena", description: "Participação", price_id: 3, amount: "100.00", currency: "BRL" }] }
-      if (url === monomachiaListUrl) {
-        return { ok: true, status: 200, json: async () => catalogBody(resolvedTournament) };
+      if (url === "/api/tournaments/73") {
+        return { ok: true, status: 200, json: async () => resolvedTournament };
       }
       if (url === "/api/tournaments/73/registrations" && (!init?.method || init.method === "GET")) {
         return { ok: true, status: 200, json: async () => [] };
@@ -187,6 +184,7 @@ describe('Tournament registration', () => {
     vi.stubGlobal("fetch", request);
     render(
       <TournamentRegistration
+        tournamentId={73}
         user={signedInSession.user} authReady authError={null}
         signInButton={<button>Entrar</button>}
       />,
@@ -224,8 +222,8 @@ describe('Tournament registration', () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
-        if (url === monomachiaListUrl) {
-          return { ok: true, status: 200, json: async () => catalogBody(tournament) };
+        if (url === "/api/tournaments/42") {
+          return { ok: true, status: 200, json: async () => tournament };
         }
         if (url === "/api/tournaments/42/registrations") {
           return {
@@ -260,6 +258,7 @@ describe('Tournament registration', () => {
     );
     render(
       <TournamentRegistration
+        tournamentId={42}
         user={signedInSession.user}
         authReady
         authError={null}
@@ -275,8 +274,8 @@ describe('Tournament registration', () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
-        if (url === monomachiaListUrl) {
-          return { ok: true, status: 200, json: async () => catalogBody(tournament) };
+        if (url === "/api/tournaments/42") {
+          return { ok: true, status: 200, json: async () => tournament };
         }
         if (url === "/api/tournaments/42/registrations") {
           return {
@@ -296,6 +295,7 @@ describe('Tournament registration', () => {
     );
     render(
       <TournamentRegistration
+        tournamentId={42}
         user={signedInSession.user}
         authReady
         authError={null}
@@ -312,8 +312,8 @@ describe('Tournament registration', () => {
     } as Session
     vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: adminSession }, error: null });
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-      if (url === monomachiaListUrl) {
-        return { ok: true, status: 200, json: async () => catalogBody(tournament) }
+      if (url === "/api/tournaments/42") {
+        return { ok: true, status: 200, json: async () => tournament }
       }
       if (url === "/api/tournaments/42/registrations") {
         return {
@@ -358,6 +358,7 @@ describe('Tournament registration', () => {
     }))
     render(
       <TournamentRegistration
+        tournamentId={42}
         user={adminSession.user}
         authReady
         authError={null}
@@ -376,8 +377,8 @@ describe('Tournament registration', () => {
     } as Session
     vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: adminSession }, error: null });
     const request = vi.fn(async (url: string) => {
-      if (url === monomachiaListUrl) {
-        return { ok: true, status: 200, json: async () => catalogBody(tournament) }
+      if (url === "/api/tournaments/42") {
+        return { ok: true, status: 200, json: async () => tournament }
       }
       if (url === "/api/tournaments/42/registrations") {
         return {
@@ -398,6 +399,7 @@ describe('Tournament registration', () => {
     vi.stubGlobal("fetch", request)
     render(
       <TournamentRegistration
+        tournamentId={42}
         user={adminSession.user}
         authReady
         authError={null}
@@ -425,8 +427,8 @@ describe('Tournament registration', () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
       const authorization = new Headers(init?.headers).get("Authorization")
       if (url.endsWith("/products")) return { ok: true, status: 200, json: async () => [{ id: 1, product_id: 2, name: "Inscrição Plena", description: "Participação", price_id: 3, amount: "100.00", currency: "BRL" }] }
-      if (url === monomachiaListUrl) {
-        return { ok: true, status: 200, json: async () => catalogBody(tournament) }
+      if (url === "/api/tournaments/42") {
+        return { ok: true, status: 200, json: async () => tournament }
       }
       if (url === "/api/tournaments/42/registrations" && init?.method === "POST") {
         return {
@@ -484,6 +486,7 @@ function SwitchableRegistration({ nextSession }: { nextSession: Session }) {
     <>
       <button type="button" onClick={() => { vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: nextSession }, error: null }); setSession(nextSession); }}>Trocar conta</button>
       <TournamentRegistration
+        tournamentId={42}
         user={session.user}
         authReady
         authError={null}

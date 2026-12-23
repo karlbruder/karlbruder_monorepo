@@ -26,6 +26,9 @@ from app.karlmart.catalog import services as catalog
 from app.karlmart.orders.models import Order, OrderItem
 from app.karlmart.payments.models import Payment, Refund
 from app.tournaments.models import (
+    Discipline,
+    TournamentDiscipline,
+    TournamentDisciplineEntry,
     PaymentProofReview,
     PaymentProofPayment,
     RegistrationTag,
@@ -297,6 +300,7 @@ def create_tournament_registration(
                 "acceptance_language",
                 "parental_consent_form_storage_key",
                 "parental_consent_form_original_file_name",
+                "disciplines",
                 "tournament_product_id",
                 "price_id",
                 "tag_ids",
@@ -318,6 +322,8 @@ def create_tournament_registration(
     final_storage_key: str | None = None
     try:
         session.flush()
+        from .discipline_entries import select_entries
+        select_entries(session, tournament_registration, tournament_product, payload.disciplines)
         from app.tournaments.models import RegistrationTag
         session.add_all(RegistrationTag(registration_id=tournament_registration.id, tournament_id=tournament.id, tag_id=tag_id) for tag_id in payload.tag_ids)
         if has_staged_parental_consent_form:
@@ -498,7 +504,23 @@ def is_registration_parental_consent_required(registration: TournamentRegistrati
     )
 
 
-def build_tournament_registration_read(registration: TournamentRegistration, *, staff: bool = False) -> RegistrationRead:
+def _discipline_statuses(session: Session, ids: list[int]) -> dict[int, dict[str, str]]:
+    statuses = {key: {} for key in ids}
+    if ids:
+        for key, slug, status in session.execute(
+            select(TournamentDisciplineEntry.registration_id, Discipline.slug, TournamentDisciplineEntry.status)
+            .select_from(TournamentDisciplineEntry)
+            .join(TournamentDiscipline)
+            .join(Discipline)
+            .where(TournamentDisciplineEntry.registration_id.in_(ids))
+        ):
+            statuses[key][slug] = status
+    return statuses
+
+
+def build_tournament_registration_read(
+    registration: TournamentRegistration, *, staff: bool = False, entries: dict[str, str] | None = None
+) -> RegistrationRead:
     """Read the latest snapshot through the established owner or staff allowlist."""
     from app.tournaments.schemas import RegistrationRead, StaffRegistrationRead
 
@@ -510,10 +532,13 @@ def build_tournament_registration_read(registration: TournamentRegistration, *, 
     }
     values = {
         name: getattr(snapshot if name in evidence_fields else registration, name)
-        for name in schema.model_fields if name not in {"parental_consent_required", "parental_consent_form_available", "product_name", "product_description", "upgrade_version", "upgrade_history", "verified_amount_received", "payment_status"}
+        for name in schema.model_fields if name not in {"discipline_entries", "parental_consent_required", "parental_consent_form_available", "product_name", "product_description", "upgrade_version", "upgrade_history", "verified_amount_received", "payment_status"}
     }
+    session = object_session(registration)
+    if entries is None:
+        entries = _discipline_statuses(session, [registration.id])[registration.id]
+    values["discipline_entries"] = entries
     if staff:
-        session = object_session(registration)
         values["payment_status"] = _registration_payment_statuses(session, [registration])[registration.id]
         values["verified_amount_received"] = session.scalar(select(func.coalesce(func.sum(Payment.amount_received), 0)).where(
             Payment.order_id == registration.order_item.order_id))
@@ -547,7 +572,9 @@ def list_tournament_registrations(
     staff = get_application_role(user) == "admin"
     if not staff:
         query = query.where(TournamentRegistration.user_id == user.id)
-    return [build_tournament_registration_read(registration, staff=staff) for registration in session.scalars(query)]
+    registrations = session.scalars(query).all()
+    entries = _discipline_statuses(session, [r.id for r in registrations])
+    return [build_tournament_registration_read(r, staff=staff, entries=entries[r.id]) for r in registrations]
 
 
 def read_tournament_registration(
@@ -575,4 +602,4 @@ def registration_totals(session: Session, actor: User, tournament_id: int):
         func.count(TournamentRegistration.id),
         func.count(TournamentRegistration.id).filter(TournamentRegistration.registration_status == "confirmed"),
     ).where(TournamentRegistration.tournament_id == tournament_id)).one()
-    return {"total": total, "confirmed_count": confirmed, "competitor_capacity": tournament.competitor_capacity}
+    return {"total": total, "confirmed_count": confirmed}

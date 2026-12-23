@@ -1,0 +1,74 @@
+"""Inputs to staff competition actions."""
+
+from typing import Annotated, Literal
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class MatchExchangeInput(StrictModel):
+    side: Literal["a", "b", "none"]
+    kind: Literal["limbs", "torso", "head", "control", "none", "inconclusive"]
+    seconds: int | None = Field(default=None, ge=0)
+
+
+class ManualParticipant(StrictModel):
+    name: str = Field(min_length=1, max_length=200)
+    club: str = Field(min_length=1, max_length=200)
+    experience: int | None = Field(default=None, ge=0, le=100, strict=True)
+
+
+class Action(StrictModel):
+    revision: int = Field(ge=0)
+    action: Literal[
+        "add",
+        "import",
+        "import_csv",
+        "active",
+        "set_round_count",
+        "finish_qualification_early",
+        "generate_round",
+        "edit_pairing",
+        "generate_finals",
+        "generate_ties",
+        "publish_round",
+        "close_round",
+        "save_match",
+        "video",
+        "publish_results",
+    ]
+    qualification_round_count: int | None = Field(default=None, gt=0, strict=True)
+    confirm_early_finish: bool = Field(default=False, strict=True)
+    name: str = Field(default="", max_length=200)
+    club: str = Field(default="", max_length=200)
+    experience: int | None = Field(default=None, ge=0, le=100, strict=True)
+    registration_ids: list[int] = Field(default_factory=list)
+    pass_ids: list[int] = Field(default_factory=list)
+    competitors: list[ManualParticipant] = Field(default_factory=list)
+    participant_id: int | None = None
+    active: bool = True
+    publication_authorized: bool = False
+    allow_rematches: bool = Field(default=False, strict=True)
+    arena_count: int | None = Field(default=None, ge=1, le=60, strict=True)
+    arena_numbers: list[Annotated[int, Field(strict=True, ge=1)]] | None = Field(
+        default=None, max_length=60
+    )
+    pairing_seed: str | None = Field(default=None, min_length=1, max_length=128)
+    pairs: list[tuple[int, int]] = Field(default_factory=list)
+    bye: int | None = None
+    phase: Literal["qualification", "finals", "qualification_ties", "final_ties"] = (
+        "qualification"
+    )
+    round_number: int = Field(default=1, ge=1)
+    match_id: int | None = Field(default=None, gt=0, strict=True)
+    exchanges: list[MatchExchangeInput] = Field(default_factory=list)
+    time_expired: bool = False
+    confirmed: bool = False
+    outcome: Literal["normal", "a_absent", "b_absent", "both_absent"] = "normal"
+    yellow_a: int = Field(default=0, ge=0, le=3)
+    yellow_b: int = Field(default=0, ge=0, le=3)
+    red_a: int = Field(default=0, ge=0, le=3)
+    red_b: int = Field(default=0, ge=0, le=3)
+    video: str = Field(default="", max_length=1000)

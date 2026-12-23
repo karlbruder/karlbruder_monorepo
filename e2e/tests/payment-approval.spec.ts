@@ -14,7 +14,7 @@ test.describe('Payment review', () => {
   test('Owner submits proof and staff confirms the available seat', async ({ browser, request }, testInfo) => {
     test.setTimeout(90000)
     const data = fixtureData()
-    const registrationUrl = `http://localhost:5174/tournaments/registration?tournament_id=${data.payment_tournament_id}&registration_number=${data.payment_registration_number}`
+    const registrationUrl = `http://localhost:5174/tournaments/${data.payment_tournament_id}/registration?registration_number=${data.payment_registration_number}`
     const ownerContext = await browser.newContext({ baseURL: 'http://localhost:5174' })
     const staffContext = await browser.newContext({ baseURL: 'http://localhost:5174' })
     const owner = await ownerContext.newPage()

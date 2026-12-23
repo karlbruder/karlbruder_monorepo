@@ -1,23 +1,22 @@
+import { useTranslation } from "react-i18next";
 import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { accountRoutes } from "@/config/account-routes";
+import { routes } from "@/routes";
+
 import { resend, verifyOtp } from "@/features/auth/api/auth";
-import { appCopy } from "@/utils/app-copy";
-import type { AppCopyKey, AppLanguage } from "@/utils/app-copy";
-import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorMessage, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
+import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorCopyKey, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
 import { AuthStatusNotice } from "@/features/auth/components/auth-status-notice";
 
 type Props = {
   email: string;
   returnTo: string;
-  language: AppLanguage;
   onVerified: () => void;
 };
 
-export default function EmailVerificationForm({ email, returnTo, language, onVerified }: Props) {
-  const t = (key: AppCopyKey) => appCopy(language, key);
+export default function EmailVerificationForm({ email, returnTo, onVerified }: Props) {
+  const { t } = useTranslation("common");
   const [code, setCode] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
@@ -42,7 +41,7 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
         if (isSupabaseAuthServiceUnavailable(error)) {
           setServiceUnavailable(true);
         } else {
-          setFormError(supabaseAuthErrorMessage(error, language, "verify_email"), supabaseAuthErrorField(error, "verify_email"));
+          setFormError(t(supabaseAuthErrorCopyKey(error, "verify_email")), supabaseAuthErrorField(error, "verify_email"));
         }
         return;
       }
@@ -64,11 +63,11 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
         if (isSupabaseAuthServiceUnavailable(error)) {
           setServiceUnavailable(true);
         } else {
-          setFormError(supabaseAuthErrorMessage(error, language, "resend_verification"));
+          setFormError(t(supabaseAuthErrorCopyKey(error, "resend_verification")));
         }
         return;
       }
-      setResendNotice(t("Se houver um cadastro pendente para este e-mail, enviamos um novo código."));
+      setResendNotice(t("verificationCodeResentNotice"));
     } catch {
       setServiceUnavailable(true);
     } finally {
@@ -78,15 +77,15 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
 
   return (
     <>
-      {serviceUnavailable && <AuthStatusNotice language={language} kind="unavailable" />}
+      {serviceUnavailable && <AuthStatusNotice kind="unavailable" />}
       <div className="account-auth-notice success" role="status">
-        <strong>{t("Enviamos um código para seu e-mail")}</strong>
-        <p className="account-auth-muted">{t("Digite o código recebido para ativar o acesso e continuar.")}</p>
+        <strong>{t("sentCodeToEmail")}</strong>
+        <p className="account-auth-muted">{t("emailCodeInstructions")}</p>
       </div>
       <p>{email}</p>
       <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "email-verification-form-error" : undefined}>
         <div className="account-auth-field">
-          <label htmlFor="email-verification-code">{t("Código de verificação")}</label>
+          <label htmlFor="email-verification-code">{t("verificationCode")}</label>
           <input
             id="email-verification-code"
             name="code"
@@ -101,25 +100,25 @@ export default function EmailVerificationForm({ email, returnTo, language, onVer
           />
         </div>
         <button className="account-auth-submit" type="submit" disabled={verifying || resending}>
-          {t("Verificar e-mail")}
+          {t("verifyEmail")}
         </button>
       </form>
       <button className="account-auth-text-button" type="button" onClick={resendCode} disabled={verifying || resending}>
-        {t("Reenviar código")}
+        {t("resendCode")}
       </button>
       {resendNotice && <p className="account-auth-muted" role="status">{resendNotice}</p>}
       {formError && <p id="email-verification-form-error" ref={errorRef} tabIndex={-1} className="account-auth-error" role="alert">{formError}</p>}
       <hr className="account-auth-divider" />
       <p className="account-auth-switch">
-        {t("E-mail errado?")}{" "}
-        <Link to={`${accountRoutes.signUp}?returnTo=${encodeURIComponent(returnTo)}`}>{t("Usar outro e-mail")}</Link>
+        {t("wrongEmail")}{" "}
+        <Link to={`${routes.signUp}?returnTo=${encodeURIComponent(returnTo)}`}>{t("useAnotherEmail")}</Link>
       </p>
       <p className="account-auth-switch">
-        {t("Já tem acesso?")}{" "}
-        <Link to={`${accountRoutes.signIn}?returnTo=${encodeURIComponent(returnTo)}`}>{t("Entrar")}</Link>
+        {t("alreadyHaveAccount")}{" "}
+        <Link to={`${routes.signIn}?returnTo=${encodeURIComponent(returnTo)}`}>{t("signIn")}</Link>
       </p>
       <p className="account-auth-switch">
-        <Link to={`${accountRoutes.recover}?returnTo=${encodeURIComponent(returnTo)}`}>{t("Esqueci minha senha")}</Link>
+        <Link to={`${routes.recover}?returnTo=${encodeURIComponent(returnTo)}`}>{t("forgotMyPassword")}</Link>
       </p>
     </>
   );

@@ -1,6 +1,4 @@
-import { captureSessionScope } from "@/lib/session-scope";
 import { apiFetch } from "@/lib/api-client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const applicationRoles = ["regular_user", "guild_member", "admin"] as const;
 export type ApplicationRole = typeof applicationRoles[number];
@@ -31,48 +29,29 @@ async function request<T>(userId: string, path: string, init: RequestInit): Prom
   return response.json();
 }
 
-function accountDirectoryKey(actorId: string) {
+export function staffAccountsKey(actorId: string) {
   return ["staff-accounts", actorId];
 }
 
-export function useStaffAccounts(actorId: string) {
-  return useQuery({
-    queryKey: accountDirectoryKey(actorId),
-    queryFn: async ({ signal }) => {
-      const accounts = new Map<string, StaffAccount>();
-      let page: number | null = 1;
-      while (page !== null) {
-        const result: StaffAccountPage = await request(actorId, `?page=${page}&per_page=100`, { signal });
-        for (const account of result.users) accounts.set(account.id, account);
-        page = result.next_page;
-      }
-      return [...accounts.values()];
-    },
-  });
+export async function listStaffAccounts(actorId: string, signal?: AbortSignal) {
+  const accounts = new Map<string, StaffAccount>();
+  let page: number | null = 1;
+  while (page !== null) {
+    const result: StaffAccountPage = await request(actorId, `?page=${page}&per_page=100`, { signal });
+    for (const account of result.users) accounts.set(account.id, account);
+    page = result.next_page;
+  }
+  return [...accounts.values()];
 }
 
-export function useUpdateStaffAccountRole(actorId: string, accountId: string) {
-  const client = useQueryClient();
-  const queryKey = accountDirectoryKey(actorId);
-  return useMutation({
-    onMutate: () => captureSessionScope(),
-    mutationFn: (role: ApplicationRole) => request<StaffAccount>(
-      actorId,
-      `/${encodeURIComponent(accountId)}`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role }),
-      },
-    ),
-    onSuccess: async (updated, _role, scope) => {
-      if (!scope.isCurrent()) return;
-      await client.cancelQueries({ queryKey });
-      if (!scope.isCurrent()) return;
-      client.setQueryData<StaffAccount[]>(queryKey, (accounts) =>
-        accounts?.map((account) => account.id === updated.id ? updated : account),
-      );
-      await client.invalidateQueries({ queryKey });
+export function updateStaffAccountRole(actorId: string, accountId: string, role: ApplicationRole) {
+  return request<StaffAccount>(
+    actorId,
+    `/${encodeURIComponent(accountId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ role }),
     },
-  });
+  );
 }

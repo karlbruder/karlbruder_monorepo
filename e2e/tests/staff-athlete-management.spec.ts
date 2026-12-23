@@ -123,7 +123,7 @@ test('staff find athletes with roster filters and preserve registration evidence
     await expect(rows).toHaveCount(1)
     await expect(rows.first()).toContainText(number)
     await expect(summary).toHaveText(summaryBeforeFiltering, { useInnerText: true })
-    await owner.goto(`/tournaments/registration?tournament_id=${id}&registration_number=${number}`)
+    await owner.goto(`/tournaments/${id}/registration?registration_number=${number}`)
     await owner.getByRole('button', { name: 'Editar dados da inscrição' }).click()
     await owner.reload()
     await owner.getByRole('button', { name: 'Editar dados da inscrição' }).click()

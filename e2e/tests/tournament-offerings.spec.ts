@@ -7,7 +7,7 @@ async function signIn(page: Page, account: string) {
   await page.getByLabel('E-mail', { exact: true }).fill(`${account}@example.test`)
   await page.getByLabel('Senha', { exact: true }).fill(fixturePassword)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Minhas inscrições' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Início' })).toBeVisible()
 }
 
 function dateOffset(days: number) {
@@ -15,14 +15,17 @@ function dateOffset(days: number) {
 }
 
 async function createTournament(staff: Page, name: string, existing?: string) {
-  await staff.goto('/staff/tournaments/new')
-  await staff.getByLabel('Nome', { exact: true }).fill(name)
-  await staff.getByLabel('Início', { exact: true }).fill(dateOffset(30))
+  await staff.goto('/staff/tournaments/add')
+  await staff.getByLabel('Nome do torneio', { exact: true }).fill(name)
+  await staff.getByLabel('Descrição', { exact: true }).fill('Torneio E2E')
+  await staff.getByLabel('Data de início', { exact: true }).fill(dateOffset(30))
+  await staff.getByLabel('Data de término', { exact: true }).fill(dateOffset(31))
   await staff.getByLabel('Abertura das inscrições').fill(dateOffset(-2))
   await staff.getByLabel('Encerramento das inscrições').fill(dateOffset(10))
   await staff.getByLabel('Capacidade de participantes').fill('5')
-  await staff.getByLabel('Chave Pix').fill('fixture@example.test')
+  await staff.getByLabel('Espada longa', { exact: true }).check()
   if (existing) {
+    await staff.getByLabel('Buscar produtos').fill(existing)
     await staff.getByRole('checkbox', { name: new RegExp(existing) }).check()
   } else {
     for (const [name, description, amount] of [
@@ -36,9 +39,12 @@ async function createTournament(staff: Page, name: string, existing?: string) {
       await draft.getByLabel('Preço em BRL').fill(amount)
     }
   }
-  await staff.getByRole('button', { name: 'Salvar torneio' }).click()
+  await staff.getByRole('button', { name: 'Criar torneio' }).click()
   await expect(staff).toHaveURL(/\/staff\/tournaments\/\d+$/)
-  await expect(staff.getByRole('heading', { name, exact: true })).toBeVisible()
+  await expect(staff.getByLabel('Nome do torneio', { exact: true })).toHaveValue(name)
+  await staff.getByLabel('Chave Pix').fill('fixture@example.test')
+  await staff.getByRole('button', { name: 'Salvar torneio' }).click()
+  await expect(staff.getByText('Alterações do torneio salvas.')).toBeVisible()
   return Number(new URL(staff.url()).pathname.split('/').pop())
 }
 
@@ -47,7 +53,7 @@ async function participant(browser: Browser, contexts: BrowserContext[], account
   contexts.push(context)
   const page = await context.newPage()
   await signIn(page, account)
-  await page.goto(`/tournaments/registration?tournament_id=${tournamentId}`)
+  await page.goto(`/tournaments/${tournamentId}/registration`)
   await expect(page.getByRole('form', { name: 'Formulário de inscrição' })).toBeVisible()
   return page
 }

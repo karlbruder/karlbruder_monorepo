@@ -3,13 +3,15 @@
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
+from app.tournaments.services.discipline_entries import allocate_entries
 from sqlalchemy.orm import Session
+from seeds.disciplines import seed_tournament, seed_offering
 
 from app.auth.models import User
 from app.core.files import get_file_storage
 from app.core.files.archiving import archive_file
 from app.karlmart.catalog.models import Price, Product
-from app.tournaments.models import Tournament, TournamentDocument, TournamentDocumentVersion, TournamentPaymentSettings, TournamentProduct
+from app.tournaments.models import TournamentDocument, TournamentDocumentVersion, TournamentPaymentSettings
 from app.tournaments.schemas import RegistrationCreate
 from app.tournaments.services.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest, current_policy_versions
 from app.tournaments.services.tournament_registrations import create_tournament_registration
@@ -18,11 +20,11 @@ from app.tournaments.services.tournament_registrations import create_tournament_
 def seed_messaging(session: Session, accounts: dict) -> dict:
     now = datetime.now(UTC)
     today = now.astimezone(timezone(timedelta(hours=-3))).date()
-    event = Tournament(name='E2E Messaging', slug='e2e-messaging', starts_at=now + timedelta(days=30),
+    event = seed_tournament(session,name='E2E Messaging', slug='e2e-messaging', starts_at=now + timedelta(days=30),
                        registration_opens_on=today - timedelta(days=1), registration_closes_on=today + timedelta(days=10))
     product = Product(name='Messaging entry', description='Synthetic entry')
     session.add_all([event, product]); session.flush()
-    offering = TournamentProduct(tournament_id=event.id, product_id=product.id)
+    offering = seed_offering(session,tournament_id=event.id, product_id=product.id)
     price = Price(product_id=product.id, amount=Decimal('100.00'))
     session.add_all([offering, price, TournamentPaymentSettings(tournament_id=event.id, pix_key='fixture@example.test')]); session.flush()
     for purpose in ('rules', 'cancellation_policy'):
@@ -43,6 +45,6 @@ def seed_messaging(session: Session, accounts: dict) -> dict:
             accepts_rules=True, accepts_data_processing=True, acknowledges_inherent_risks=True, accepts_cancellation_policy=True)
         registration = create_tournament_registration(session, event.id, actor, payload, '127.0.0.1')
         if label == 'confirmed':
-            registration.registration_status = 'confirmed'
+            allocate_entries(session, registration)
         session.commit()
     return {'tournament_id': event.id}

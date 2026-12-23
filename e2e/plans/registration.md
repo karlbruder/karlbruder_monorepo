@@ -15,7 +15,7 @@ Exercise guest sign-in and registration through the real application, starting f
 **File:** `e2e/tests/registration.spec.ts`
 
 **Steps:**
-  1. Load fixture metadata and open /tournaments/registration?tournament_id=<registration_tournament_id> in a fresh browser context.
+  1. Load fixture metadata and open /tournaments/<registration_tournament_id>/registration in a fresh browser context.
     - expect: The chosen E2E Registration tournament and the Entrar com e-mail link are visible.
   2. Follow Entrar com e-mail, sign in as participant@example.test using the synthetic fixture password, and wait for navigation.
     - expect: The browser returns to the registration URL with the same tournament_id.

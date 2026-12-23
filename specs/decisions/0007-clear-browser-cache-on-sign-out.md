@@ -1,7 +1,7 @@
 # 0007: Clear the browser cache on sign-out
 
 **Created**: 2026-11-03
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-22
 
 | Field | Value |
 | --- | --- |
@@ -21,10 +21,13 @@ Sign-out and a direct account change cancel queries and clear the whole browser 
 
 An API response of HTTP 401 for the current authenticated session signs the user out. An obsolete account or token response and a guest 401 do not sign out the current user. HTTP 403 does not sign the user out. A direct upload to object storage is not an API response, so a storage failure does not sign the user out either.
 
+On 22 December 2026 the owner extended this decision to failed remote sign-out. End local access and remove persisted session credentials even if the provider cannot confirm sign-out. On a shared device, leaving private data accessible while someone retries would defeat the purpose of clearing the cache.
+
 Backend authorization remains the check that decides what a request may return.
 
 ## Consequences
 
+- Warn the user if remote sign-out is unconfirmed. Local cleanup cannot undo accepted requests or revoke issued access tokens and temporary file links. Those credentials can remain usable until expiry.
 - After sign-out, the next person on that browser loads fresh data.
 - A direct account switch also starts with a cleared cache. Late work from the old session cannot populate the new session's cache.
 - A 401 ends the session even when the person did not click sign-out. Protected screens can show the existing session-expired return to sign-in.

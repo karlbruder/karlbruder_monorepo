@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
+from app.tournaments.services.discipline_entries import configure_offering
 from sqlalchemy import select
 
 from app.karlmart.catalog.models import Product
@@ -110,7 +111,7 @@ def test_exempt_product_approval_at_full_capacity_does_not_occupy_a_seat(setup):
     client, key, session, _ = setup
     offering = session.get(TournamentProduct, registration.tournament_product_id)
     offering.consumes_capacity = False
-    registration.tournament.competitor_capacity = 0
+    registration.tournament.disciplines[0].competitor_capacity = 0
     session.flush()
     _clients()
     result = _decide(setup, registration, documents[-1])
@@ -198,7 +199,8 @@ def test_summary_aggregates_upgrade_values_discounts_and_receipts_once(setup):
     social = create(1)
     concession = create(2)
     for registration in (social, concession):
-        registration.registration_status = "confirmed"
+        from app.tournaments.services.discipline_entries import allocate_entries
+        allocate_entries(session,registration)
         session.add(Payment(order_id=registration.order_item.order_id, amount_received=Decimal("50.00"),
                             verified_by_user_id=uuid4(), verified_at=datetime.now(UTC)))
     session.commit()
@@ -241,6 +243,7 @@ def test_summary_keeps_successive_discounts_once(setup):
     session.add(Price(product_id=plus_product.id, amount=Decimal("200.00"), currency="BRL", is_active=True))
     plus = TournamentProduct(tournament_id=registration.tournament_id, product_id=plus_product.id, consumes_capacity=True)
     session.add(plus)
+    configure_offering(session, plus)
     session.commit()
     staff = _headers(key, role="admin")
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"

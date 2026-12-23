@@ -54,24 +54,19 @@ def current_policy_versions(
     """
     if not tournament_ids:
         return {}
-    documents = (
-        session.scalars(
-            select(TournamentDocument)
-            .where(
-                TournamentDocument.tournament_id.in_(tournament_ids),
-                TournamentDocument.purpose.is_not(None),
-                *([TournamentDocument.is_public.is_(True)] if public_only else []),
-            )
-            .options(
-                joinedload(TournamentDocument.versions)
-                .joinedload(TournamentDocumentVersion.archive)
-                .joinedload(ArchivedFile.file)
-            )
-            .execution_options(populate_existing=True)
-        )
-        .unique()
-        .all()
+    query = select(TournamentDocument).where(
+        TournamentDocument.tournament_id.in_(tournament_ids),
+        TournamentDocument.purpose.in_(("rules", "cancellation_policy")),
+        TournamentDocument.is_current.is_(True),
     )
+    if public_only:
+        query = query.where(TournamentDocument.is_public.is_(True))
+    query = query.options(
+        joinedload(TournamentDocument.versions)
+        .joinedload(TournamentDocumentVersion.archive)
+        .joinedload(ArchivedFile.file)
+    ).execution_options(populate_existing=True)
+    documents = session.scalars(query).unique().all()
     snapshots: dict[int, PolicyVersions] = {
         tournament_id: {} for tournament_id in tournament_ids
     }

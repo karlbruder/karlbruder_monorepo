@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { ApplicationFooter } from "@/components/application-footer";
 import { useLanguage } from "@/hooks/use-language";
-import { legalRoutes } from "@/config/legal-routes";
+import { routes } from "@/routes";
 
 const documentTitles = {
   terms: "Termos de Uso",
@@ -10,7 +10,7 @@ const documentTitles = {
 
 export function LegalDocumentRoute({ documentType }: { documentType: keyof typeof documentTitles }) {
   const title = documentTitles[documentType];
-  const { language } = useLanguage();
+  const { locale } = useLanguage();
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -21,7 +21,7 @@ export function LegalDocumentRoute({ documentType }: { documentType: keyof typeo
   }, [title]);
 
   return (
-    <div className="application-page" lang={language === "en" ? "en" : "pt-BR"}>
+    <div className="application-page" lang={locale}>
       <main className="application-body legal-document" lang="pt-BR">
         <article aria-labelledby="legal-document-title">
           <h1 id="legal-document-title">{title}</h1>
@@ -47,7 +47,7 @@ function TermsOfUse() {
       <p>Outros usuários autorizados podem consultar a lista limitada de participantes, de acordo com o acesso permitido para o torneio. Quando publicados, os resultados de torneios abertos podem ser consultados sem login. Os resultados de torneios internos têm acesso restrito.</p>
       <h2>4. Encerramento da conta</h2>
       <p>Para solicitar o encerramento da conta, escreva para <a href="mailto:suporte@karlbruder.com">suporte@karlbruder.com</a>. Se houver inscrição ativa, a equipe pedirá que você confirme expressamente a desistência antes de encerrar a conta. Após a confirmação, a equipe dará andamento ao encerramento e ao reembolso que for devido conforme as condições do torneio e a legislação aplicável.</p>
-      <p>Ao encerrar a conta, a equipe exclui a conta de acesso e a desvincula do histórico esportivo. Resultados e classificações podem ser mantidos conforme a <a href={legalRoutes.privacy}>Política de Privacidade</a>. As inscrições anteriores não são vinculadas a uma nova conta.</p>
+      <p>Ao encerrar a conta, a equipe exclui a conta de acesso e a desvincula do histórico esportivo. Resultados e classificações podem ser mantidos conforme a <a href={routes.privacy}>Política de Privacidade</a>. As inscrições anteriores não são vinculadas a uma nova conta.</p>
       <h2>5. Versões e contato</h2>
       <p>A versão vigente destes termos ficará disponível no aplicativo. A equipe comunicará alterações relevantes e solicitará novo aceite quando necessário. O aplicativo guarda a versão das condições aceitas em cada inscrição.</p>
       <p>Para dúvidas sobre o aplicativo, inscrições ou pagamentos, escreva para <a href="mailto:suporte@karlbruder.com">suporte@karlbruder.com</a>.</p>
@@ -71,7 +71,7 @@ function PrivacyPolicy() {
         <li><strong>Transmissão oficial.</strong> Quando prevista no regulamento, a organização e os prestadores autorizados podem captar imagem e voz nas lutas e cerimônias para transmissão ao vivo. Reprises, melhores momentos e campanhas publicitárias exigem autorização específica. Para menores, o termo do responsável informa se haverá transmissão da categoria e quem poderá ver nome e resultados.</li>
       </ul>
       <h2>3. Acesso, publicação e fornecedores</h2>
-      <p>A equipe autorizada acessa dados de inscrição, documentos e comprovantes conforme a finalidade do atendimento e da organização do torneio. A lista de participantes pode mostrar nome de exibição, escola ou equipe, cidade e país e situação da confirmação a usuários autorizados. Resultados publicados de torneios abertos podem ser consultados sem login. Resultados de torneios internos são restritos a membros da Guilda, incluindo a equipe administrativa. Documentos de identidade, contatos privados, comprovantes, autorizações parentais e notas internas de segurança ficam fora dessas publicações.</p>
+      <p>A equipe autorizada acessa dados de inscrição, documentos e comprovantes conforme a finalidade do atendimento e da organização do torneio. A lista de participantes pode mostrar nome de exibição, clube, cidade e país e situação da confirmação a usuários autorizados. Resultados publicados de torneios abertos podem ser consultados sem login. Resultados de torneios internos são restritos a membros da Guilda, incluindo a equipe administrativa. Documentos de identidade, contatos privados, comprovantes, autorizações parentais e notas internas de segurança ficam fora dessas publicações.</p>
       <p>Usamos fornecedores de autenticação e armazenamento de dados, hospedagem e armazenamento de arquivos, envio de mensagens e proteção do acesso ao aplicativo. Esses fornecedores tratam os dados necessários à prestação dos respectivos serviços. O Google participa da autenticação quando você escolhe entrar com o Google. Você pode solicitar a identificação das entidades com as quais compartilhamos seus dados e a finalidade do compartilhamento pelo canal de privacidade.</p>
       <h2>4. Retenção e encerramento da conta</h2>
       <p>Ao encerrar a conta, excluímos a conta de acesso e a desvinculamos do histórico esportivo. Dados privados de inscrição, como CPF e dados de contato, são excluídos quando deixam de ser necessários, ressalvadas as hipóteses aplicáveis de retenção.</p>

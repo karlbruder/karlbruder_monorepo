@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getMessageFile } from "@/features/messaging/api/messages";
 import type { MessageFile } from "@/features/messaging/api/messages";
+import { useTranslation } from "react-i18next";
 
 const noFiles: MessageFile[] = [];
 const supportedElements = new Set(["div", "p", "span", "br", "strong", "b", "em", "i",
@@ -84,20 +85,20 @@ function safeMessageMarkup(html: string, imageUrls: ReadonlyMap<string, string>)
   return container.innerHTML;
 }
 
-export function MessageRendered({ userId, html, files = noFiles, en, showDownloads = false }: {
+export function MessageRendered({ userId, html, files = noFiles, showDownloads = false }: {
   userId: string;
   html: string;
   files?: MessageFile[];
-  en: boolean;
   showDownloads?: boolean;
 }) {
+  const { t } = useTranslation("messaging");
   const [imageState, setImageState] = useState<{
     userId: string;
     files: MessageFile[];
     urls: Map<string, string>;
     failed: boolean;
   } | null>(null);
-  const [downloadError, setDownloadError] = useState("");
+  const [downloadFailed, setDownloadFailed] = useState(false);
   const [downloading, setDownloading] = useState<number | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -120,7 +121,7 @@ export function MessageRendered({ userId, html, files = noFiles, en, showDownloa
   }, [userId, files]);
 
   async function download(file: MessageFile) {
-    setDownloading(file.id); setDownloadError("");
+    setDownloading(file.id); setDownloadFailed(false);
     try {
       const blob = await getMessageFile(userId, file.id);
       const url = URL.createObjectURL(blob);
@@ -130,7 +131,7 @@ export function MessageRendered({ userId, html, files = noFiles, en, showDownloa
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
     } catch {
-      setDownloadError(en ? "Could not download the file. Try again." : "Não foi possível baixar o arquivo. Tente novamente.");
+      setDownloadFailed(true);
     } finally { setDownloading(null); }
   }
 
@@ -138,15 +139,15 @@ export function MessageRendered({ userId, html, files = noFiles, en, showDownloa
   const attachments = files.filter(file => file.kind === "attachment");
   return <>
     <div className="message-rendered" dangerouslySetInnerHTML={{ __html: safeMessageMarkup(html, visibleImages?.urls ?? new Map()) }} />
-    {visibleImages?.failed && <p role="status">{en ? "Some inline images could not be loaded." : "Não foi possível carregar algumas imagens."}</p>}
+    {visibleImages?.failed && <p role="status">{t("inlineImagesLoadFailed")}</p>}
     {attachments.length > 0 && <div className="message-files">
-      <h3>{en ? "Attachments" : "Anexos"}</h3>
+      <h3>{t("attachments")}</h3>
       <ul>{attachments.map(file => <li key={file.id}>
         {showDownloads ? <button type="button" disabled={downloading !== null} onClick={() => void download(file)}>
-          {en ? "Download" : "Baixar"} {file.file_name}
+          {t("download")} {file.file_name}
         </button> : <span>{file.file_name}</span>}
       </li>)}</ul>
-      {downloadError && <p role="alert">{downloadError}</p>}
+      {downloadFailed && <p role="alert">{t("downloadFailed")}</p>}
     </div>}
   </>;
 }

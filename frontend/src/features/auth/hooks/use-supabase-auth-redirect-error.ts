@@ -1,6 +1,5 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import { appCopy } from "@/utils/app-copy";
-import type { AppLanguage } from "@/utils/app-copy";
 import {
   consumeSupabaseAuthRedirectErrorCode,
   supabaseAuthRedirectErrorCopyKey,
@@ -8,12 +7,12 @@ import {
 } from "@/features/auth/utils/supabase-auth-errors";
 
 export function useSupabaseAuthRedirectError(
-  language: AppLanguage,
   context: SupabaseAuthErrorContext,
 ): string | null {
+  const { t } = useTranslation("common");
   const [errorCode] = useState(consumeSupabaseAuthRedirectErrorCode);
   if (!errorCode) {
     return null;
   }
-  return appCopy(language, supabaseAuthRedirectErrorCopyKey(errorCode, context));
+  return t(supabaseAuthRedirectErrorCopyKey(errorCode, context));
 }

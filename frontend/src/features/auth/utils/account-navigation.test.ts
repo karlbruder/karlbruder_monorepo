@@ -5,8 +5,8 @@ describe("getReturnToPath", () => {
   it.each([
     "/",
     "/account/password",
-    "/tournaments/registration?tournament_id=42&source=landing#details",
-    "/tournaments/registration?label=two%20words&next=%2Fregistrations",
+    "/tournaments/42/registration?source=landing#details",
+    "/tournaments/42/registration?label=two%20words&next=%2Fregistrations",
   ])("preserves the internal path and its query exactly: %s", (path) => {
     expect(getReturnToPath(new URLSearchParams({ returnTo: path }))).toBe(path);
   });

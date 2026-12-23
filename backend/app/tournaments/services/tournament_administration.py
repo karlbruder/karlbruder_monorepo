@@ -1,24 +1,28 @@
 """Staff tournament configuration with serialized capacity and deletion checks."""
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
-from app.tournaments.services.capacity import count_occupied_seats
 from app.tournaments.exceptions import (
     RegistrationConflictError,
     RegistrationNotAllowedError,
     RegistrationResourceNotFoundError,
 )
+from app.core.files.models import ArchivedFile
 from app.tournaments.models import (
+    Bracket,
+    TournamentDiscipline,
     Tournament,
     TournamentPaymentSettings,
     TournamentProduct,
     TournamentRegistration,
     TournamentTag,
 )
+from app.tournaments.services.bracket_settings import load_bracket_settings, replace_bracket_settings
+from app.tournaments.services.competition_store import tournament_is_finished
 from app.tournaments.schemas import (
     StaffTournamentList,
     StaffTournamentRead,
@@ -40,11 +44,16 @@ def _require_admin(actor: User) -> None:
 
 
 def _staff_projection(
-    tournament: Tournament, pix_key: str | None, versions: PolicyVersions
+    session: Session, tournament: Tournament, pix_key: str | None, versions: PolicyVersions
 ) -> StaffTournamentRead:
+    values = build_tournament_read(tournament, versions).model_dump()
+    values["bracket_settings"] = load_bracket_settings(session, tournament)
+    cover = tournament.cover_archive.file if tournament.cover_archive is not None else None
     return StaffTournamentRead(
-        **build_tournament_read(tournament, versions).model_dump(),
+        **values,
         pix_key=pix_key,
+        cover_file_name=cover.original_file_name if cover is not None else None,
+        cover_content_type=cover.content_type if cover is not None else None,
     )
 
 
@@ -65,7 +74,7 @@ def list_staff_tournaments(
     ).all()
     snapshots = current_policy_versions(session, [event.id for event, _ in rows])
     return StaffTournamentList(
-        items=[_staff_projection(event, pix_key, snapshots[event.id]) for event, pix_key in rows],
+        items=[_staff_projection(session, event, pix_key, snapshots[event.id]) for event, pix_key in rows],
         total=total,
         limit=limit,
         offset=offset,
@@ -82,13 +91,14 @@ def read_staff_tournament(
             TournamentPaymentSettings,
             TournamentPaymentSettings.tournament_id == Tournament.id,
         )
+        .options(joinedload(Tournament.cover_archive).joinedload(ArchivedFile.file))
         .where(Tournament.id == tournament_id)
     ).one_or_none()
     if row is None:
         raise RegistrationResourceNotFoundError("Tournament not found")
     tournament, pix_key = row
     versions = current_policy_versions(session, [tournament_id])[tournament_id]
-    return _staff_projection(tournament, pix_key, versions)
+    return _staff_projection(session, tournament, pix_key, versions)
 
 
 def update_tournament(
@@ -104,9 +114,9 @@ def update_tournament(
     ):
         raise RegistrationResourceNotFoundError("Tournament not found")
 
-    values = payload.model_dump(exclude={"pix_key"})
+    values = payload.model_dump(exclude={"pix_key", "bracket_settings"})
     values["slug"] = resolve_tournament_slug(
-        payload.name, payload.discipline, payload.starts_at, payload.slug
+        payload.name, payload.starts_at, payload.slug
     )
     try:
         tournament = session.scalar(
@@ -117,19 +127,13 @@ def update_tournament(
         )
         if tournament is None:
             raise RegistrationResourceNotFoundError("Tournament not found")
+        if tournament_is_finished(session, tournament_id):
+            raise RegistrationConflictError("Tournament is finished and cannot be edited")
         payment = session.scalar(
             select(TournamentPaymentSettings)
             .where(TournamentPaymentSettings.tournament_id == tournament_id)
             .execution_options(populate_existing=True)
         )
-        confirmed = count_occupied_seats(session, tournament_id)
-        if (
-            payload.competitor_capacity is not None
-            and payload.competitor_capacity < confirmed
-        ):
-            raise RegistrationConflictError(
-                "Capacity cannot be below confirmed participation"
-            )
         duplicate = session.scalar(
             select(Tournament.id).where(
                 Tournament.slug == values["slug"], Tournament.id != tournament_id
@@ -142,6 +146,17 @@ def update_tournament(
             raise ValueError("Refunds require a cancellation policy")
         for name, value in values.items():
             setattr(tournament, name, value)
+        previous_settings = load_bracket_settings(session, tournament)
+        _apply_disciplines(session, tournament, payload)
+        if previous_settings != load_bracket_settings(session, tournament):
+            # A staff member may still have the previous draft rules open.
+            session.execute(
+                update(Bracket)
+                .where(Bracket.tournament_discipline_id.in_(
+                    select(TournamentDiscipline.id).where(TournamentDiscipline.tournament_id == tournament_id)
+                ))
+                .values(revision=Bracket.revision + 1)
+            )
         pix_key = (payload.pix_key or "").strip() or None
         if payment is None and pix_key is not None:
             session.add(
@@ -150,7 +165,7 @@ def update_tournament(
         elif payment is not None:
             payment.pix_key = pix_key
         session.flush()
-        result = _staff_projection(tournament, pix_key, versions)
+        result = _staff_projection(session, tournament, pix_key, versions)
         session.commit()
         return result
     except Exception as error:
@@ -203,14 +218,15 @@ def create_tournament_configuration(
     if payload.refunds_allowed:
         raise ValueError("Refunds require a cancellation policy")
     slug = resolve_tournament_slug(
-        payload.name, payload.discipline, payload.starts_at, payload.slug
+        payload.name, payload.starts_at, payload.slug
     )
     if session.scalar(select(Tournament.id).where(Tournament.slug == slug)) is not None:
         raise RegistrationConflictError("Tournament slug already exists")
-    tournament = Tournament(**{**payload.model_dump(exclude={"pix_key", "existing_product_ids", "new_products"}), "slug": slug})
+    tournament = Tournament(**{**payload.model_dump(exclude={"pix_key", "existing_product_ids", "new_products", "bracket_settings"}), "slug": slug})
     try:
         session.add(tournament)
         session.flush()
+        _apply_disciplines(session, tournament, payload)
         create_tournament_payment_settings(session, tournament.id, payload.pix_key)
         add_offerings(session, actor, tournament, OfferingInput(
             existing_product_ids=payload.existing_product_ids, new_products=payload.new_products
@@ -227,3 +243,15 @@ def create_tournament_configuration(
             raise RegistrationConflictError("Tournament slug already exists") from error
         raise
     return response
+
+def _apply_disciplines(session: Session, tournament: Tournament, payload: TournamentCreate) -> None:
+    settings = payload.bracket_settings
+    if settings is None:
+        if "bracket_settings" in payload.model_fields_set:
+            raise RegistrationConflictError("Select at least one discipline.")
+        values = load_bracket_settings(session, tournament)
+    else:
+        values = settings.model_dump(exclude_unset=True)
+    if not values:
+        raise RegistrationConflictError("Select at least one discipline.")
+    replace_bracket_settings(session, tournament, values)

@@ -1,13 +1,13 @@
+import type { AppLanguage } from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
-import { accountRoutes } from "@/config/account-routes";
-import { appCopy } from "@/utils/app-copy";
 import { HeaderIcon } from "@/components/header-icon";
 import { useAppearance } from "@/hooks/use-appearance";
 import type { Appearance } from "@/hooks/use-appearance";
-import type { AppLanguage } from "@/utils/app-copy";
 import guildLogo from "@/components/assets/guild-logo.png";
+import { routes } from "@/routes";
 
 type Props = {
   language: AppLanguage;
@@ -25,11 +25,7 @@ type Props = {
 
 type Panel = "appearance" | "language" | "navigation" | "account";
 
-const appearances: { value: Appearance; en: string; pt: string }[] = [
-  { value: "light", en: "Light", pt: "Claro" },
-  { value: "dark", en: "Dark", pt: "Escuro" },
-  { value: "system", en: "System", pt: "Sistema" },
-];
+const appearances: Appearance[] = ["light", "dark", "system"];
 
 const languages = [
   { value: "pt", name: "Português", lang: "pt-BR" },
@@ -37,17 +33,16 @@ const languages = [
 ] as const;
 
 export function ApplicationHeader({ language, onLanguageChange, navigation, routeKey, account }: Props) {
+  const { t } = useTranslation(["header", "common"]);
   const { appearance, changeAppearance } = useAppearance();
   const [panel, setPanel] = useState<{ name: Panel; routeKey: string } | null>(null);
   const [failedPhoto, setFailedPhoto] = useState<string>();
   const open = panel?.routeKey === routeKey ? panel.name : null;
   const header = useRef<HTMLElement>(null);
   const prefix = useId();
-  const en = language === "en";
-  const appearanceLabel = en ? "Appearance" : "Aparência";
-  const languageLabel = en ? "Language" : "Idioma";
-  const currentAppearance = appearances.find(option => option.value === appearance);
-  const accountLabel = en ? "My account" : "Minha conta";
+  const appearanceLabel = t("appearance");
+  const languageLabel = t("language");
+  const accountLabel = t("account");
   const photo = account?.photo !== failedPhoto ? account?.photo : undefined;
   const accountButtonLabel = !photo && account?.initials ? `${accountLabel} · ${account.initials}` : accountLabel;
 
@@ -91,14 +86,14 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
   return (
     <header className="application-header" ref={header}>
       <div className="application-header-inner">
-        <NavLink className="application-brand" to={account ? "/" : "/tournaments/registration"} aria-label="Karlbrüder" end>
+        <NavLink className="application-brand" to={account ? routes.home : routes.tournaments} aria-label="Karlbrüder" end>
           <img src={guildLogo} alt="" width="174" />
         </NavLink>
         <div className="application-navigation" data-panel="navigation">
-          <button className="header-icon-button application-menu-button" type="button" aria-label={en ? "Navigation menu" : "Menu de navegação"} aria-expanded={open === "navigation"} aria-controls={`${prefix}-navigation`} onClick={() => toggle("navigation")}>
+          <button className="header-icon-button application-menu-button" type="button" aria-label={t("navigationMenu")} aria-expanded={open === "navigation"} aria-controls={`${prefix}-navigation`} onClick={() => toggle("navigation")}>
             <HeaderIcon name="menu" />
           </button>
-          <nav className="application-navigation-content" id={`${prefix}-navigation`} aria-label={en ? "Main navigation" : "Navegação principal"}>
+          <nav className="application-navigation-content" id={`${prefix}-navigation`} aria-label={t("mainNavigation")}>
             {navigation}
           </nav>
         </div>
@@ -108,8 +103,8 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
               className="header-icon-button"
               type="button"
               aria-label={appearanceLabel}
-              aria-description={currentAppearance?.[language]}
-              title={`${appearanceLabel} · ${currentAppearance?.[language]}`}
+              aria-description={t(appearance)}
+              title={`${appearanceLabel} · ${t(appearance)}`}
               aria-expanded={open === "appearance"}
               aria-controls={`${prefix}-appearance`}
               onClick={() => toggle("appearance")}
@@ -118,12 +113,12 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
             </button>
             <div className="preference-popover" id={`${prefix}-appearance`} hidden={open !== "appearance"} role="group" aria-label={appearanceLabel}>
               {appearances.map(option => (
-                <button key={option.value} className="preference-option" type="button" aria-pressed={appearance === option.value} onClick={() => {
-                  changeAppearance(option.value);
+                <button key={option} className="preference-option" type="button" aria-pressed={appearance === option} onClick={() => {
+                  changeAppearance(option);
                   closeAndRestoreFocus("appearance");
                 }}>
-                  <HeaderIcon name={option.value} />
-                  {option[language]}
+                  <HeaderIcon name={option} />
+                  {t(option)}
                   <HeaderIcon name="check" />
                 </button>
               ))}
@@ -175,16 +170,16 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
                   <strong>{account.name || accountLabel}</strong>
                   {account.email && <small>{account.email}</small>}
                 </div>
-                <NavLink className="account-action" to={accountRoutes.password} onClick={() => setPanel(null)}>
+                <NavLink className="account-action" to={routes.password} onClick={() => setPanel(null)}>
                   <HeaderIcon name="password" />
-                  {appCopy(language, "Alterar senha")}
+                  {t("changePassword", { ns: "common" })}
                 </NavLink>
                 <button className="account-action account-sign-out" type="button" onClick={() => {
                   closeAndRestoreFocus("account");
                   void account.onSignOut();
                 }}>
                   <HeaderIcon name="signOut" />
-                  {appCopy(language, "Sair")}
+                  {t("signOut", { ns: "common" })}
                 </button>
               </div>
             </div>

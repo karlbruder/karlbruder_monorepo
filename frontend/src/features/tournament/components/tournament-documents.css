@@ -203,7 +203,7 @@
   margin-top: 8px;
 }
 
-.staff-policy-visibility label {
+.staff-policy-row .staff-policy-visibility label {
   display: flex;
   align-items: center;
   gap: 8px;

@@ -1,40 +1,26 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { addProductPrice, CatalogRequestError, deactivateProduct, editProduct, reactivateProduct, type CatalogProduct } from "@/features/products/api/staff-catalog";
+import { useLanguage } from "@/hooks/use-language";
+import { addProductPrice, deactivateProduct, editProduct, reactivateProduct, type CatalogProduct } from "@/features/products/api/staff-catalog";
+import { ProductChangeReview } from "@/features/products/components/product-change-review";
+import { ProductEditForm } from "@/features/products/components/product-edit-form";
+import { ProductPriceForm } from "@/features/products/components/product-price-form";
 import { ProductPriceHistory } from "@/features/products/components/product-price-history";
-import type { KnownUse, KnownUsesSource } from "@/features/products/types/known-uses";
-import { catalogCopy, type CatalogCopy } from "@/features/products/utils/catalog-copy";
+import type { KnownUsesSource } from "@/features/products/types/known-uses";
 import { captureSessionScope } from "@/lib/session-scope";
-import type { AppLanguage } from "@/utils/app-copy";
 import { formatBrlAmount, isValidBrlAmount, normalizeBrlAmount } from "@/utils/brl-amount";
 
 type Change = "edit" | "price" | "deactivate" | "reactivate";
 type Props = {
   product: CatalogProduct;
   userId: string;
-  language: AppLanguage;
   knownUses: KnownUsesSource;
   onChanged: () => Promise<void>;
 };
 
-function errorMessage(error: unknown, labels: CatalogCopy) {
-  if (error instanceof CatalogRequestError && (error.status === 401 || error.status === 403)) return labels.forbidden;
-  if (error instanceof CatalogRequestError && (error.status === 404 || error.status === 409)) return labels.conflict;
-  return labels.saveError;
-}
-
-function UseList({ uses, labels }: { uses: KnownUse[]; labels: CatalogCopy }) {
-  if (!uses.length) return <p>{labels.noKnownUses}</p>;
-  return <>
-    <p className="product-review-label">{labels.knownUses}</p>
-    <ul className="product-known-uses">{uses.map(use => <li key={use.key}>
-      {use.kindLabel} · {use.href ? <Link to={use.href}>{use.name}</Link> : use.name}
-    </li>)}</ul>
-  </>;
-}
-
-export function ProductCard({ product, userId, language, knownUses, onChanged }: Props) {
-  const labels = catalogCopy(language);
+export function ProductCard({ product, userId, knownUses, onChanged }: Props) {
+  const { t } = useTranslation("products");
+  const { language, locale } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [review, setReview] = useState<Change | null>(null);
   const [name, setName] = useState(product.name);
@@ -125,79 +111,33 @@ export function ProductCard({ product, userId, language, knownUses, onChanged }:
     await onChanged();
   }
 
-  const stale = error instanceof CatalogRequestError && (error.status === 404 || error.status === 409);
   const usesReady = !usesPending && !knownUses.failed && uses !== undefined;
-  const price = formatBrlAmount(product.amount, language);
-  const reviewTitle = review === "deactivate" ? labels.deactivateTitle(product.name)
-    : review === "reactivate" ? labels.reactivateTitle(product.name) : labels.reviewTitle;
-  const newPrice = formatBrlAmount(normalizeBrlAmount(amount), language);
-  const effect = review === "deactivate" ? labels.deactivateEffect
-    : review === "reactivate" ? labels.reactivateEffect(price)
-    : review === "price" ? labels.priceEffect : labels.editEffect;
-  const confirmLabel = review === "deactivate" ? labels.confirmDeactivate
-    : review === "reactivate" ? labels.confirmReactivate
-    : review === "price" ? labels.confirmPrice : labels.confirmChange;
-  const useSummary = uses === undefined ? (knownUses.failed ? labels.usesUnavailable : labels.usesLoading)
-    : uses.length ? `${labels.usedIn}: ${uses.map(use => use.name).join(", ")}` : labels.noUses;
+  const { t: tCommon } = useTranslation("common");
+  const price = formatBrlAmount(product.amount, locale, tCommon("priceUnavailable"));
+  const newPrice = formatBrlAmount(normalizeBrlAmount(amount), locale, tCommon("priceUnavailable"));
+  const useSummary = uses === undefined ? (knownUses.failed ? t("usesUnavailable") : t("usesLoading"))
+    : uses.length ? `${t("usedIn")}: ${uses.map(use => use.name).join(", ")}` : t("noUses");
 
   return <li className="product-catalog-card" aria-labelledby={headingId}>
     <div className="product-card-heading">
       <h2 id={headingId} ref={headingRef} tabIndex={-1}>{product.name}</h2>
-      <span className={`product-status ${product.is_active ? "active" : "inactive"}`}>{product.is_active ? labels.active : labels.inactive}</span>
+      <span className={`product-status ${product.is_active ? "active" : "inactive"}`}>{product.is_active ? t("active") : t("inactive")}</span>
     </div>
     <p className="product-card-price">{price}</p>
     <p className="product-card-description">{product.description}</p>
     <p className="product-catalog-note">{useSummary}</p>
-    {saved && <p role="status">{labels.saved}</p>}
+    {saved && <p role="status">{t("saved")}</p>}
 
     {!editing && !pricing && !review && <div className="product-catalog-actions">
       {product.is_active
-        ? <><button type="button" onClick={startEdit}>{labels.edit}</button><button type="button" onClick={startPrice}>{labels.changePrice}</button><button type="button" className="staff-danger-button" onClick={() => void openReview("deactivate")}>{labels.deactivate}</button></>
-        : <><button type="button" onClick={() => void openReview("reactivate")}>{labels.reactivate}</button><span className="product-catalog-note">{labels.reactivateToEdit}</span></>}
-      <button type="button" aria-expanded={showHistory} onClick={() => setShowHistory(open => !open)}>{showHistory ? labels.hidePriceHistory : labels.priceHistory}</button>
+        ? <><button type="button" onClick={startEdit}>{t("edit")}</button><button type="button" onClick={startPrice}>{t("changePrice")}</button><button type="button" className="staff-danger-button" onClick={() => void openReview("deactivate")}>{t("deactivate")}</button></>
+        : <><button type="button" onClick={() => void openReview("reactivate")}>{t("reactivate")}</button><span className="product-catalog-note">{t("reactivateToEdit")}</span></>}
+      <button type="button" aria-expanded={showHistory} onClick={() => setShowHistory(open => !open)}>{showHistory ? t("hidePriceHistory") : t("priceHistory")}</button>
     </div>}
-    {showHistory && !editing && !pricing && !review && <ProductPriceHistory userId={userId} productId={product.id} productName={product.name} language={language} />}
+    {showHistory && !editing && !pricing && !review && <ProductPriceHistory userId={userId} productId={product.id} productName={product.name} />}
 
-    {editing && <form className="product-review" aria-labelledby={`${headingId}-edit`} onSubmit={submitEdit} noValidate>
-      <h3 id={`${headingId}-edit`}>{labels.edit}</h3>
-      <label>{labels.name} *<input ref={nameRef} value={name} maxLength={255} required aria-invalid={invalid && (!name.trim() || name.trim().length > 255)} onChange={event => setName(event.target.value)} /></label>
-      <label>{labels.description} *<textarea value={description} required aria-invalid={invalid && !description.trim()} onChange={event => setDescription(event.target.value)} /></label>
-      {invalid && <p role="alert">{labels.invalidDetails}</p>}
-      <div className="product-catalog-actions">
-        <button className="staff-primary-button">{labels.reviewChange}</button>
-        <button type="button" onClick={close}>{labels.cancel}</button>
-      </div>
-    </form>}
-
-    {pricing && <form className="product-review" aria-labelledby={`${headingId}-price`} onSubmit={submitPrice} noValidate>
-      <h3 id={`${headingId}-price`}>{labels.changePrice}</h3>
-      <label>{labels.newPriceField} *<input ref={amountRef} value={amount} inputMode="decimal" required aria-invalid={priceProblem != null} onChange={event => setAmount(event.target.value)} /></label>
-      {priceProblem && <p role="alert">{priceProblem === "same" ? labels.samePrice : labels.invalidPrice}</p>}
-      <div className="product-catalog-actions">
-        <button className="staff-primary-button">{labels.reviewChange}</button>
-        <button type="button" onClick={close}>{labels.cancel}</button>
-      </div>
-    </form>}
-
-    {review && <section className="product-review" aria-labelledby={`${headingId}-review`}>
-      <h3 id={`${headingId}-review`} ref={reviewRef} tabIndex={-1}>{reviewTitle}</h3>
-      {review === "edit" && <>
-        <p className="product-review-label">{labels.newDetails}</p>
-        <dl className="product-review-details"><div><dt>{labels.name}</dt><dd>{name.trim()}</dd></div><div><dt>{labels.description}</dt><dd>{description.trim()}</dd></div></dl>
-      </>}
-      {review === "price" && <>
-        <p className="product-review-label">{labels.priceChange}</p>
-        <dl className="product-review-details"><div><dt>{labels.currentPrice}</dt><dd>{price}</dd></div><div><dt>{labels.newPrice}</dt><dd>{newPrice}</dd></div></dl>
-      </>}
-      {usesPending && <p role="status">{labels.usesLoading}</p>}
-      {!usesPending && knownUses.failed && <p role="alert">{labels.usesError} <button type="button" onClick={() => void openReview(review)}>{labels.retry}</button></p>}
-      {usesReady && <UseList uses={uses} labels={labels} />}
-      <p>{effect} {labels.keepTerms}</p>
-      {error != null && <p role="alert">{errorMessage(error, labels)} {stale && <button type="button" onClick={() => void refresh()}>{labels.refresh}</button>}</p>}
-      <div className="product-catalog-actions">
-        <button type="button" className={review === "deactivate" ? "staff-danger-button" : "staff-primary-button"} disabled={pending || !usesReady || stale} onClick={() => void confirm()}>{pending ? labels.saving : confirmLabel}</button>
-        <button type="button" disabled={pending} onClick={close}>{labels.cancel}</button>
-      </div>
-    </section>}
+    {editing && <ProductEditForm headingId={headingId} name={name} description={description} invalid={invalid} nameRef={nameRef} onNameChange={setName} onDescriptionChange={setDescription} onSubmit={submitEdit} onCancel={close} />}
+    {pricing && <ProductPriceForm headingId={headingId} amount={amount} priceProblem={priceProblem} amountRef={amountRef} onAmountChange={setAmount} onSubmit={submitPrice} onCancel={close} />}
+    {review && <ProductChangeReview headingId={headingId} review={review} productName={product.name} name={name} description={description} price={price} newPrice={newPrice} uses={uses} usesPending={usesPending} usesFailed={knownUses.failed} usesReady={usesReady} error={error} pending={pending} reviewRef={reviewRef} onRetryUses={() => void openReview(review)} onRefresh={() => void refresh()} onConfirm={() => void confirm()} onCancel={close} />}
   </li>;
 }

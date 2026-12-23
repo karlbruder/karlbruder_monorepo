@@ -4,10 +4,11 @@ from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
+from seeds.disciplines import seed_tournament, seed_offering
 
 from app.auth.models import User
 from app.karlmart.catalog.models import Price, Product
-from app.tournaments.models import Tournament, TournamentPaymentSettings, TournamentProduct
+from app.tournaments.models import TournamentPaymentSettings
 from app.tournaments.schemas import RegistrationCreate
 from app.tournaments.services.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest
 from app.tournaments.services.tournament_registrations import create_tournament_registration
@@ -16,20 +17,20 @@ from app.tournaments.services.tournament_registrations import create_tournament_
 def seed_payment_resubmission(session: Session, accounts: dict) -> dict:
     now = datetime.now(UTC)
     today = now.astimezone(timezone(timedelta(hours=-3))).date()
-    event = Tournament(name='E2E Proof Resubmission', slug='e2e-proof-resubmission', starts_at=now + timedelta(days=30),
+    event = seed_tournament(session,name='E2E Proof Resubmission', slug='e2e-proof-resubmission', starts_at=now + timedelta(days=30),
         registration_opens_on=today - timedelta(days=1), registration_closes_on=today + timedelta(days=10),
         competitor_capacity=1, location='Fixture venue')
     product = Product(name='E2E resubmission entry', description='Synthetic tournament entry')
     session.add_all([event, product])
     session.flush()
-    option = TournamentProduct(tournament_id=event.id, product_id=product.id)
+    option = seed_offering(session,tournament_id=event.id, product_id=product.id)
     price = Price(product_id=product.id, amount=Decimal('100.00'))
     session.add_all([option, price, TournamentPaymentSettings(tournament_id=event.id, pix_key='resubmission@example.test')])
     for name, amount in (("E2E Full", "150.00"), ("E2E Plus", "200.00")):
         upgrade_product = Product(name=name, description="Synthetic upgrade benefits")
         session.add(upgrade_product)
         session.flush()
-        session.add_all([TournamentProduct(tournament_id=event.id, product_id=upgrade_product.id),
+        session.add_all([seed_offering(session,tournament_id=event.id, product_id=upgrade_product.id),
                          Price(product_id=upgrade_product.id, amount=Decimal(amount))])
     session.flush()
     owner = User(id=accounts['resubmission-owner']['id'], email=accounts['resubmission-owner']['email'], app_metadata={'karlbruder_role': 'regular_user'})

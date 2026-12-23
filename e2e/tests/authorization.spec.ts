@@ -82,7 +82,7 @@ test('Real roles enforce staff, private-record, and catalog access through the p
     expect((await request.post(`${api}/staff/products/1/reactivate`, { headers: auth })).status()).toBe(status)
     expect((await request.get(`${api}/staff/products/1/prices`, { headers: auth })).status()).toBe(status)
   }
-  const editable = Object.fromEntries(['full_name', 'social_name', 'birth_date', 'identity_document_type', 'identity_document_number', 'email', 'phone', 'city', 'state_or_province', 'country', 'school_or_team_name', 'instructor_name', 'hema_experience_description', 'hema_started_year', 'previous_tournament_count', 'hema_ratings_reference', 'handedness', 'category_or_eligibility_note', 'emergency_contact_name', 'emergency_contact_phone'].map(key => [key, owner[key]]))
+  const editable = Object.fromEntries(['full_name', 'social_name', 'birth_date', 'identity_document_type', 'identity_document_number', 'email', 'phone', 'city', 'state_or_province', 'country', 'club', 'instructor_name', 'hema_experience_description', 'hema_started_year', 'previous_tournament_count', 'hema_ratings_reference', 'handedness', 'category_or_eligibility_note', 'emergency_contact_name', 'emergency_contact_phone'].map(key => [key, owner[key]]))
   const upload = await request.post(`${otherPath}/payment-proof/upload-url`, { headers: headers('other'), data: { original_file_name: 'other-proof.pdf' } })
   expect(upload.status()).toBe(200)
   const staging = await upload.json()
@@ -114,7 +114,7 @@ test('Browser guards and sign-out prevent private data from reaching another ses
   const data = fixtureData().authorization
   const context = await browser.newContext({ baseURL: 'http://localhost:5174' })
   const page = await context.newPage()
-  const registrationUrl = `/tournaments/registration?tournament_id=${data.owner_tournament_id}&registration_number=${data.owner_registration_number}`
+  const registrationUrl = `/tournaments/${data.owner_tournament_id}/registration?registration_number=${data.owner_registration_number}`
   try {
     for (const path of ['/staff/payment-reviews', `/staff/payment-reviews/${data.owner_registration_number}`]) {
       await page.goto(path)

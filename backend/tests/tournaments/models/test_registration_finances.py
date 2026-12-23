@@ -141,10 +141,11 @@ def evidence(db_session):
         slug=f"finances-{uuid4()}",
         starts_at=NOW,
         is_internal=False,
-        competitor_capacity=0,
     )
     db_session.add(tournament)
     db_session.flush()
+    from app.tournaments.services.bracket_settings import replace_bracket_settings
+    replace_bracket_settings(db_session,tournament,{"modalities":[{"modality":"longsword","competitor_capacity":0}]})
     registration = _registration(db_session, tournament)
     document = _document(db_session, registration)
     return tournament, registration, document
@@ -168,7 +169,7 @@ def test_proof_reviews_retain_exact_evidence_actor_time_and_rejection_history(
     assert approved.reviewed_by_user_id != rejected.reviewed_by_user_id
     assert db_session.scalar(select(func.count()).select_from(PaymentProofPayment)) == 0
     assert registration.registration_status == "awaiting_payment"
-    assert tournament.competitor_capacity == 0
+    assert tournament.disciplines[0].competitor_capacity == 0
 
 
 @pytest.mark.parametrize(
@@ -206,7 +207,7 @@ def test_verified_payment_preserves_actual_brl_amount_independently_of_fee_and_s
     assert payment.payment.verified_at == NOW
     assert payment.payment.verified_by_user_id is not None
     assert registration.registration_status == "awaiting_payment"
-    assert tournament.competitor_capacity == 0
+    assert tournament.disciplines[0].competitor_capacity == 0
 
 
 

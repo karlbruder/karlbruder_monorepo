@@ -1,5 +1,6 @@
 vi.mock("@/lib/supabase-client", () => ({ supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: { access_token: "staff-token", user: { id: "staff" } } }, error: null })) } } }));
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { setTestLanguage } from "@/testing/set-test-language";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ProductCatalog } from "@/features/products/components/product-catalog";
@@ -23,7 +24,7 @@ function knownUses(overrides: Partial<KnownUsesSource> = {}): KnownUsesSource {
 }
 
 function renderCatalog(source = knownUses(), onChanged = vi.fn(async () => {})) {
-  renderWithQuery(<MemoryRouter><ProductCatalog userId="staff" language="pt" knownUses={source} onChanged={onChanged} /></MemoryRouter>);
+  renderWithQuery(<MemoryRouter><ProductCatalog userId="staff" knownUses={source} onChanged={onChanged} /></MemoryRouter>);
   return { source, onChanged };
 }
 
@@ -95,6 +96,24 @@ it("creates an unattached product once with a normalized price and keeps entries
   expect(onChanged).toHaveBeenCalled();
 });
 
+it("keeps a created product visible when the refreshed list is still missing it", async () => {
+  fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "POST"
+    ? json({ ...iniciante, id: 9 }, 201)
+    : json([plena]));
+  renderCatalog();
+  await screen.findByRole("heading", { name: "Inscrição Plena" });
+  fireEvent.click(screen.getByRole("button", { name: "Criar produto" }));
+  const form = within(screen.getByRole("form", { name: "Novo produto" }));
+  fireEvent.change(form.getByLabelText("Nome do produto *"), { target: { value: "Inscrição Iniciante" } });
+  fireEvent.change(form.getByLabelText("Descrição dos benefícios *"), { target: { value: "Primeira competição" } });
+  fireEvent.change(form.getByLabelText("Preço inicial em BRL *"), { target: { value: "80,00" } });
+  fireEvent.click(form.getByRole("button", { name: "Criar produto" }));
+  expect(await screen.findByText("Produto criado.")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Inscrição Iniciante" })).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("searchbox", { name: "Buscar produtos" }), { target: { value: "iniciante" } });
+  expect(screen.getByRole("heading", { name: "Inscrição Iniciante" })).toBeInTheDocument();
+});
+
 it("reviews an edit with its known uses and sends nothing when cancelled", async () => {
   fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "PATCH" ? json({ ...plena, name: "Plena 2027" }) : json([plena]));
   const { source, onChanged } = renderCatalog();
@@ -159,6 +178,7 @@ it("reviews a new price with its known uses and sends one price record only afte
   fireEvent.change(item.getByLabelText("Novo preço em BRL *"), { target: { value: "120,5" } });
   fireEvent.click(item.getByRole("button", { name: "Revisar alteração" }));
   const confirm = await item.findByRole("button", { name: "Confirmar novo preço" });
+  await waitFor(() => expect(confirm).toBeEnabled());
   fireEvent.click(confirm);
   fireEvent.click(confirm);
   expect(await item.findByText("Alteração salva.")).toBeInTheDocument();
@@ -200,6 +220,17 @@ it("confirms deactivation and reactivation, including a product with no known us
   await waitFor(() => expect(calls("POST", "/staff/products/3/reactivate")).toHaveLength(1));
 });
 
+it("shows the English reactivation review with the product name and current price", async () => {
+  await setTestLanguage("en");
+  fetchMock.mockResolvedValue(json([plus]));
+  renderWithQuery(<MemoryRouter><ProductCatalog userId="staff" knownUses={knownUses()} onChanged={vi.fn(async () => {})} /></MemoryRouter>);
+  await screen.findByRole("heading", { name: "Inscrição Plus" });
+  const item = within(card("Inscrição Plus"));
+  fireEvent.click(item.getByRole("button", { name: "Reactivate" }));
+  expect(await item.findByRole("heading", { name: "Reactivate Inscrição Plus?" })).toBeInTheDocument();
+  expect(item.getByText(/current price of R\$\s?200\.00/)).toBeInTheDocument();
+});
+
 it("blocks confirmation while known uses cannot be loaded", async () => {
   fetchMock.mockResolvedValue(json([plena]));
   renderCatalog(knownUses({ uses: undefined, failed: true }));
@@ -217,7 +248,9 @@ it("explains a concurrent change and refreshes the product", async () => {
   await screen.findByRole("heading", { name: "Inscrição Plena" });
   const item = within(card("Inscrição Plena"));
   fireEvent.click(item.getByRole("button", { name: "Desativar" }));
-  fireEvent.click(await item.findByRole("button", { name: "Confirmar desativação" }));
+  const confirm = await item.findByRole("button", { name: "Confirmar desativação" });
+  await waitFor(() => expect(confirm).toBeEnabled());
+  fireEvent.click(confirm);
   expect(await item.findByText(/O produto mudou desde que a lista foi carregada/)).toBeInTheDocument();
   expect(item.getByRole("button", { name: "Confirmar desativação" })).toBeDisabled();
   fireEvent.click(item.getByRole("button", { name: "Atualizar produto" }));

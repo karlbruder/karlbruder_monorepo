@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { AuthenticatedLayout } from '@/app/routes/authenticated-layout'
 import { AuthSessionContext } from '@/features/auth/hooks/use-auth-session'
 import { LanguageContext } from '@/hooks/use-language'
+import { i18n } from '@/lib/i18n'
 
 const session = { user: { id: 'athlete-uuid' } } as Session
 
@@ -15,7 +17,8 @@ function SignInDestination() {
 
 function ProtectedRoutes({ entry, expired = false }: { entry: string; expired?: boolean }) {
   return (
-    <LanguageContext value={{ language: 'pt', changeLanguage: vi.fn() }}>
+    <I18nextProvider i18n={i18n}>
+    <LanguageContext value={{ language: 'pt', locale: 'pt-BR', changeLanguage: vi.fn() }}>
       <AuthSessionContext value={{
         session: expired ? null : session,
         authReady: true,
@@ -37,6 +40,7 @@ function ProtectedRoutes({ entry, expired = false }: { entry: string; expired?: 
         </MemoryRouter>
       </AuthSessionContext>
     </LanguageContext>
+    </I18nextProvider>
   )
 }
 
@@ -45,7 +49,7 @@ afterEach(cleanup)
 describe('Authenticated layout', () => {
   it('resets protected form state when the signed-in account changes', () => {
     function ProtectedForm({ accountId }: { accountId: string }) {
-      return <LanguageContext value={{ language: 'pt', changeLanguage: vi.fn() }}>
+      return <LanguageContext value={{ language: 'pt', locale: 'pt-BR', changeLanguage: vi.fn() }}>
         <AuthSessionContext value={{ session: { user: { id: accountId } } as Session, authReady: true, authLoading: false, authError: null, sessionLapsed: false, signInWithGoogle: vi.fn(), signOut: vi.fn(), clearSessionLapsedNotice: vi.fn() }}>
           <MemoryRouter initialEntries={['/']}><Routes><Route element={<AuthenticatedLayout />}><Route path="/" element={<input aria-label="Draft" />} /></Route></Routes></MemoryRouter>
         </AuthSessionContext>

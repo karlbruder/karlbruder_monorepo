@@ -1,21 +1,20 @@
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { useLanguage } from "@/hooks/use-language";
 import { AuthPageFrame } from "@/features/auth/components/auth-page-frame";
 import { PasswordUpdateForm } from "@/features/auth/components/password-update-form";
-import { appCopy } from "@/utils/app-copy";
+import { routes } from "@/routes";
 
 export default function ChangePasswordRoute() {
-  const { language } = useLanguage();
+  const { t } = useTranslation("common");
   const navigate = useNavigate();
   return (
     <AuthPageFrame
-      language={language}
-      title={appCopy(language, "Alterar senha")}
-      subtitle={appCopy(language, "Alterar senha")}
+      title={t("changePassword")}
+      subtitle={t("changePassword")}
       showTournamentRegistrationMessage={false}
     >
-      <p className="account-auth-muted">{appCopy(language, "Você já está autenticada.")}</p>
-      <PasswordUpdateForm language={language} onSuccess={() => navigate("/", { replace: true })} />
+      <p className="account-auth-muted">{t("youAlreadySignedIn")}</p>
+      <PasswordUpdateForm onSuccess={() => navigate(routes.home, { replace: true })} />
     </AuthPageFrame>
   );
 }

@@ -1,58 +1,29 @@
-import { useState, type ReactNode } from "react";
-import { downloadTournamentDocument, type PolicyPurpose } from "@/features/tournament/api/tournaments";
-import { appCopy, type AppLanguage } from "@/utils/app-copy";
+import { useTranslation } from "react-i18next";
+import type { ReactNode } from "react";
+import { downloadTournamentDocument } from "@/features/tournament/api/tournament-document-download";
+import { type DocumentPurpose } from "@/features/tournament/api/tournament-event";
+import { useOpenFetchedBlob } from "@/hooks/use-open-fetched-blob";
 
-export function TournamentDocumentButton({ label, children, className, tournamentId, purpose, versionId, userId, language }: {
+export function TournamentDocumentButton({ label, children, className, tournamentId, purpose, versionId, userId }: {
   label: string;
   children?: ReactNode;
   className?: string;
   tournamentId: number;
-  purpose?: PolicyPurpose;
+  purpose?: DocumentPurpose;
   versionId: number;
   userId: string;
-  language: AppLanguage;
 }) {
-  const [state, setState] = useState<"ready" | "loading" | "error">("ready");
-  const pending = state === "loading";
-
-  async function openDocument() {
-    if (pending) return;
-    const tab = window.open("about:blank", "_blank");
-    if (!tab) {
-      setState("error");
-      return;
-    }
-    tab.opener = null;
-    setState("loading");
-    let objectUrl: string | undefined;
-    try {
-      const file = await downloadTournamentDocument(tournamentId, purpose, versionId, userId);
-      if (tab.closed) throw new Error("policy-tab-closed");
-      const url = URL.createObjectURL(file);
-      objectUrl = url;
-      tab.location.replace(url);
-      // Keep the bytes available while the browser's viewer can still use them.
-      const release = window.setInterval(() => {
-        if (!tab.closed) return;
-        window.clearInterval(release);
-        URL.revokeObjectURL(url);
-      }, 1000);
-      setState("ready");
-    } catch {
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      tab.close();
-      setState("error");
-    }
-  }
+  const { t } = useTranslation("common");
+  const document = useOpenFetchedBlob();
 
   return (
     <span className="registration-policy">
-      <button type="button" className={className ?? "registration-policy-open"} aria-disabled={pending}
-        aria-label={`${label} ${appCopy(language, "(abre em outra aba)")}`} onClick={() => void openDocument()}>
-        {children ?? <>{appCopy(language, "Consultar")} {label.toLowerCase()} <span aria-hidden="true">↗</span></>}
+      <button type="button" className={className ?? "registration-policy-open"} aria-disabled={document.opening}
+        aria-label={`${label} ${t("opensInNewTab")}`} onClick={() => void document.open(() => downloadTournamentDocument(tournamentId, purpose, versionId, userId))}>
+        {children ?? <>{t("view")} {label.toLowerCase()} <span aria-hidden="true">↗</span></>}
       </button>
-      {pending && <span className="registration-help" role="status">{appCopy(language, "Abrindo documento…")}</span>}
-      {state === "error" && <span className="registration-field-error" role="alert">{appCopy(language, "Não foi possível abrir o documento. Tente novamente.")}</span>}
+      {document.opening && <span className="registration-help" role="status">{t("openingDocument")}</span>}
+      {document.failed && <span className="registration-field-error" role="alert">{t("couldNotOpenDocument")}</span>}
     </span>
   );
 }

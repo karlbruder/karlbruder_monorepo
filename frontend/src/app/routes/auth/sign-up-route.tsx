@@ -1,27 +1,25 @@
+import { useTranslation } from "react-i18next";
 import { AuthPageFrame } from "@/features/auth/components/auth-page-frame";
-import { appCopy } from "@/utils/app-copy";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { useLanguage } from "@/hooks/use-language";
 import SignUpForm from "@/features/auth/components/sign-up-form";
-import { accountRoutes } from "@/config/account-routes";
+import { routes } from "@/routes";
+
 import { isTournamentRegistrationPath, getReturnToPath } from "@/features/auth/utils/account-navigation";
 
 export default function SignUpRoute() {
   const auth = useAuthSession();
-  const { language } = useLanguage();
+  const { t } = useTranslation("common");
   const [searchParams] = useSearchParams();
-  const returnTo = getReturnToPath(searchParams) ?? "/";
+  const returnTo = getReturnToPath(searchParams) ?? routes.home;
   const navigate = useNavigate();
   return (
     <AuthPageFrame
-      language={language}
-      title={appCopy(language, "Criar conta na Karlbrüder")}
-      subtitle={appCopy(language, "Faça parte.")}
+      title={t("createGuildAccount")}
+      subtitle={t("joinUs")}
       showTournamentRegistrationMessage={isTournamentRegistrationPath(returnTo)}
     >
       <SignUpForm
-        language={language}
         returnTo={returnTo}
         authLoading={auth.authLoading}
         authError={auth.authError}
@@ -29,7 +27,7 @@ export default function SignUpRoute() {
         onSuccess={(email, hasSession) =>
           hasSession
             ? navigate(returnTo, { replace: true })
-            : navigate(`${accountRoutes.checkEmail}?email=${encodeURIComponent(email)}&returnTo=${encodeURIComponent(returnTo)}`, { replace: true })
+            : navigate(`${routes.checkEmail}?email=${encodeURIComponent(email)}&returnTo=${encodeURIComponent(returnTo)}`, { replace: true })
         }
       />
     </AuthPageFrame>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -120,7 +121,8 @@ describe("AppProvider", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
     function SignOutButton() {
       const { signOut, authError } = useAuthSession();
-      return <><button onClick={() => void signOut()}>Sign out</button>{authError && <p>{authError}</p>}</>;
+      const { t } = useTranslation("common");
+      return <><button onClick={() => void signOut()}>Sign out</button>{authError && <p>{t(authError)}</p>}</>;
     }
     render(<AppProvider><CacheProbe /><SignOutButton /></AppProvider>);
     await screen.findByText("account-a cached");

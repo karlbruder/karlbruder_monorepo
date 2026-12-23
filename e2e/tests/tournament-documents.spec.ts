@@ -14,7 +14,7 @@ async function signIn(page: Page, account: string) {
   await page.getByLabel('E-mail', { exact: true }).fill(`${account}@example.test`)
   await page.getByLabel('Senha', { exact: true }).fill(fixturePassword)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Minhas inscrições' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Início' })).toBeVisible()
 }
 
 async function openFile(page: Page, button: Locator, name: string) {
@@ -133,7 +133,7 @@ test('document visibility controls guest downloads while accepted versions survi
       expect(await file.body()).toEqual(readFileSync(fixture(name)))
     }
 
-    // CAT-AC-013: staff visibility governs fresh anonymous links, including replacements.
+    // CAT-AC-022: staff visibility governs fresh anonymous links, including replacements.
     const visibilityRow = staff.getByRole('region', { name: 'Regulamento', exact: true })
     const visibility = visibilityRow.getByRole('checkbox', { name: 'Visível ao público' })
     await expect(visibility).not.toBeChecked()
@@ -146,9 +146,14 @@ test('document visibility controls guest downloads while accepted versions survi
     expect(await publicRulesIds()).toContain(rulesId)
     await assertPublicFile('rules-a')
     await capture(staff, testInfo, '01a-staff-rules-public')
+    await staff.setViewportSize({ width: 390, height: 844 })
+    await expect(visibility).toBeVisible()
+    await expect(visibilityRow.getByText(/Qualquer pessoa pode abrir/)).toBeVisible()
+    await capture(staff, testInfo, '01b-phone-rules-public')
+    await staff.setViewportSize({ width: 1280, height: 720 })
 
     await signIn(a, 'document-owner-a')
-    await a.goto(`/tournaments/registration?tournament_id=${id}`)
+    await a.goto(`/tournaments/${id}/registration`)
     const form = await fillForm(a, 'Owner A')
     const formValues = await form.evaluate(node => Array.from(new FormData(node as HTMLFormElement).entries()))
     const assertFormPreserved = async () => {
@@ -219,7 +224,7 @@ test('document visibility controls guest downloads while accepted versions survi
     await capture(staff, testInfo, '04-staff-managed-documents')
 
     await signIn(b, 'document-owner-b')
-    await b.goto(`/tournaments/registration?tournament_id=${id}`)
+    await b.goto(`/tournaments/${id}/registration`)
     const formB = await fillForm(b, 'Owner B')
     const cardB = b.getByRole('region', { name: 'Documentos do torneio' })
     await openFile(b, cardB.getByRole('button', { name: /Regras especiais/ }), 'rules-b')
@@ -244,7 +249,7 @@ test('document visibility controls guest downloads while accepted versions survi
     expect(after.cancellation_policy_version_id).toBe(before.cancellation_policy_version_id)
 
     await signIn(observer, 'authorization-other')
-    await observer.goto(`/tournaments/registration?tournament_id=${id}`)
+    await observer.goto(`/tournaments/${id}/registration`)
     await expect(observer.getByRole('region', { name: 'Documentos do torneio' }).getByRole('button', { name: /Regras especiais/ })).toBeVisible()
     await rulesRow.getByRole('button', { name: 'Remover', exact: true }).click()
     await rulesRow.getByRole('button', { name: 'Confirmar remoção' }).click()

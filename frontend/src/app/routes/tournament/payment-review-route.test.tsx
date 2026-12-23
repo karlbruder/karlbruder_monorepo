@@ -16,12 +16,12 @@ const detail: ReviewDetail = {
   registration: {
     tournament_id: 1, registration_number: "T1-001", registration_status: "awaiting_payment_confirmation", full_name: "Athlete Fixture",
     social_name: null, birth_date: "2012-01-01", identity_document_type: "passport", identity_document_number: "TEST",
-    school_or_team_name: "Fixture Team", instructor_name: null, hema_experience_description: "2 years", hema_started_year: 2024,
+    club: "Fixture Team", instructor_name: null, hema_experience_description: "2 years", hema_started_year: 2024,
     previous_tournament_count: 0, category_or_eligibility_note: null, declares_has_required_equipment: true,
     declares_physically_fit: true, accepts_rules: true, staff_safety_note: "Private fixture",
   },
   tournament_name: "First Tournament", registration_fee_amount: "150.00", payment_due_at: "2020-01-01T00:00:00Z",
-  competitor_capacity: null, confirmed_count: 10, equipment_requirements: "Mask", latest_document_id: 20,
+  disciplines: [{ id: 1, discipline: "longsword", capacity: null, occupied: 10 }], equipment_requirements: "Mask", latest_document_id: 20,
   documents: [
     { id: 20, document_type: "payment_proof", original_file_name: "current.pdf", content_type: "application/pdf", size_bytes: 1200, submitted_at: "2026-11-01T12:00:00Z" },
     { id: 19, document_type: "payment_proof", original_file_name: "old.pdf", content_type: "application/pdf", size_bytes: 1200, submitted_at: "2026-10-01T12:00:00Z" },
@@ -152,7 +152,7 @@ it("validates actual amounts and acknowledgements and submits the displayed proo
 });
 it.each(["confirmed", "waitlist"])("shows the saved %s outcome and separates email failure", async status => {
   outcome = status; delivery = status === "confirmed" ? "not_required" : "send_failed";
-  current.competitor_capacity = status === "confirmed" ? null : 10;
+  current.disciplines[0].capacity = status === "confirmed" ? null : 10;
   openReview(); await approveDraft();
   if (status === "waitlist") expect(screen.getByText(/Sem vaga disponível/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Aprovar pagamento" }));

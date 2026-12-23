@@ -1,0 +1,6 @@
+.brackets-card-banner.has-cover { height: 210px; min-height: 0; background: #722d2a; }
+.brackets-card-banner.has-cover::before, .brackets-card-banner.has-cover::after { display: none; }
+.brackets-card-banner.has-cover img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+.bc-minimum-fights { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.bc-minimum-fights span { display: inline-block; padding: 5px 10px; border-radius: 20px; background: #fff0d7; color: #795018; font-size: .8rem; font-weight: 600; }
+.bc-minimum-fights span.bc-fights-done { background: #e1f1e7; color: #236449; }

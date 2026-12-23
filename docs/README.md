@@ -1,7 +1,7 @@
 # Documentation
 
 **Created**: 2026-11-04
-**Last updated**: 2026-12-04
+**Last updated**: 2026-12-23
 
 These guides explain how the current system works and how to operate it.
 [Specifications](../specs/README.md) own required behavior, contracts, and open
@@ -22,9 +22,11 @@ that a live environment has been verified.
 | Database function and trigger policy | [Decision 0010](../specs/decisions/0010-database-functions-trigger-and-procedures.md) |
 | Sign in to AWS as a team member | [AWS team access](aws-team-access.md) |
 | Configure a service or deployment access | [Operational runbooks](runbooks/README.md) |
-| Start conduction modeling from approved rules, prototype scenarios and validation evidence | [Tournament conduction validation and handoff](tournament-conduction-validation.md) |
-| Review the proposed configurable conduction policy model | [Tournament conduction model](tournament-conduction-model.md) |
-| Review unpublished conduction implementation issues and dependencies | [Conduction implementation drafts](tournament-conduction-implementation-drafts.md) |
+| Compare requirements with reviewed behavior | [Implementation gaps](implementation-gaps.md) |
+| Trace tournament features and model changes | [Tournament model and feature map](tournament-model.md) |
+| Plan competition verification | [Competition scenarios](../e2e/competition-scenarios.md) |
+| Review concurrent request tests | [Concurrency test plan](backend-concurrency-testing.md) |
+| Understand shared persistence and evidence | [Database lifecycle](../backend/README.md#database-lifecycle) and [tournament evidence](../backend/app/tournaments/README.md#documents-and-storage) |
 
 Keep commands and current configuration in their owning guide. Link to the
 owning spec for requirements and the relevant ADR for rationale. Issues own

@@ -12,43 +12,39 @@ from tests.tournaments import test_tournaments as base
 from tests.tournaments.models.test_registration_finances import _document, _registration
 
 PUBLIC = "/api/tournament-documents"
+tournament_client = base.client
 
 
 @pytest.fixture(name="api")
-def api_fixture(monkeypatch):
+def api_fixture(tournament_client):
     """A client with staff, regular, and member headers and an in-memory object store."""
-    yield from _api(monkeypatch)
-
-
-def _api(monkeypatch):
-    for client in base.client.__wrapped__(monkeypatch):
-        http, signing_key = client
-        storage = karlbruder_app.dependency_overrides[get_file_storage]()
-        objects = {}
-        storage.create_presigned_put_url.return_value = "https://upload.test"
-        storage.head_object.side_effect = lambda key: (len(objects[key]), None)
-        storage.read_object_bytes.side_effect = lambda key, **kwargs: objects[key]
-        storage.store_file.side_effect = lambda key, body, content_type: objects.update({key: body})
-        storage.delete_file.side_effect = lambda key: objects.pop(key, None)
-        api = SimpleNamespace(
-            http=http,
-            objects=objects,
-            admin=base._headers(signing_key, "admin"),
-            regular=base._headers(signing_key, "regular_user"),
-            member=base._headers(signing_key, "guild_member"),
-        )
-        api.tournament = lambda *, internal=False, **overrides: http.post(
-            "/api/staff/tournaments", json=base._event(internal=internal, **overrides), headers=api.admin
-        ).json()["id"]
-        api.additional = lambda tournament, title, body=b"%PDF-1.4 guide": _publish(api, tournament, None, body, title)
-        api.policy = lambda tournament, purpose, body=b"%PDF-1.4 policy": _publish(api, tournament, purpose, body, None)
-        api.set_public = lambda tournament, document, value=True: http.patch(
-            f"/api/staff/tournaments/{tournament}/documents/{document['document_id']}",
-            headers=api.admin,
-            json={"is_public": value},
-        )
-        api.stored_bytes = lambda response: objects[response.json()["download_url"].removeprefix("https://archive.example.test/")]
-        yield api
+    http, signing_key = tournament_client
+    storage = karlbruder_app.dependency_overrides[get_file_storage]()
+    objects = {}
+    storage.create_presigned_put_url.return_value = "https://upload.test"
+    storage.head_object.side_effect = lambda key: (len(objects[key]), None)
+    storage.read_object_bytes.side_effect = lambda key, **kwargs: objects[key]
+    storage.store_file.side_effect = lambda key, body, content_type: objects.update({key: body})
+    storage.delete_file.side_effect = lambda key: objects.pop(key, None)
+    api = SimpleNamespace(
+        http=http,
+        objects=objects,
+        admin=base._headers(signing_key, "admin"),
+        regular=base._headers(signing_key, "regular_user"),
+        member=base._headers(signing_key, "guild_member"),
+    )
+    api.tournament = lambda *, internal=False, **overrides: http.post(
+        "/api/staff/tournaments", json=base._event(internal=internal, **overrides), headers=api.admin
+    ).json()["id"]
+    api.additional = lambda tournament, title, body=b"%PDF-1.4 guide": _publish(api, tournament, None, body, title)
+    api.policy = lambda tournament, purpose, body=b"%PDF-1.4 policy": _publish(api, tournament, purpose, body, None)
+    api.set_public = lambda tournament, document, value=True: http.patch(
+        f"/api/staff/tournaments/{tournament}/documents/{document['document_id']}",
+        headers=api.admin,
+        json={"is_public": value},
+    )
+    api.stored_bytes = lambda response: objects[response.json()["download_url"].removeprefix("https://archive.example.test/")]
+    return api
 
 
 def _publish(api, tournament, purpose, body, title):

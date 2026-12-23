@@ -1,92 +1,40 @@
 # Tournament consent and privacy
 
 **Created**: 2026-10-17
-**Last updated**: 2026-11-27
-
-| Field | Value |
-| --- | --- |
-| Status | Draft |
-| Scope | Every released tournament workflow handling participant data; detailed policies unresolved |
-| Applications | frontend, backend, landing where public information is displayed |
-| Sources | Monomachia source requirements, sections 2, 3, 9, 10, and 11; [#20](https://github.com/karlbruder/karlbruder_monorepo/issues/20) |
+**Last updated**: 2026-12-22
 
 ## Goal
 
-Collect the necessary participant declarations, preserve their evidence, and restrict personal and sensitive information to its intended use.
+Participants need to know what they are agreeing to, who can see their information and how to request a correction or removal. Staff need to verify eligibility without disclosing private records.
 
 ## Rules
 
-- **PRIV-001:** Require acceptance of the tournament rules. The event documents disclose any intended photography, in-person video and audio recording, live coverage, replays, highlights, analysis and promotional use, including the channels and intended audience. Photography and recording may take place independently of live coverage. An event may make the disclosed uses a condition of participation and obtain the athlete's authorization during registration. No separate image choice is required for new registrations. The signed term for a minor must disclose the applicable uses and be signed by the legal guardian. Acknowledge privacy information independently. Confirm the applicable legal basis and required wording before release under PRIV-Q1.
-- **PRIV-002:** Required declarations cover truthful information, inherent HEMA risks, mandatory equipment, physical fitness, and awareness of cancellation, refund, and disqualification rules. Record truthful information independently. Require answers for emergency contact and participation declarations.
-- **PRIV-003:** Record the acceptance time, choices, and the IP evidence requested by the source. Retain references to the uploaded policy versions shown at acceptance. The handling and retention of that evidence must be defined in the privacy policy.
-- **PRIV-004:** Private fields include document number, date of birth, email, phone, emergency contacts, payment proofs, staff notes, and safety information. Public representations must use explicit permitted fields rather than exposing complete registration records.
-- **PRIV-005:** Participants may retrieve and correct their own TournamentRegistration fields except `staff_safety_note`, `id`, `tournament_id`, `user_id`, `registration_number`, `created_at`, `updated_at`, and `registration_status`. Safety notes are staff-only and excluded from participant responses, public views, and routine exports. Participant edits still obey validation and uniqueness rules. Recorded declarations are read-only on the registration edit page. The page provides organizer contact and a privacy-policy link for questions and requests. A future reacceptance flow must preserve earlier acceptance evidence.
-- **PRIV-006:** Remove `show_on_public_list` and its opt-out choice. A limited participant directory and published results are visible to other authorized platform users under the event's public/internal access boundary. Terms must explain who can see the directory and named results before registration. Published results can include the athlete’s display name, category, match outcomes, and placement. Directory fields remain limited to display name, school/team, city/country, and confirmation status; private registration records are not exposed. This does not make private contact, payment, or safety fields public or change internal-event restrictions. Existing permitted guest access to published non-internal results remains unchanged.
-- **PRIV-007:** Proof files require validated type/size, restricted storage, and authorized retrieval. Sensitive records and proofs are not email attachments or files in public website directories.
-- **PRIV-008:** Released data-handling flows require HTTPS, appropriate protection against automated submissions, controlled administrative access, backups, and defined correction/deletion and retention processes.
-- **PRIV-009:** Collect only data required for the event's agreed purpose. Administratively editable forms and terms must not change the recorded choices of earlier acceptances. Retain earlier uploaded policy versions and their acceptance references.
-- **PRIV-010:** Minors register themselves. Participation requires a signed parental consent form, scanned and uploaded through the platform, and parental accompaniment during the event. At the event, both the minor and parent present their identity documents for staff to verify both in person. The signed term states whether the category has live coverage and who can see the athlete’s name and results. Assess publication in the minor’s best interests. Store the scanned term privately with authorized staff access. This in-person check does not require additional identity-document uploads or copies.
-- **PRIV-011:** The interim retention policy is indefinite for registrations, every submitted payment proof, safety information, and acceptance/IP evidence. Do not add automatic expiry or deletion under an invented period. A final retention schedule remains deferred for policy review; correction/deletion requests remain subject to PRIV-Q4.
-
-## Tournament rule template
-
-For events with official live coverage, identify the channels and results
-audience before registration opens. Adapt the text to the event’s actual scope.
-
-> A participação no torneio está condicionada à aceitação deste regulamento.
-> Ao aceitá-lo, o atleta autoriza a organização a captar sua imagem e voz
-> durante as lutas e cerimônias oficiais e a transmiti-las ao vivo pelos
-> canais oficiais indicados na página do torneio. As condições do evento
-> informarão também os usos previstos de gravações, reprises, melhores
-> momentos e material promocional e quem poderá acessá-los.
->
-> A plataforma publicará o nome de exibição do atleta, a categoria, os
-> resultados das lutas e a classificação. A página do torneio informará,
-> antes da inscrição, quem poderá consultar esses resultados.
->
-> Para atletas menores de idade, o termo assinado pelo responsável legal
-> informará se a categoria terá transmissão ao vivo e quem poderá consultar
-> o nome e os resultados do atleta.
->
-> O Aviso de Privacidade informa as finalidades do tratamento, os critérios
-> de conservação dos dados e o canal para exercer os direitos previstos na LGPD.
-
-## Acceptance evidence
-
-RegistrationAcceptance records separate choices, language, verified user UUID, server time and source IP.
-The initial acceptance is atomic with registration and any required parental document.
-Acceptance records reference the uploaded policy versions displayed at registration.
-Existing records retain null references. Athletes can open recorded versions alongside their read-only declarations.
-
-The registration form uses server-provided draft declarations in the selected interface language.
-Its submitted token must match the current policy versions, equipment requirements, and declarations.
-On mismatch the athlete reviews the current content and confirms the choices again.
-Personal fields are retained while required choices are cleared.
-
-The application privacy policy stays in the shared footer. In the registration form, append its short title and a new-tab icon to the data-processing declaration. The link is a separate focus target from the checkbox and opens the privacy policy in a new tab. The tournament document card is for tournament files.
-
-## Delivery boundary
-
-Issue #21 deferred the full consent package to a later issue. PROD-011 defines the first-release scope for required declarations and data protections. The tournament owns the uploaded rules and cancellation policy. Final legal wording remains open under PRIV-Q1. The interim retention policy is indefinite.
+- **PRIV-001:** Before submission, show the applicable event rules and conditions, the results audience and any intended photography, recording, broadcasting or promotional use. Explain how the organizer will announce pending coverage details. Require acceptance of the rules and applicable conditions. Acknowledge the privacy notice separately. Media authorization may be part of the event conditions.
+- **PRIV-002:** Require emergency contact information and declarations about inherent risks, equipment, fitness, cancellation, refunds and disqualification. Record the declaration of truthful information separately.
+- **PRIV-003:** Keep the participant’s choices, declaration text, language, account identity, time and source IP. Preserve the regulation and cancellation policy versions presented when available. Participants can revisit those documents alongside their declarations. Complementary conditions require no separate version history.
+- **PRIV-004:** Keep identity documents, birth dates, contact and emergency details, payments, proofs, guardian forms, staff notes and safety information out of public views and participant directories. Only staff may see internal safety notes. Exclude them from routine exports.
+- **PRIV-005:** Participants can view and correct their own submitted details subject to validation and uniqueness checks. They cannot change ownership, identifiers, tournament, timestamps, status, staff fields or recorded declarations. Provide organizer contact details and a privacy notice link when editing.
+- **PRIV-006:** The participant directory is for guild staff only and shows only display name, club or school, city, country and confirmation status. Registration includes directory visibility without an opt-out. Explain this before submission. [Published results](results.md#confirmed-direction) have a separate audience and may identify an athlete by display name, club, category and active or inactive competition status. Never substitute payment or registration status for sporting activity.
+- **PRIV-007:** Validate upload types and sizes. Restrict document retrieval to the owner and authorized staff. Keep sensitive records out of email attachments and public website files.
+- **PRIV-008:** Protect data in transit with HTTPS. Limit administrative access, protect against automated submissions and maintain backups.
+- **PRIV-009:** Collect only what the event needs. Later changes to documents or declarations must preserve earlier evidence. If the regulation, cancellation policy, equipment requirements or declarations change before submission, keep personal fields and ask the participant to review and confirm the updated choices.
+- **PRIV-010:** Athletes register themselves. Those under 18 on the tournament’s local start date are minors. To compete, minors must upload a copy of the form signed by their legal guardian. The signing guardian accompanies the athlete during the event. Staff check both identity documents in person without requiring extra copies. Assess publication of a minor’s image, voice and results in the athlete’s best interests. See [Monomachia participation and coverage](events/monomachia-2027.md#participation-and-coverage).
+- **PRIV-011:** Send privacy requests to `suporte@karlbruder.com`. Guild admins assess what to retain, correct, anonymize or delete and carry out those decisions outside the application. They may verify identity and explain any records they need to keep. The guild council reviews requests to correct or hide published names, including minors’ names. The application provides no automatic retention schedule or deletion workflow. Participants keep the self-service corrections in PRIV-005.
+- **PRIV-012:** The guild approves the final declarations and privacy wording and confirms the basis for each use of personal information outside the application. The application presents the approved documents and records participant choices under PRIV-001–003. No in-app approval workflow is required.
 
 ## Acceptance criteria
 
-- **PRIV-AC-001:** Missing required acceptances prevent completion. Before submitting, athletes see the coverage scope, named results and their audience. They can open the privacy policy from the independent data-processing declaration. No standalone image choice is required or recorded for new registrations.
-- **PRIV-AC-002:** A completed registration retains the acceptance choices, language, time, identity and IP evidence, plus references to the uploaded policy versions shown to the athlete.
-- **PRIV-AC-003:** Public APIs, participant lists, event pages, and routine exports exclude restricted fields.
-- **PRIV-AC-004:** Registration offers no participant-directory opt-out. Authorized platform users see the permitted directory projection, while restricted fields and internal-event boundaries remain protected.
-- **PRIV-AC-005:** Unauthorized users cannot retrieve a proof or safety note through an identifier or storage link.
-- **PRIV-AC-006:** A minor lacking either the signed parental consent form or parental accompaniment is not permitted to participate, under the agreed evidence-verification process.
-- **PRIV-AC-007:** A participant can retrieve and correct their permitted registration fields but cannot retrieve `staff_safety_note` or modify staff/system-managed fields. Invalid edits cannot bypass uniqueness or overwrite earlier acceptance evidence.
-- **PRIV-AC-008:** A minor can upload the scanned parental consent form privately through the platform; unauthorized users cannot retrieve it.
-- **PRIV-AC-009:** No automatic retention job expires covered records or earlier proof submissions under the interim indefinite policy.
-- **PRIV-AC-010:** At event check-in, staff verifies the minor's and accompanying parent's presented identity documents. Uploading the signed term alone does not replace the in-person check or accompaniment requirement.
-
-## Open questions
-
-- **PRIV-Q1:** Who supplies the approved event rules, official coverage channels, youth coverage and result visibility, and final declaration and privacy wording? Confirm the legal basis for each processing purpose before release, including mandatory live coverage and named results. Rules acceptance records participation terms. The privacy acknowledgment records receipt of information.
-- **PRIV-Q4:** If a participant asks staff to delete their registration data or payment proofs, how should they submit that request, and what should staff delete versus keep? For example, should a completed event's registration be deleted, anonymized, or retained with its payment history? Participants already may edit their allowed fields themselves; this asks how staff handles requests beyond that access. Define retention criteria per purpose and record type. Account closure and published-result removal require independent decisions. The interim storage behavior remains in effect until a schedule and controlled purge are implemented.
-
+- **PRIV-AC-001:** Missing required declarations block submission. Participants can open the privacy notice in a new tab from the separate acknowledgment or shared footer without changing their choices.
+- **PRIV-AC-002:** After a policy replacement, an earlier participant can still see the recorded choices and original regulation and cancellation policy when supplied. Someone with a stale form must review the changes without retyping their details.
+- **PRIV-AC-003:** A public result, directory entry or routine export contains no restricted safety notes. Spectators cannot see private registration details.
+- **PRIV-AC-004:** Guests, regular users and guild members without staff privileges cannot browse the directory, even when registered or viewing public results. A directory entry contains only the fields in PRIV-006.
+- **PRIV-AC-005:** Knowing a proof identifier does not let an unrelated participant retrieve the file.
+- **PRIV-AC-006:** A minor without the signed form or accompanying guardian cannot compete.
+- **PRIV-AC-007:** Correcting contact information leaves recorded declarations, ownership and staff-only information unchanged. A duplicate identity is rejected.
+- **PRIV-AC-008:** The athlete and authorized staff can open the uploaded guardian form. Other participants cannot.
+- **PRIV-AC-009:** A participant can find the guild contact for a deletion request. Sending a request or withdrawing from an event does not automatically erase registration or payment history.
+- **PRIV-AC-010:** Even with a signed form on file, staff verify the athlete’s and signing guardian’s identity documents at the event.
+- **PRIV-AC-011:** A participant can review the guild-approved wording before submitting and later revisit the recorded declarations and choices. No staff approval step in the application is needed to complete this journey.
 
 ## Related specifications
 

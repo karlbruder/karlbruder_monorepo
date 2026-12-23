@@ -101,21 +101,21 @@ def test_registration_totals_are_scoped_and_count_confirmed_only(setup):
     admin = _headers(key, role='admin')
     first = _create_event(client, key, competitor_capacity=0)
     second = _create_event(client, key)
-    assert client.get(f'/api/staff/tournaments/{first}/registration-totals', headers=admin).json() == {'total': 0, 'confirmed_count': 0, 'competitor_capacity': 0}
+    assert client.get(f'/api/staff/tournaments/{first}/registration-totals', headers=admin).json() == {'total': 0, 'confirmed_count': 0}
     response = _post_registration(client, first, _headers(key))
     assert response.status_code == 201
     stored = session.scalar(select(TournamentRegistration).where(TournamentRegistration.tournament_id == first))
     stored.registration_status = 'cancelled'
     session.flush()
-    assert client.get(f'/api/staff/tournaments/{first}/registration-totals', headers=admin).json() == {'total': 1, 'confirmed_count': 0, 'competitor_capacity': 0}
-    assert client.get(f'/api/staff/tournaments/{second}/registration-totals', headers=admin).json() == {'total': 0, 'confirmed_count': 0, 'competitor_capacity': None}
+    assert client.get(f'/api/staff/tournaments/{first}/registration-totals', headers=admin).json() == {'total': 1, 'confirmed_count': 0}
+    assert client.get(f'/api/staff/tournaments/{second}/registration-totals', headers=admin).json() == {'total': 0, 'confirmed_count': 0}
     second_registration = _post_registration(client, first, _headers(key, email='other@example.test'), _registration(email='other@example.test', document='OTHER'))
     assert second_registration.status_code == 201
     confirmed = session.scalar(select(TournamentRegistration).where(TournamentRegistration.registration_number == second_registration.json()['registration_number']))
     confirmed.registration_status = 'confirmed'
-    session.get(Tournament, first).competitor_capacity = 4
+    session.get(Tournament, first).disciplines[0].competitor_capacity = 4
     session.flush()
-    assert client.get(f'/api/staff/tournaments/{first}/registration-totals', headers=admin).json() == {'total': 2, 'confirmed_count': 1, 'competitor_capacity': 4}
+    assert client.get(f'/api/staff/tournaments/{first}/registration-totals', headers=admin).json() == {'total': 2, 'confirmed_count': 1}
 
 
 def test_existing_tournament_attachment_is_atomic_and_rejects_duplicates(setup):

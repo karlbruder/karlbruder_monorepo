@@ -1,35 +1,33 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { accountRoutes } from "@/config/account-routes";
+import { routes } from "@/routes";
+
 import { buildSignInPath } from "@/features/auth/utils/account-navigation";
-import { appCopy } from "@/utils/app-copy";
-import type { AppLanguage } from "@/utils/app-copy";
 import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";
 import "@/features/auth/components/account-auth.css";
 
 type Props = {
-  language: AppLanguage;
   returnTo: string;
   googleLoading: boolean;
   onGoogleSignIn: () => Promise<void>;
 };
 
 export default function RegistrationSignInPrompt({
-  language,
   returnTo,
   googleLoading,
   onGoogleSignIn,
 }: Props) {
-  const t = (key: Parameters<typeof appCopy>[1]) => appCopy(language, key);
+  const { t } = useTranslation("common");
 
   return (
     <div className="registration-sign-in-actions">
-      <GoogleSignInButton language={language} loading={googleLoading} onSignIn={onGoogleSignIn} labelKey="Entrar com Google" />
+      <GoogleSignInButton loading={googleLoading} onSignIn={onGoogleSignIn} labelKey="signInWithGoogle" />
       <Link className="account-email-link" to={buildSignInPath(returnTo)}>
-        {t("Entrar com e-mail")}
+        {t("signInWithEmail")}
       </Link>
       <p className="account-auth-muted">
-        {t("Ainda não tem conta?")}{" "}
-        <Link to={`${accountRoutes.signUp}?returnTo=${encodeURIComponent(returnTo)}`}>{t("Criar conta")}</Link>
+        {t("noAccountYet")}{" "}
+        <Link to={`${routes.signUp}?returnTo=${encodeURIComponent(returnTo)}`}>{t("createAccount")}</Link>
       </p>
     </div>
   );

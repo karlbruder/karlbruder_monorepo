@@ -1,0 +1,37 @@
+/* Secret game — scoped to its modal. */
+.esgriminho-game {
+  --eg-surface: #fff;
+  --eg-muted: #696762;
+  --eg-line: #dedbd4;
+  --eg-arena: #f4f2ed;
+  --eg-ink: #202427;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 4px 0 12px;
+  color: var(--eg-ink);
+}
+.esgriminho-game p { margin: 0; }
+.esgriminho-game .eg-kicker { color: #98643b; text-transform: uppercase; font-size: .76rem; letter-spacing: .12em; font-weight: 750; }
+.eg-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.eg-stats > div { display: grid; gap: 5px; text-align: center; padding: 10px 6px; border: 1px solid var(--eg-line); background: var(--eg-surface); border-radius: 10px; }
+.eg-stats span { color: var(--eg-muted); font-size: .82rem; }
+.eg-stats strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.esgriminho-game progress { width: 100%; height: 8px; accent-color: #c48a53; }
+.eg-arena { position: relative; isolation: isolate; overflow: hidden; height: clamp(220px, 42vh, 310px); border: 1px solid var(--eg-line); border-radius: 14px; background: var(--eg-arena); background-image: radial-gradient(#c48a5333 1px, transparent 1px); background-size: 18px 18px; }
+.esgriminho-game .eg-target, .esgriminho-game .eg-target:hover, .esgriminho-game .eg-target:active {
+  position: absolute; transform: translate(-50%,-50%); display: grid; place-items: center;
+  width: clamp(48px, 14vw, 84px); height: 84px; padding: 0; margin: 0; min-height: 0;
+  background: transparent; border: 0; border-radius: 10px; box-shadow: none; cursor: pointer; touch-action: manipulation;
+}
+.eg-target img, .eg-message img { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; }
+.eg-target picture { display: block; width: 100%; }
+.eg-message { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 15px; text-align: center; }
+.eg-message picture { width: 84px; }
+.esgriminho-game button.eg-primary { background: #722d2a; color: #fff2de; border: 1px solid #722d2a; border-radius: 8px; min-height: 44px; padding: 10px 22px; font-weight: 650; }
+.esgriminho-game button.eg-primary:hover { background: #59201e; }
+.esgriminho-game button:focus-visible { outline: 2px solid #c48a53; outline-offset: 3px; }
+.esgriminho-game .eg-hint { color: var(--eg-muted); font-size: .8rem; }
+[data-theme="dark"] .esgriminho-game, .dark .esgriminho-game { --eg-surface: #24282b; --eg-muted: #c1beb8; --eg-line: #45494b; --eg-arena: #191c1e; --eg-ink: #f4f2ed; }
+[data-theme="dark"] .esgriminho-game .eg-kicker, .dark .esgriminho-game .eg-kicker { color: #e0b382; }
+@media (max-width: 480px) { .eg-stats strong { font-size: 1.3rem; } .eg-arena { height: 240px; } .esgriminho-game .eg-target { height: 64px; } }
