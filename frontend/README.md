@@ -157,12 +157,11 @@ npm run dev
 
 Open the address printed by Vite, normally `http://localhost:5173`.
 
-For container-based development and shared service configuration, follow the [root setup](../README.md#local-setup-with-docker-compose). Integration limitations are maintained in the [local-development specification](../specs/platform/local-development.md#observed-configuration-and-gaps).
+For container-based development and shared service configuration, follow the [root setup](../README.md#local-setup-with-docker-compose). See [local browser requests](../docs/local-development.md#browser-requests) for API forwarding.
 
 ## Monomachia visual baseline
 
-The [application wireframes](../specs/design/app-wireframes/README.md#screen-to-spec-map)
-guide the frontend presentation. The dark guild header and light operational
+Follow the [current design guidance](../specs/design/README.md). The wireframes are outdated. The dark guild header and light operational
 surfaces are the default. **Temporary palette exception.** The app retains
 Monomachia wine, clay, and cream until after the event (KBWD-003–006, KBUI-002).
 

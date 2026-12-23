@@ -1,19 +1,21 @@
 # Karlbrüder application wireframes
 
 **Created**: 2026-10-18
-**Last updated**: 2026-12-21
+**Last updated**: 2026-12-22
+
+> **Outdated wireframes.** Do not use these screens as the default reference for design, behavior or acceptance. Use the current product requirements and inspect the running application. See [known differences](../../../docs/implementation-gaps.md#outdated-wireframes).
 
 | Field | Value |
 | --- | --- |
-| Status | Draft for product/design review, v0.1 |
+| Status | Historical reference, v0.1 |
 | Application | `app.karlbruder.com` |
-| Scope | Current account, registration and payment journeys, with proposed home and later-capability concepts |
+| Scope | Example account, registration and payment journeys, with proposed home and later-capability concepts |
 | Language | Portuguese screen fixtures and review notes. The application header and staff navigation support Portuguese and English. Issue #21's Monomachia private registration route supports both languages. |
 | Delivery | Offline HTML/CSS/JS artifact under specs; no frontend application changes |
 
 [Open the interactive wireframes](index.html). The existing Nginx preview is [localhost:4000](http://localhost:4000/). Start it with `docker compose up -d frontend-wireframes` when needed. Open `index.html` in a browser directly, or serve the repository root with `python3 -m http.server 8766 --bind 127.0.0.1` and visit `http://127.0.0.1:8766/specs/design/app-wireframes/`. The artifact uses existing assets from `landing/`, so keep it inside the repository.
 
-The separate [conduction prototype](../tournament-conduction/README.md) demonstrates preparation, presence, Arena calls, bounds, discipline, official classification, seven qualification rounds, tie-breaks, final/publication and corrections for issue #91. It extends the staff workspace references below. WF-14 points to its detailed sporting consultation. The owning [conduction](../../tournaments/conduction.md) and [results](../../tournaments/results.md) specs govern the adopted behavior.
+The separate [historical competition prototype](../tournament-conduction/README.md) demonstrates preparation, presence, Arena calls, bounds, discipline, official classification, seven qualification rounds, tie-breaks, final/publication and corrections for issue #91. It extends the staff workspace references below. WF-14 points to its detailed sporting consultation. The owning [competition](../../tournaments/competition.md) and [results](../../tournaments/results.md) specs govern the adopted behavior.
 
 Use **Tela** to choose a screen by journey: home and account, tournament discovery, registration, staff operations, or other future concepts. The initial screen is the signed-in home. The selector numbers follow the journey order. Stable `WF-xx` identifiers in notes and `#WF-xx/state` links remain unchanged, so existing references still open their original screens. Use **Estado** to compare variants, **Celular** to preview a narrow layout, and **Notas da spec** to show source rules. Buttons connect the principal journeys and open illustrative decision dialogs. Browser print can export the current screen and notes.
 
@@ -109,7 +111,7 @@ Use the relevant screens as the visual baseline for authorized frontend work. Fo
 | [WF-12 · Tournament settings](index.html#WF-12/edit) | Staff · tournament administration | [CAT-008/009](../../tournaments/catalog.md), [CAP-009](../../tournaments/capacity-and-waitlist.md). Covers creation, editing, independent document uploads and replacement, registration closure, refund eligibility, and rejected capacity reduction. CAT-AC-007, CAP-AC-007/008. |
 | [WF-27 · Products](index.html#WF-27/list) | Admin · proposed | [CAT-009–012](../../tournaments/catalog.md), [AUTH-008](../../identity/authentication-and-access.md): standalone list and search, creation with an initial price, details editing, deactivation, reactivation, price history, and review of known uses. Empty, loading, validation, failure, conflict, success and restriction states. |
 | [WF-13 · Cancellation/refund](index.html#WF-13/confirm) | Participant confirmation and refund status, staff queue and transfer recording | [REG-013/016](../../tournaments/registration.md), [PAY-009/012](../../tournaments/payments-and-confirmation.md): unpaid, paid cancellation, refund pending/completed, staff recording. PAY-AC-008/009/013. |
-| [WF-14 · Results/directory](index.html#WF-14/unavailable) | Audience constrained by event · prototype | [RES-001/003/004/008](../../tournaments/results.md), [PRIV-006](../../tournaments/consent-and-privacy.md): unavailable/published entry to detailed conduction consultation, limited authenticated directory, restricted internal event. RES-AC-002/003/004/008, PRIV-AC-003/004. |
+| [WF-14 · Results/directory](index.html#WF-14/unavailable) | Audience constrained by event · prototype | [RES-001/003/004/008](../../tournaments/results.md), [PRIV-006](../../tournaments/consent-and-privacy.md): unavailable/published entry to [competition details](../../tournaments/competition.md), limited authenticated directory, restricted internal event. RES-AC-002/003/004/008, PRIV-AC-003/004. |
 | [WF-15 · Association](index.html#WF-15/concept) | Member · future concept | [MEM-001–004/006](../../membership/overview.md): reserves space for own membership and dues without inventing financial policy. MEM-AC-001/004. |
 | [WF-16 · Inventory](index.html#WF-16/list) | Staff only · future concept | [INV-001/003–007](../../inventory/overview.md): list/edit/retire, aggregate quantity and descriptive condition. INV-AC-001/003/004/005. |
 
@@ -140,9 +142,9 @@ Issue [#75](https://github.com/karlbruder/karlbruder_monorepo/issues/75) defers 
 
 ## Decisions deliberately not made here
 
-- [PRIV-Q1](../../tournaments/consent-and-privacy.md#open-questions): final policy/declaration wording. WF-04 discloses live coverage and the results audience before required acceptance. The illustrated text remains draft material.
-- [PRIV-Q4](../../tournaments/consent-and-privacy.md#open-questions): correction/deletion requests beyond allowed self-service edits. No delete-account/data workflow is invented.
-- [RES-Q4](../../tournaments/results.md#deferred-questions): external correction-notification recipients and channels remain deferred. RES-Q1–Q3 are resolved for the conduction MVP. The separate prototype demonstrates sporting results, accepted provisional bounds and distinct final publication.
+- [PRIV-012](../../tournaments/consent-and-privacy.md#rules): final policy/declaration wording. WF-04 discloses live coverage and the results audience before required acceptance. The illustrated text remains draft material.
+- [PRIV-011](../../tournaments/consent-and-privacy.md#rules): correction/deletion requests beyond allowed self-service edits. No delete-account/data workflow is invented.
+- [RES-Q4](../../tournaments/results.md#deferred-questions): external correction-notification recipients and channels remain deferred. The separate prototype demonstrates sporting results, accepted provisional bounds and distinct final publication.
 - [MEM-Q1–Q5](../../membership/overview.md#deferred-questions): membership lifecycle, status vocabulary, fees, exemptions, periods, and payment handling. All financial/status slots remain explicitly undefined.
 - [CAT-Q3, CAP-Q5, PAY-Q6, ADM-Q2](../../open-questions.md#deferred-questions): multi-discipline, category limits, payment gateway, and exports remain outside these concrete first-release flows.
 

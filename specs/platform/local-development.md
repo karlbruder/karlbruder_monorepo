@@ -20,35 +20,12 @@ Let a contributor understand the monorepo, configure the relevant applications, 
 - **DEV-009:** Local Compose includes Ministack for S3 emulation. Configure the backend's S3 endpoint for Ministack, using local buckets and credentials. Production uses AWS S3 instead. Ministack does not replace the ordinary local PostgreSQL container.
 - **DEV-010:** The application's browser-facing `/api` prefix is preserved when forwarding to backend routes, matching production. The local frontend may use its development-server proxy; the production Nginx container does not need to be copied into the local stack.
 - **DEV-011:** Production application email uses AWS SES SMTP. Local and test settings enable SMTP capture through Mailpit by default. Application mail is disabled when SMTP is not enabled.
-- **DEV-012:** Serve the application wireframes over HTTP on port 4000 for local browser review.
+- **DEV-012:** Keep the historical wireframes available over HTTP on port 4000 for explicit review. See the [design warning](../design/README.md).
 - **DEV-013:** Local seeding provides public paid, public free, and internal free tournament fixtures, plus three staff and ten competitor accounts with usable, preconfirmed sign-in. Some competitors participate in multiple tournaments, with examples of no tags, one tag, and multiple tournament-scoped tags. Seed scenarios include awaiting payment, pending proof review, paid confirmation, cancellation, and paid and complimentary upgrades, with consistent synthetic financial evidence in local storage. Seeding sends no emails. A local reset clears application data and all objects in the configured local Ministack bucket before recreating fixtures, while preserving the bucket setup. Internal fixtures enforce the existing guild-member access rules. It preserves existing development registrations on repeated runs and reuses hosted accounts by email without changing them after local database resets. Missing accounts are created with the documented mock credentials and confirmed email. Fixture values, credentials, commands, and recovery procedures belong in the [local development guide](../../docs/local-development.md).
 
-## Intended local stack
+## Development setup
 
-| Component | Local responsibility |
-| --- | --- |
-| Landing container | Public website development server |
-| Frontend container | Development server and frontend application |
-| Backend container | API/domain behavior, using the same application rules as production |
-| PostgreSQL container | Local domain tables in `public` |
-| Hosted Supabase Auth | Application sign-in and verified user identity; still external in local development |
-| Ministack | Local S3 on port 4566 with request authentication enabled. The backend calls `http://ministack:4566`. Presigned URLs use `http://localhost:4566`. `ministack/bootstrap-ministack.sh` creates `kb-local-bucket` and allows browser `GET` and `PUT` from `http://localhost:5173`. |
-| Wireframes | Nginx serves the application wireframes on port 4000. |
-| Mailpit | Application mail capture on port 1025 with the inbox on port 8025, both bound to loopback on the host. |
-
-Production mode uses `compose.production.yml` with Nginx, landing, frontend, and backend containers, no PostgreSQL container, and Supabase's hosted `public` schema for domain data. The `dev` and `prod` environments both use that file. See the [stack comparison and diagrams](../architecture.md#stack-comparison).
-
-## Observed configuration and gaps
-
-Local Compose uses Vite for frontend serving and `/api` forwarding. A separate
-Nginx service serves the application wireframes. Production uses a separate edge Nginx
-and the frontend's static Nginx image. Both application paths preserve the API prefix.
-
-Use the [root setup guide](../../README.md#local-setup-with-docker-compose) for
-service addresses, environment files, source mounts, and rebuild commands.
-See [backend checks](../../backend/README.md#tests-and-lint), [frontend checks](../../frontend/README.md#build-and-checks) and [browser checks](../../README.md#browser-checks).
-
-The Vite proxy preserves the same-origin `/api` path. Direct browser calls from port 5173 to port 8000 are outside the backend’s local CORS allowlist. They are unnecessary for the supported flow.
+See [local setup](../../README.md#local-setup-with-docker-compose), [local data and browser uploads](../../docs/local-development.md) and [logging](../../backend/README.md#logging).
 
 ## Acceptance criteria
 
@@ -60,16 +37,10 @@ The Vite proxy preserves the same-origin `/api` path. Direct browser calls from 
 - **DEV-AC-006:** File integration checks use Ministack rather than production S3 and do not require switching application business logic.
 - **DEV-AC-007:** With local mail capture enabled, payment review notices appear in the Mailpit inbox. With mail disabled, no notice is captured.
 
-## Implementation decisions
+## Test isolation
 
-Use `compose.test.yml` for backend and frontend tests. The frontend runs without network access or database dependencies. Landing tests use the local landing service. Browser tests use the [disposable E2E stack](../../e2e/README.md) with its own Auth service. Ordinary local development continues to use hosted Auth. See the [test commands](../../README.md#application-development-and-checks).
+Keep frontend tests independent of network and database access. Browser tests use [disposable services](../../e2e/README.md), including isolated authentication.
 
 ## Related specifications
 
 [Architecture](../architecture.md), [data storage](data-storage.md), [identity](../identity/authentication-and-access.md), [runbooks](../../docs/runbooks/README.md).
-
-## Backend logging
-
-The backend defaults to writing structured console logs to stdout with Rich tracebacks. Console colors are enabled in local and test environments, including Docker output without a terminal. Set `LOG_JSON=true` for JSON output. In local and test environments, JSON mode prints exception tracebacks separately from the JSON record. Tracebacks include the full exception chain with messages and traceback locations. Frame locals are omitted. Set `LOG_LEVEL` to adjust verbosity. The default is INFO.
-
-The application middleware emits a request-start event and an outcome event linked by request ID. The outcome includes the route template, status, and duration. Health requests skip the start event. Successful health responses and trailing-slash redirects also skip the outcome event. Startup and shutdown failures emit a structured diagnostic. Responses include an `X-Request-ID` header.

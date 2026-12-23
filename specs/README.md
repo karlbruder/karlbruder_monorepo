@@ -14,7 +14,7 @@ These living specifications describe required product behavior, architecture, an
 | [Architecture](architecture.md) | Service responsibilities, data flow, integrations, and observed implementation gaps |
 | [Open-question index](open-questions.md) | Deduplicated current-scope questions, deferred questions, and technical follow-up owners |
 | [Decisions](decisions/README.md) | Significant choices and superseded directions |
-| [Web and application design](design/README.md) | Shared foundations, components, public-site experience and reviewable application wireframes linked to owning rules |
+| [Web and application design](design/README.md) | Shared foundations, components, public-site experience and historical application wireframes linked to owning rules |
 | [Specification template](templates/spec.md) | Starting point for a capability or platform specification |
 
 ## Capability index
@@ -25,11 +25,11 @@ These living specifications describe required product behavior, architecture, an
 | Application Easter egg | [Jogo do Esgriminho (Little Swordsman Game)](esgriminho.md) | frontend, backend |
 | Identity | [Authentication and access](identity/authentication-and-access.md) | frontend, backend |
 | Tournaments | [Catalog](tournaments/catalog.md), [registration](tournaments/registration.md) | frontend, backend |
-| Tournament operations | [Payments and confirmation](tournaments/payments-and-confirmation.md), [capacity and waitlist](tournaments/capacity-and-waitlist.md), [administration](tournaments/administration.md), [registration summary](tournaments/registration-summary.md), [conduction](tournaments/conduction.md) | frontend, backend |
+| Tournament operations | [Payments and confirmation](tournaments/payments-and-confirmation.md), [capacity and waitlist](tournaments/capacity-and-waitlist.md), [administration](tournaments/administration.md), [registration summary](tournaments/registration-summary.md), [competition](tournaments/competition.md) | frontend, backend |
 | Tournament outputs | [Results](tournaments/results.md), [consent and privacy](tournaments/consent-and-privacy.md), [communications](tournaments/communications.md) | frontend, backend |
 | First major event | [Monomachia 2027](tournaments/events/monomachia-2027.md) | landing, frontend, backend |
 | Future association features | [Membership](membership/overview.md), [equipment inventory](inventory/overview.md) | frontend, backend |
-| Platform | [Local development](platform/local-development.md), [concurrency testing](platform/testing.md), [data storage](platform/data-storage.md), [team access](platform/team-access.md), [deployment](platform/deployment.md) | all |
+| Platform | [Local development](platform/local-development.md), [data storage](platform/data-storage.md), [team access](platform/team-access.md), [deployment](platform/deployment.md) | all |
 
 ## How to read status and rules
 
@@ -39,15 +39,13 @@ Rule IDs such as `REG-001` identify intended behavior. Acceptance IDs such as `R
 
 Open questions are unresolved. An illustrative status or implementation option must not be treated as a complete contract. Resolve questions that affect a task before implementing the dependent behavior.
 
-The [wireframes](design/app-wireframes/README.md) illustrate these contracts with stable screen IDs and selectable states. They are draft design artifacts: example values and proposed layouts do not resolve open questions or establish implemented behavior. Reference both the screen/state and the owning rule when scoping a UI issue.
+The [wireframes](design/README.md) are outdated. Use the owning rules and current design guidance. See [implementation gaps](../docs/implementation-gaps.md) for known differences.
 
-[Tournament conduction](tournaments/conduction.md) defines roster preparation, Arenas, exchanges and match scoring. [Monomachia](tournaments/events/monomachia-2027.md#conduction-rules) owns the adopted event-specific sporting policies. [Results](tournaments/results.md) owns the shared live consultation and final-publication boundary. The [validation record](../docs/tournament-conduction-validation.md) separates source adoption from later prototype review.
-
-The [conduction model](../docs/tournament-conduction-model.md) describes the proposed configurable policy boundaries and reference configuration. It links the persistence and calculation models and the [unpublished implementation drafts](../docs/tournament-conduction-implementation-drafts.md). These are technical proposals, not evidence of production implementation.
+[Competition](tournaments/competition.md) covers rosters, pairings, Arenas and match scoring. [Monomachia](tournaments/events/monomachia-2027.md#competition-rules) defines event policies. [Results](tournaments/results.md) covers viewing and publication.
 
 ## Question ownership and terminology
 
-Each unresolved product question is defined in one owning spec as `<PREFIX>-Q1`, with a stable ID. Other specs link to that entry instead of repeating it. `Open questions` contains current-scope product decisions. Routine event values such as fee, dates, venue, and regulation belong in Tournament configuration and are not additional product-policy questions. `Deferred questions` preserves later capability decisions. `Implementation decisions` and `Implementation and operations decisions` preserve engineering work and live-state verification without requiring another product answer for route naming, ports, or already selected services.
+Each unresolved product question is defined in one owning spec as `<PREFIX>-Q1`, with a stable ID. Other specs link to that entry instead of repeating it. `Open questions` contains current-scope product decisions. Routine event values such as fee, dates, venue, and regulation belong in Tournament configuration and are not additional product-policy questions. `Deferred questions` preserves later capability decisions. Keep engineering follow-ups in the [implementation gaps](../docs/implementation-gaps.md) and operating procedures in [docs](../docs/README.md).
 
 When an answer arrives, fold it into rules and acceptance criteria, remove the resolved question, and update dependent specs plus the [question index](open-questions.md). Never silently discard an unresolved topic to reduce the count. Do not reuse a retired question ID for a different decision. Counts are question entries rather than individual subchoices, and not every open entry blocks all implementation work.
 

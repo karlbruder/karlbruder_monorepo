@@ -1,13 +1,15 @@
-# Tournament conduction prototype
+# Historical tournament competition prototype
 
 **Created**: 2026-11-19
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-22
+
+> **Outdated wireframes.** Do not use these screens as the default reference for design, behavior or acceptance. Use the current product requirements and inspect the running application. See [known differences](../../../docs/implementation-gaps.md#outdated-wireframes).
 
 [Open preparation](index.html#COND-WF-01/preparation) or [operate a match](index.html#COND-WF-05/combat).
 
 This offline artifact demonstrates preparation, presence, Arena calls, bounds, discipline, official standings, seven qualification rounds, tie-breaks, four qualifiers, six final matches and final publication. All people, decisions and results are fictional. It changes no application or production service.
 
-The owner approved the presented prototype on 27 November 2026, at sporting revision `f240e5805b0b2a44dc51b8f69a885123792742bb`. Start the next stage from the [validation record and modeling handoff](../../../docs/tournament-conduction-validation.md#modeling-handoff). It separates the owner's approval, agent verification, required functional contracts and future implementation choices. The final documentation pass repairs specification links and reference labels without changing sporting behavior.
+The owner approved the presented prototype on 27 November 2026, at sporting revision `f240e5805b0b2a44dc51b8f69a885123792742bb`. See [current competition requirements](../../tournaments/competition.md).
 
 ## Open and navigate
 
@@ -86,13 +88,13 @@ node specs/design/tournament-conduction/verify.cjs
 git diff --check
 ```
 
-The verification script includes `verify-sports.cjs`. Checks cover simulation outcomes and projections, exact ranking, correction effects, discipline across matches, tie resolution, final scheduling and private-data exclusion. Exact units of 1/42 are a simulation convenience, not a production storage prescription. Browser evidence and actual limits are recorded in the [validation record](../../../docs/tournament-conduction-validation.md). Requirements adoption does not substitute for the responsible person's artifact walkthrough.
+The verification script includes `verify-sports.cjs`. Checks cover simulation outcomes and projections, exact ranking, correction effects, discipline across matches, tie resolution, final scheduling and private-data exclusion. Exact units of 1/42 are a simulation convenience, not a production storage prescription.
 
 Regression checks also operate minigroup duels outside creation order, restore the fictional session and correct the first played duel. Earlier official outcomes stay stable during ordinary operation. Later corrections mark dependent duels for review. Corrections that create a seventh valid bound, red card or first scoring duel attack stop a running or paused match for explicit result confirmation. Corrections without an ending preserve the current clock state.
 
 ## Functional sources and limits
 
-[Conduction](../../tournaments/conduction.md), [Monomachia rules](../../tournaments/events/monomachia-2027.md#conduction-rules), [results](../../tournaments/results.md) and [global admin access](../../identity/authentication-and-access.md#authorization-rules) own intended behavior. WF-14 links to this detailed sporting artifact and retains its limited directory reference.
+[Competition](../../tournaments/competition.md), [Monomachia rules](../../tournaments/events/monomachia-2027.md#competition-rules), [results](../../tournaments/results.md) and [global admin access](../../identity/authentication-and-access.md#authorization-rules) own intended behavior. WF-14 links to this detailed sporting artifact and retains its limited directory reference.
 
 There is no production authorization, server clock, concurrency control, real transport, generic Swiss search, schema, migration or integration contract. Projection checks do not replace backend authorization tests. The full state is fictional and deliberately inspectable in the browser. Never enter real people or private information.
 

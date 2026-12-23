@@ -23,7 +23,7 @@ These names are the shared vocabulary for the rest of the specifications.
 | Exchange | One recorded action within a match. Inconclusive exchanges remain in history without counting toward the valid exchange limit. |
 | Ruleset | Scoring, duration, and ending conditions for matches in a tournament discipline |
 | Bracket | The arrangement of phases, rounds, pairing, standings, and advancement for one tournament discipline |
-| Arena | A competition area with a required number and optional name. Use Arena in product copy. Matches are balanced across selected Arenas under [TC-008/009](tournaments/conduction.md#arenas-organization-and-calls) |
+| Arena | A competition area with a required number and optional name. Use Arena in product copy. Matches are balanced across selected Arenas under [TC-008/009](tournaments/competition.md#arenas-organization-and-calls) |
 | Check-in | Staff verify who will compete while preparing the first-round roster. No separate attendance mark is required. |
 | Organizer / match staff | Operational functions of guild staff (admins). They do not introduce authorization roles or event-specific or match-specific grants |
 | Parental consent form | The guardian form signed by a minor competitor’s legal guardian. See [PRIV-010](tournaments/consent-and-privacy.md#rules). |

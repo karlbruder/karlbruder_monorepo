@@ -131,3 +131,9 @@ The backend reaches Ministack at `http://ministack:4566`. Browsers use
 bucket’s region. It may differ from the process default after a restart.
 The backend looks up that region before signing local browser uploads.
 Cloud uploads use the configured deployment region.
+
+## Browser requests
+
+The frontend development server forwards same-origin `/api` requests to the backend without stripping the prefix. Use that path from port 5173. Direct cross-origin requests to port 8000 are outside the local allowlist.
+
+The separate historical wireframe preview uses port 4000. See the [design warning](../specs/design/README.md) before using it.

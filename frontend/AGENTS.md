@@ -6,13 +6,13 @@ Use the [README](README.md) for setup and check commands as needed. Account crea
 
 ## Visual design
 
-- Before changing screens, shared UI, styles, or visible copy, read the [design index](../specs/design/README.md) and the relevant [wireframe screen/state references](../specs/design/app-wireframes/README.md#screen-to-spec-map). Inspect the rendered reference screens at desktop and phone widths. Read only the screens and states affected by the task.
-- For browser visualization, start the local wireframe service with `docker compose up -d frontend-wireframes` and open `http://localhost:4000/` or the port configured for that service. Do not open wireframe HTML files directly with a `file://` URL. Browser security policies can block local file access.
-- Follow available designs for branding, layout, hierarchy, typography, spacing, component presentation, and responsive states. A draft label does not make the visual reference optional. Existing implementation that diverges from the reference is not the design baseline. The user's latest explicit direction takes precedence.
+- Read the [design index](../specs/design/README.md) and applicable design guidance. Inspect the affected application screens at desktop and phone widths. Follow current branding, layout, typography, spacing and responsive guidance.
+- The application wireframes and competition prototype are outdated. Do not use them as a baseline or require matching screenshots. Consult them only when explicitly requested. For that review use the local HTTP preview, never file URLs.
+
 - Owning product specs govern behavior. Design references do not authorize future features, new routes, permissions, configuration values, or business rules. Adapt the presentation to the authorized behavior and surface conflicts. When no design covers the change, extend the established visual system and report that no matching reference was available.
 - Use the [application vocabulary](../specs/taxonomy.md#application-vocabulary) for visible labels and accessible names. Keep technical identifiers and role names stable unless their change is explicitly in scope.
-- Compare the affected application screens against the references in a browser at desktop and phone widths. Check relevant normal, loading, empty, error, and success states, localized copy, keyboard focus, overflow, and loaded images. Keep verification proportional to the change. Behavioral tests do not establish visual fidelity.
-- Report the design screen/state references used, intentional deviations, and any visual checks that could not be completed. Do not claim a visual match from source inspection alone.
+- Compare the affected application screens against current design guidance in a browser at desktop and phone widths. Check relevant normal, loading, empty, error, and success states, localized copy, keyboard focus, overflow, and loaded images. Keep verification proportional to the change. Behavioral tests do not establish visual fidelity.
+- Report the design guidance and application states checked, intentional deviations, and any visual checks that could not be completed. Do not claim a visual match from source inspection alone.
 
 ## Internationalization
 

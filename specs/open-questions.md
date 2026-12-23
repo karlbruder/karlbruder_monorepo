@@ -25,20 +25,9 @@ Tournament fees, Pix destination, dates, venue, equipment, regulation and eligib
 
 RES-Q4 concerns only external notices. [Review and republication](tournaments/results.md#confirmed-direction) are already required.
 
-## Implementation and operations work
+## Follow-up work
 
-The cleanup did not resolve or discard remaining technical work. These topics are preserved outside the product-question count so developers can address them in implementation plans and delivery issues:
-
-| Owner | Topics |
-| --- | --- |
-| [Identity](identity/authentication-and-access.md#authentication-rules) | Verify hosted redirects and provider configuration. Preserve established account routes, session handling, and trusted role checks in future workflows |
-| [Storage](platform/data-storage.md#implementation-and-operations-decisions) | Backup, recovery, deletion-request procedures, and limiting public database diagnostics under DATA-008 |
-| [Deployment](platform/deployment.md#implementation-and-operations-decisions) | Live rollout, migrations, backups, recovery, Session Manager and DNS cutover |
-| [Local development](platform/local-development.md#implementation-decisions) | Verify browser flows and integrations using the configured ports, API forwarding, and test tooling |
-| [AWS team access](platform/team-access.md#implementation-and-operations-decisions) | Verify deployed grants; onboarding/removal procedures; emergency access and automation credentials |
-| [Inventory](inventory/overview.md#implementation-decisions) | Admin account mapping, field validation, archival/deletion representation |
-
-Local application mail capture uses Mailpit SMTP by default. Production continues to use SES SMTP.
+See [implementation gaps and verification](../docs/implementation-gaps.md), [deployment operations](platform/deployment.md#implementation-and-operations-decisions), [team access](platform/team-access.md#implementation-and-operations-decisions) and [future inventory work](inventory/overview.md#implementation-decisions).
 
 ## Decisions already settled
 

@@ -8,7 +8,7 @@ Athletes and spectators need to follow matches as they happen and know which sco
 ## Confirmed direction
 
 - **RES-001:** Show results in the application for the selected tournament and discipline. Keep each discipline’s standings and podium separate.
-- **RES-002:** Apply the tournament’s [competition rules](conduction.md#rules) to determine qualifiers, placements and awards. For Monomachia, use [MONO-017–019](events/monomachia-2027.md#conduction-rules) for finals, tag standings and ties.
+- **RES-002:** Apply the tournament’s [competition rules](competition.md#rules) to determine qualifiers, placements and awards. For Monomachia, use [MONO-017–019](events/monomachia-2027.md#competition-rules) for finals, tag standings and ties.
 - **RES-003:** Results access grants no access to the participant directory, registration records, payments, contacts, identity documents or safety notes.
 - **RES-004:** Once competition opens under [CAT-015](catalog.md#rules), anyone can follow published public rounds and results without signing in. Only guild members and staff can follow internal events. Enforce these boundaries on direct links too. Registration alone grants no exception. An inaccessible internal tournament appears unavailable under CAT-005.
 - **RES-005:** Only guild staff can enter, confirm, publish and correct results across all tournaments. Athletes and spectators have read-only access.
@@ -16,7 +16,7 @@ Athletes and spectators need to follow matches as they happen and know which sco
 - **RES-007:** Staff enter and confirm match results manually. Importing a roster does not import results.
 - **RES-008:** Each successful provisional save automatically updates the score and exchange history together for viewers following the match. No separate publication is required. Pending, failed and unsaved edits stay private.
 - **RES-009:** Confirmation makes a match official and counts it once in the standings. Staff explicitly publish final results for each discipline after its required matches, ties and reviews are settled. Each discipline’s podium appears independently. Publishing the last discipline concludes the event under CAT-016. A calendar deadline never substitutes for publication.
-- **RES-010:** Staff can reopen a confirmed match with a reason, even after final publication. Mark affected results under review. Retain the prior result and record who changed it, when and why. Recalculate standings and require staff to review affected pairings, qualifiers, ties and podiums under [TC-019 and TC-020](conduction.md#rules). Update viewers when the correction is confirmed. A corrected final publication requires a separate staff action. Keep the prior version identifiable as superseded.
+- **RES-010:** Staff can reopen a confirmed match with a reason, even after final publication. Mark affected results under review. Retain the prior result and record who changed it, when and why. Recalculate standings and require staff to review affected pairings, qualifiers, ties and podiums under [TC-019 and TC-020](competition.md#rules). Update viewers when the correction is confirmed. A corrected final publication requires a separate staff action. Keep the prior version identifiable as superseded.
 - **RES-011:** Results may show display name, club, category, competition activity, phase, round, Arena, elapsed time, exchanges, scores, sporting sanctions, match status and placement. Exclude registration identifiers, birth dates, private incident reasons, judge conflict details and staff history. Apply [PRIV-006 and PRIV-010](consent-and-privacy.md#rules), including safeguards for minors.
 - **RES-012:** Distinguish results pending publication from information that failed to load or refresh. Never present stale information as current or show another event’s results.
 - **RES-013:** Staff may add or replace an HTTPS YouTube match link after confirming permission to publish the video. They can remove the link at any time. These actions remain available after final publication and leave scores unchanged. Permission to publish results alone does not authorize recording or broadcast. See [Monomachia coverage](events/monomachia-2027.md#participation-and-coverage).
@@ -54,4 +54,4 @@ Review and final publication apply to the affected results independently of matc
 
 ## Related specifications
 
-[Catalog](catalog.md), [administration](administration.md), [conduction](conduction.md), [privacy](consent-and-privacy.md), [Monomachia 2027](events/monomachia-2027.md).
+[Catalog](catalog.md), [administration](administration.md), [competition](competition.md), [privacy](consent-and-privacy.md), [Monomachia 2027](events/monomachia-2027.md).

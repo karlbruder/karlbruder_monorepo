@@ -1,4 +1,4 @@
-# Tournament conduction
+# Tournament competition
 
 **Created**: 2026-11-19
 **Last updated**: 2026-12-22
@@ -9,7 +9,7 @@ Let guild staff prepare and conduct a tournament, record each exchange during a 
 
 ## Scope and boundaries
 
-TournamentConduction belongs to the combined frontend/backend application. Existing tournament, registration, identity, payment, consent and privacy capabilities retain their responsibilities. Monomachia is the first ruleset, defined in its [event specification](events/monomachia-2027.md#conduction-rules). Other events may use different formats and sporting policies.
+Each tournament can use its own format and sporting policies.
 
 This specification owns roster preparation, Arena assignments, rounds and match scoring and the effects of corrections. [Results](results.md) owns consultation, provisional information, publication and the permitted audience. Event specifications own scoring, discipline, pairing and ranking policies. [Privacy](consent-and-privacy.md) owns personal data, acceptance, coverage disclosures and youth safeguards.
 
@@ -19,7 +19,7 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 
 | Concept | Meaning |
 | --- | --- |
-| Tournament | The selected event and its conduction, participants and adopted rules |
+| Tournament | The selected event and its participants and adopted rules |
 | Phase | A competition stage with its own format, entries and standings |
 | Round | An ordered set of matches and any bye within one phase |
 | Match / luta | A contest between two distinct participants in the same phase |
@@ -36,9 +36,9 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 
 - **TC-001:** Conduct each tournament in its own context. Participants, phases, results and Arenas from another event must not enter its competition. Formats are reusable capabilities rather than a separate Monomachia system.
 - **TC-002:** Guild staff (admins) can configure and operate all tournaments under AUTH-008 and ADM-001. The organizer prepares the event and match staff conduct matches. Assigning a match or Arena organizes work and must not require a grant or prevent another admin from operating it.
-- **TC-003:** Apply RES-003/004 and PRIV-004/006/010 to all conduction views. Shared sporting information does not authorize private registration data. Existing disclosure and youth requirements remain applicable before real publication. A simulated role switch is not production authorization.
+- **TC-003:** Apply RES-003/004 and PRIV-004/006/010 to all competition views. Shared sporting information does not authorize private registration data. Existing disclosure and youth requirements remain applicable before real publication.
 - **TC-004:** Maintain a participant's identity and sporting history within the tournament. Display names are not unique identifiers. Withdrawal or disqualification preserves history. A later explicit link to an existing registration preserves the participant's results and must expose conflicting links rather than merge by name.
-- **TC-005:** For registration import, offer only confirmed registrations from the selected tournament whose current offering consumes competitor capacity under [CAP-011](capacity-and-waitlist.md#rules). Recheck all three conditions at import, even when staff explicitly select an offering. Preparing or refreshing participants from eligible registrations must not duplicate the same source registration, delete absent entries or erase results. Show created, updated, unchanged and conflicting entries. Cancellations require an explicit participation change. Local display-name overrides must be explicit and must not be silently overwritten. Staff may add competitors after sporting rounds exist. New entries must not enter already published rounds automatically. A competitor who has not appeared in a published round stays off the public roster. Tournament edits lock only after the tournament is finished. Removing a discipline, or clearing bracket settings, is rejected once that discipline already has a bracket.
+- **TC-005:** For registration import, offer only confirmed registrations from the selected tournament whose current offering consumes competitor capacity under [CAP-011](capacity-and-waitlist.md#rules). Recheck all three conditions at import, even when staff explicitly select an offering. Preparing or refreshing participants from eligible registrations must not duplicate the same source registration, delete absent entries or erase results. Show created, updated, unchanged and conflicting entries. Cancellations require an explicit participation change. Local display-name overrides must be explicit and must not be silently overwritten. Staff may add competitors after sporting rounds exist. New entries must not enter already published rounds automatically. A competitor who has not appeared in a published round stays off the public roster. Tournament edits lock when all disciplines have completed brackets under [CAT-008](catalog.md#rules). Removing a discipline, or clearing bracket settings, is rejected once that discipline already has a bracket.
 - **TC-006:** Staff may conduct a real tournament entirely with manual or external CSV participants, without platform accounts or registrations. Combine those sources with eligible registrations from the same tournament. Preserve separate athletes with identical names and clubs. Validate a complete batch before any writes. CSV accepts UTF-8, comma or semicolon separators, optional name/club header, and optional integer practice years from 0 to 100. Blank experience means unknown. A CSV row does not identify an existing athlete by name. Registration reimport deduplicates by source identity.
 - **TC-007:** Staff check attendance by building the active roster for round one from eligible registrations, CSV entries or manual additions. Registration confirmation alone does not put someone in a match. Roster selection never changes registration status or waives [guardian and identity checks](consent-and-privacy.md#rules). A separate attendance mark is deferred.
 
@@ -72,7 +72,7 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 - **TC-022:** Retrying a save must not duplicate exchanges, penalties, result confirmations or imports. Repeated configuration changes or starts with identical input return the same accepted outcome. Reject conflicting retries. Show staff when a concurrent change requires refresh. Never present pending or failed work as accepted.
 - **TC-023:** Confirm qualifiers only from completed, eligible results and resolved relevant ties. Block affected progression while a sporting exception remains unresolved. Staff explicitly publish each discipline’s results after settling its phases and podium. The [catalog status](catalog.md#rules) does not determine whether matches are finished.
 - **TC-024:** Keep the settings and policy version used by every published round identifiable through operation, confirmation, review and correction. Do not silently reconstruct unknown historical values.
-- **TC-025:** Each tournament uses supported event policies and configurable parameters. Settings remain editable. Publication freezes applicable values for the published round. Later edits may apply to unpublished rounds. Show staff the values before publication. Use the same snapshot in the UI, validation, scoring and corrections. Publication and settings edits must serialize consistently. Retrying publication must never replace an existing snapshot.
+- **TC-025:** Each tournament uses supported event policies and configurable parameters. Settings remain editable. Publication freezes applicable values for the published round. Later edits may apply to unpublished rounds. Show staff the values before publication. If staff change settings during publication, the round must use one consistent set of values for display, validation, scoring and corrections. Retrying publication preserves those values.
 - **TC-026:** The first publication of each qualification, final or tie-break round fixes its exchange limit, duration, scoring, Arena selection and judge configuration. Generating a draft does not freeze settings.
 
 ### Swiss pairings and club preferences
@@ -83,7 +83,7 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 - **TC-030:** When judge-club avoidance is enabled, prefer balanced assignments with fewer conflicting matches, then fewer conflicting athletes. Resolve equivalent allocations consistently. Use the same club comparisons for both preferences, including known aliases, accent differences and close spelling variants. Flag unknown judge or athlete affiliations as unverified. Disabling this preference removes club affiliation from Arena assignment. Neither setting changes results or standings.
 - **TC-031:** Seek a schedule without repeated opponents throughout Swiss qualification. If the application cannot establish a repeat-free schedule for the remaining rounds, stop and explain the issue. Only an explicit staff decision for that draw permits rematches. Keep the authorizing staff member identifiable. Minimize repeats when generating the authorized draw. Apply the same authorization requirement to manual changes.
 
-## User flow or contract
+## Competition workflow
 
 ### Operational journeys
 
@@ -94,13 +94,13 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 
 ### Preparation, phase and round transitions
 
-State labels describe functional expectations. They are not a database schema. All mutations in this table belong to staff. “Needs review” identifies a dependent decision that cannot currently be confirmed, rather than silently changing a finished result.
+Only staff can make these changes. “Needs review” identifies a dependent decision that cannot currently be confirmed, rather than silently changing a finished result.
 
 | Object / current state | Action and precondition | Result and effect | Audience / failure |
 | --- | --- | --- | --- |
 | Tournament draft | Configure participants, Arenas, phases and adopted rules | Preparation can proceed toward ready | Staff. Missing required preparation remains visible |
 | Participant list | Staff select competitors for round one | Active roster ready for pairing | Staff. Registration status and results stay separate |
-| Unallocated ordered matches | Allocate with at least one configured Arena | Balanced assignments for selected Arenas | Draft is staff-only. Zero Arenas reports missing configuration |
+| Unallocated ordered matches | Allocate with at least one configured Arena | Balanced assignments for selected Arenas | Draft is staff-only. Without configured Arenas, matches may remain unassigned |
 | Phase draft | Review its configured format and entries | Phase ready | Staff. Cross-event or duplicate conflicting entries cannot create valid matches |
 | Round draft | Review pairings, bye and Arena allocation, then publish | Round published and schedule released | Eligible audience. Invalid pairs or an unmet preceding-round dependency block publication |
 | Published round / ready phase | Open any available match | Staff can record exchanges | Saved scores remain provisional until confirmed |
@@ -128,9 +128,9 @@ State labels describe functional expectations. They are not a database schema. A
 
 With eight matches and three selected Arenas, assign three matches to each of two Arenas and two to the third. If a different balanced assignment avoids a judge’s club conflict, prefer it when judge-club avoidance is enabled. With one Arena, every match belongs to it. More Arenas than matches leave some queues empty. A bye never occupies an Arena.
 
-### Functional integration
+### Roster updates
 
-Use the existing tournament as context. Manual entries, external CSV and eligible registrations are supported participant sources. Conduction owns sporting occurrences, progression and results. It does not import proofs, contact details or safety notes merely to create pairings. A refresh uses source identity, preserves history and reports conflicts. A manual participant can be explicitly linked without losing results. Withdrawal is explicit and never inferred from a missing refresh entry.
+Use the existing tournament as context. Manual entries, external CSV and eligible registrations are supported participant sources. Keep proofs, contact details and safety notes out of pairings. A refresh uses source identity, preserves history and reports conflicts. A manual participant can be explicitly linked without losing results. Withdrawal is explicit and never inferred from a missing refresh entry.
 
 ## Acceptance criteria
 
@@ -154,7 +154,7 @@ Use the existing tournament as context. Manual entries, external CSV and eligibl
 - **TC-AC-018:** Adding a minor to the roster does not waive the signed form and in-person checks or expose private documents.
 - **TC-AC-019:** Given a participant refresh after phase start, when a new source entry appears or an earlier one is absent, then no published pairing is silently changed and no existing result or participant is deleted by omission.
 - **TC-AC-020:** Staff can prepare a roster, select available matches out of order, record exchanges, confirm results and follow standings through qualification, finals and publication. Spectators have read-only access to released information.
-- **TC-AC-021:** Publishing a round freezes its scoring, duration and supported policy parameters. Later settings edits affect unpublished rounds only. Retry preserves the original snapshot and corrections use it.
+- **TC-AC-021:** Publishing a round freezes its scoring, duration and supported policy parameters. Later settings edits affect unpublished rounds only. Retries and corrections preserve the original settings.
 - **TC-AC-022:** Published rounds retain their applicable settings after later configuration edits. Unpublished rounds can use new values. Confirmation and corrections use the published values. Later changes to club preferences leave published pairings and assignments intact.
 - **TC-AC-023:** Given multiple configured Arenas, qualification generation initially selects all Arenas and final generation initially selects one. Staff may change either selection. When staff select a nonconsecutive subset for a round, final or tie-break, only those Arenas receive matches and their judge snapshots are retained. Reject empty, duplicate or unconfigured selections.
 - **TC-AC-024:** A confirmed capacity-exempt registration is absent from the selection list and cannot be imported by submitting its identifier directly. After a successful upgrade to a competitor offering, the confirmed registration becomes selectable. Waitlisted and cancelled registrations remain excluded.
@@ -171,28 +171,12 @@ Use the existing tournament as context. Manual entries, external CSV and eligibl
 - **TC-AC-032:** Two penalties of the same kind appear as separate decisions. Saving the match again leaves both deductions applied exactly once.
 - **TC-AC-033:** An interrupted match keeps its last score and exchanges. Staff and permitted viewers can distinguish its sporting outcome from a match that never started.
 
-## Implementation baseline
+## Feedback and exceptions
 
-The [November prototype](../design/tournament-conduction/README.md) and [validation record](../../docs/tournament-conduction-validation.md) document historical scenarios. The separate attendance mark is deferred. Seven rounds is an event choice, not a platform default.
+Explain competition errors in the selected language, Portuguese or English. Distinguish a request for rematch permission from other conflicts. Show a safe fallback for unfamiliar errors. Leave exceptional outcomes pending under MONO-022 until staff resolve them.
 
-Competition and arena selection errors use stable English identifiers. The application presents Portuguese or English explanations and never displays unrecognized server messages. Pairing authorization remains distinguishable from other conflicts.
-
-## Open questions
-
-The unresolved Monomachia questions block their dependent sporting journeys. Cases without an agreed automatic sporting outcome remain visibly pending under MONO-022. Apply [PRIV-010](consent-and-privacy.md#rules) to youth participation and publication.
-
-## Deferred questions
-
-External correction notifications remain under [RES-Q4](results.md#deferred-questions). Other formats, result import and external integrations do not expand the Monomachia MVP. Do not add future capabilities to meet an invented completeness target.
-
-## Implementation decisions
-
-The [conduction policy model](../../docs/tournament-conduction-model.md) records configuration boundaries and the Monomachia reference. Further modeling selects persistence, APIs, synchronization and concurrency mechanics. It must preserve the observable contracts above. The prototype may use reviewed scenarios for pairing and progression, without presenting them as a production Swiss algorithm.
+External correction notifications remain deferred under [RES-Q4](results.md#deferred-questions).
 
 ## Related specifications
 
-[Product](../product.md), [vocabulary](../taxonomy.md#application-vocabulary), [identity](../identity/authentication-and-access.md), [registration](registration.md), [administration](administration.md), [results](results.md), [privacy](consent-and-privacy.md), [Monomachia](events/monomachia-2027.md#conduction-rules).
-
-## Publication implementation context
-
-The owner confirms that this feature has never been merged or deployed. No legacy migration, read-only historical mode or staff attestation is required. TC-Q1 is resolved and retired. Published settings must still remain stable after subsequent configuration edits during normal operation.
+[Product](../product.md), [vocabulary](../taxonomy.md#application-vocabulary), [identity](../identity/authentication-and-access.md), [registration](registration.md), [administration](administration.md), [results](results.md), [privacy](consent-and-privacy.md), [Monomachia](events/monomachia-2027.md#competition-rules).

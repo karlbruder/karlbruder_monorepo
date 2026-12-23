@@ -36,10 +36,6 @@ Participants need to know what they are agreeing to, who can see their informati
 - **PRIV-AC-010:** Even with a signed form on file, staff verify the athlete’s and signing guardian’s identity documents at the event.
 - **PRIV-AC-011:** A participant can review the guild-approved wording before submitting and later revisit the recorded declarations and choices. No staff approval step in the application is needed to complete this journey.
 
-## Open questions
-
-None. The earlier wording and retention questions are resolved by PRIV-012 and PRIV-011. The guild remains responsible for approving the actual text.
-
 ## Related specifications
 
 [Registration](registration.md), [payments](payments-and-confirmation.md), [administration](administration.md), [results](results.md), [communications](communications.md), [deployment](../platform/deployment.md).

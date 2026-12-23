@@ -76,7 +76,7 @@ The [December cancellation policy, v2](../../../docs/monomachia-2027/Política%2
 ## Registration options
 
 - **MONO-025:** Monomachia 2027 has a maximum of **60 competitors** in the main phase. Apply this ceiling to confirmed competitor seats and to the official field across all entry sources. Waitlisted athletes and Royalty Pass holders occupy no seats. See the [December regulation, v2 draft, pp. 5–6](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v2).pdf) and [capacity rules](../capacity-and-waitlist.md#rules).
-- **MONO-026:** Choose one option under [REG-019](../registration.md#rules). Social, Plena and Plus follow the same confirmation and waitlist rules. Spectator admission is free. The Royalty Pass is optional and cannot be used to enter the official competition under [TC-005](../conduction.md#preparation-and-participation).
+- **MONO-026:** Choose one option under [REG-019](../registration.md#rules). Social, Plena and Plus follow the same confirmation and waitlist rules. Spectator admission is free. The Royalty Pass is optional and cannot be used to enter the official competition under [TC-005](../competition.md#preparation-and-participation).
 
 The [December participation conditions, v2, p. 3](../../../docs/monomachia-2027/Condições%20Complementares%20de%20Participação%20Monomachia%202027%20(v2).pdf) define the benefits.
 
@@ -101,15 +101,15 @@ Não inclui participação no campeonato oficial. A entrada para espectadores pe
 
 Mandatory longsword equipment comprises a fencing mask with rear head and neck protection, rigid gorget, HEMA jacket or suitable gambeson, heavy longsword HEMA gloves, rigid elbow and forearm protection, rigid knee and shin protection, rigid groin protection, chest protector, HEMA pants, closed athletic shoes and a steel feder suitable for sporting combat. No skin may be exposed during bouts. Organizers inspect and approve equipment and weapons. Detailed specifications, including weight, flexibility and pre-approved brands, and the full prize details are planned for publication by the end of December 2026.
 
-## Open questions
+## Pending event information
 
-The full Plus package contents are not yet provided. Shared unresolved policies remain in the [question index](../../open-questions.md). See [organizer decisions on the December draft](#differences-from-the-december-regulation). Coverage disclosures and youth publication safeguards remain separate requirements. External correction notifications and exports remain deferred in their owning specifications.
+The full Plus package contents are not yet provided. See [organizer decisions on the December draft](#differences-from-the-december-regulation). Coverage disclosures and youth publication safeguards remain separate requirements. External correction notifications and exports remain deferred in their owning specifications.
 
-## Conduction rules
+## Competition rules
 
 The user-selected current source is [the v2 regulation](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v2).pdf), internally dated 16 December 2026 and marked work in progress. Chapters 2, 3 and 5 govern the rules below. They supersede conflicting November prototype policies. Platform publication snapshots and external participant entry are explicit product-owner decisions. These requirements are not evidence of implementation.
 
-- **MONO-006:** Configure 60 competitor places and **set the Swiss target to seven rounds**. Organizers aim to complete at least six and plan seven to give athletes more opportunities to compete. Six is an operational goal. Staff can explicitly end qualification early under [TC-011](../conduction.md#rules). Four eligible athletes advance to a six-match round-robin final over three rounds.
+- **MONO-006:** Configure 60 competitor places and **set the Swiss target to seven rounds**. Organizers aim to complete at least six and plan seven to give athletes more opportunities to compete. Six is an operational goal. Staff can explicitly end qualification early under [TC-011](../competition.md#rules). Four eligible athletes advance to a six-match round-robin final over three rounds.
 - **MONO-007:** Apply the scoring table below (December regulation, v2, pp. 10 and 13–14). A scoring exchange credits one athlete. Doubles and afterblows score zero. A restart after a ringout consumes no valid exchange. In close combat or grappling, the judge decides whether a valid hit occurred within three seconds and scores it by target. Warnings may apply independently to either athlete, both or neither.
 - **MONO-008:** The ordinary limits are seven valid exchanges or 120 seconds, whichever comes first. See MONO-018 for tied deciding matches. Start timing at the first Fight command (LUTEM). An ordinary Halt (ALTO) between exchanges leaves the clock running. The judge pauses time for leaving the Arena, equipment failure, falls, injury, illness, withdrawal or other safety interruptions and decides when to resume. A ringout restarts the same exchange. Organizers verbally call the current athletes and announce who fights next. See the December regulation, v2, pp. 12–14 and 21.
 - **MONO-009:** For an ordinary ending, compare net match scores after yellow-card deductions. The higher score wins and equal scores remain a draw. Negative scores are valid. A judge-declared absence decides the winner independently of the score. Apply MONO-015 if an athlete cannot continue. Cancellation alone creates no sporting outcome. Result confirmation remains a separate staff action under TC-017.
@@ -141,7 +141,7 @@ The following organizer decisions clarify or extend the [December draft, v2, pp.
 | --- | --- | --- |
 | Swiss rounds | Round up log₂ of the entrant count. At 60 entrants this gives six rounds. | Staff override the six-round capacity default with seven, even with a smaller field. |
 | Club affiliation | Avoid same-club matches when the field permits, with no round restriction. | Apply this preference in round one only. Later pairings follow standings. |
-| Rematches | No repeat opponents during qualification. | If a repeat-free schedule cannot be established, staff may explicitly authorize an exception for that draw under [TC-031](../conduction.md#swiss-pairings-and-club-preferences). |
+| Rematches | No repeat opponents during qualification. | If a repeat-free schedule cannot be established, staff may explicitly authorize an exception for that draw under [TC-031](../competition.md#swiss-pairings-and-club-preferences). |
 | Final pairing (p. 7) | First blood is for pairing only. The schedule uses qualification positions. | Use first blood for seed order only after qualification is settled. |
 | Extra play (p. 8) | Extra play is specified for finals and tags. | Extend it to ties across the fourth place boundary. Staff settle any remaining decisive round-robin tie. |
 | Deciding matches (p. 10) | Seven exchanges and a two-minute maximum. | Continue tied deciding matches beyond either limit until the scores separate. |
@@ -214,4 +214,4 @@ The following organizer decisions clarify or extend the [December draft, v2, pp.
 
 ## Related specifications
 
-[Catalog](../catalog.md), [registration](../registration.md), [payments](../payments-and-confirmation.md), [capacity](../capacity-and-waitlist.md), [administration](../administration.md), [conduction](../conduction.md), [results](../results.md), [privacy](../consent-and-privacy.md), [communications](../communications.md).
+[Catalog](../catalog.md), [registration](../registration.md), [payments](../payments-and-confirmation.md), [capacity](../capacity-and-waitlist.md), [administration](../administration.md), [competition](../competition.md), [results](../results.md), [privacy](../consent-and-privacy.md), [communications](../communications.md).

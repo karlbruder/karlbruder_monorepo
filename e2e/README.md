@@ -108,18 +108,8 @@ access across dedicated public and internal tournaments.
 
 The external-roster journey imports CSV athletes without registrations, preserves
 name and school homonyms after reload, and rejects an invalid file before import.
-It does not establish coverage for complete tournament conduction.
-
-## Conduction work remaining
-
-The [implementation backlog](conduction-implementation-backlog.md) tracks features,
-fixes and missing verification, including penalties outside a match.
-
-## Conduction scenarios
-
-See [conduction scenarios](unresolved-conduction-scenarios.md) for qualification,
-tie-breaks, withdrawals, sanctions and historical verification limits. Check the
-[implementation backlog](conduction-implementation-backlog.md) for remaining gaps.
+See [competition scenarios](competition-scenarios.md) for additional cases and
+[implementation gaps](../docs/implementation-gaps.md) for outstanding work.
 
 ## Maintaining feature seeds
 

@@ -14,7 +14,7 @@
     'save-error':'Falha no envio do bound', internal:'Evento interno',
   };
   const sources = {
-    conduction: '../../tournaments/conduction.md',
+    conduction: '../../tournaments/competition.md',
     event: '../../tournaments/events/monomachia-2027.md',
     access: '../../identity/authentication-and-access.md',
     privacy: '../../tournaments/consent-and-privacy.md',
@@ -34,7 +34,7 @@
 
   function sourceLink(id) {
     if (id.startsWith('RES-')) return sources.results + (id.includes('-AC-') ? '#acceptance-criteria' : '#confirmed-direction');
-    if (id.startsWith('MONO-')) return sources.event + (id.includes('-AC-') ? '#acceptance-criteria' : '#conduction-rules');
+    if (id.startsWith('MONO-')) return sources.event + (id.includes('-AC-') ? '#acceptance-criteria' : '#competition-rules');
     if (id.startsWith('PRIV-')) return sources.privacy + '#rules';
     return sources.conduction + (id.includes('-AC-') ? '#acceptance-criteria' : '#rules');
   }

@@ -1,7 +1,7 @@
 # Tournament capacity and waitlist
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-21
+**Last updated**: 2026-12-22
 
 ## Goal
 
@@ -19,7 +19,7 @@ Participants need to know whether they have a place. Staff need to accept regist
 - **CAP-008:** The waitlist has no size limit. Staff may close new registrations independently of capacity and dates. When registration is open and seats are full, warn applicants choosing a competitor product before submission that payment approval will lead to the waitlist unless a place opens.
 - **CAP-009:** Reject any capacity reduction below occupied seats, including a change from unlimited capacity. Existing registrations remain unchanged.
 - **CAP-010:** Only staff can increase capacity, within event limits. Accepting a late payment under [PAY-013](payments-and-confirmation.md#rules) never raises the limit.
-- **CAP-011:** Staff classify each offering for its tournament before its first purchase. A different classification after purchase requires a new product. A capacity-exempt offering requires the usual eligibility and payment checks but never occupies a seat, enters the competitor waitlist or qualifies for [roster import](conduction.md#preparation-and-participation).
+- **CAP-011:** Staff classify each offering for its tournament before its first purchase. A different classification after purchase requires a new product. A capacity-exempt offering requires the usual eligibility and payment checks but never occupies a seat, enters the competitor waitlist or qualifies for [roster import](competition.md#preparation-and-participation).
 - **CAP-012:** Upgrading between competitor offerings preserves the seat. Moving from an exempt offering to a competitor offering requires eligibility and an available seat when staff apply the upgrade. A failed upgrade leaves the original registration intact.
 
 ## Acceptance criteria

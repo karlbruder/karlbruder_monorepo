@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-21
+**Last updated**: 2026-12-22
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -193,8 +193,8 @@ reads return `rules_version_id` and `cancellation_policy_version_id`.
 Athletes can open recorded versions from the read-only declarations panel.
 
 The registration form displays uploaded policies and requests an authorized
-download when an athlete opens one. Final legal wording remains open under
-PRIV-Q1.
+download when an athlete opens one. The guild approves wording outside the application under
+[PRIV-012](../../../specs/tournaments/consent-and-privacy.md#rules).
 
 ### Tags
 
@@ -216,7 +216,7 @@ contact details, payment data, and safety notes.
 ## Documents and storage
 
 The core files capability owns `StoredFile`, `ArchivedFile`, and storage
-operations. Tournament services decide each file's purpose, validation, access,
+operations. Archives retain a SHA-256 digest, archival time and available source and final URLs. Tournament services decide each file's purpose, validation, access,
 and retention. There is no generic endpoint that grants access from a file ID.
 Production uses private S3 storage. Local development uses Ministack. See
 [decision 0008](../../../specs/decisions/0008-shared-files-and-archives.md) for
@@ -405,6 +405,8 @@ for target and financial rules.
 
 ## Sporting persistence
 
+Keep competition and Arena error identifiers stable in English for translation. The bracket router distinguishes a rematch decision with `PAIRING_AUTHORIZATION_REQUIRED`. The application explains the conflict in the selected language.
+
 Staff still send and receive `bracket_settings` on the tournament API. The
 backend stores that configuration as catalog `disciplines`, tournament
 discipline rows, and arenas. Each tournament discipline stores
@@ -434,7 +436,7 @@ Published rounds keep the scoring and duration frozen at publication,
 including tie-break rounds. A competitor who has not appeared in a
 published round stays off the public roster. Qualification-only results
 keep withdrawn competitors readable after publication. Confirmed match
-results stay locked. The earlier conduction configuration API is removed.
+results stay locked.
 
 ## Code and persistence boundaries
 

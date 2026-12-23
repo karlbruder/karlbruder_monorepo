@@ -167,8 +167,9 @@ Set `LOG_LEVEL` to change verbosity. The default is `INFO`.
 Use the response's `X-Request-ID` to find its logs. Successful health checks are
 quiet. If you change a health route, update any deployment probe that calls it.
 
-See [backend logging in the deployment spec](../specs/platform/deployment.md#backend-logging)
-for log fields and CloudWatch behavior.
+Request start and outcome events share an ID. Outcomes include route, status and duration. Health requests skip the start event. Successful health checks and trailing-slash redirects skip the outcome event. Startup and shutdown failures produce diagnostics. Tracebacks omit frame locals. In local and test JSON mode the traceback prints separately.
+
+Access logs can include request paths, query strings, full URLs, user agent, host, origin and the best-effort client IP. Correlation fields include a dedicated session ID from `X-Session-ID`, the AWS trace root, Sentry trace ID and verified user UUID when available. The active Sentry span takes precedence over trace headers. The backend emits these fields directly. Verify cloud masking separately under [DEP-009](../specs/platform/deployment.md#shared-rules).
 
 ## Domain migrations
 
@@ -267,9 +268,6 @@ between commit and delivery can lose a notice. The payment-review decision comma
 read privileges remain deployment checks. Tests mock lookup and SMTP.
 
 
-## Deferred concurrency test methodology
+## Concurrency tests
 
-A future issue will introduce a `concurrency` pytest marker and a shared race-test
-methodology. See the [testing specification](../specs/platform/testing.md).
-The dedicated payment-review concurrency suite is deferred. Existing tests remain.
-Transaction locks and atomic payment/capacity behavior remain in the implementation.
+See the [deferred test plan](../docs/backend-concurrency-testing.md) for competing registration, payment and seat decisions.

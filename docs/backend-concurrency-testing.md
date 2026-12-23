@@ -1,11 +1,11 @@
-# Backend concurrency testing
+# Backend concurrency test plan
 
 **Created**: 2026-11-04
 **Last updated**: 2026-12-22
 
 ## Decision and current scope
 
-Competing requests must preserve the same registration, payment and capacity rules as sequential requests. In particular, [CAP-003 and CAP-AC-002](../tournaments/capacity-and-waitlist.md) prohibit overbooking the last seat. Sequential tests alone cannot verify this.
+Competing requests must preserve the same registration, payment and capacity rules as sequential requests. In particular, [CAP-003 and CAP-AC-002](../specs/tournaments/capacity-and-waitlist.md) prohibit overbooking the last seat. Sequential tests alone cannot verify this.
 
 The shared concurrency test suite and marker remain deferred. Preserve existing coverage for registration number allocation and concurrent message dispatch. Ordinary workflow and rollback tests remain necessary.
 
@@ -35,7 +35,7 @@ The shared concurrency test suite and marker remain deferred. Preserve existing 
 | Proof replacement | Replacement versus approval/rejection. Review only the exact current submission and preserve proof history |
 | Commit and delivery | Verify saved outcomes and released locks before account lookup or SMTP. Delivery failure leaves the committed decision intact |
 
-## Acceptance criteria
+## Verification of the proposed suite
 
 - The marker is registered and its documented selection works.
 - Existing race coverage is assessed and retained or replaced with equivalent coverage.
@@ -46,6 +46,6 @@ The shared concurrency test suite and marker remain deferred. Preserve existing 
 
 ## Related specifications
 
-[Local development](local-development.md), [capacity](../tournaments/capacity-and-waitlist.md),
-[payments](../tournaments/payments-and-confirmation.md), and
-[registration](../tournaments/registration.md).
+[Local development](../specs/platform/local-development.md), [capacity](../specs/tournaments/capacity-and-waitlist.md),
+[payments](../specs/tournaments/payments-and-confirmation.md), and
+[registration](../specs/tournaments/registration.md).
