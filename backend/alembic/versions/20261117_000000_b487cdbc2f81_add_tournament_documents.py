@@ -1,14 +1,14 @@
 """Add tournament documents and published versions.
 
-Revision ID: 20261117_0001
-Revises: 20261114_0002
+Revision ID: b487cdbc2f81
+Revises: c16f16892858
 Create Date: 2026-11-17 00:00:00+00:00
 """
 from alembic import op
 import sqlalchemy as sa
 
-revision = "20261117_0001"
-down_revision = "20261114_0002"
+revision = "b487cdbc2f81"
+down_revision = "c16f16892858"
 branch_labels = None
 depends_on = None
 

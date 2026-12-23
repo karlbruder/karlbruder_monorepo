@@ -1,14 +1,14 @@
 """Add tournament offering capacity classification without changing existing occupancy.
 
-Revision ID: 20261201_0001
-Revises: 20261117_0002
+Revision ID: d9e690d91189
+Revises: 08aa3e5bbc62
 Create Date: 2026-12-01 00:00:00+00:00
 """
 from alembic import op
 import sqlalchemy as sa
 
-revision = "20261201_0001"
-down_revision = "20261117_0002"
+revision = "d9e690d91189"
+down_revision = "08aa3e5bbc62"
 branch_labels = None
 depends_on = None
 

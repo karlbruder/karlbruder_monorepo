@@ -2011,7 +2011,7 @@ def test_policy_migration_preserves_earlier_acceptances_and_uploads(setup):
     config = Config()
     config.set_main_option("script_location", "alembic")
     config.attributes["connection"] = connection
-    command.downgrade(config, "20261117_0001")
+    command.downgrade(config, "b487cdbc2f81")
 
     connection.execute(text("""
         UPDATE public.tournaments

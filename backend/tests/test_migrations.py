@@ -1,7 +1,7 @@
 """Guard migration dates and the generated revision workflow."""
 
 import ast
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 import re
 import shutil
@@ -15,13 +15,12 @@ from alembic.script import ScriptDirectory
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
-def test_migration_filename_dates_match_recorded_creation_dates():
-    """DATA-005: Every migration filename matches its recorded UTC creation day."""
+def test_migration_filenames_match_creation_timestamps_and_revision_ids():
+    """DATA-005: Filenames contain the recorded UTC timestamp and hex revision ID."""
 
-    for path in sorted((BACKEND_DIR / "alembic" / "versions").glob("*.py")):
-        if path.name == "__init__.py":
-            continue
-        filename_date = datetime.strptime(path.name.split("_", 1)[0], "%Y%m%d").date()
+    scripts = ScriptDirectory.from_config(Config(str(BACKEND_DIR / "alembic.ini")))
+    for revision in scripts.walk_revisions():
+        path = Path(revision.path)
         docstring = ast.get_docstring(ast.parse(path.read_text())) or ""
         created = re.search(r"^Create Date: (.+)$", docstring, re.MULTILINE)
         assert created is not None, f"{path.name}: missing Create Date"
@@ -29,18 +28,17 @@ def test_migration_filename_dates_match_recorded_creation_dates():
         assert created_at.utcoffset() == timezone.utc.utcoffset(None), (
             f"{path.name}: Create Date must include the UTC offset"
         )
-        assert filename_date == created_at.date(), (
-            f"{path.name}: filename date differs from Create Date {created_at}"
+        assert re.fullmatch(r"[0-9a-f]{12}", revision.revision), (
+            f"{path.name}: revision ID must be 12 lowercase hex characters"
         )
-        time_segment = path.name.split("_")[1]
-        if len(time_segment) == 6 and time_segment.isdigit():
-            assert time_segment == created_at.strftime("%H%M%S"), (
-                f"{path.name}: filename time differs from Create Date {created_at}"
-            )
+        expected_prefix = f"{created_at:%Y%m%d_%H%M%S}_{revision.revision}_"
+        assert path.name.startswith(expected_prefix), (
+            f"{path.name}: filename must start with {expected_prefix}"
+        )
 
 
-def test_migration_chain_is_linear_and_dates_do_not_go_backwards():
-    """DATA-005: History has one head, no merge revisions, and ordered dates."""
+def test_migration_chain_is_linear_and_timestamps_do_not_go_backwards():
+    """DATA-005: History has one head, no merge revisions, and ordered timestamps."""
 
     scripts = ScriptDirectory.from_config(Config(str(BACKEND_DIR / "alembic.ini")))
     assert len(scripts.get_heads()) == 1
@@ -49,15 +47,15 @@ def test_migration_chain_is_linear_and_dates_do_not_go_backwards():
             f"{revision.revision}: merge revisions are forbidden. "
             "Rewrite unmerged branch migrations onto the master migration head."
         )
-        child_date = date.fromisoformat(Path(revision.path).name[:8])
+        child_time = datetime.strptime(Path(revision.path).name[:15], "%Y%m%d_%H%M%S")
         parents = revision.down_revision
         if parents is None:
             continue
         for parent_id in (parents,) if isinstance(parents, str) else parents:
             parent = scripts.get_revision(parent_id)
-            parent_date = date.fromisoformat(Path(parent.path).name[:8])
-            assert child_date >= parent_date, (
-                f"{revision.revision} is dated before parent {parent_id}"
+            parent_time = datetime.strptime(Path(parent.path).name[:15], "%Y%m%d_%H%M%S")
+            assert child_time >= parent_time, (
+                f"{revision.revision} has a timestamp before parent {parent_id}"
             )
 
 

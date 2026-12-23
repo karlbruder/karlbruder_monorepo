@@ -1,14 +1,14 @@
 """Persist staff messages and individual outcomes.
 
-Revision ID: 20261204_0002
-Revises: 20261204_0001
+Revision ID: a5307a408663
+Revises: b47a431407c6
 Create Date: 2026-12-04 00:00:00+00:00
 """
 from alembic import op
 import sqlalchemy as sa
 
-revision = "20261204_0002"
-down_revision = "20261204_0001"
+revision = "a5307a408663"
+down_revision = "b47a431407c6"
 branch_labels = None
 depends_on = None
 

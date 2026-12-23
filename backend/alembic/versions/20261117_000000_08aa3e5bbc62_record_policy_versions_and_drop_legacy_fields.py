@@ -1,15 +1,15 @@
 """Record accepted policy versions and drop legacy tournament policy fields.
 
-Revision ID: 20261117_0002
-Revises: 20261117_0001
+Revision ID: 08aa3e5bbc62
+Revises: b487cdbc2f81
 Create Date: 2026-11-17 00:00:00+00:00
 """
 
 from alembic import op
 import sqlalchemy as sa
 
-revision = "20261117_0002"
-down_revision = "20261117_0001"
+revision = "08aa3e5bbc62"
+down_revision = "b487cdbc2f81"
 branch_labels = None
 depends_on = None
 

@@ -1,14 +1,14 @@
 """Track current tournament documents without deleting history.
 
-Revision ID: 20261204_0001
-Revises: 20261202_0001
+Revision ID: b47a431407c6
+Revises: 902a2d4a9cbf
 Create Date: 2026-12-04 00:00:00+00:00
 """
 from alembic import op
 import sqlalchemy as sa
 
-revision = "20261204_0001"
-down_revision = "20261202_0001"
+revision = "b47a431407c6"
+down_revision = "902a2d4a9cbf"
 branch_labels = None
 depends_on = None
 

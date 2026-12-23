@@ -1,15 +1,15 @@
 """Add tournament tag definitions and registration selections.
 
-Revision ID: 20261114_0002
-Revises: 20261114_0001
+Revision ID: c16f16892858
+Revises: 12aa5d0c34bb
 Create Date: 2026-11-14 00:00:00+00:00
 """
 
 from alembic import op
 import sqlalchemy as sa
 
-revision = "20261114_0002"
-down_revision = "20261114_0001"
+revision = "c16f16892858"
+down_revision = "12aa5d0c34bb"
 branch_labels = None
 depends_on = None
 
