@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter
 
-from . import anonymous, authenticated, public_documents, staff
+from . import anonymous, authenticated, staff
 
 router = APIRouter(tags=["tournaments"])
-for access_router in (staff.router, authenticated.router, anonymous.router, public_documents.router):
+for access_router in (staff.router, authenticated.router, anonymous.router):
     router.include_router(access_router)

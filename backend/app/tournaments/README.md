@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-08
+**Last updated**: 2026-12-22
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -461,8 +461,8 @@ for target and financial rules.
 ## Code and persistence boundaries
 
 `routers/__init__.py` assembles the routes. `routers/anonymous.py` owns catalog
-and policy-document reads available to guests. `routers/public_documents.py`
-owns the public document discovery and download routes. `routers/authenticated.py` owns
+and policy-document reads available to guests, including public document
+discovery and download routes. `routers/authenticated.py` owns
 signed-in registration and participant-document routes. `routers/staff.py` owns
 staff configuration, policy publication, and staff workflows. Each staff route
 requires admin access. Services also enforce record-level rules.
