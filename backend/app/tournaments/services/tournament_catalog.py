@@ -111,7 +111,9 @@ def list_visible_tournaments(
     items = session.scalars(
         query.order_by(Tournament.starts_at, Tournament.id).limit(limit).offset(offset)
     ).all()
-    snapshots = current_policy_versions(session, [item.id for item in items])
+    snapshots = current_policy_versions(
+        session, [item.id for item in items], public_only=isinstance(user, AnonymousUser)
+    )
     return TournamentList(
         items=[build_tournament_read(item, snapshots[item.id]) for item in items],
         total=total,

@@ -56,6 +56,7 @@ type StaffPolicyDocument = {
   document_id: number;
   title: string;
   original_file_name: string;
+  is_public: boolean;
 };
 
 type StaffPolicyDocuments = Partial<Record<PolicyPurpose, StaffPolicyDocument>>;
@@ -118,6 +119,7 @@ export function usePublishTournamentDocument(userId: string, tournamentId: numbe
 
 type ManageDocumentAction =
   | { action: "rename"; title: string }
+  | { action: "visibility"; isPublic: boolean }
   | { action: "remove" }
   | { action: "replace"; file: File; purpose?: PolicyPurpose };
 
@@ -130,6 +132,9 @@ export function useManageTournamentDocument(userId: string, tournamentId: number
       const path = `/${tournamentId}/documents/${documentId}`;
       if (action.action === "rename") {
         return request(userId, path, { method: "PATCH", body: JSON.stringify({ title: action.title.trim() }) });
+      }
+      if (action.action === "visibility") {
+        return request(userId, path, { method: "PATCH", body: JSON.stringify({ is_public: action.isPublic }) });
       }
       if (action.action === "remove") return request(userId, path, { method: "DELETE" });
 

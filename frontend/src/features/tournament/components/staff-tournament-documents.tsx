@@ -13,7 +13,7 @@ const maxBytes = 10 * 1024 * 1024;
 function StaffDocumentUpload({ userId, tournamentId, language, purpose, label, document, children, onRemoved }: Props & {
   purpose?: PolicyPurpose;
   label: string;
-  document?: { id: number; document_id: number; title: string; original_file_name: string };
+  document?: { id: number; document_id: number; title: string; original_file_name: string; is_public?: boolean };
   children?: ReactNode;
   onRemoved?: () => void;
 }) {
@@ -27,7 +27,8 @@ function StaffDocumentUpload({ userId, tournamentId, language, purpose, label, d
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [managementError, setManagementError] = useState(false);
-  const [saved, setSaved] = useState<"published" | "updated" | "removed" | null>(null);
+  const [visibilityError, setVisibilityError] = useState(false);
+  const [saved, setSaved] = useState<"published" | "updated" | "removed" | "public" | "private" | null>(null);
   const editToggle = useRef<HTMLButtonElement>(null);
   const removeToggle = useRef<HTMLButtonElement>(null);
   const editInput = useRef<HTMLInputElement>(null);
@@ -104,6 +105,19 @@ function StaffDocumentUpload({ userId, tournamentId, language, purpose, label, d
     }
   }
 
+  async function changeVisibility(isPublic: boolean) {
+    if (pending || !document) return;
+    setVisibilityError(false);
+    setSaved(null);
+    const scope = captureSessionScope();
+    try {
+      await manage.mutateAsync({ action: "visibility", isPublic });
+      if (scope.isCurrent()) setSaved(isPublic ? "public" : "private");
+    } catch {
+      if (scope.isCurrent()) setVisibilityError(true);
+    }
+  }
+
   return (
     <section className="staff-policy-row" aria-labelledby={`${inputId}-title`}>
       <div className="staff-policy-heading">
@@ -130,8 +144,19 @@ function StaffDocumentUpload({ userId, tournamentId, language, purpose, label, d
         </button>
         </div>
       </div>
+      {document && (
+        <div className="staff-policy-visibility">
+          <label>
+            <input type="checkbox" checked={Boolean(document.is_public)} disabled={pending} aria-describedby={`${inputId}-visibility-hint`}
+              onChange={event => void changeVisibility(event.target.checked)} />
+            {en ? "Visible to the public" : "Visível ao público"}
+          </label>
+          <p id={`${inputId}-visibility-hint`}>{en ? "Anyone can open this document without signing in." : "Qualquer pessoa pode abrir este documento sem entrar na conta."}</p>
+          {visibilityError && <p role="alert">{en ? "Could not change visibility. Try again." : "Não foi possível alterar a visibilidade. Tente novamente."}</p>}
+        </div>
+      )}
       {(publish.isSuccess || saved) && !open && !editing && !removing && (
-        <p className="staff-policy-saved" role="status">{saved === "removed" ? (en ? "Document removed." : "Documento removido.") : saved === "updated" ? (en ? "Title updated." : "Título atualizado.") : (en ? "Document published." : "Documento publicado.")}</p>
+        <p className="staff-policy-saved" role="status">{saved === "removed" ? (en ? "Document removed." : "Documento removido.") : saved === "public" ? (en ? "Document is now public." : "Documento agora é público.") : saved === "private" ? (en ? "Document is no longer public." : "Documento não é mais público.") : saved === "updated" ? (en ? "Title updated." : "Título atualizado.") : (en ? "Document published." : "Documento publicado.")}</p>
       )}
       {editing && <form className="staff-policy-upload" onSubmit={event => { event.preventDefault(); void changeDocument("rename"); }}>
         <label htmlFor={`${inputId}-edit`}>{en ? "Document title" : "Título do documento"}</label>

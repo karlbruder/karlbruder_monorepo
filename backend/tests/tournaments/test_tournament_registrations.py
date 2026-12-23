@@ -2045,7 +2045,7 @@ def test_policy_migration_preserves_earlier_acceptances_and_uploads(setup):
     for table, rows in before.items():
         after = connection.execute(text(f"SELECT * FROM public.{table} ORDER BY id")).all()
         if table == "tournament_documents":
-            assert [tuple(row) for row in after] == [(*row, True) for row in rows]
+            assert [tuple(row) for row in after] == [(*row, True, False) for row in rows]
         else:
             assert after == rows
 

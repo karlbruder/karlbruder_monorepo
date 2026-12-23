@@ -4,8 +4,8 @@ from typing import Literal
 from uuid import uuid4
 
 import structlog
-from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import exists, select
+from sqlalchemy.orm import Session, aliased, selectinload
 
 from app.auth.exceptions import AdminAccessRequiredException, InvalidCredentialsException
 from app.auth.models import AnonymousUser, User
@@ -147,16 +147,31 @@ def _load_document(session: Session, tournament_id: int, document_id: int) -> To
     return document
 
 
-def rename(session: Session, tournament_id: int, document_id: int, user: User, title: str):
+def update_document(
+    session: Session,
+    tournament_id: int,
+    document_id: int,
+    user: User,
+    *,
+    title: str | None = None,
+    is_public: bool | None = None,
+) -> TournamentDocumentVersion | None:
+    """Change a current document's title, public visibility, or both.
+
+    Both changes commit together. Invalid input changes neither.
+    """
     _require_admin(user)
     load_visible_tournament(session, tournament_id, user, lock=True)
     document = _load_document(session, tournament_id, document_id)
     if not document.is_current:
         raise RegistrationResourceNotFoundError("Tournament document not found")
-    title = title.strip()
-    if not title or len(title) > 200:
-        raise RegistrationDocumentInvalidError("Invalid document title")
-    document.title = title
+    if title is not None:
+        title = title.strip()
+        if not title or len(title) > 200:
+            raise RegistrationDocumentInvalidError("Invalid document title")
+        document.title = title
+    if is_public is not None:
+        document.is_public = is_public
     session.commit()
     return document.current_version
 
@@ -166,6 +181,8 @@ def remove(session: Session, tournament_id: int, document_id: int, user: User):
     load_visible_tournament(session, tournament_id, user, lock=True)
     document = _load_document(session, tournament_id, document_id)
     document.is_current = False
+    # Removal retracts the document. Republishing needs a new staff choice.
+    document.is_public = False
     session.commit()
 
 
@@ -185,10 +202,15 @@ def _current_versions(
         raise InvalidCredentialsException()
     load_visible_tournament(session, tournament_id, user)
     purpose = TournamentDocument.purpose
+    query = select(TournamentDocument).where(
+        TournamentDocument.tournament_id == tournament_id,
+        purpose.is_(None) if additional else purpose.is_not(None),
+    )
+    if isinstance(user, AnonymousUser):
+        # Guests only see documents staff chose to make public.
+        query = query.where(TournamentDocument.is_public.is_(True))
     documents = session.scalars(
-        select(TournamentDocument)
-        .where(TournamentDocument.tournament_id == tournament_id, purpose.is_(None) if additional else purpose.is_not(None))
-        .order_by(TournamentDocument.id)
+        query.order_by(TournamentDocument.id)
         .options(selectinload(TournamentDocument.versions).joinedload(TournamentDocumentVersion.archive).joinedload(ArchivedFile.file))
         .execution_options(populate_existing=True)
     ).all()
@@ -206,7 +228,7 @@ def download(
     if purpose is None and isinstance(user, AnonymousUser):
         raise InvalidCredentialsException()
     load_visible_tournament(session, tournament_id, user)
-    version = session.scalar(
+    query = (
         select(TournamentDocumentVersion)
         .join(TournamentDocument)
         .where(
@@ -215,6 +237,15 @@ def download(
             TournamentDocumentVersion.id == document_id,
         )
     )
+    if isinstance(user, AnonymousUser):
+        # Guests reach only the current version of a current, public document.
+        newer = aliased(TournamentDocumentVersion)
+        query = query.where(
+            TournamentDocument.is_current.is_(True),
+            TournamentDocument.is_public.is_(True),
+            ~exists().where(newer.document_id == TournamentDocumentVersion.document_id, newer.id > TournamentDocumentVersion.id),
+        )
+    version = session.scalar(query)
     if version is None:
         raise RegistrationResourceNotFoundError("Tournament document not found")
     file = version.archive.file

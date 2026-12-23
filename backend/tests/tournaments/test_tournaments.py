@@ -480,7 +480,7 @@ def test_policy_versions_are_scoped_visible_and_retained(client, db_session):
     second = publish(public_id, "rules", b"%PDF-1.4 second")
     hidden_pdf = b"%PDF-1.4 hidden"
     hidden = publish(internal_id, "rules", hidden_pdf)
-    current = test_client.get(f"/api/tournaments/{public_id}/policy-documents").json()
+    current = test_client.get(f"/api/tournaments/{public_id}/policy-documents", headers=regular).json()
     assert current["rules"]["id"] == second["id"]
     assert current["cancellation_policy"]["id"] == cancellation["id"]
     from sqlalchemy import select
@@ -491,7 +491,8 @@ def test_policy_versions_are_scoped_visible_and_retained(client, db_session):
     assert [version.id for version in rules.versions] == [second["id"], first["id"]]
     storage.read_object_bytes.reset_mock()
     old_url = f"/api/tournaments/{public_id}/policy-documents/rules/{first['id']}/download-url"
-    old = test_client.get(old_url)
+    old = test_client.get(old_url, headers=regular)
+    assert test_client.get(old_url).status_code == 404
     assert old.status_code == 200
     assert old.json()["content_type"] == "application/pdf"
     assert objects[old.json()["download_url"].removeprefix("https://archive.example.test/")] == first_pdf
@@ -508,7 +509,7 @@ def test_policy_versions_are_scoped_visible_and_retained(client, db_session):
     staged = test_client.post(base + "/upload-url", headers=admin).json()["storage_key"]
     objects[staged] = b"invalid"
     assert test_client.post(base, headers=admin, json={"storage_key": staged, "original_file_name": "bad.pdf"}).status_code == 415
-    assert test_client.get(f"/api/tournaments/{public_id}/policy-documents").json()["rules"]["id"] == second["id"]
+    assert test_client.get(f"/api/tournaments/{public_id}/policy-documents", headers=regular).json()["rules"]["id"] == second["id"]
     for body, expected in [(b"", 422), (b"%PDF" + b"x" * (10 * 1024 * 1024), 413)]:
         staged = test_client.post(base + "/upload-url", headers=admin).json()["storage_key"]
         objects[staged] = body
@@ -559,7 +560,7 @@ def test_policy_publication_failure_preserves_previous_version(client, db_sessio
             test_client.post(base, headers=admin, json={"storage_key": key, "original_file_name": "second.pdf"})
     assert storage.store_file.call_count == 3
     assert objects == saved_objects
-    assert test_client.get(f"/api/tournaments/{tournament_id}/policy-documents").json()["rules"]["id"] == original["id"]
+    assert test_client.get(f"/api/tournaments/{tournament_id}/policy-documents", headers=admin).json()["rules"]["id"] == original["id"]
 
 
 def test_staff_publish_titled_documents_for_signed_in_tournament_viewers(client):
@@ -686,14 +687,14 @@ def test_staff_document_changes_preserve_history_and_acceptance_tokens(client):
 
     first = http.post(policy, headers=admin, json=stage(policy, b"%PDF-1.4 original")).json()
     url = staff + f"/documents/{first['document_id']}"
-    tokens = http.get(catalog).json()["acceptance_tokens"]
+    tokens = http.get(catalog, headers=regular).json()["acceptance_tokens"]
     assert http.patch(url, headers=regular, json={"title": "No"}).status_code == 403
     assert http.patch(url, headers=admin, json={"title": "  "}).status_code == 422
     renamed = http.patch(url, headers=admin, json={"title": " New title "})
     assert renamed.status_code == 200
     assert renamed.json()["id"] == first["id"]
     assert renamed.json()["title"] == "New title"
-    assert http.get(catalog).json()["acceptance_tokens"] == tokens
+    assert http.get(catalog, headers=regular).json()["acceptance_tokens"] == tokens
     changed = http.post(url + "/versions", headers=admin, json=stage(policy, b"%PDF-1.4 replacement"))
     assert changed.status_code == 201
     assert changed.json()["document_id"] == first["document_id"]
@@ -701,10 +702,10 @@ def test_staff_document_changes_preserve_history_and_acceptance_tokens(client):
     assert http.delete(url, headers=admin).status_code == 204
     assert http.delete(url, headers=admin).status_code == 204
     assert http.get(catalog + "/policy-documents").json() == {}
-    assert http.get(catalog).json()["acceptance_tokens"] != tokens
+    assert http.get(catalog, headers=regular).json()["acceptance_tokens"] != tokens
     assert http.patch(url, headers=admin, json={"title": "No"}).status_code == 404
     assert http.post(url + "/versions", headers=admin, json=stage(policy, b"%PDF-1.4 ignored")).status_code == 404
-    assert http.get(catalog + f"/policy-documents/rules/{first['id']}/download-url").status_code == 200
+    assert http.get(catalog + f"/policy-documents/rules/{first['id']}/download-url", headers=regular).status_code == 200
     restored = http.post(policy, headers=admin, json=stage(policy, b"%PDF-1.4 restored"))
     assert restored.status_code == 201
     assert restored.json()["document_id"] == first["document_id"]

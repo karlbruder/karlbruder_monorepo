@@ -197,6 +197,33 @@
   gap: 8px;
 }
 
+.staff-policy-visibility {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.staff-policy-visibility label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.staff-policy-visibility input[type="checkbox"] {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+}
+
+.staff-policy-visibility p {
+  margin: 0;
+}
+
+.staff-policy-visibility [role="alert"] {
+  color: var(--accent);
+}
+
 .staff-additional-documents {
   display: grid;
   gap: 10px;

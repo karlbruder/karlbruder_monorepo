@@ -19,7 +19,7 @@ from app.tournaments.schemas import PolicyDocumentPublish, PolicyDocumentRead, p
 from app.tournaments.schemas import (
     StaffMessageRecipient,
     UpgradeExecuteCreate, UpgradeExecuteRead, StaffUpgradeRequestQueue,
-    DocumentTitleUpdate,
+    DocumentUpdate,
     AdditionalDocumentPublish,
     AdditionalDocumentRead,
     StaffAthleteSummaryRead,
@@ -421,11 +421,13 @@ def upgrade_registration(tournament_id: int, registration_number: str, payload: 
 
 
 @router.patch("/{tournament_id}/documents/{document_id}")
-def rename_tournament_document(
-    tournament_id: int, document_id: int, payload: DocumentTitleUpdate,
+def update_tournament_document(
+    tournament_id: int, document_id: int, payload: DocumentUpdate,
     admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)],
 ):
-    version = policy_documents.rename(session, tournament_id, document_id, admin, payload.title)
+    version = policy_documents.update_document(
+        session, tournament_id, document_id, admin, title=payload.title, is_public=payload.is_public
+    )
     return policy_document_read(version) if version.document.purpose else additional_document_read(version)
 
 
