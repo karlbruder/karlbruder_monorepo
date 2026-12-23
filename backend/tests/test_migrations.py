@@ -39,12 +39,16 @@ def test_migration_filename_dates_match_recorded_creation_dates():
             )
 
 
-def test_migration_chain_has_one_head_and_dates_do_not_go_backwards():
-    """DATA-005: A child migration cannot be dated before its parent."""
+def test_migration_chain_is_linear_and_dates_do_not_go_backwards():
+    """DATA-005: History has one head, no merge revisions, and ordered dates."""
 
     scripts = ScriptDirectory.from_config(Config(str(BACKEND_DIR / "alembic.ini")))
     assert len(scripts.get_heads()) == 1
     for revision in scripts.walk_revisions():
+        assert not revision.is_merge_point, (
+            f"{revision.revision}: merge revisions are forbidden. "
+            "Rewrite unmerged branch migrations onto the master migration head."
+        )
         child_date = date.fromisoformat(Path(revision.path).name[:8])
         parents = revision.down_revision
         if parents is None:

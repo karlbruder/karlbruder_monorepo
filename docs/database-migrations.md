@@ -58,12 +58,40 @@ before delivery. Alembic executes `down_revision` dependencies. Filename dates
 must match their recorded creation dates and must not precede their parents.
 
 `backend/tests/test_migrations.py` checks these dates and exercises actual
-generation with the repository config and template. The ten older migrations
-without creation timestamps have an explicit exemption. Do not extend it.
+generation with the repository config and template. Every revision must have
+`Create Date` metadata. With explicit owner authorization, the ten legacy
+revisions were backfilled using their filename dates at `00:00:00+00:00`. These
+are conventional historical dates, not recovered filesystem creation times.
+Only docstrings changed. Revision IDs, dependencies, and operations remain intact.
 Filesystem birth times and modification times change during checkout or copying.
 Git records commit times, which can be later than file creation. The test uses
-Alembic's generated timestamp as the durable creation record. It cannot prove
+the recorded timestamp as the durable creation record. It cannot prove
 that someone has not falsified both the name and the recorded timestamp.
+
+## Reconciling an unmerged branch with master
+
+During local development, after rebasing or merging `master`, resolve migration
+conflicts by placing the unmerged branch's migrations after the migration head
+from `master`. Do not join heads with `alembic merge` or a new merge revision.
+Keep migrations already on `master` intact.
+
+Update the first branch-only revision's `down_revision` to the head from `master`
+and keep subsequent branch revisions in one chain. Review operations against the
+new base to remove duplicate changes and preserve required data transformations.
+Rename files, change branch-only revision IDs, or regenerate branch migrations
+when needed. Update affected references together. Keep filename dates and
+`Create Date` metadata consistent. Regeneration must use Alembic's generated
+timestamps and IDs rather than inventing historical creation times.
+
+Before replacing revisions already applied locally, plan a downgrade using the
+old migration files or a disposable database rebuild. A deployed or shared
+database requires explicit owner authorization and a database transition plan.
+An unmerged branch alone does not establish that its revisions are local-only.
+
+Verify the reconciled chain with `alembic heads`, `alembic history`, the migration
+tests, and the upgrade/check/downgrade round trip. Tests reject multiple heads
+and merge revisions. A merge revision can leave only one head, so the head-count
+check alone does not enforce this policy.
 
 ## Applying migrations
 
