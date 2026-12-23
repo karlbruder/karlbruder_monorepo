@@ -1,9 +1,11 @@
 # Implementation gaps
 
 **Created**: 2026-12-22
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-23
 
 This register groups gaps by topic. It compares the reviewed source at `cc19729` with the [requirements](../specs/README.md). When you pick a gap, recheck the code and tests, then link an existing issue or create one for that work. Remove the entry once the fix is verified.
+
+The [tournament model map](tournament-model.md) reviews storage implications at `c42f54e`. The roster and publication entries below reflect that follow-up.
 
 ## Registration and access
 
@@ -28,10 +30,10 @@ Use the [platform rules](../specs/tournaments/competition.md), [event exceptions
 | Area | Observed gap | How to verify the change |
 | --- | --- | --- |
 | [Start and conclusion](../specs/tournaments/catalog.md) | Catalog status follows dates. Internal events lack a staff start action. | Public competition opens on the start date. Internal member access waits for Start now, including direct links. Keep staff preparation available. Conclude on final publication across all disciplines or elapsed end date, whichever comes first. Preserve dates and allow unfinished work. CAT-015/016 |
-| Roster | Selection, manual import and CSV impose a ceiling of 60. Registration import can include exempt purchases. Roster locking restricts later additions. | Apply configured capacity across sources. Test above 60 and unlimited. Reject a Royalty Pass at selection and import. Add late competitors without changing published rounds. TC-005–007/027 |
+| Roster | Selection, manual import and CSV impose a ceiling of 60. Registration import can include exempt purchases. Reimport skips known registrations without reporting changes or conflicts. Late additions already work after round publication. | Apply configured capacity across sources. Test above 60 and unlimited. Reject a Royalty Pass at selection and import. Report reimport differences and preserve local overrides. Keep late entrants out of earlier published rounds. TC-005–007/027 |
 | Swiss rounds | The default and help use active entries. | Use configured capacity. Require an explicit count when unlimited. With 60 places and 30 entrants default to six and allow the Monomachia override to seven. TC-011 |
 | Clubs and draws | Same-club first-round pairings can be blocked outright. Opponent and judge preferences lack independent switches. | Allow unavoidable pairings, including manual edits. Toggle each preference mid-event without changing published draws. Ignore opponent clubs after round one. Verify explicit permission before unavoidable rematches. TC-028–031 |
-| Round publication | Draft settings and published history lack the full review and protection required across edits. | Review Arenas, judges and scoring before release. Preserve each published round through later settings changes, retries and corrections. Prevent edits that make existing brackets inaccessible. TC-005/009/024–026 |
+| Round publication | Published rounds retain body target points, duration and selected Arena details. They lack the exchange limit, control value and policy version. Arena configuration lacks optional names. | Review Arenas, judges and scoring before release. Preserve each published round through later settings changes, retries and corrections. Prevent edits that make existing brackets inaccessible. TC-005/008/009/024–026 |
 | Scoring | Control hits are fixed at three points and ordinary matches at seven valid exchanges. | Set control points per discipline and override its exchange limit by phase. Check previews, confirmation and corrections against the published values. TC-014/026 |
 | [Cards and interrupted matches](#cards-and-interrupted-matches) | The current outcomes cover normal results and absences. Deductions are capped per color per athlete. | Verify each sanction, withdrawal and disqualification separately under TC-033/034 and the event rules below. |
 | Ties and tags | Deciding fights can end drawn. Remaining group ties block progression. Tag standings and deciding matches are missing. | Continue a tied deciding fight beyond either limit. Resolve remaining decisive group ties manually. Filter main-phase standings by tag, including external athletes and finalists. Retain existing cut matches and final seed order. MONO-017–019, MONO-AC-030–032 |
