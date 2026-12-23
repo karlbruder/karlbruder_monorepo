@@ -2,6 +2,7 @@
 
 Revision ID: 20261202_0001
 Revises: 20261201_0001
+Create Date: 2026-12-02 00:00:00+00:00
 """
 from alembic import op
 import sqlalchemy as sa

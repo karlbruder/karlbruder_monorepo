@@ -13,23 +13,10 @@ from alembic.script import ScriptDirectory
 
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-# These existing revisions predate generated creation timestamps.
-LEGACY_UNDATED_FILES = {
-    "20261103_0001_initial_domain_schema.py",
-    "20261114_0001_add_karlmart_schemas.py",
-    "20261114_0002_add_tournament_tags.py",
-    "20261117_0001_add_tournament_documents.py",
-    "20261117_0002_record_policy_versions_and_drop_legacy_fields.py",
-    "20261201_0001_capacity_classification.py",
-    "20261202_0001_multiple_order_payments.py",
-    "20261204_0001_document_current.py",
-    "20261204_0002_tournament_messaging.py",
-    "20261206_0001_message_files.py",
-}
 
 
 def test_migration_filename_dates_match_recorded_creation_dates():
-    """DATA-005: New migration names retain Alembic's recorded creation day."""
+    """DATA-005: Every migration filename matches its recorded UTC creation day."""
 
     for path in sorted((BACKEND_DIR / "alembic" / "versions").glob("*.py")):
         if path.name == "__init__.py":
@@ -37,9 +24,7 @@ def test_migration_filename_dates_match_recorded_creation_dates():
         filename_date = datetime.strptime(path.name.split("_", 1)[0], "%Y%m%d").date()
         docstring = ast.get_docstring(ast.parse(path.read_text())) or ""
         created = re.search(r"^Create Date: (.+)$", docstring, re.MULTILINE)
-        if path.name in LEGACY_UNDATED_FILES and created is None:
-            continue
-        assert created is not None, f"{path.name}: missing generated Create Date"
+        assert created is not None, f"{path.name}: missing Create Date"
         created_at = datetime.fromisoformat(created.group(1))
         assert created_at.utcoffset() == timezone.utc.utcoffset(None), (
             f"{path.name}: Create Date must include the UTC offset"

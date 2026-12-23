@@ -46,7 +46,7 @@ Name functions by action and subject, such as `create_tournament_registration`, 
 - Use the checked-in `alembic.ini`. It generates `YYYYMMDD_HHMMSS_<revision>_<slug>.py` filenames and `Create Date` metadata in UTC. The prefix sorts by UTC generation time to the second. Same-second timestamps can tie. Let Alembic generate the revision ID and timestamp. Do not handwrite migration files, backdate names, pass `--rev-id`, or remove the generated creation timestamp. For data-only migrations, use the same command without `--autogenerate`.
 - Keep one migration head. Check `alembic heads` and `alembic history` before generation. If the base branch gains a migration, rebase and reconcile the dependency chain before delivery. `down_revision` determines execution order. A filename date must match `Create Date` and must not precede its parent's filename date.
 - Keep applied revisions immutable. Renaming or rewriting an existing revision requires explicit user authorization and a plan for databases that already applied it. Follow the [migration guide](../docs/database-migrations.md) for generation and verification.
-- Run `tests/test_migrations.py` in the Compose test stack and the migration upgrade/check/downgrade round trip. Do not extend the test's legacy timestamp exemptions for new migrations.
+- Run `tests/test_migrations.py` in the Compose test stack and the migration upgrade/check/downgrade round trip. Every migration must retain its `Create Date` metadata. Legacy dates were backfilled from their filenames at midnight UTC with explicit user authorization.
 
 ## Dependency direction and shared capabilities
 
