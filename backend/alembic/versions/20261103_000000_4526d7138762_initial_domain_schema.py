@@ -1,13 +1,14 @@
 """Create the initial domain schema with shared archives, finances and domain associations.
 
-Revision ID: 20261103_0001
+Revision ID: 4526d7138762
 Revises: none
+Create Date: 2026-11-03 00:00:00+00:00
 """
 
 from alembic import op
 import sqlalchemy as sa
 
-revision = "20261103_0001"
+revision = "4526d7138762"
 down_revision = None
 branch_labels = None
 depends_on = None

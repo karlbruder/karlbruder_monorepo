@@ -182,9 +182,17 @@ These existing paths and behaviors are migration gaps, not precedents for new bo
 
 - Auth settings still live in `config/`. Moving them into auth requires preserving startup validation and environment-specific defaults. Leave them there during unrelated work.
 
-## Migrations, queries, and external calls
+## Database migrations
 
-Alembic owns schema changes. Never edit a revision already on `master`. A branch-only revision may be edited when `git diff master` shows it as added. Read [migration notes](../docs/database-migrations.md) before applying, resetting, or repairing migrations.
+Read the [migration guide](../docs/database-migrations.md) before generating, applying, resetting or repairing migrations.
+
+- Keep revisions on `master` immutable. Confirm branch-only files appear as additions in `git diff master`. After merging or rebasing, rewrite or regenerate only those revisions on the latest master head. Keep one linear chain. Never run `alembic merge` or create a merge revision.
+- Before replacing locally applied revisions, plan a downgrade with the old files or a disposable database rebuild. Rewriting shared or deployed history requires explicit owner authorization and a transition plan. The historical normalization grants no further permission.
+- From `backend/`, check `alembic heads` and `alembic history`. Upgrade a disposable database to the base head. Use `poetry run alembic revision --autogenerate -m "describe the schema change"`. Omit `--autogenerate` for data-only changes.
+- Use the checked-in configuration. Let Alembic generate the UTC `Create Date`, 12-character lowercase hexadecimal ID and `YYYYMMDD_HHMMSS_<revision>_<slug>.py` filename. Never handwrite revisions, backdate files, pass `--rev-id` or remove timestamps. Filename times must match the recorded UTC second and cannot precede the parent. Ties are allowed. Execution follows `down_revision`.
+- Review upgrade and downgrade operations for data preservation, especially renames. Update references. Verify heads and history, run `tests/test_migrations.py` in the Compose test stack and complete the [migration round trip](../docs/database-migrations.md#verification).
+
+## Queries and external calls
 
 Keep queries simple. Use service-level `selectinload` or `joinedload` to avoid per-row relationship queries. Preserve tournament-list pagination.
 

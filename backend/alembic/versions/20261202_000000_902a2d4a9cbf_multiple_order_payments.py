@@ -1,13 +1,14 @@
 """Allow multiple receipts and retain registration upgrades.
 
-Revision ID: 20261202_0001
-Revises: 20261201_0001
+Revision ID: 902a2d4a9cbf
+Revises: d9e690d91189
+Create Date: 2026-12-02 00:00:00+00:00
 """
 from alembic import op
 import sqlalchemy as sa
 
-revision = "20261202_0001"
-down_revision = "20261201_0001"
+revision = "902a2d4a9cbf"
+down_revision = "d9e690d91189"
 branch_labels = None
 depends_on = None
 

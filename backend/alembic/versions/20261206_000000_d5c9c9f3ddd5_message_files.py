@@ -1,14 +1,15 @@
 """Associate announcement media with private stored files.
 
-Revision ID: 20261206_0001
-Revises: 20261204_0002
+Revision ID: d5c9c9f3ddd5
+Revises: a5307a408663
+Create Date: 2026-12-06 00:00:00+00:00
 """
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "20261206_0001"
-down_revision = "20261204_0002"
+revision = "d5c9c9f3ddd5"
+down_revision = "a5307a408663"
 branch_labels = None
 depends_on = None
 

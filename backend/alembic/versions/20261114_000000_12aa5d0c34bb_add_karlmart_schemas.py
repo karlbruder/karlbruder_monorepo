@@ -1,14 +1,15 @@
 """Add Karlmart catalog and order records.
 
-Revision ID: 20261114_0001
-Revises: 20261103_0001
+Revision ID: 12aa5d0c34bb
+Revises: 4526d7138762
+Create Date: 2026-11-14 00:00:00+00:00
 """
 
 from alembic import op
 import sqlalchemy as sa
 
-revision = "20261114_0001"
-down_revision = "20261103_0001"
+revision = "12aa5d0c34bb"
+down_revision = "4526d7138762"
 branch_labels = None
 depends_on = None
 

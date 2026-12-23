@@ -1989,6 +1989,33 @@ def test_registration_records_displayed_policies_and_rejects_replacement(
     assert storage.objects[storage_key][0] == _pdf_bytes(b"second.pdf")
 
 
+def test_engine_migration_preserves_club_when_renaming_registration_field(setup):
+    """A registration keeps its affiliation across the master and engine schemas."""
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import text
+
+    client, key, session, _ = setup
+    event = _create_event(client, key)
+    response = _post_registration(client, event, _headers(key), _registration(club="Fixture Club"))
+    assert response.status_code == 201, response.text
+
+    connection = session.connection()
+    config = Config()
+    config.set_main_option("script_location", "alembic")
+    config.attributes["connection"] = connection
+
+    command.downgrade(config, "7413b618a82b")
+    assert connection.scalar(text(
+        "SELECT school_or_team_name FROM public.tournament_registrations"
+    )) == "Fixture Club"
+    connection.execute(text(
+        "UPDATE public.tournament_registrations SET school_or_team_name = 'Updated Club'"
+    ))
+    command.upgrade(config, "head")
+    assert connection.scalar(text("SELECT club FROM public.tournament_registrations")) == "Updated Club"
+
+
 def test_policy_migration_preserves_earlier_acceptances_and_uploads(setup):
     """PRIV-003/009: remove obsolete columns and keep earlier evidence and files."""
     from alembic import command
@@ -2011,7 +2038,7 @@ def test_policy_migration_preserves_earlier_acceptances_and_uploads(setup):
     config = Config()
     config.set_main_option("script_location", "alembic")
     config.attributes["connection"] = connection
-    command.downgrade(config, "20261117_0001")
+    command.downgrade(config, "b487cdbc2f81")
 
     connection.execute(text("""
         UPDATE public.tournaments
