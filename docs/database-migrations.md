@@ -1,7 +1,7 @@
 # Application database migrations
 
 **Created**: 2026-10-26
-**Last updated**: 2026-11-15
+**Last updated**: 2026-12-22
 
 Alembic manages application domain tables and its version marker in PostgreSQL
 `public`. Connection settings select the database through `DB_HOST`, `DB_PORT`,
@@ -27,6 +27,16 @@ The owner authorized editing the Karlmart revision `20261114_0001` before the
 launch reset. It includes `tournaments.refunds_allowed`, cancellation eligibility evidence,
 and the tournament refund and pricing schema. Local databases that applied an earlier
 form of the revision need a rebuild to pick up these changes.
+
+## Tournament engine development databases
+
+The first tournament engine revision (`20261211_0001`) follows the public document
+revision (`20261205_0001`). A database that already applied the engine revisions
+before this change can report the latest revision while missing
+`public.tournament_documents.is_public`. Check the column before using that
+database. An upgrade to head alone will skip the newly inserted ancestor.
+Use a fresh database for disposable development work. Preserve existing data
+and reconcile the schema separately if the database contains records to keep.
 
 ## Applying migrations
 

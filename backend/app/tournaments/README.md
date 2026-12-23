@@ -229,7 +229,7 @@ the ownership boundary.
 The latest version is current. Publishing a replacement retains earlier versions
 and their archived files. A tournament can have one `rules` document and one
 `cancellation_policy` document. The model also permits documents without a
-policy purpose, but this API does not yet publish or manage general resources.
+policy purpose. These are the additional documents described below.
 
 Staff publish a policy version in three steps:
 
@@ -254,6 +254,11 @@ routes enforce catalog visibility. A hidden tournament or an ID outside the
 requested tournament and purpose returns 404. The browser downloads the bytes
 directly from object storage and offers a retry if that request fails.
 
+Guests see a narrower view. Tournament reads omit private policy files for them. They list only policy documents that are current and
+public, and they download only the current version of such a document. Anything
+else returns an omitted entry or 404. Signed-in viewers keep the access above,
+including earlier versions. See [public documents](#public-tournament-documents).
+
 The staff form saves tournament facts separately from policy publication.
 Staff can enable refunds on a saved tournament with a published cancellation
 policy. Create the tournament first, then publish the policy before enabling
@@ -272,6 +277,79 @@ Signed-in viewers can list them at `GET /api/tournaments/{tournament_id}/documen
 and obtain a signed GET URL for an exact version from
 `GET /api/tournaments/{tournament_id}/documents/{version_id}/download-url`.
 Both routes enforce tournament visibility.
+Guests get 401 from both routes, even for a public document. They use the
+[public documents API](#public-tournament-documents) instead.
+
+### Public tournament documents
+
+Every `TournamentDocument` has `is_public`. It defaults to `false`, and the
+migration leaves existing documents private. It applies to policy documents and
+additional documents alike. Staff change it with the update route below.
+
+`PATCH /api/staff/tournaments/{tournament_id}/documents/{document_id}` takes a
+JSON body with `title`, `is_public`, or both. Unknown fields, `null` values, an
+empty body, a blank title, a title over 200 characters, and a non-boolean
+`is_public` return 422. Both changes apply together. A rejected request changes
+neither. A non-admin gets 403, a guest gets 401, and a removed or unknown
+document gets 404. The response is the document read, which includes
+`is_public`. Replacing a file keeps `is_public`. Removing a document hides it and sets `is_public` to `false`.
+Republishing a removed policy restores the same document, still private until
+staff make it public again. Earlier versions and acceptance evidence are never deleted.
+
+Two anonymous routes serve public documents. Guests and signed-in users get the
+same results. Neither route needs a token.
+
+`GET /api/tournament-documents` lists documents. Query parameters:
+
+| Parameter | Rule |
+| --- | --- |
+| `name` | Optional, 1 to 200 characters. Case-insensitive substring match on the title. |
+| `limit` | 1 to 100, default 20. |
+| `offset` | 0 or more, default 0. |
+
+The response mirrors the tournament list. It is ordered by tournament start,
+tournament ID, then document ID. `total` counts every match, before paging.
+
+```json
+{
+  "items": [
+    {
+      "document_id": 12,
+      "tournament_id": 3,
+      "tournament_name": "Monomachia 2027",
+      "title": "Venue Map",
+      "purpose": null,
+      "original_file_name": "venue.pdf",
+      "content_type": "application/pdf",
+      "size_bytes": 48211
+    }
+  ],
+  "total": 1,
+  "limit": 20,
+  "offset": 0
+}
+```
+
+`purpose` is `rules`, `cancellation_policy`, or `null` for an additional
+document. A list contains a document only when it is current, public, and in a
+tournament that is not internal. Internal tournaments never appear, even for
+staff, because this is a public API. Invalid parameters return 422.
+
+`GET /api/tournament-documents/{document_id}/download-url` takes the
+`document_id` from the list, not a version ID. It returns the signed GET URL of
+the current version, in the same shape as other download routes:
+
+```json
+{ "download_url": "https://...", "content_type": "application/pdf", "expires_in_seconds": 900 }
+```
+
+An unknown, private, removed, or internal-tournament document returns 404.
+Making a document private stops new links at once. A link already issued stays
+valid until it expires. Landing builds the list from the first route and opens
+files from the second.
+
+These routes read only tournament documents and their archived files. They never
+reach registration documents, payment proofs, or parental consent forms.
 
 ### Registration documents
 
@@ -441,7 +519,8 @@ results stay locked.
 ## Code and persistence boundaries
 
 `routers/__init__.py` assembles the routes. `routers/anonymous.py` owns catalog
-and policy-document reads available to guests. `routers/authenticated.py` owns
+and policy-document reads available to guests, including public document
+discovery and download routes. `routers/authenticated.py` owns
 signed-in registration and participant-document routes. `routers/staff.py` owns
 staff configuration, policy publication, and staff workflows. Each staff route
 requires admin access. Services also enforce record-level rules.

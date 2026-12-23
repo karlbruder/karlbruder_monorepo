@@ -27,6 +27,7 @@ type DocumentUploadProps = {
   document?: {
     id: number;
     document_id: number;
+    is_public: boolean;
     title: string;
     original_file_name: string;
   };
@@ -67,7 +68,7 @@ export function StaffDocumentUpload({
   const [removing, setRemoving] = useState(false);
   const [managementError, setManagementError] = useState(false);
   const [saved, setSaved] = useState<
-    "published" | "updated" | "removed" | null
+    "documentPublished" | "titleUpdated" | "documentRemoved" | "documentPublic" | "documentPrivate" | null
   >(null);
   const [error, setError] = useState<
     "empty" | "large" | "type" | "name" | "publish" | null
@@ -165,7 +166,7 @@ export function StaffDocumentUpload({
 
       if (scope.isCurrent()) {
         closeForm();
-        setSaved("published");
+        setSaved("documentPublished");
       }
     } catch (caught) {
       if (!scope.isCurrent()) return;
@@ -175,6 +176,20 @@ export function StaffDocumentUpload({
 
       setError(status === 413 ? "large" : status === 415 ? "type" : "publish");
     }
+  }
+
+  function changeVisibility(isPublic: boolean) {
+    if (pending || !document) return;
+
+    const scope = captureSessionScope();
+    setSaved(null);
+    manage.mutate({ action: "visibility", isPublic }, {
+      onSuccess: () => {
+        if (scope.isCurrent()) {
+          setSaved(isPublic ? "documentPublic" : "documentPrivate");
+        }
+      },
+    });
   }
 
   async function changeDocument(action: "rename" | "remove") {
@@ -192,7 +207,7 @@ export function StaffDocumentUpload({
 
       setEditing(false);
       setRemoving(false);
-      setSaved(action === "rename" ? "updated" : "removed");
+      setSaved(action === "rename" ? "titleUpdated" : "documentRemoved");
 
       if (action === "rename") {
         restoreEditFocus.current = true;
@@ -284,6 +299,7 @@ export function StaffDocumentUpload({
               if (open) {
                 closeForm();
               } else {
+                setSaved(null);
                 publish.reset();
                 setOpen(true);
               }
@@ -295,14 +311,27 @@ export function StaffDocumentUpload({
       )}
     >
 
-      {(publish.isSuccess || saved) && !open && !editing && !removing && (
-        <p className="staff-policy-saved" role="status">
-          {saved === "removed"
-            ? t("documentRemoved")
-            : saved === "updated"
-              ? t("titleUpdated")
-              : t("documentPublished")}
-        </p>
+      {document && !open && !editing && !removing && (
+        <div className="staff-policy-visibility">
+          <label>
+            <input
+              type="checkbox"
+              checked={document.is_public ?? false}
+              disabled={pending}
+              aria-describedby={`${inputId}-visibility-hint`}
+              onChange={(event) => changeVisibility(event.target.checked)}
+            />
+            {t("visibleToPublic")}
+          </label>
+          <p id={`${inputId}-visibility-hint`}>{t("publicDocumentHint")}</p>
+          {manage.isError && manage.variables.action === "visibility" && (
+            <p role="alert">{t("visibilityFailed")}</p>
+          )}
+        </div>
+      )}
+
+      {saved && !open && !editing && !removing && (
+        <p className="staff-policy-saved" role="status">{t(saved)}</p>
       )}
 
       {editing && (

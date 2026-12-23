@@ -5,6 +5,7 @@ import {
   getStaffPolicyDocuments,
   manageTournamentDocument,
   publishStaffTournamentDocument,
+  type ManageDocumentAction,
   type StaffPolicyDocument,
   type StaffPolicyDocuments,
 } from "@/features/tournament/api/staff-tournaments";
@@ -53,7 +54,7 @@ export function useManageTournamentDocument(userId: string, tournamentId: number
   const client = useQueryClient();
   return useMutation({
     onMutate: () => captureSessionScope(),
-    mutationFn: (action: { action: "rename"; title: string } | { action: "remove" } | { action: "replace"; file: File; purpose?: DocumentPurpose }) =>
+    mutationFn: (action: ManageDocumentAction) =>
       manageTournamentDocument(userId, tournamentId, documentId, action),
     onSuccess: async (_result, _action, scope) => {
       if (!scope.isCurrent()) return;

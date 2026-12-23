@@ -46,27 +46,27 @@ PolicyVersions = dict[str, PolicyVersionDescriptor]
 
 
 def current_policy_versions(
-    session: Session, tournament_ids: list[int]
+    session: Session, tournament_ids: list[int], *, public_only: bool = False
 ) -> dict[int, PolicyVersions]:
+    """Snapshot each tournament's current policy versions.
+
+    Guest views pass public_only so that private documents leave no trace.
+    """
     if not tournament_ids:
         return {}
-    documents = (
-        session.scalars(
-            select(TournamentDocument)
-            .where(
-                TournamentDocument.tournament_id.in_(tournament_ids),
-                TournamentDocument.purpose.in_(("rules", "cancellation_policy")),
-            )
-            .options(
-                joinedload(TournamentDocument.versions)
-                .joinedload(TournamentDocumentVersion.archive)
-                .joinedload(ArchivedFile.file)
-            )
-            .execution_options(populate_existing=True)
-        )
-        .unique()
-        .all()
+    query = select(TournamentDocument).where(
+        TournamentDocument.tournament_id.in_(tournament_ids),
+        TournamentDocument.purpose.in_(("rules", "cancellation_policy")),
+        TournamentDocument.is_current.is_(True),
     )
+    if public_only:
+        query = query.where(TournamentDocument.is_public.is_(True))
+    query = query.options(
+        joinedload(TournamentDocument.versions)
+        .joinedload(TournamentDocumentVersion.archive)
+        .joinedload(ArchivedFile.file)
+    ).execution_options(populate_existing=True)
+    documents = session.scalars(query).unique().all()
     snapshots: dict[int, PolicyVersions] = {
         tournament_id: {} for tournament_id in tournament_ids
     }

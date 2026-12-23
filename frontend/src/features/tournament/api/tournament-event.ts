@@ -6,6 +6,7 @@ export type DocumentPurpose = PolicyPurpose;
 export type AdditionalTournamentDocument = {
   id: number;
   document_id: number;
+  is_public: boolean;
   title: string;
   original_file_name: string;
   content_type: string;

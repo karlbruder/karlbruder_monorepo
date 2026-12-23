@@ -816,15 +816,26 @@ class AdditionalDocumentPublish(PolicyDocumentPublish):
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
-class DocumentTitleUpdate(BaseModel):
+class DocumentUpdate(BaseModel):
+    """Staff change to one document. Supply a title, a visibility, or both."""
+
     model_config = ConfigDict(extra="forbid")
-    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)] | None = None
+    is_public: StrictBool | None = None
+
+    @model_validator(mode="after")
+    def require_a_change(self) -> DocumentUpdate:
+        supplied = {name: getattr(self, name) for name in self.model_fields_set}
+        if not supplied or any(value is None for value in supplied.values()):
+            raise ValueError("Supply a title or is_public, without null values")
+        return self
 
 
 class AdditionalDocumentRead(BaseModel):
     id: int
     document_id: int
     title: str
+    is_public: bool
     original_file_name: str
     content_type: str
     size_bytes: int
@@ -836,6 +847,7 @@ def additional_document_read(version) -> AdditionalDocumentRead:
         id=version.id,
         document_id=version.document.id,
         title=version.document.title,
+        is_public=version.document.is_public,
         original_file_name=file.original_file_name,
         content_type=file.content_type,
         size_bytes=file.size_bytes,
@@ -847,6 +859,7 @@ class PolicyDocumentRead(BaseModel):
     document_id: int
     title: str
     purpose: str
+    is_public: bool
     original_file_name: str
     content_type: str
     size_bytes: int
@@ -854,7 +867,36 @@ class PolicyDocumentRead(BaseModel):
 
 def policy_document_read(document) -> PolicyDocumentRead:
     file = document.archive.file
-    return PolicyDocumentRead(id=document.id, document_id=document.document.id, title=document.document.title, purpose=document.document.purpose, original_file_name=file.original_file_name, content_type=file.content_type, size_bytes=file.size_bytes)
+    return PolicyDocumentRead(
+        id=document.id,
+        document_id=document.document.id,
+        title=document.document.title,
+        purpose=document.document.purpose,
+        is_public=document.document.is_public,
+        original_file_name=file.original_file_name,
+        content_type=file.content_type,
+        size_bytes=file.size_bytes,
+    )
+
+
+class PublicDocumentRead(BaseModel):
+    """A document staff made public. Carries no registration or payment data."""
+
+    document_id: int
+    tournament_id: int
+    tournament_name: str
+    title: str
+    purpose: str | None
+    original_file_name: str
+    content_type: str
+    size_bytes: int
+
+
+class PublicDocumentList(BaseModel):
+    items: list[PublicDocumentRead]
+    total: int
+    limit: int
+    offset: int
 
 
 class SummaryCounts(BaseModel):

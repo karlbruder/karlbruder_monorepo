@@ -584,7 +584,7 @@ it('keeps the policy control pending until the file body arrives and reports an 
 })
 
 it('opens a custom document from its tile without adding a declaration', async () => {
-  const guide = { id: 23, document_id: 23, title: "Competitor's Guide", original_file_name: 'guide.pdf', content_type: 'application/pdf' }
+  const guide = { id: 23, document_id: 23, is_public: false, title: "Competitor's Guide", original_file_name: 'guide.pdf', content_type: 'application/pdf' }
   const signedUrl = 'https://files.example.test/guide'
   const objectUrl = 'blob:http://localhost/guide'
   const request = vi.fn()

@@ -39,7 +39,13 @@ Staff can choose a cover, tags, rules, cancellation policy and additional docume
 - Accept PDF, JPEG or PNG up to 10 MiB per document. Titles must contain 1 to 200 characters after trimming. Renaming preserves the file and version. Replacement preserves the title and document identity. Removal hides the document. Republishing a policy restores its identity. Preserve archived files and [acceptance evidence](consent-and-privacy.md#rules). A failed change leaves the previous state intact.
 - Staff can independently upload, replace or remove a JPEG or PNG cover up to 10 MiB. Use the shared [private archive](../decisions/0008-shared-files-and-archives.md). Display the cover on tournament cards and competition pages. Exclude it from declarations and registration documents.
 
-Signed-in viewers see the document section on the event and registration screens only when they can open at least one file. Identify each file by title and format. Indicate that it opens in a new tab and check access when opened. In a visible section mark missing policies “conteúdo ainda não disponível”. Additional files require sign-in and event access.
+Signed-in viewers see the document section on the event and registration screens only when they can open at least one file. Identify each file by title and format. Indicate that it opens in a new tab and check access when opened. In a visible section mark missing policies “conteúdo ainda não disponível”. Opening additional files through the tournament requires sign-in and event access. Guests can open only current public policies there.
+
+### Public document access
+
+Only guild staff can make a current policy or additional document public. All documents start private. Explain before selection that anyone can open a public file without signing in. Staff can change visibility alone or with the title. A failed change preserves both. Replacing a file keeps its visibility. Removing it clears visibility, even if staff later restore the policy.
+
+Visitors can search public documents across tournaments by title and see the tournament, title, file name, format and size. Only the current file is available. Revoking access stops new download links immediately. Existing links work until expiry. Internal tournament files, registration uploads, payment proofs and guardian forms remain private regardless of the selection.
 
 ## User flow
 
@@ -79,6 +85,7 @@ Visitors can open event details and [permitted results](results.md#confirmed-dir
 - **CAT-AC-019:** On the scheduled start day of an internal event, a member cannot open the competition, even by direct link, until staff select Start now. Members cannot start it. Starting early also opens access without moving the scheduled dates. Public events have no start button.
 - **CAT-AC-020:** An event runs 16–17 January. Publishing one of two disciplines on the 16th leaves it Live. Publishing the second that day immediately shows Concluded. Both dates remain unchanged.
 - **CAT-AC-021:** If results are outstanding on 18 January, the same event shows Concluded. Staff can still finish matches and publish results. No unpublished podium appears.
+- **CAT-AC-022:** A guest cannot find or open a private document. After staff make it public, the guest can find it by title and open its current file. Replacement offers only the new file. Revocation or removal prevents new links. Repeat with an internal tournament and verify that the document stays unavailable to guests.
 
 ## Deferred questions
 

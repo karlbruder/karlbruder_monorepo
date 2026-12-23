@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, String, UniqueConstraint, true
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, String, UniqueConstraint, false, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db.base import BaseModel
@@ -31,6 +31,8 @@ class TournamentDocument(BaseModel):
     title: Mapped[str] = mapped_column(String(200), nullable=False)
 
     is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
+    # Staff opt in per document. Anonymous visitors only reach public documents.
+    is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
 
     versions: Mapped[list[TournamentDocumentVersion]] = relationship(
         back_populates="document",
