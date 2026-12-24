@@ -61,8 +61,7 @@ it("applies, adjusts and removes a fighter's card deductions before saving", asy
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} penalties={penalties} mutatePenalty={mutatePenalty} />);
   expect(screen.getByText("-1")).toBeInTheDocument();
   expect(screen.getAllByText("Cartão amarelo")).toHaveLength(3);
-  fireEvent.change(screen.getByLabelText("Desconto do cartão de Felipe (atleta A)"), { target: { value: "2" } });
-  fireEvent.click(screen.getByRole("button", { name: "Adicionar penalidade para Felipe (atleta A)" }));
+  fireEvent.click(screen.getByRole("button", { name: "Amarelo −2 para Felipe (atleta A)" }));
   await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
     action: "create",
     body: { competitor_id: 1, match_id: 1, color: "yellow", deduction: 2, context: null },
@@ -183,6 +182,23 @@ it("reopens a confirmed match and keeps audience penalty context private", async
   rerender(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Ana", 2: "Bia" }} clubs={{}} admin={false} act={act} busy={false} close={() => {}} points={{ limbs: 1, torso: 3, head: 3 }} penalties={penalties} />);
   expect(screen.queryByText("staff only")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Reabrir luta" })).not.toBeInTheDocument();
+});
+
+it("records an absence from a dedicated button and can clear it", async () => {
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
+  const save = vi.fn(async () => {});
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} />);
+  const absence = screen.getByRole("button", { name: "Ausência de Felipe" });
+  fireEvent.click(absence);
+  expect(absence).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Confirmar resultado" })).toBeEnabled();
+  fireEvent.click(absence);
+  expect(absence).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(screen.getByRole("button", { name: "Ausência de ambos" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar resultado" }));
+  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", outcome: "both_absent", confirmed: true })));
 });
 
 it("shows localized match errors instead of backend details", async () => {

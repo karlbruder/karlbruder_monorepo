@@ -155,9 +155,28 @@ export function MatchDetail({
           <label className="bc-time-field"><span>{tr("timeS")}</span><input aria-label={tr("exchangeTimeAria", { number: i + 1 })} type="number" min={0} max={phase === "final_ties" || phase === "tag_ties" ? undefined : timeLimit} step={1} placeholder="—" value={exchange.seconds ?? ""} onChange={e => update(i, { seconds: e.target.value === "" ? null : Number(e.target.value) })} /></label>
           <button type="button" className="bc-remove" aria-label={tr("removeExchangeAria", { number: i + 1 })} onClick={() => { setFeedback(null); setExchanges(old => old.filter((_, j) => j !== i)); }}>{tr("remove")}</button>
         </div>))}</div>
-        <details className="bc-absences"><summary>{tr("absences")}</summary>
-          <label className="bc-penalty-outcome">{tr("result")}<select value={outcome} onChange={e => { setFeedback(null); setOutcome(e.target.value); }}><option value="normal">{tr("normal")}</option><option value="a_absent">{tr("absenceOf")} {names[m.a]}</option><option value="b_absent">{tr("absenceOf")} {names[m.b]}</option><option value="both_absent">{tr("bothAbsent")}</option></select></label>
-        </details>
+        <div className="bc-absences">
+          <h3>{tr("absences")}</h3>
+          <div className="bc-absence-actions">
+            {([
+              ["a_absent", `${tr("absenceOf")} ${names[m.a]}`],
+              ["b_absent", `${tr("absenceOf")} ${names[m.b]}`],
+              ["both_absent", tr("bothAbsent")],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={outcome === value}
+                onClick={() => { setFeedback(null); setOutcome(current => current === value ? "normal" : value); }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {outcome !== "normal" && outcome !== "a_walkover" && outcome !== "b_walkover" && (
+            <p className="bc-muted">{tr("absenceSelectedHelp")}</p>
+          )}
+        </div>
         <label className="bc-check"><input type="checkbox" checked={expired} onChange={e => { setFeedback(null); setExpired(e.target.checked); }} /> {tr("timeExpired")}</label>
         {!canConfirm && <p className="bc-muted">{tr("resultConfirmationRequirements")}</p>}
         <p className="bc-muted">{tr("lastSavedScore")}: {m.score_a} × {m.score_b}</p>

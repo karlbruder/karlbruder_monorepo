@@ -8,13 +8,17 @@ type PenaltyChange =
   | { action: "update"; penaltyId: number; body: { competitor_id: number; color: PenaltyColor; deduction?: number | null; match_id?: number | null; phase?: Phase | null; context?: string | null } }
   | { action: "delete"; penaltyId: number };
 
-const MATCH_COLORS: PenaltyColor[] = ["warning", "yellow", "red", "black"];
+const DEDUCTIONS = [1, 2, 3] as const;
 
 function colorLabel(color: PenaltyColor, tr: (key: string) => string) {
   if (color === "warning") return tr("warning");
   if (color === "yellow") return tr("yellow");
   if (color === "red") return tr("red");
   return tr("black");
+}
+
+function needsDeduction(color: PenaltyColor) {
+  return color === "yellow" || color === "red";
 }
 
 export function MatchPenaltyList({
@@ -66,7 +70,7 @@ export function MatchPenaltyList({
                 />
               ))}
               {staff && mutatePenalty && (
-                <PenaltyForm
+                <PenaltyIssuePanel
                   athleteId={athleteId}
                   matchId={match.id}
                   athlete={athlete}
@@ -100,7 +104,6 @@ function PenaltyRow({
   const [color, setColor] = useState<PenaltyColor>(penalty.color);
   const [deduction, setDeduction] = useState(penalty.deduction ?? 1);
   const [context, setContext] = useState(penalty.context ?? "");
-  const needsDeduction = color === "yellow" || color === "red";
   return (
     <div className={`bc-penalty-card bc-penalty-${penalty.color}`}>
       <div className="bc-penalty-label">
@@ -140,26 +143,22 @@ function PenaltyRow({
                 competitor_id: penalty.competitor_id,
                 match_id: penalty.match_id,
                 color,
-                deduction: needsDeduction ? deduction : null,
+                deduction: needsDeduction(color) ? deduction : null,
                 context: context.trim() || null,
               },
             }).then(() => setEditing(false));
           }}
         >
-          <label>
-            {tr("penaltyColorForAthlete", { athlete })}
-            <select value={color} disabled={busy} onChange={event => setColor(event.target.value as PenaltyColor)}>
-              {MATCH_COLORS.map(option => <option key={option} value={option}>{colorLabel(option, tr)}</option>)}
-            </select>
-          </label>
-          {needsDeduction && (
-            <label>
-              {tr("penaltyDeductionForAthlete", { athlete })}
-              <select value={deduction} disabled={busy} onChange={event => setDeduction(Number(event.target.value))}>
-                {[1, 2, 3].map(value => <option key={value} value={value}>{value}</option>)}
-              </select>
-            </label>
-          )}
+          <PenaltyChoiceButtons
+            athlete={athlete}
+            busy={busy}
+            selectedColor={color}
+            selectedDeduction={needsDeduction(color) ? deduction : null}
+            onChoose={(nextColor, nextDeduction) => {
+              setColor(nextColor);
+              if (nextDeduction != null) setDeduction(nextDeduction);
+            }}
+          />
           <label>
             {tr("privatePenaltyContextForAthlete", { athlete })}
             <input value={context} disabled={busy} maxLength={2000} onChange={event => setContext(event.target.value)} />
@@ -174,7 +173,7 @@ function PenaltyRow({
   );
 }
 
-function PenaltyForm({
+function PenaltyIssuePanel({
   athleteId,
   matchId,
   athlete,
@@ -188,51 +187,90 @@ function PenaltyForm({
   mutatePenalty: (change: PenaltyChange) => Promise<unknown>;
 }) {
   const { t: tr } = useTranslation("competition");
-  const [color, setColor] = useState<PenaltyColor>("yellow");
-  const [deduction, setDeduction] = useState(1);
   const [context, setContext] = useState("");
-  const needsDeduction = color === "yellow" || color === "red";
+  const issue = (color: PenaltyColor, deduction: number | null) => {
+    if (busy) return;
+    void mutatePenalty({
+      action: "create",
+      body: {
+        competitor_id: athleteId,
+        match_id: matchId,
+        color,
+        deduction,
+        context: context.trim() || null,
+      },
+    }).then(() => setContext(""));
+  };
   return (
-    <form
-      className="bc-penalty-form"
-      onSubmit={event => {
-        event.preventDefault();
-        if (busy) return;
-        void mutatePenalty({
-          action: "create",
-          body: {
-            competitor_id: athleteId,
-            match_id: matchId,
-            color,
-            deduction: needsDeduction ? deduction : null,
-            context: context.trim() || null,
-          },
-        }).then(() => {
-          setContext("");
-          setDeduction(1);
-        });
-      }}
-    >
-      <label>
-        {tr("penaltyColorForAthlete", { athlete })}
-        <select value={color} disabled={busy} onChange={event => setColor(event.target.value as PenaltyColor)}>
-          {MATCH_COLORS.map(option => <option key={option} value={option}>{colorLabel(option, tr)}</option>)}
-        </select>
-      </label>
-      {needsDeduction && (
+    <div className="bc-penalty-issue">
+      <PenaltyChoiceButtons athlete={athlete} busy={busy} onChoose={issue} />
+      <details className="bc-penalty-note">
+        <summary>{tr("optionalPrivateNoteForAthlete", { athlete })}</summary>
         <label>
-          {tr("penaltyDeductionForAthlete", { athlete })}
-          <select value={deduction} disabled={busy} onChange={event => setDeduction(Number(event.target.value))}>
-            {[1, 2, 3].map(value => <option key={value} value={value}>{value}</option>)}
-          </select>
+          {tr("privatePenaltyContextForAthlete", { athlete })}
+          <input value={context} disabled={busy} maxLength={2000} onChange={event => setContext(event.target.value)} />
         </label>
-      )}
-      <label>
-        {tr("privatePenaltyContextForAthlete", { athlete })}
-        <input value={context} disabled={busy} maxLength={2000} onChange={event => setContext(event.target.value)} />
-      </label>
-      <button type="submit" disabled={busy}>{tr("addPenaltyForAthlete", { athlete })}</button>
-    </form>
+      </details>
+    </div>
+  );
+}
+
+function PenaltyChoiceButtons({
+  athlete,
+  busy,
+  selectedColor,
+  selectedDeduction,
+  onChoose,
+}: {
+  athlete: string;
+  busy: boolean;
+  selectedColor?: PenaltyColor;
+  selectedDeduction?: number | null;
+  onChoose: (color: PenaltyColor, deduction: number | null) => void;
+}) {
+  const { t: tr } = useTranslation("competition");
+  return (
+    <div className="bc-penalty-choices">
+      <div className="bc-penalty-choice-row">
+        <button
+          type="button"
+          className="bc-penalty-choice bc-penalty-choice-warning"
+          disabled={busy}
+          aria-pressed={selectedColor === "warning"}
+          aria-label={tr("issueWarningForAthlete", { athlete })}
+          onClick={() => onChoose("warning", null)}
+        >
+          {tr("warningCard")}
+        </button>
+        <button
+          type="button"
+          className="bc-penalty-choice bc-penalty-choice-black"
+          disabled={busy}
+          aria-pressed={selectedColor === "black"}
+          aria-label={tr("issueBlackForAthlete", { athlete })}
+          onClick={() => onChoose("black", null)}
+        >
+          {tr("blackCard")}
+        </button>
+      </div>
+      {(["yellow", "red"] as const).map(color => (
+        <div className="bc-penalty-choice-row" key={color}>
+          {DEDUCTIONS.map(deduction => (
+            <button
+              key={deduction}
+              type="button"
+              className={`bc-penalty-choice bc-penalty-choice-${color}`}
+              disabled={busy}
+              aria-pressed={selectedColor === color && selectedDeduction === deduction}
+              aria-label={tr(color === "yellow" ? "issueYellowForAthlete" : "issueRedForAthlete", { athlete, deduction })}
+              onClick={() => onChoose(color, deduction)}
+            >
+              {tr(color === "yellow" ? "yellowCardDeduction" : "redCardDeduction", { deduction })}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }
 

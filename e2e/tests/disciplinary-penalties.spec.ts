@@ -89,8 +89,7 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
 
   for (const deduction of ['3', '3', '3']) {
-    await page.getByLabel(`Desconto do cartão de ${athleteA} (atleta A)`).selectOption(deduction)
-    await page.getByRole('button', { name: `Adicionar penalidade para ${athleteA} (atleta A)` }).click()
+    await page.getByRole('button', { name: `Amarelo −${deduction} para ${athleteA} (atleta A)` }).click()
     await expect(page.getByText('Penalidade salva.')).toBeVisible()
   }
   await page.getByRole('button', { name: 'Cabeça +3' }).first().click()
@@ -102,10 +101,9 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   await expect(page.getByText('Placar provisório salvo.')).toBeVisible()
   await capture(page, testInfo, '01-three-yellow-cards-net-minus-one')
 
-  await page.getByLabel(`Cor do cartão de ${athleteA} (atleta A)`).selectOption('red')
-  await page.getByLabel(`Desconto do cartão de ${athleteA} (atleta A)`).selectOption('3')
+  await page.getByText(`Nota privada opcional de ${athleteA} (atleta A)`).click()
   await page.getByLabel(`Contexto privado de ${athleteA} (atleta A)`).fill('staff only note')
-  await page.getByRole('button', { name: `Adicionar penalidade para ${athleteA} (atleta A)` }).click()
+  await page.getByRole('button', { name: `Vermelho −3 para ${athleteA} (atleta A)` }).click()
   await expect(page.getByText(`${athleteA} recebeu um cartão que encerra a luta.`)).toBeVisible()
   page.once('dialog', dialog => dialog.accept())
   await page.getByRole('button', { name: 'Confirmar resultado' }).click()
