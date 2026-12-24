@@ -29,6 +29,7 @@ from .round import Round
 from .round_arena import RoundArena
 from .match import Match
 from .match_exchange import MatchExchange
+from .penalty import Penalty
 
 __all__ = [
     "Tournament",
@@ -60,4 +61,5 @@ __all__ = [
     "RoundArena",
     "Match",
     "MatchExchange",
+    "Penalty",
 ]

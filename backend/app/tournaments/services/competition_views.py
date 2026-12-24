@@ -61,6 +61,21 @@ def projection(tournament, settings, row, state, staff=False):
                     published_competitor_ids.update((m["a"], m["b"]))
                     m.pop("judge_club_conflict_count", None)
                     m.pop("judge_or_competitor_club_missing", None)
+        safe["penalties"] = [
+            {
+                key: penalty[key]
+                for key in (
+                    "id",
+                    "competitor_id",
+                    "match_id",
+                    "phase_id",
+                    "color",
+                    "deduction",
+                )
+            }
+            for penalty in safe.get("penalties") or []
+            if penalty.get("competitor_id") in published_competitor_ids
+        ]
         safe["participants"] = [
             {"id": p["id"], "name": p["name"], "club": p["club"], "active": p["active"]}
             for p in safe["participants"]
@@ -84,7 +99,7 @@ def projection(tournament, settings, row, state, staff=False):
                 row["id"],
             )
         )
-    return {
+    projected = {
         "tournament": {
             "id": tournament.id,
             "name": tournament.name,
@@ -111,6 +126,9 @@ def projection(tournament, settings, row, state, staff=False):
             for r in safe[phase]
         },
     }
+    if not staff:
+        projected["state"].pop("phase_ids", None)
+    return projected
 
 
 def modality_for(settings, modality):

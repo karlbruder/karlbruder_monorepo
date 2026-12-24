@@ -1,7 +1,7 @@
 # Tournament results
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-24
 
 Athletes and spectators need to follow matches as they happen and know which scores count. Guild staff need to publish standings and correct mistakes without losing the original result.
 
@@ -16,8 +16,8 @@ Athletes and spectators need to follow matches as they happen and know which sco
 - **RES-007:** Staff enter and confirm match results manually. Importing a roster does not import results.
 - **RES-008:** Each successful provisional save automatically updates the score and exchange history together for viewers following the match. No separate publication is required. Pending, failed and unsaved edits stay private.
 - **RES-009:** Confirmation makes a match official and counts it once in the standings. Staff explicitly publish final results for each discipline after its required matches, ties and reviews are settled. Each discipline’s podium appears independently. Publishing the last discipline concludes the event under CAT-016. A calendar deadline never substitutes for publication.
-- **RES-010:** Staff can reopen a confirmed match with a reason, even after final publication. Mark affected results under review. Retain the prior result and record who changed it, when and why. Recalculate standings and require staff to review affected pairings, qualifiers, ties and podiums under [TC-019 and TC-020](competition.md#rules). Update viewers when the correction is confirmed. A corrected final publication requires a separate staff action. Keep the prior version identifiable as superseded.
-- **RES-011:** Results may show display name, club, category, competition activity, phase, round, Arena, elapsed time, exchanges, scores, sporting sanctions, match status and placement. Exclude registration identifiers, birth dates, private incident reasons, judge conflict details and staff history. Apply [PRIV-006 and PRIV-010](consent-and-privacy.md#rules), including safeguards for minors.
+- **RES-010:** Staff can correct a confirmed match or penalty, even after final publication. Mark affected results under review. Recalculate standings and require staff to review affected pairings, qualifiers, ties and podiums under [TC-019 and TC-020](competition.md#rules). Update viewers when the correction is confirmed. A corrected final publication requires a separate staff action. The last published result stays under review until that republication.
+- **RES-011:** Results may show display name, club, category, competition activity, phase, round, Arena, elapsed time, exchanges, scores, sporting sanctions, match status and placement. Exclude registration identifiers, birth dates, private incident context, judge conflict details and staff identity. Apply [PRIV-006 and PRIV-010](consent-and-privacy.md#rules), including safeguards for minors.
 - **RES-012:** Distinguish results pending publication from information that failed to load or refresh. Never present stale information as current or show another event’s results.
 - **RES-013:** Staff may add or replace an HTTPS YouTube match link after confirming permission to publish the video. They can remove the link at any time. These actions remain available after final publication and leave scores unchanged. Permission to publish results alone does not authorize recording or broadcast. See [Monomachia coverage](events/monomachia-2027.md#participation-and-coverage).
 

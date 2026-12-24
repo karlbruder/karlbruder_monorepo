@@ -1,5 +1,6 @@
 """Apply the published scoring rules to an ordered exchange list."""
 
+from .penalty_effects import apply_yellow_deductions, interrupting_competitors
 from .sporting_errors import fail
 
 
@@ -34,16 +35,38 @@ def score_match(state, m, data):
             if points and first is None:
                 first = m[item["side"]]
         item["number"] = index + 1
+    interrupted = interrupting_competitors(state, m)
     if (
         data["confirmed"]
         and data["outcome"] == "normal"
+        and not interrupted
         and sum(a["kind"] != "inconclusive" for a in exchanges) < limit
         and not data["time_expired"]
     ):
         fail("Reach the exchange limit or confirm that time expired.")
+    if data["confirmed"] and len(interrupted) == 2:
+        fail("Both athletes have an interrupting card. Record an explicit decision.")
+    net_a, net_b = apply_yellow_deductions(state, m, scores[0], scores[1])
     m.update(data)
     m.update(
-        score_a=scores[0] - data["yellow_a"],
-        score_b=scores[1] - data["yellow_b"],
+        score_a=net_a,
+        score_b=net_b,
         first_blood=first,
     )
+
+
+def rescore_saved_match(state, match, points, control_points):
+    scores = [0, 0]
+    first = None
+    for item in match.get("exchanges") or []:
+        if item["kind"] in ("none", "inconclusive"):
+            continue
+        awarded = control_points if item["kind"] == "control" else points[item["kind"]]
+        pos = 0 if item["side"] == "a" else 1
+        scores[pos] += awarded
+        if awarded and first is None:
+            first = match[item["side"]]
+    net_a, net_b = apply_yellow_deductions(state, match, scores[0], scores[1])
+    match["score_a"] = net_a
+    match["score_b"] = net_b
+    match["first_blood"] = first

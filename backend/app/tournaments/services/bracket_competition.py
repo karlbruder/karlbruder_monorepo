@@ -24,6 +24,8 @@ def new_state(points):
         "qualification_round_count": None,
         "completed": False,
         "published": False,
+        "penalties": [],
+        "phase_ids": {},
     }
 
 
@@ -39,10 +41,6 @@ def match(a, b):
         "video": "",
         "outcome": "normal",
         "first_blood": None,
-        "yellow_a": 0,
-        "yellow_b": 0,
-        "red_a": 0,
-        "red_b": 0,
     }
 
 

@@ -12,6 +12,7 @@ from app.tournaments.models import (
     Competitor,
     Match,
     MatchExchange,
+    Penalty,
     Phase,
     RoundArena,
     SwissPlanPairing,
@@ -291,9 +292,30 @@ def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dic
             select(Phase).where(Phase.bracket_id == bracket.id)
         )
     }
+    state["phase_ids"] = {kind: phase.id for kind, phase in phases.items()}
     for kind in PHASE_KINDS:
         phase = phases.get(kind)
         state[kind] = _rounds_from_phase(session, phase) if phase is not None else []
+    state["penalties"] = [
+        {
+            "id": penalty.id,
+            "competitor_id": penalty.competitor_id,
+            "match_id": penalty.match_id,
+            "phase_id": penalty.phase_id,
+            "color": penalty.color,
+            "deduction": penalty.deduction,
+            "context": penalty.context,
+            "issued_by_user_id": (
+                str(penalty.issued_by_user_id) if penalty.issued_by_user_id else None
+            ),
+        }
+        for penalty in session.scalars(
+            select(Penalty)
+            .join(Competitor)
+            .where(Competitor.bracket_id == bracket.id)
+            .order_by(Penalty.id)
+        )
+    ]
     state["qualification_round_count"] = bracket.qualification_round_count
     if bracket.qualification_field_size is not None:
         state["qualification_field_size"] = bracket.qualification_field_size
@@ -424,10 +446,6 @@ def _match_from_row(
         "video": match.video,
         "outcome": match.outcome,
         "first_blood": match.first_blood_competitor_id,
-        "yellow_a": match.yellow_a,
-        "yellow_b": match.yellow_b,
-        "red_a": match.red_a,
-        "red_b": match.red_b,
     }
     if match.time_expired:
         data["time_expired"] = True
@@ -697,14 +715,7 @@ def _save_phases(session: Session, bracket: Bracket, state: dict) -> None:
                 match.judge_or_competitor_club_missing = item.get(
                     "judge_or_competitor_club_missing"
                 )
-                for field in (
-                    "score_a",
-                    "score_b",
-                    "yellow_a",
-                    "yellow_b",
-                    "red_a",
-                    "red_b",
-                ):
+                for field in ("score_a", "score_b"):
                     setattr(match, field, item.get(field, 0))
                 match.confirmed = bool(item.get("confirmed"))
                 match.time_expired = bool(item.get("time_expired"))

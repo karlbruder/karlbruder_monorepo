@@ -67,8 +67,20 @@ class Action(StrictModel):
     time_expired: bool = False
     confirmed: bool = False
     outcome: Literal["normal", "a_absent", "b_absent", "both_absent"] = "normal"
-    yellow_a: int = Field(default=0, ge=0, le=3)
-    yellow_b: int = Field(default=0, ge=0, le=3)
-    red_a: int = Field(default=0, ge=0, le=3)
-    red_b: int = Field(default=0, ge=0, le=3)
     video: str = Field(default="", max_length=1000)
+
+
+class PenaltyWrite(StrictModel):
+    revision: int = Field(ge=0)
+    competitor_id: int = Field(gt=0, strict=True)
+    color: Literal["warning", "yellow", "red", "black"]
+    deduction: int | None = Field(default=None, strict=True)
+    match_id: int | None = Field(default=None, gt=0, strict=True)
+    phase: Literal["qualification", "finals", "qualification_ties", "final_ties"] | None = (
+        None
+    )
+    context: str | None = Field(default=None, max_length=2000)
+
+
+class PenaltyDelete(StrictModel):
+    revision: int = Field(ge=0)

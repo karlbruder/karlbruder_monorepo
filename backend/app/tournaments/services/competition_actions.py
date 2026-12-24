@@ -278,10 +278,6 @@ def apply_competition_action(
                                     "time_expired",
                                     "confirmed",
                                     "outcome",
-                                    "yellow_a",
-                                    "yellow_b",
-                                    "red_a",
-                                    "red_b",
                                 }
                             ),
                             "video": video_url(p.video),

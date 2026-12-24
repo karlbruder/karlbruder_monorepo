@@ -40,10 +40,6 @@ def finish_round(s, r):
                 "confirmed": True,
                 "time_expired": True,
                 "outcome": "normal",
-                "yellow_a": 0,
-                "yellow_b": 0,
-                "red_a": 0,
-                "red_b": 0,
                 "video": "",
             },
         )
@@ -139,10 +135,6 @@ def test_provisional_score_updates_and_confirmed_result_is_locked():
         "confirmed": False,
         "time_expired": False,
         "outcome": "normal",
-        "yellow_a": 0,
-        "yellow_b": 0,
-        "red_a": 0,
-        "red_b": 0,
         "video": "",
     }
     e.score_match(s, m, deepcopy(draft))
@@ -154,7 +146,7 @@ def test_provisional_score_updates_and_confirmed_result_is_locked():
     e.score_match(s, m, {**deepcopy(draft), "confirmed": True, "time_expired": True})
     snapshot = deepcopy(m)
     with pytest.raises(e.CompetitionError, match="result is confirmed"):
-        e.score_match(s, m, {**deepcopy(draft), "yellow_a": 2})
+        e.score_match(s, m, deepcopy(draft))
     assert m == snapshot
     assert m["confirmed"]
 
