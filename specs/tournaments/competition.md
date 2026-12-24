@@ -1,7 +1,7 @@
 # Tournament competition
 
 **Created**: 2026-11-19
-**Last updated**: 2026-12-23
+**Last updated**: 2026-12-24
 
 ## Goal
 
@@ -65,7 +65,7 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 ### Penalties and interrupted matches
 
 - **TC-033:** Staff record each warning or card separately for the affected athlete. Show the sanction history and apply each deduction once to the match score or phase standings under the event rules. Where the event permits a ranking penalty outside a match, staff apply it directly to the relevant phase.
-- **TC-034:** Distinguish absence before a match, withdrawal or inability to continue during it, and disqualification. Retain the partial score and exchange history when a match ends early. Apply the event’s ranking and participation rules to the recorded outcome. Marking an athlete inactive alone does not decide a match. A black card in one discipline does not disqualify the athlete from another.
+- **TC-034:** Distinguish pre-match absence, withdrawal or inability to continue, a match loss imposed by a sanction, and disqualification. Retain the partial score and exchange history when a match ends early. Apply the event’s ranking and participation rules to the recorded outcome. Marking an athlete inactive alone does not decide a match. A black card in one discipline does not disqualify the athlete from another.
 
 ### Shared view and consistency
 
@@ -82,7 +82,10 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 - **TC-028:** Staff can independently switch on or off two tournament preferences, avoiding opponents from the same club and avoiding assignments to a judge from either athlete’s club. Both start disabled. Staff can change either during competition. Apply changes to subsequent pairing or Arena calculations. Never silently change published rounds.
 - **TC-029:** When opponent club avoidance is enabled, minimize same-club matches in round one before comparing experience. Allow unavoidable same-club matches without an exception. When disabled, ignore club affiliation. From round two onward, use standings regardless of club or preference.
 - **TC-030:** When judge-club avoidance is enabled, prefer balanced assignments with fewer conflicting matches, then fewer conflicting athletes. Resolve equivalent allocations consistently. Use the same club comparisons for both preferences, including known aliases, accent differences and close spelling variants. Flag unknown judge or athlete affiliations as unverified. Disabling this preference removes club affiliation from Arena assignment. Neither setting changes results or standings.
-- **TC-031:** Seek a schedule without repeated opponents throughout Swiss qualification. If the application cannot establish a repeat-free schedule for the remaining rounds, stop and explain the issue. Only an explicit staff decision for that draw permits rematches. Keep the authorizing staff member identifiable. Minimize repeats when generating the authorized draw. Apply the same authorization requirement to manual changes.
+- **TC-031:** Repeat-free Swiss pairing is a tournament-wide setting, enabled by default and independent of both club preferences. Staff can change it during competition for subsequent draws. Published rounds stay unchanged.
+  - **On.** Seek a repeat-free schedule for the remaining qualification rounds. If the application cannot establish one, warn staff and pause. Staff may cancel or explicitly authorize rematches for this draw only. Identify who authorized the exception. Keep the setting on.
+  - **Off.** Permit rematches without a separate approval.
+  - In either mode, minimize repeats in generated draws whenever they are allowed. Apply the same permission rules to manual edits.
 
 ## Competition workflow
 
@@ -162,7 +165,7 @@ Use the existing tournament as context. Manual entries, external CSV and eligibl
 - **TC-AC-025:** A tournament configured for 100 competitors accepts a roster of 100, including a single valid CSV import. Reject a batch exceeding the remaining places without adding anyone from it.
 - **TC-AC-026:** With six athletes from one club and two from another, enabled club avoidance yields two cross-club matches and two unavoidable same-club matches. The round can proceed. In round two, changing only the athletes’ clubs does not change their pairing priority.
 - **TC-AC-027:** Both preferences start disabled. Enable both, then verify that switching off judge-club avoidance between rounds leaves opponent selection unchanged. Switching off opponent club avoidance leaves the judge preference unchanged. Published matches and assignments stay intact.
-- **TC-AC-028:** When the schedule cannot be established without repeats, declining authorization leaves the draw unchanged. Authorizing that draw allows repeats without granting permission for later rounds.
+- **TC-AC-028:** Four athletes have all faced one another after three Swiss rounds. With repeat-free pairing on, requesting round four warns staff. Cancelling leaves the draw unchanged. Approval permits only round four. Round five requires a fresh decision.
 - **TC-AC-029:** At capacity 100, the default is seven Swiss rounds even with only 30 active competitors. At capacity 60 it is six. An explicit target of five takes precedence in either tournament. With unlimited capacity, round one cannot be generated until staff enter a target.
 
 - **TC-AC-030:** A discipline with no override uses seven valid exchanges. Set an earlier phase to five and leave the final at seven. In an ordinary match, a sixth valid exchange is rejected in that earlier phase and accepted in the final. Later edits leave published limits intact.
@@ -172,6 +175,7 @@ Use the existing tournament as context. Manual entries, external CSV and eligibl
 - **TC-AC-032:** Two penalties of the same kind appear as separate decisions. Saving the match again leaves both deductions applied exactly once.
 - **TC-AC-033:** An interrupted match keeps its last score and exchanges. Staff and permitted viewers can distinguish its sporting outcome from a match that never started.
 - **TC-AC-034:** With 60 places and 55 confirmed registrations, selecting 40 athletes permits 20 manual additions. Selecting all 55 permits five. Neither choice changes registration status.
+- **TC-AC-035:** A new tournament starts with repeat-free pairing on and both club preferences off. Turn repeat-free pairing off and reload. Staff can generate or edit draws across disciplines without rematch approval. A generated draw avoids repeats when possible and otherwise minimizes them. Re-enable the setting and verify published rounds and club preferences stay unchanged.
 
 ## Feedback and exceptions
 

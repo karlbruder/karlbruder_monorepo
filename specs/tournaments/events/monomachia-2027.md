@@ -1,7 +1,7 @@
 # Monomachia Karlbrüder 2027
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-23
+**Last updated**: 2026-12-24
 
 Monomachia Karlbrüder 2027 uses the shared platform. The guild sets the event’s entry options, competition rules and coverage conditions.
 
@@ -54,7 +54,7 @@ Athletes may request multiple categories under [REG-020](../registration.md#rule
 | Poikilia | Athletes of underrepresented genders |
 | Hoplitai | Experienced athletes who meet at least two of the following criteria. They are 35 or older, have at least one child, or hold formal employment (carteira assinada). |
 
-See the [December regulation, v2 draft, p. 8](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v2).pdf) and [December participation conditions, v2, p. 3](../../../docs/monomachia-2027/Condições%20Complementares%20de%20Participação%20Monomachia%202027%20(v2).pdf).
+See the [December regulation, v3, pp. 8–9](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v3).pdf) and [December participation conditions, v2, p. 3](../../../docs/monomachia-2027/Condições%20Complementares%20de%20Participação%20Monomachia%202027%20(v2).pdf).
 
 ## Withdrawal and refunds
 
@@ -75,7 +75,7 @@ The [December cancellation policy, v2](../../../docs/monomachia-2027/Política%2
 
 ## Registration options
 
-- **MONO-025:** Monomachia 2027 has a maximum of **60 competitors** in the main phase. Apply this ceiling to confirmed competitor seats and to the official field. Staff build the roster from confirmed competition registrations. The organizers plan no manual or CSV entries for this event. Waitlisted athletes and Royalty Pass holders occupy no seats. See the [December regulation, v2 draft, pp. 5–6](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v2).pdf) and [capacity rules](../capacity-and-waitlist.md#rules).
+- **MONO-025:** Monomachia 2027 has a maximum of **60 competitors** in the main phase. Apply this ceiling to confirmed competitor seats and to the official field. Staff build the roster from confirmed competition registrations. The organizers plan no manual or CSV entries for this event. Waitlisted athletes and Royalty Pass holders occupy no seats. See the [December regulation, v3, pp. 5–6](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v3).pdf) and [capacity rules](../capacity-and-waitlist.md#rules).
 - **MONO-026:** Choose one option under [REG-019](../registration.md#rules). Social, Plena and Plus follow the same confirmation and waitlist rules. Spectator admission is free. The Royalty Pass is optional and cannot be used to enter the official competition under [TC-005](../competition.md#preparation-and-participation).
 
 The [December participation conditions, v2, p. 3](../../../docs/monomachia-2027/Condições%20Complementares%20de%20Participação%20Monomachia%202027%20(v2).pdf) define the benefits.
@@ -99,27 +99,30 @@ Não inclui participação no campeonato oficial. A entrada para espectadores pe
 
 ### Equipment
 
-Mandatory longsword equipment comprises a fencing mask with rear head and neck protection, rigid gorget, HEMA jacket or suitable gambeson, heavy longsword HEMA gloves, rigid elbow and forearm protection, rigid knee and shin protection, rigid groin protection, chest protector, HEMA pants, closed athletic shoes and a steel feder suitable for sporting combat. No skin may be exposed during matches. Organizers inspect and approve equipment and weapons. Detailed specifications, including weight, flexibility and pre-approved brands, and the full prize details are planned for publication by the end of December 2026.
+Mandatory longsword equipment comprises a fencing mask with rear head and neck protection, rigid gorget, HEMA jacket or suitable gambeson, heavy longsword HEMA gloves, rigid elbow and forearm protection, rigid knee and shin protection, rigid groin protection, chest protector, HEMA pants, closed athletic shoes and a steel feder suitable for sporting combat. No skin may be exposed during matches. Organizers inspect and approve equipment and weapons. The sword must be at most 140 cm overall, with a blade no longer than 105 cm and a maximum weight of 1,650 g. The flex test requires less than 18 kg of compression force at 15 cm lateral displacement without permanent deformation. See the [regulation, v3, pp. 19–20](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v3).pdf).
 
 ## Pending event information
 
-The full Plus package contents are not yet provided. See [organizer decisions on the December draft](#differences-from-the-december-regulation). Coverage disclosures and youth publication safeguards remain separate requirements. External correction notifications and exports remain deferred in their owning specifications.
+The full Plus package contents are not yet provided. See [organizer decisions on the December regulation](#differences-from-the-december-regulation). Coverage disclosures and youth publication safeguards remain separate requirements. External correction notifications and exports remain deferred in their owning specifications.
 
 ## Competition rules
 
-The user-selected current source is [the v2 regulation](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v2).pdf), internally dated 16 December 2026 and marked work in progress. Chapters 2, 3 and 5 govern the rules below. They supersede conflicting November prototype policies. Publication snapshots are a platform decision. These requirements are not evidence of implementation.
+The [regulation, v3](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v3).pdf), dated 23 December 2026, governs this edition subject to the organizer decisions below.
 
 - **MONO-006:** Configure 60 competitor places and **set the Swiss target to seven rounds**. Organizers aim to complete at least six and plan seven to give athletes more opportunities to compete. Six is an operational goal. Staff can explicitly end qualification early under [TC-011](../competition.md#rules). Four eligible athletes advance to a six-match round-robin final over three rounds.
-- **MONO-007:** Apply the scoring table below (December regulation, v2, pp. 10 and 13–14). A scoring exchange credits one athlete. Doubles and afterblows score zero. A restart after a ringout consumes no valid exchange. In close combat or grappling, the judge decides whether a valid hit occurred within three seconds and scores it by target. Warnings may apply independently to either athlete, both or neither.
-- **MONO-008:** The ordinary limits are seven valid exchanges or 120 seconds, whichever comes first. See MONO-018 for tied deciding matches. Start timing at the first Fight command (LUTEM). An ordinary Halt (ALTO) between exchanges leaves the clock running. The judge pauses time for leaving the Arena, equipment failure, falls, injury, illness, withdrawal or other safety interruptions and decides when to resume. A ringout restarts the same exchange. Organizers verbally call the current athletes and announce who fights next. See the December regulation, v2, pp. 12–14 and 21.
+- **MONO-007:** Apply the scoring table below (December regulation, v3, pp. 11 and 14–15). A scoring exchange credits one athlete. Doubles and afterblows score zero. A restart after a ringout consumes no valid exchange. In close combat or grappling, the judge decides whether a valid hit occurred within three seconds and scores it by target. Warnings may apply independently to either athlete, both or neither.
+- **MONO-008:** The ordinary limits are seven valid exchanges or 120 seconds, whichever comes first. See MONO-018 for tied deciding matches. Start timing at the first Fight command (LUTEM). An ordinary Halt (ALTO) between exchanges leaves the clock running. The judge pauses time for leaving the Arena, equipment failure, falls, injury, illness, withdrawal or other safety interruptions and decides when to resume. A ringout restarts the same exchange. Organizers verbally call the current athletes and announce who fights next. See the December regulation, v3, pp. 13–15 and 22.
 - **MONO-009:** For an ordinary ending, compare net match scores after yellow-card deductions. The higher score wins and equal scores remain a draw. Negative scores are valid. A judge-declared absence decides the winner independently of the score. Apply MONO-015 if an athlete cannot continue. Cancellation alone creates no sporting outcome. Result confirmation remains a separate staff action under TC-017.
 - **MONO-010:** Record verbal warnings for minor, unintentional, non-recurring faults. They carry no deduction. Judges assess severity, intent and repetition. No number of warnings or cards automatically triggers another sanction.
-- **MONO-011:** Each yellow card deducts up to three match points. Each red card deducts up to three ranking points. The judge sets the deduction for each card. Add the deductions, including repeated cards of the same color in one match. Neither color automatically ends a match or disqualifies an athlete.
-- **MONO-012:** An organizer’s black card immediately and definitively disqualifies the athlete. Exclude them from further participation, rankings and awards. Preserve all earlier match results, including opponents’ results. If a match is underway, keep the partial score and history. The opponent wins and receives one ranking point without bonus. Record explicit walkovers for already published future matches.
-- **MONO-013:** A normal victory earns 1 ranking point plus a margin bonus capped at 2, calculated as `(winner score - loser score) / 10.5`. A 0–0 draw gives both athletes zero ranking points. Any other equal score gives each 0.5. Defeat gives zero. Keep exact values for comparisons. For the bonus calculation only, replace each negative match score with zero. Preserve actual negative scores for the result and statistics. This is an explicit product-owner decision.
+- **MONO-011:** Each yellow card deducts one to three match points. Deductions accumulate and may leave a negative score. A red card during a match immediately ends it in defeat for the offender, even if leading. The judge also deducts up to three ranking points. The ranking total can become negative. Apply MONO-015 to the opponent and MONO-033 outside a match.
+- **MONO-012:** A black card immediately and definitively disqualifies the athlete. Organizers decide whether to issue it, including for match fixing. Exclude the athlete from further participation, rankings and awards. Preserve earlier results. Apply MONO-015 to an ongoing match and record explicit walkovers for already published future matches.
+- **MONO-013:** A normal victory earns 1 ranking point plus a margin bonus capped at 2, calculated as `(winner score - loser score) / 10.5`. A 0–0 draw gives both athletes zero ranking points. Any other equal score gives each 0.5. Defeat gives zero. Keep exact values for comparisons. For the bonus calculation only, replace each negative match score with zero. Preserve actual negative scores for the result and statistics. See v3, pp. 16 and 23.
 - **MONO-014:** Ranking points determine placement. An athlete earns one first blood for each match in which they score first. Use accumulated first bloods for Swiss pairing and to order already-qualified athletes with equal ranking points for the final schedule. The athlete with more first bloods takes the earlier seed. If first bloods are also equal, retain the existing automatic order for scheduling. Neither criterion decides qualification or awards.
-- **MONO-015:** A confirmed bye earns one ranking point without bonus. If the judge declares one athlete absent, the other wins and receives one ranking point without bonus. An absent athlete receives zero. If both are absent, neither receives points. If a match has started, preserve its score and history. When one athlete cannot continue, the other wins and earns one ranking point without bonus, regardless of who led. The withdrawing athlete earns zero. When neither can continue, neither earns ranking points, even with an unequal score. Retain earlier points and ranking positions for withdrawals and mark the withdrawal.
-- **MONO-016:** Staff enable opponent club avoidance before the first draw and review pairings and byes before publication. In round one, prefer different clubs, then similar declared years of practice. Allow unavoidable same-club matches. Unknown experience is distinct from zero. From round two, pair by equal or similar accumulated ranking points regardless of club. Use accumulated first bloods to break pairing ties only. See the December regulation, v2, pp. 6–7.
+- **MONO-015:** A bye earns one ranking point without bonus. Before the match, a declared absence gives the present athlete one point without bonus. An absent athlete earns zero. If neither appears, neither scores.
+  - During a match, preserve the partial score and exchanges. If the judge ends play for a withdrawal or a red or black card ends the match, the remaining athlete wins one ranking point. Add the MONO-013 bonus only if that athlete was ahead when play stopped. The other athlete earns no match credit. Apply any sanctions separately.
+  - Mark withdrawals and retain earlier ranking credit. If neither athlete can continue, neither receives match credit, regardless of the score.
+- **MONO-016:** Staff enable opponent club avoidance before the first draw and review pairings and byes before publication. Consider the whole round together. First minimize same-club matches where feasible, then favor similar declared experience. Unknown experience differs from zero. In later Swiss rounds favor proximity in ranking points regardless of club. Break equivalent pairing choices by ranking position, accumulated first bloods and finally lots. See v3, pp. 6–7.
+  - With an odd active field, prefer athletes who have not had a bye, then those with the lowest ranking points. Draw lots among ties. If the choice prevents legal pairings, select another athlete following the same priorities where possible (v3, pp. 7–8).
 - **MONO-017:** After the main phase, confirm four eligible qualifiers when cut and seeding decisions are settled. Final entries A, B, C and D follow qualification positions. Final ranking starts at zero. Each finalist faces the other three once under MONO-021. Registration tags filter main-phase standings. Show the highest-ranked eligible athlete within the selected tag without a separate award record or event-specific prize model. Athletes may hold multiple tags and may also qualify for the final. Preserve unresolved equality rather than inventing a unique winner.
 - **MONO-018:** When a tie spans the fourth qualifying place, or decides a final placement or tag award, schedule an extra match for two tied athletes. For three or more, each tied athlete faces every other once. Use final scoring and compare ranking points within that group. If a tie-break match is level at seven valid exchanges or 120 seconds, whichever comes first, continue the same match beyond either limit until an exchange ends with unequal net scores.
 - **MONO-019:** Keep tie-break results separate from main and final standings. If a tie-break round robin still leaves a qualifying place, final placement or tag award undecided, staff resolve the remaining tie manually. Preserve the scores and ranking points. Block only the affected progression or publication until staff record the decision.
@@ -129,22 +132,21 @@ The user-selected current source is [the v2 regulation](../../../docs/monomachia
 
 ### Sanctions and exceptional outcomes
 
-The December regulation (v2, pp. 21–22) requires a history of cards, defines their effects and permits sanctions outside the Arena. Page 16 covers absence before a match. The guild determines how to credit interrupted matches under MONO-012 and MONO-015.
+V3 pp. 22–23 require a card history and permit sanctions outside the Arena. Page 17 distinguishes absence before a match from withdrawal during play.
 
-- **MONO-033:** Outside a match, staff can record red and black cards. Apply a red-card deduction to the relevant phase. For example, a red card after qualification ends and before finals begin applies to qualification. Record a yellow-card deduction in the athlete’s next match as an ordinary yellow card. No separate outside-match yellow record is needed.
+- **MONO-033:** Outside a match, staff can record red and black cards. Apply a red-card deduction to the relevant phase without changing any match result. For example, a red card after qualification ends and before finals begin applies to qualification. Record a yellow-card deduction in the athlete’s next match as an ordinary yellow card. No separate outside-match yellow record is needed.
 
 ### Differences from the December regulation
 
-The following organizer decisions clarify or extend the [December draft, v2, pp. 6–10](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v2).pdf).
+The following organizer decisions clarify or extend the [regulation, v3, pp. 6–11](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v3).pdf).
 
-| Topic | December draft | Monomachia 2027 operating rule |
+| Topic | December regulation | Monomachia 2027 operating rule |
 | --- | --- | --- |
 | Swiss rounds | Round up log₂ of the entrant count. At 60 entrants this gives six rounds. | Staff override the six-round capacity default with seven, even with a smaller field. |
-| Club affiliation | Avoid same-club matches when the field permits, with no round restriction. | Apply this preference in round one only. Later pairings follow standings. |
-| Rematches | No repeat opponents during qualification. | If a repeat-free schedule cannot be established, staff may explicitly authorize an exception for that draw under [TC-031](../competition.md#swiss-pairings-and-club-preferences). |
-| Final pairing (p. 7) | First blood is for pairing only. The schedule uses qualification positions. | Use first blood for seed order only after qualification is settled. |
-| Extra play (p. 8) | Extra play is specified for finals and tags. | Extend it to ties across the fourth place boundary. Staff settle any remaining decisive round-robin tie. |
-| Deciding matches (p. 10) | Seven exchanges and a two-minute maximum. | Continue tied deciding matches beyond either limit until the scores separate. |
+| Rematches (pp. 6–7) | No repeat opponents during qualification. | Staff use repeat-free pairing. If no repeat-free schedule can be established, staff may authorize an exception for that draw only after a warning under [TC-031](../competition.md#swiss-pairings-and-club-preferences). |
+| Final pairing (pp. 7–8) | First blood helps break Swiss pairing ties. Finals use qualification positions. | Use first blood for seed order only after qualification is settled. |
+| Extra play (p. 9) | Extra play is specified for finals and tags. | Extend it to ties across the fourth place boundary. Staff settle any remaining decisive round-robin tie. |
+| Deciding matches (p. 11) | Seven exchanges and a two-minute maximum. | Continue tied deciding matches beyond either limit until the scores separate. |
 
 ### Regular exchange outcomes
 
@@ -166,7 +168,7 @@ The following organizer decisions clarify or extend the [December draft, v2, pp.
 | Bye | 1 ranking point without bonus or a fictional match |
 | Verbal warning | No deduction or automatic card |
 | Yellow card with a 2-point deduction | Subtract 2 match points |
-| Red card with a 3-point deduction | Subtract 3 ranking points without automatically changing the match winner |
+| Red card during a match | Offender loses the match and up to 3 ranking points. The opponent wins under MONO-015 |
 | Normal 10 × −1 victory | Bonus uses 10 × 0. Actual result stays 10 × −1 |
 
 ### Final schedule
@@ -188,10 +190,10 @@ The following organizer decisions clarify or extend the [December draft, v2, pp.
 - **MONO-AC-007:** Ordinary matches end for review at 120 seconds or seven valid exchanges. Ordinary stops keep time running. Judge-controlled interruptions pause it.
 - **MONO-AC-008:** Given equal or negative net scores, when confirming an ordinary result, then equality is a draw and the greater score wins without truncating negatives or inventing first blood.
 - **MONO-AC-009:** Verbal warnings preserve history without a deduction or automatic promotion.
-- **MONO-AC-010:** Two yellow cards of two points each reduce a match score of eight to four. Two red cards of two points each deduct four ranking points without changing the match score. Keep all four cards in the athlete’s history.
+- **MONO-AC-010:** Three yellow cards of three points each take a score of eight to −1. Each card appears separately in the history. Saving again leaves the score at −1.
 - **MONO-AC-011:** Byes and declared absence award exactly the credits in MONO-015 without a fictional match or bonus.
 - **MONO-AC-012:** Scoreless draws give zero credit, other equal scores give 0.5 each, and positive-score victory examples use exact capped bonuses.
-- **MONO-AC-013:** Same-club matches can proceed when unavoidable in round one. Club affiliation does not affect later rounds. If four athletes have each faced the other three, another round requires explicit staff authorization for rematches.
+- **MONO-AC-013:** Same-club matches can proceed when unavoidable in round one. Club affiliation does not affect later rounds. If four athletes have each faced the other three, staff see a warning before round four. Authorizing that round leaves repeat-free pairing enabled.
 - **MONO-AC-014:** Given four confirmed finalists, when starting the final, then phase-local sporting statistics restart at zero, existing cards remain, and six unique matches are scheduled with three matches per athlete.
 - **MONO-AC-015:** Fourth and fifth are tied. Even with more first bloods, fourth must win the extra match to advance. If three athletes tie for two places, play three matches and advance the top two by tie-break ranking points. Apply the same extra-play formats to final and tag ties.
 - **MONO-AC-016:** At 3–3 after seven valid exchanges in a deciding match, allow an eighth. If that exchange leaves the score tied, continue. At 4–3, allow confirmation and preserve the full match history. An ordinary 3–3 result remains a draw.
@@ -211,6 +213,9 @@ The following organizer decisions clarify or extend the [December draft, v2, pp.
 - **MONO-AC-030:** Second and third qualify with equal ranking points. Four first bloods earn seed B ahead of two. If both have four, keep the automatic order without another fight.
 - **MONO-AC-031:** A deciding match reaches 120 seconds at 3–3 after five valid exchanges. Staff can record the next exchange past 120 seconds. A draw cannot be confirmed. A 4–3 result ends the match even before seven exchanges.
 - **MONO-AC-032:** A beats B, B beats C and C beats A in a tie-break round robin for one place. With all three equal on ranking points, no one advances automatically. Staff select the qualifier without changing any match result.
+- **MONO-AC-033:** For each of withdrawal, red card and black card during a match, the remaining athlete earns 9/7 ranking points when ahead 7–4, one point when tied 4–4 and one point when behind 4–7. The score and exchanges stay intact.
+- **MONO-AC-034:** An athlete leading 8–5 with one ranking point receives a three-point red card. The athlete loses the match and ends with −2 ranking points. The opponent wins one point. A retry changes neither total.
+- **MONO-AC-035:** In an odd field, a lower scorer who already had a bye gives way to an athlete without one. Among eligible athletes with no bye, draw lots between those tied for the lowest ranking points. If the choice prevents legal pairings, try another athlete in priority order.
 
 ## Related specifications
 

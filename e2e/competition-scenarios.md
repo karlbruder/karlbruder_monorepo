@@ -1,7 +1,7 @@
 # Competition scenarios
 
 **Created**: 2026-12-20
-**Last updated**: 2026-12-23
+**Last updated**: 2026-12-24
 
 These are test cases, not coverage claims. Use the [competition rules](../specs/tournaments/competition.md), [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules) and [implementation gaps](../docs/implementation-gaps.md#competition).
 
@@ -15,6 +15,8 @@ These are test cases, not coverage claims. Use the [competition rules](../specs/
 
 ## Qualification and tie-breaks
 
+- For Monomachia with an odd field, give priority to an athlete without a prior bye over a lower scorer who has already rested. Among those without a bye, choose the lowest ranking points and draw lots among ties. If the choice blocks legal pairings, try the next eligible candidate. Closing the round awards one point without a match or bonus. MONO-AC-035.
+
 - If a deciding fight reaches 120 seconds tied after five exchanges, record another exchange in the same match. Allow a later timestamp. Confirm only once the net scores differ.
 - A beats B, B beats C and C beats A with equal ranking points for one qualifying place. Staff choose who advances. Verify that the earlier match results and standings remain intact.
 - For one place between two athletes, play an extra match. At 3–3 after seven valid exchanges before time expires, keep recording exchanges in the same match. For two places among three athletes, compare ranking points from three round-robin matches. Never use age or first blood to award a place.
@@ -22,8 +24,11 @@ These are test cases, not coverage claims. Use the [competition rules](../specs/
 
 ## Other sporting scenarios
 
+- In Monomachia, test withdrawal, red card and black card separately. From the remaining athlete’s perspective, 7–4 earns 9/7 points, 4–4 earns one point and 4–7 earns one point. Preserve the score and exchanges through confirmation and reload. A pre-match absence earns the present athlete one point without bonus. MONO-AC-033.
+- Give the athlete leading 8–5 a red card worth three ranking points. The offender loses and drops from one ranking point to −2. The opponent wins one point. Verify the result and deduction persist exactly once. MONO-AC-034.
+
 - If both athletes cannot continue at 8–5, preserve the partial score and history. Neither receives ranking credit. If the leader instead receives a black card, preserve the score, immediately disqualify the leader and award the opponent one ranking point without bonus.
-- Four competitors have all faced each other after three Swiss rounds. If staff request another round, require explicit rematch authorization for that draw under [TC-031](../specs/tournaments/competition.md#swiss-pairings-and-club-preferences). Declining leaves the draw unchanged.
+- Four athletes have all faced each other after three Swiss rounds. With [repeat-free pairing](../specs/tournaments/competition.md#swiss-pairings-and-club-preferences) on, cancel the warning and check that no draw changed. Authorize round four, then verify round five warns again. Turn the setting off and check that generated and manual draws need no approval. With a larger field, verify generation still avoids unnecessary repeats.
 - If A leads 11–6 but withdraws, preserve 11–6 and the match history. B wins and receives exactly 1 ranking point without bonus. A receives zero ranking credit for this match. Earlier results and earned ranking points remain.
 - A black card excludes the athlete from rankings and awards. Retain earlier results. Already published future matches receive explicit WO decisions.
 - For victory bonuses only, replace each negative score with zero. Preserve actual negative scores elsewhere.

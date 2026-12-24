@@ -1,7 +1,7 @@
 # Tournament model and feature map
 
 **Created**: 2026-12-23
-**Last updated**: 2026-12-23
+**Last updated**: 2026-12-24
 
 One registration covers the purchase. A discipline entry tracks a seat. A competitor records participation in one bracket. See the [competition requirements](../specs/tournaments/competition.md) and [implementation gaps](implementation-gaps.md) for outstanding workflows.
 
@@ -161,7 +161,7 @@ A guild can price one, two and three disciplines at R$ 50, R$ 200 and R$ 500 by 
 | Owner | Responsibility |
 | --- | --- |
 | Tournament | Shared event details, registration window and Arena defaults. The internal start timestamp is reserved for a future staff action. |
-| Tournament bracket settings | One set of phase formats and club preferences for all disciplines. Both preferences start disabled. |
+| Tournament bracket settings | One set of phase formats and club preferences for all disciplines. Both club preferences start disabled. The planned tournament-wide repeat-free pairing switch defaults to on. It is still missing from the model. See [TC-031](../specs/tournaments/competition.md#swiss-pairings-and-club-preferences). |
 | Tournament discipline rules | Scoring, duration and exchange limits for one discipline, including phase overrides. |
 | Tournament discipline | Capacity for one discipline. A finite positive capacity supplies the Swiss default. Unlimited capacity requires an explicit round target. |
 | Bracket and roster | One sporting run per configured discipline. Keep registration, eligibility for a seat and actual participation distinct. Preserve the original qualification target when staff change it. |
