@@ -280,8 +280,6 @@ def projection(tournament, settings, row, state, staff=False):
     visible_sets = [item for item in tie_break_sets if staff or set(item["match_ids"]) <= public_match_ids]
     tag_state = {**safe, "tie_break_sets": visible_sets}
     projected["tag_standings"] = {tag: tag_standings(tag_state, tag) for tag in tag_names}
-    if not staff:
-        projected["state"].pop("phase_ids", None)
     return projected
 
 

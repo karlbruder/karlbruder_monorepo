@@ -542,7 +542,7 @@ def resolved_order(state, phase, resolved_ids=None):
             ids = [competitor_id for _, competitor_id in group]
             ordered_ids = resolved_group_order(state, "final_ties", None, ids)
             if ordered_ids is None:
-                fail("The tie-break ended in a tie. Staff must record the remaining order.")
+                fail("The tie-break is still tied. Resolve it before publication.")
             ordered = [next(row for row in rows if row["id"] == competitor_id) for competitor_id in ordered_ids]
             for (index, _), row in zip(group, ordered):
                 rows[index] = row

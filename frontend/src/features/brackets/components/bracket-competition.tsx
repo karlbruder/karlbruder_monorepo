@@ -17,6 +17,7 @@ import {
   useCompetitionOverview,
   usePenaltyMutation,
 } from "@/features/brackets/hooks/use-competition";
+import { penaltiesForRounds } from "@/features/brackets/utils/penalty-effects";
 import "@/features/brackets/styles/bracket-competition.css";
 import "@/features/brackets/styles/match-athlete.css";
 import { routes } from "@/routes";
@@ -66,6 +67,12 @@ function CompetitionPanel({
   const detailMatch = detailRound?.matches.find(match => match.id === detail?.match);
   const rows = phase === "qualification" ? data.standings : data.final_standings;
   const filtered = selected ? (data.round_standings[`${phase}-${selected.number}`] ?? []) : rows;
+  // The final starts at zero, so each table only counts the cards of what it ranks.
+  const tablePenalties = penaltiesForRounds(
+    penalties,
+    selected ? [selected] : state[phase],
+    selected ? undefined : state.phase_ids?.[phase],
+  );
 
   return (
     <>
@@ -112,7 +119,7 @@ function CompetitionPanel({
           <CompetitionRanking
             rows={filtered}
             title={selected ? tr("roundAthletes", { number: selected.number }) : phase === "qualification" ? tr("overallStandings") : tr("finalPhaseStandings")}
-            penalties={penalties}
+            penalties={tablePenalties}
           />
           <section className="bc-panel bc-confrontations">
             <div className="bc-row">
@@ -179,7 +186,7 @@ function CompetitionPanel({
               </>
             )}
             {phase === "qualification" && data.tag_standings && Object.entries(data.tag_standings).map(([tag, rows]) => (
-              <CompetitionRanking key={tag} rows={rows} title={tr("tagStandings", { tag })} penalties={penalties} />
+              <CompetitionRanking key={tag} rows={rows} title={tr("tagStandings", { tag })} penalties={penaltiesForRounds(penalties, state.qualification, state.phase_ids?.qualification)} />
             ))}
             {!state[phase].length && <p className="bc-empty">{tr("noMatchesAvailableYet")}</p>}
           </section>

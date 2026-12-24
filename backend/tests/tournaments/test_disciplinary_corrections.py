@@ -172,3 +172,27 @@ def test_yellow_after_a_continued_deciding_match_still_saves():
         },
     )
     assert (m["score_a"], m["score_b"]) == (9, 8)
+
+
+def test_tag_used_by_a_tie_break_cannot_be_deleted(setup, db_session):
+    from app.tournaments.models import Bracket, Phase, TieBreak, TournamentTag
+
+    client, _session, tournament_id, path, headers, revision = _open_discipline(setup)
+    _generate_round(client, path, headers, revision, "tag-delete")
+    tag = TournamentTag(
+        tournament_id=tournament_id, name="Veteran", eligibility_description=""
+    )
+    db_session.add(tag)
+    db_session.flush()
+    bracket = db_session.query(Bracket).order_by(Bracket.id.desc()).first()
+    phase = Phase(bracket_id=bracket.id, kind="tag_ties")
+    db_session.add(phase)
+    db_session.flush()
+    db_session.add(
+        TieBreak(bracket_id=bracket.id, phase_id=phase.id, tag_id=tag.id, set_number=1)
+    )
+    db_session.commit()
+    response = client.delete(
+        f"/api/staff/tournaments/{tournament_id}/tags/{tag.id}", headers=headers
+    )
+    assert response.status_code == 409, response.text

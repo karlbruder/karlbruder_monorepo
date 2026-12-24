@@ -73,19 +73,8 @@ export type CardSummary = {
   black: number;
 };
 
-export function competitorCardSummary(
-  penalties: Penalty[] | undefined,
-  competitorId: number,
-  options?: { matchId?: number; phaseId?: number | null },
-): CardSummary {
-  const relevant = (penalties ?? []).filter(penalty => {
-    if (penalty.competitor_id !== competitorId) return false;
-    if (options?.matchId != null) return penalty.match_id === options.matchId;
-    if (options?.phaseId != null) {
-      return penalty.match_id != null || penalty.phase_id === options.phaseId || penalty.color === "black";
-    }
-    return true;
-  });
+export function competitorCardSummary(penalties: Penalty[] | undefined, competitorId: number): CardSummary {
+  const relevant = (penalties ?? []).filter(penalty => penalty.competitor_id === competitorId);
   return {
     warning: relevant.filter(penalty => penalty.color === "warning").length,
     yellow: relevant.filter(penalty => penalty.color === "yellow").length,
@@ -98,6 +87,19 @@ export function competitorCardSummary(
       .reduce((total, penalty) => total + (penalty.deduction ?? 0), 0),
     black: relevant.filter(penalty => penalty.color === "black").length,
   };
+}
+
+/** Cards that count in one table: its matches, its outside red cards and every black card. */
+export function penaltiesForRounds(
+  penalties: Penalty[] | undefined,
+  rounds: { matches: { id: number }[] }[],
+  phaseId?: number,
+) {
+  const matchIds = new Set(rounds.flatMap(round => round.matches.map(match => match.id)));
+  return (penalties ?? []).filter(penalty =>
+    penalty.color === "black"
+    || (penalty.match_id != null ? matchIds.has(penalty.match_id) : phaseId != null && penalty.phase_id === phaseId),
+  );
 }
 
 export function phaseKindForId(

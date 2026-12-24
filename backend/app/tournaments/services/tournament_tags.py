@@ -10,7 +10,12 @@ from app.tournaments.exceptions import (
     RegistrationNotAllowedError,
     RegistrationResourceNotFoundError,
 )
-from app.tournaments.models import RegistrationTag, TournamentRegistration, TournamentTag
+from app.tournaments.models import (
+    RegistrationTag,
+    TieBreak,
+    TournamentRegistration,
+    TournamentTag,
+)
 from app.tournaments.services import tournament_local_dates
 from app.tournaments.services.tournament_catalog import load_visible_tournament
 
@@ -49,6 +54,8 @@ def delete_tag(session: Session, tournament_id: int, tag_id: int, actor: User) -
     if tag is None or tag.tournament_id != tournament_id:
         raise RegistrationResourceNotFoundError("Tag not found")
     if session.scalar(select(RegistrationTag.id).where(RegistrationTag.tag_id == tag_id).limit(1)) is not None:
+        raise RegistrationConflictError("Tag is in use")
+    if session.scalar(select(TieBreak.id).where(TieBreak.tag_id == tag_id).limit(1)) is not None:
         raise RegistrationConflictError("Tag is in use")
     session.delete(tag)
     session.commit()

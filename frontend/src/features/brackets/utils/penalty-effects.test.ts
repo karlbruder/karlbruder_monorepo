@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import type { Penalty } from "@/features/brackets/api/competition";
 import {
   competitorCardSummary,
+  penaltiesForRounds,
   netMatchScore,
   yellowDeduction,
 } from "@/features/brackets/utils/penalty-effects";
@@ -34,4 +35,11 @@ it("counts cards and deductions for one athlete", () => {
     redDeduction: 2,
     black: 0,
   });
+});
+
+it("keeps only a phase's own cards and every black card in its table", () => {
+  const card = (id: number, color: "yellow" | "red" | "black", match_id: number | null, phase_id: number | null) =>
+    ({ id, competitor_id: 1, color, match_id, phase_id, deduction: color === "black" ? null : 1 });
+  const cards = [card(1, "yellow", 10, null), card(2, "yellow", 20, null), card(3, "red", null, 2), card(4, "red", null, 1), card(5, "black", null, null)];
+  expect(penaltiesForRounds(cards, [{ matches: [{ id: 20 }] }], 2).map(item => item.id)).toEqual([2, 3, 5]);
 });

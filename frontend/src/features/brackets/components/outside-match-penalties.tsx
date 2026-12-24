@@ -21,7 +21,9 @@ export function OutsideMatchPenalties({
   const { state } = data;
   const names = Object.fromEntries(state.participants.map(person => [person.id, person.name]));
   const outside = (state.penalties ?? []).filter(penalty => penalty.match_id == null);
-  const [competitorId, setCompetitorId] = useState(state.participants[0]?.id ?? 0);
+  const [chosenId, setCompetitorId] = useState<number | null>(null);
+  // The roster can fill after the form mounts.
+  const competitorId = state.participants.some(person => person.id === chosenId) ? chosenId! : state.participants[0]?.id ?? 0;
   const [color, setColor] = useState<Extract<PenaltyColor, "red" | "black">>("red");
   const [phase, setPhase] = useState<Phase>("qualification");
   const [deduction, setDeduction] = useState(1);
