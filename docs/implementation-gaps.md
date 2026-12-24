@@ -32,11 +32,9 @@ Use the [platform rules](../specs/tournaments/competition.md), [event exceptions
 | --- | --- | --- |
 | [Start and conclusion](../specs/tournaments/catalog.md) | Catalog status follows dates. Internal events lack a staff start action. | Public competition opens on the start date. Internal member access waits for Start now, including direct links. Keep staff preparation available. Conclude on final publication across all disciplines or elapsed end date, whichever comes first. Preserve dates and allow unfinished work. CAT-015/016 |
 | Roster | Reimport skips known registrations without reporting changes or conflicts. | Report differences, preserve local overrides and keep late entrants out of earlier published rounds. TC-005–007/027 |
-| Round publication | Effective rules and Arena details are stored. Corrections are still missing. | Preserve each published snapshot through corrections and retries. TC-005/008/009/024–026 |
+| Round publication | Effective rules and Arena details are stored. | Verify published settings remain available through corrections and retries. TC-005/008/009/024–026 |
 | [Cards and interrupted matches](#cards-and-interrupted-matches) | Staff can now record individual yellow, red and black cards. A mid-match withdrawal still uses the absence controls. | Record a withdrawal separately from a pre-match absence and keep the partial score. TC-033/034, MONO-015 |
 | Qualification-cut ties | The backend applies score difference, first bloods and age. Staff can submit a remaining order from the management screen when those criteria do not separate the cut. | Cover a three-person cut, each fallback, and a later correction that changes the selected four. MONO-018/019, MONO-AC-015/030/036 |
-| Final and tag ties | Staff can generate final and tag extra matches and record a remaining award order. Full browser coverage of those award paths is still incomplete. | Generate final tie-break matches only when the configured final format permits them. Keep tag points separate and resolve remaining decisive ties manually. MONO-018/019, MONO-AC-031/032/037 |
-| Corrections | Staff can reopen a confirmed match and invalidate a later phase. The reopen action does not yet ask for a written reason. | Reopen, recalculate, invalidate a later phase when needed, and publish again as a separate action. TC-019/020, RES-010 |
 
 ### Repeat-free Swiss pairing
 
