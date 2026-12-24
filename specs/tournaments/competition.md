@@ -60,7 +60,7 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 - **TC-017:** Staff can confirm a normal result when the valid exchange limit is reached or they mark time expired. Stop at the first limit reached unless the event requires a tied deciding match to continue beyond the time or exchange limit. In that case keep the same score and exchange history and require a decisive outcome before normal confirmation. Exceptional outcomes require an explicit decision under event rules. Ask for confirmation before making the result official. Lock the confirmed score against ordinary edits. Repeated confirmation cannot duplicate ranking credit.
 - **TC-018:** Only a successful save shares provisional exchanges and scores with the permitted audience. Unsaved edits remain private. Only confirmed results, confirmed byes and applicable disciplinary adjustments count toward official standings.
 - **TC-019:** Staff can correct current sporting records, including confirmed scores and penalties. This is separate from editing an unconfirmed score. An action that occurred within fight time can be completed during review without awarding extra fight time. Reopening retains the same match. This does not require an immutable correction log.
-- **TC-020:** Recalculate affected standings and disciplinary progression after a correction. Identify affected later pairings, tie resolutions, qualifiers, final entries and podiums as needing review. Do not silently replace published or started matches. Block dependent confirmation/publication until staff explicitly reconcile the impact. A previously published result remains under review until staff reconcile and separately republish.
+- **TC-020:** Recalculate standings from the current matches, byes and penalties after a correction. Do not silently replace published or started later-phase matches. If a later phase no longer matches the current ranking, staff invalidate that later phase and generate it again. A previously published podium stays unpublished until staff publish it again.
 
 ### Penalties and interrupted matches
 
@@ -98,7 +98,7 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 
 ### Preparation, phase and round transitions
 
-Only staff can make these changes. “Needs review” identifies a dependent decision that cannot currently be confirmed, rather than silently changing a finished result.
+Only staff can make these changes. A later phase that no longer matches the current ranking stays in place until staff invalidate it and generate it again.
 
 | Object / current state | Action and precondition | Result and effect | Audience / failure |
 | --- | --- | --- | --- |
@@ -121,7 +121,7 @@ Only staff can make these changes. “Needs review” identifies a dependent dec
 | Open a match and enter exchanges | The local score updates. Closing with unsaved edits prompts staff before discarding them. |
 | Save a provisional score | Spectators see the saved score and exchange list. Standings stay unchanged. |
 | Confirm the result | The outcome becomes official and contributes to standings once. |
-| Reopen an official result for correction | Follow TC-019 and TC-020. Preserve the prior result and review dependent decisions. |
+| Reopen an official result for correction | Follow TC-019 and TC-020. Recalculate standings. Keep later-phase matches until staff invalidate them. |
 | Cancel a match before an official result | Retain history without awarding a win, draw or ranking points. |
 
 ### Future match clock
@@ -151,8 +151,8 @@ Use the existing tournament as context. Manual entries, external CSV and eligibl
 - **TC-AC-011:** In an ordinary match before the exchange limit, a normal result needs staff confirmation that time expired. At the limit, staff can confirm without marking expiry. Neither case requires a prior provisional save.
 - **TC-AC-012:** A spectator sees several newly saved exchanges and their provisional score together. Unsaved changes and staff controls remain hidden.
 - **TC-AC-013:** Given pending, failed, retried or stale edits, when recording an exchange, then the view does not announce false acceptance, duplicate an effect or silently overwrite a concurrent accepted change.
-- **TC-AC-014:** Given an official match, when staff reopen and correct it with a reason, then earlier and revised outcomes, actor and reason remain identifiable and the affected ranking and discipline are recalculated.
-- **TC-AC-015:** Given a correction affecting a published round, qualifiers or podium, when reviewing its consequences, then the dependency is marked for review, its published matches are preserved and dependent confirmation waits for explicit reconciliation.
+- **TC-AC-014:** Given an official match, when staff reopen and correct it, then the affected ranking and discipline are recalculated from the current records.
+- **TC-AC-015:** Given a correction that changes qualifiers or a podium, then existing later-phase matches stay in place until staff invalidate them. Publication of a mismatched final is refused. Confirming the correction alone does not republish the podium.
 - **TC-AC-016:** Given a round or phase with incomplete official results or a required unresolved tie, when attempting to complete or confirm qualifiers, then the unresolved prerequisite is identified rather than inventing an outcome.
 - **TC-AC-017:** A repeated registration import creates no duplicate. Manual and CSV entries need no application account. Preserve distinct namesakes and sporting history.
 - **TC-AC-018:** Adding a minor to the roster does not waive the signed form and in-person checks or expose private documents.

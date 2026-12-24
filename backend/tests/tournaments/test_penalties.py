@@ -264,7 +264,7 @@ def test_audience_sees_sporting_penalties_without_private_context(setup):
     assert "issued_by_user_id" not in public
 
 
-def test_confirmed_match_rejects_penalty_changes_without_writing(setup):
+def test_confirmed_match_penalty_change_recalculates_the_score(setup):
     client, _key, session, _tournament_id, path, headers, saved, match = _published_match(
         setup
     )
@@ -286,7 +286,7 @@ def test_confirmed_match_rejects_penalty_changes_without_writing(setup):
         },
     )
     assert confirmed.status_code == 200, confirmed.text
-    rejected = client.post(
+    changed = client.post(
         path + "/penalties",
         headers=headers,
         json={
@@ -297,9 +297,16 @@ def test_confirmed_match_rejects_penalty_changes_without_writing(setup):
             "match_id": match["id"],
         },
     )
-    assert rejected.status_code == 409
+    assert changed.status_code == 200, changed.text
+    scored = next(
+        item
+        for item in changed.json()["state"]["qualification"][0]["matches"]
+        if item["id"] == match["id"]
+    )
+    assert scored["score_a"] == 7
+    assert "review_state" not in changed.json()["state"]
     session.expire_all()
-    assert session.scalar(select(func.count()).select_from(Penalty)) == 0
+    assert session.scalar(select(func.count()).select_from(Penalty)) == 1
 
 
 def test_penalty_model_rejects_invalid_color_deduction_pairs(setup):

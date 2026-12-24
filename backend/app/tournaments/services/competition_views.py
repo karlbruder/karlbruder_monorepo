@@ -43,13 +43,13 @@ def projection(tournament, settings, row, state, staff=False):
                             phase, option["max_exchanges_per_match"]
                         ),
                     )
-    for phase in ("qualification_ties", "final_ties"):
+    for phase in ("qualification_ties", "final_ties", "tag_ties"):
         safe.setdefault(phase, [])
     if not staff:
         if safe.get("qualification_early_finish"):
             safe["qualification_early_finish"].pop("actor", None)
         published_competitor_ids = set()
-        for phase in ("qualification", "finals", "qualification_ties", "final_ties"):
+        for phase in ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties"):
             safe[phase] = [r for r in safe[phase] if r["published"]]
             for r in safe[phase]:
                 if r.get("bye") is not None:
@@ -77,13 +77,21 @@ def projection(tournament, settings, row, state, staff=False):
             if penalty.get("competitor_id") in published_competitor_ids
         ]
         safe["participants"] = [
-            {"id": p["id"], "name": p["name"], "club": p["club"], "active": p["active"]}
+            {
+                "id": p["id"],
+                "name": p["name"],
+                "club": p["club"],
+                "active": p["active"],
+                "disqualified": bool(p.get("disqualified")),
+                "tags": list(p.get("tags") or []),
+            }
             for p in safe["participants"]
             if p["id"] in published_competitor_ids
         ]
     else:
         for p in safe["participants"]:
             p.pop("publication_authorized", None)
+            p.pop("birth_date", None)
     finals_configured = (settings or {}).get("finals_format") != "none"
     final_rows = engine.standings(
         safe, "finals" if finals_configured else "qualification"
@@ -122,9 +130,24 @@ def projection(tournament, settings, row, state, staff=False):
                 if entry["id"]
                 in ({r["bye"]} | {i for m in r["matches"] for i in (m["a"], m["b"])})
             ]
-            for phase in ("qualification", "finals", "qualification_ties", "final_ties")
+            for phase in ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties")
             for r in safe[phase]
         },
+    }
+    tag_names = sorted(
+        {
+            tag
+            for person in safe.get("participants") or []
+            for tag in person.get("tags") or []
+        }
+    )
+    projected["tag_standings"] = {
+        tag: [
+            row
+            for row in engine.standings(safe, "qualification")
+            if tag in (row.get("tags") or []) and not row.get("disqualified")
+        ]
+        for tag in tag_names
     }
     if not staff:
         projected["state"].pop("phase_ids", None)

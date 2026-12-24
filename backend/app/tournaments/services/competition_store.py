@@ -20,12 +20,18 @@ from app.tournaments.models import (
     TournamentDiscipline,
     TournamentRegistration,
     TournamentDisciplineEntry,
+    RegistrationTag,
+    TournamentTag,
+)
+from app.tournaments.services.competition_eligibility import (
+    apply_disqualification_flags,
 )
 from app.tournaments.pairing_audit_schema import validate_pairing_audit
 from app.tournaments.services.bracket_settings import tournament_discipline_for_slug
 from app.tournaments.services import bracket_competition as engine
+from app.tournaments.services.match_scoring import first_blood_competitor
 
-PHASE_KINDS = ("qualification", "finals", "qualification_ties", "final_ties")
+PHASE_KINDS = ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties")
 
 
 def tournament_is_finished(session: Session, tournament_id: int) -> bool:
@@ -274,6 +280,28 @@ def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dic
     state["qualification_planned_round_count"] = (
         bracket.qualification_planned_round_count
     )
+    registration_ids = [
+        links[row.discipline_entry_id]
+        for row in competitors
+        if row.discipline_entry_id in links
+    ]
+    tags_by_registration = {}
+    birth_dates = {}
+    if registration_ids:
+        for registration_id, tag_name in session.execute(
+            select(RegistrationTag.registration_id, TournamentTag.name)
+            .join(TournamentTag, TournamentTag.id == RegistrationTag.tag_id)
+            .where(RegistrationTag.registration_id.in_(registration_ids))
+            .order_by(TournamentTag.id)
+        ):
+            tags_by_registration.setdefault(registration_id, []).append(tag_name)
+        birth_dates = dict(
+            session.execute(
+                select(
+                    TournamentRegistration.id, TournamentRegistration.birth_date
+                ).where(TournamentRegistration.id.in_(registration_ids))
+            ).all()
+        )
     state["participants"] = [
         {
             "id": row.id,
@@ -283,6 +311,8 @@ def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dic
             "experience": row.experience,
             "experience_known": row.experience_known,
             "active": row.active,
+            "tags": tags_by_registration.get(links.get(row.discipline_entry_id), []),
+            "birth_date": birth_dates.get(links.get(row.discipline_entry_id)),
         }
         for row in competitors
     ]
@@ -336,6 +366,7 @@ def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dic
         ]
     state["completed"] = bracket.completed
     state["published"] = bracket.published
+    apply_disqualification_flags(state)
     return state
 
 
@@ -445,8 +476,8 @@ def _match_from_row(
         "confirmed": match.confirmed,
         "video": match.video,
         "outcome": match.outcome,
-        "first_blood": match.first_blood_competitor_id,
     }
+    data["first_blood"] = first_blood_competitor(data)
     if match.time_expired:
         data["time_expired"] = True
     if match.round_arena_id is not None:
@@ -646,6 +677,7 @@ def _save_phases(session: Session, bracket: Bracket, state: dict) -> None:
         for a in session.scalars(select(RoundArena).where(RoundArena.round_id.in_(ids)))
     }
     new_matches = []
+    kept_round_ids = set()
     matches = {
         (m.round_id, m.id): m
         for m in session.scalars(select(Match).where(Match.round_id.in_(ids)))
@@ -685,6 +717,7 @@ def _save_phases(session: Session, bracket: Bracket, state: dict) -> None:
             row.policy_version = data.get("policy_version")
             if row.id is None:
                 session.flush()
+            kept_round_ids.add(row.id)
             assigned = {}
             for arena in data.get("arenas", []):
                 key = (row.id, arena["number"])
@@ -706,7 +739,6 @@ def _save_phases(session: Session, bracket: Bracket, state: dict) -> None:
                     match = matches.pop((row.id, item["id"]))
                 match.display_order = display_order
                 match.competitor_a_id, match.competitor_b_id = item["a"], item["b"]
-                match.first_blood_competitor_id = item.get("first_blood")
                 number = item.get("arena_number")
                 match.round_arena_id = (
                     assigned[number].id if number is not None else None
@@ -736,6 +768,10 @@ def _save_phases(session: Session, bracket: Bracket, state: dict) -> None:
         session.flush()
         for item, match in new_matches:
             item["id"] = match.id
-    # Only removed draft pairs, assignments and discarded provisional exchanges disappear.
+    # Removed draft pairs, discarded later-phase rounds and provisional exchanges disappear.
     for discarded in (*exchanges.values(), *matches.values(), *arenas.values()):
         session.delete(discarded)
+    session.flush()
+    for round_row in rounds.values():
+        if round_row.id not in kept_round_ids:
+            session.delete(round_row)

@@ -9,11 +9,14 @@ from app.auth.supabase.roles import get_application_role
 from app.tournaments.competition_schemas import PenaltyDelete, PenaltyWrite
 from app.tournaments.models import Competitor, Match, Penalty, Phase, Round
 from app.tournaments.services.bracket_settings import load_bracket_settings
+from app.tournaments.services.competition_eligibility import (
+    apply_published_walkovers,
+    clear_publication,
+)
 from app.tournaments.services.competition_store import (
     load_bracket,
     load_competition_state,
     save_competition_state,
-    tournament_is_finished,
 )
 from app.tournaments.services.competition_views import modality_for, points_for, projection
 from app.tournaments.services.match_scoring import rescore_saved_match
@@ -88,15 +91,11 @@ def _mutate_penalty(
     tournament = load_visible_tournament(session, tournament_id, admin, lock=True)
     settings = load_bracket_settings(session, tournament) or {}
     points = points_for(settings, modality)
-    if tournament_is_finished(session, tournament_id):
-        fail("Tournament is finished and cannot be edited")
     bracket = load_bracket(session, tournament.id, modality)
     if bracket is None:
         fail("This discipline has no competition yet.")
     if revision != bracket.revision:
         fail("The data changed. Refresh the page before trying again.")
-    if bracket.completed:
-        fail("Final results are published. Sporting changes are locked.")
     _, state = load_competition_state(session, tournament, modality, points)
     try:
         if deleting:
@@ -104,7 +103,6 @@ def _mutate_penalty(
             if penalty is None:
                 session.commit()
                 return projection(tournament, settings, bracket, state, True)
-            _reject_if_confirmed_or_dependent(session, state, penalty)
             match_id = penalty.match_id
             session.delete(penalty)
             session.flush()
@@ -119,8 +117,6 @@ def _mutate_penalty(
                 penalty = _scoped_penalty(session, bracket.id, penalty_id)
                 if penalty is None:
                     fail("Penalty not found.")
-                _reject_if_confirmed_or_dependent(session, state, penalty)
-            _reject_target_locks(session, state, match, phase, payload.color)
             penalty.competitor_id = competitor.id
             penalty.match_id = match.id if match is not None else None
             penalty.phase_id = phase.id if phase is not None else None
@@ -132,7 +128,10 @@ def _mutate_penalty(
         _, state = load_competition_state(session, tournament, modality, points)
         if match_id is not None:
             _rescore_match_in_state(session, state, match_id, settings, modality)
-            save_competition_state(session, bracket, state)
+        apply_published_walkovers(state)
+        if state.get("completed"):
+            clear_publication(state)
+        save_competition_state(session, bracket, state)
         bracket.revision += 1
         session.flush()
         _, state = load_competition_state(session, tournament, modality, points)
@@ -197,41 +196,9 @@ def _validate_color_and_deduction(payload: PenaltyWrite) -> None:
         fail("Warnings and black cards have no deduction.")
 
 
-def _reject_if_confirmed_or_dependent(session: Session, state: dict, penalty: Penalty):
-    match = session.get(Match, penalty.match_id) if penalty.match_id else None
-    phase = session.get(Phase, penalty.phase_id) if penalty.phase_id else None
-    _reject_target_locks(session, state, match, phase, penalty.color)
-
-
-def _reject_target_locks(session: Session, state: dict, match, phase, color: str):
-    if match is not None and match.confirmed:
-        fail("The result is confirmed. Penalty changes require review.")
-    if match is None and _bracket_has_confirmed_match(state):
-        fail("Confirmed results require review before this penalty can change.")
-    if phase is not None and _phase_has_confirmed_match(state, phase.kind):
-        fail("Confirmed results require review before this penalty can change.")
-    if color == "black" and _bracket_has_confirmed_match(state):
-        fail("Confirmed results require review before this penalty can change.")
-
-
-def _bracket_has_confirmed_match(state: dict) -> bool:
-    for kind in ("qualification", "finals", "qualification_ties", "final_ties"):
-        if _phase_has_confirmed_match(state, kind):
-            return True
-    return False
-
-
-def _phase_has_confirmed_match(state: dict, phase: str) -> bool:
-    return any(
-        match["confirmed"]
-        for round_data in state.get(phase) or []
-        for match in round_data.get("matches") or []
-    )
-
-
 def _rescore_match_in_state(session, state, match_id, settings, modality):
     option = modality_for(settings, modality)
-    for kind in ("qualification", "finals", "qualification_ties", "final_ties"):
+    for kind in ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties"):
         for round_data in state.get(kind) or []:
             for match in round_data.get("matches") or []:
                 if match["id"] != match_id:

@@ -15,8 +15,8 @@ Athletes and spectators need to follow matches as they happen and know which sco
 - **RES-006:** Publishing a round reveals its schedule, including athletes, Arenas and byes. Viewers can follow individual matches, phase standings, qualification and published podiums. Keep draft pairings private.
 - **RES-007:** Staff enter and confirm match results manually. Importing a roster does not import results.
 - **RES-008:** Each successful provisional save automatically updates the score and exchange history together for viewers following the match. No separate publication is required. Pending, failed and unsaved edits stay private.
-- **RES-009:** Confirmation makes a match official and counts it once in the standings. Staff explicitly publish final results for each discipline after its required matches, ties and reviews are settled. Each discipline’s podium appears independently. Publishing the last discipline concludes the event under CAT-016. A calendar deadline never substitutes for publication.
-- **RES-010:** Staff can correct a confirmed match or penalty, even after final publication. Mark affected results under review. Recalculate standings and require staff to review affected pairings, qualifiers, ties and podiums under [TC-019 and TC-020](competition.md#rules). Update viewers when the correction is confirmed. A corrected final publication requires a separate staff action. The last published result stays under review until that republication.
+- **RES-009:** Confirmation makes a match official and counts it once in the standings. Staff explicitly publish final results for each discipline after its required matches and ties are settled. Each discipline’s podium appears independently. Publishing the last discipline concludes the event under CAT-016. A calendar deadline never substitutes for publication. Confirming a corrected match does not republish the podium.
+- **RES-010:** Staff can correct a confirmed match or penalty, even after final publication. Recalculate standings from the current records. If a later phase no longer matches the current ranking, staff invalidate that later phase and generate it again under [TC-019 and TC-020](competition.md#rules). Update viewers when the correction is saved. A corrected final publication requires a separate staff action.
 - **RES-011:** Results may show display name, club, category, competition activity, phase, round, Arena, elapsed time, exchanges, scores, sporting sanctions, match status and placement. Exclude registration identifiers, birth dates, private incident context, judge conflict details and staff identity. Apply [PRIV-006 and PRIV-010](consent-and-privacy.md#rules), including safeguards for minors.
 - **RES-012:** Distinguish results pending publication from information that failed to load or refresh. Never present stale information as current or show another event’s results.
 - **RES-013:** Staff may add or replace an HTTPS YouTube match link after confirming permission to publish the video. They can remove the link at any time. These actions remain available after final publication and leave scores unchanged. Permission to publish results alone does not authorize recording or broadcast. See [Monomachia coverage](events/monomachia-2027.md#participation-and-coverage).
@@ -29,7 +29,7 @@ Athletes and spectators need to follow matches as they happen and know which sco
 | Provisional score | The last saved score and exchanges, including after fighting ends while staff check the outcome. |
 | Confirmed result | The official outcome and its effect on standings. |
 
-Review and final publication apply to the affected results independently of match status. While a result is under review, identify the affected information without disclosing the staff reason. Do not present a disputed podium as settled.
+Final publication applies independently of match status. After a correction, do not present a podium as settled until staff publish it again.
 
 ## Acceptance criteria
 
@@ -41,7 +41,7 @@ Review and final publication apply to the affected results independently of matc
 - **RES-AC-006:** Save three exchanges together. A spectator following the match sees all three and the provisional score. A fourth unsaved exchange stays private.
 - **RES-AC-007:** A completed fight saved provisionally still shows a provisional score and contributes no ranking credit. Confirming it updates the standings once.
 - **RES-AC-008:** Publish one settled discipline while another is running. Only the published discipline shows a final podium.
-- **RES-AC-009:** Reopen a published result that changes a qualifier. Viewers see a review notice. Staff can compare both scores and reconcile the affected final. Publication remains blocked until reconciliation. Confirming the correction alone does not republish the podium.
+- **RES-AC-009:** Reopen a published result that changes a qualifier. The existing final stays in place until staff invalidate it and generate it again. Confirming the correction alone does not republish the podium.
 - **RES-AC-010:** Guild members can view an internal schedule, saved exchanges and final results without staff controls. The same information remains inaccessible to nonmembers at every stage.
 - **RES-AC-011:** Viewers can see a sporting sanction without the private reason or staff history.
 - **RES-AC-012:** A failed save leaves the last accepted score unchanged and alerts staff. A failed refresh tells viewers the information could not be updated.

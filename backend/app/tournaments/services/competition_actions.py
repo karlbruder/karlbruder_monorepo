@@ -1,11 +1,13 @@
 """Apply one staff action under the tournament lock and bracket revision check."""
 
 from urllib.parse import urlparse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.auth.models import User
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.supabase.roles import get_application_role
 from app.tournaments.competition_schemas import Action
+from app.tournaments.models import Penalty
 from .competition_views import modality_for, projection
 from app.tournaments.services.competition_participants import prepare_participants
 from app.tournaments.services.competition_registrations import (
@@ -23,6 +25,13 @@ from app.tournaments.services.competition_store import (
 )
 from app.tournaments.services.tournament_catalog import load_visible_tournament
 from app.tournaments.services import bracket_competition as engine
+from app.tournaments.services.competition_eligibility import (
+    apply_disqualification_flags,
+    apply_published_walkovers,
+    clear_publication,
+    discarded_match_ids,
+    invalidate_later_phase,
+)
 
 
 def video_url(value):
@@ -61,19 +70,33 @@ def apply_competition_action(
         )
     if qualification_format == "none" and finals_format == "none":
         raise engine.CompetitionError("Configure at least one competition phase.")
-    if tournament_is_finished(session, tournament_id) and payload.action != "video":
+    correction_actions = {
+        "video",
+        "reopen_match",
+        "invalidate_phase",
+        "save_match",
+        "close_round",
+        "publish_round",
+        "publish_results",
+        "generate_finals",
+        "generate_ties",
+    }
+    if (
+        tournament_is_finished(session, tournament_id)
+        and payload.action not in correction_actions
+    ):
         raise engine.CompetitionError("Tournament is finished and cannot be edited")
     row, state = load_competition_state(session, t, modality, points)
     if payload.revision != (row.revision if row else 0):
         raise engine.CompetitionError(
             "The data changed. Refresh the page before trying again."
         )
-    for phase in ("qualification_ties", "final_ties"):
+    for phase in ("qualification_ties", "final_ties", "tag_ties"):
         state.setdefault(phase, [])
     p = payload
     action = p.action
     try:
-        if state["completed"] and action != "video":
+        if state["completed"] and action not in correction_actions:
             engine.fail("Final results are published. Sporting changes are locked.")
         arenas = []
         if action in ("generate_round", "generate_finals", "generate_ties"):
@@ -137,7 +160,7 @@ def apply_competition_action(
             state["participants"].extend(additions)
         elif action == "active":
             if state["finals"] or state["qualification_ties"]:
-                engine.fail("Attendance changes after tie-breaks require staff review.")
+                engine.fail("Attendance cannot change after tie-breaks have been generated.")
             if state["qualification"] and not state["qualification"][-1]["closed"]:
                 engine.fail("Close the round before changing attendance.")
             person = next(
@@ -155,6 +178,9 @@ def apply_competition_action(
                 engine.fail(
                     "Capacity reached. No competitors from this batch were added."
                 )
+            apply_disqualification_flags(state)
+            if p.active and person.get("disqualified"):
+                engine.fail("A black card still disqualifies this athlete.")
             person["active"] = p.active
         elif action == "generate_round":
             if qualification_format == "none":
@@ -185,15 +211,58 @@ def apply_competition_action(
                 state,
                 arenas=arenas,
                 qualification_configured=qualification_format != "none",
+                resolved_ids=p.resolved_ids,
             )
         elif action == "generate_ties":
-            if p.phase not in ("qualification", "finals"):
+            if p.phase == "qualification":
+                engine.fail("Qualification-cut ties are decided without extra matches.")
+            if p.phase == "tag_ties":
+                engine.generate_ties(state, "tag_ties", arenas=arenas)
+            elif p.phase != "finals":
                 engine.fail("Invalid phase for a tie-break.")
-            if p.phase == "qualification" and state["finals"]:
-                engine.fail("The final phase has already been generated.")
-            engine.generate_ties(state, p.phase, arenas=arenas)
+            elif finals_format != "round_robin":
+                engine.fail("The configured final format does not allow extra matches.")
+            else:
+                engine.generate_ties(state, p.phase, arenas=arenas)
         elif action == "publish_results":
-            engine.publish_results(state, finals_configured=finals_format != "none")
+            engine.publish_results(
+                state,
+                finals_configured=finals_format != "none",
+                resolved_ids=p.resolved_ids,
+            )
+        elif action == "invalidate_phase":
+            match_ids = discarded_match_ids(state, p.phase)
+            invalidate_later_phase(state, p.phase)
+            if match_ids:
+                for penalty in session.scalars(
+                    select(Penalty).where(Penalty.match_id.in_(match_ids))
+                ):
+                    if penalty.color == "black":
+                        penalty.match_id = None
+                    else:
+                        session.delete(penalty)
+                session.flush()
+                state["penalties"] = [
+                    penalty
+                    for penalty in state.get("penalties") or []
+                    if penalty.get("match_id") not in match_ids
+                    or penalty.get("color") == "black"
+                ]
+                for penalty in state["penalties"]:
+                    if penalty.get("match_id") in match_ids:
+                        penalty["match_id"] = None
+        elif action == "reopen_match":
+            r = next((x for x in state[p.phase] if x["number"] == p.round_number), None)
+            if not r:
+                engine.fail("Round not found.")
+            m = next((x for x in r["matches"] if x["id"] == p.match_id), None)
+            if not m:
+                engine.fail("Match not found.")
+            if not m["confirmed"]:
+                engine.fail("Only a confirmed match can be reopened.")
+            m["confirmed"] = False
+            r["closed"] = False
+            clear_publication(state)
         else:
             r = next((x for x in state[p.phase] if x["number"] == p.round_number), None)
             if not r:
@@ -226,6 +295,7 @@ def apply_competition_action(
                     )
                 r["published"] = True
                 state["published"] = True
+                apply_published_walkovers(state)
             elif action == "close_round":
                 if not r["published"] or not all(m["confirmed"] for m in r["matches"]):
                     engine.fail("Publish the round and confirm all matches.")
@@ -258,17 +328,22 @@ def apply_competition_action(
                         r.get("match_time_limit_seconds")
                         or option["match_time_limit_seconds"]
                     )
-                    if any(
+                    deciding = p.phase in ("final_ties", "tag_ties")
+                    if not deciding and any(
                         exchange.seconds is not None and exchange.seconds > round_duration
                         for exchange in p.exchanges
                     ):
                         engine.fail("The recorded time exceeds the match duration.")
+                    outcome = p.outcome
+                    if p.neither_can_continue:
+                        outcome = "both_absent"
                     engine.score_match(
                         {
                             **state,
                             "points": round_points,
                             "max_exchanges_per_match": r["max_exchanges_per_match"],
                             "control_points": r["control_points"],
+                            "deciding_match": deciding,
                         },
                         m,
                         {
@@ -277,12 +352,14 @@ def apply_competition_action(
                                     "exchanges",
                                     "time_expired",
                                     "confirmed",
-                                    "outcome",
                                 }
                             ),
+                            "outcome": outcome,
                             "video": video_url(p.video),
                         },
                     )
+                    if state.get("completed"):
+                        clear_publication(state)
         if row is None:
             row = ensure_bracket(session, t, modality)
         save_competition_state(session, row, state)

@@ -1,5 +1,7 @@
 """Derive phase rankings from confirmed results and closed byes."""
 
+from .competition_eligibility import apply_disqualification_flags
+from .match_scoring import first_blood_competitor
 from .penalty_effects import (
     interrupting_competitors,
     outside_red_deduction,
@@ -33,6 +35,7 @@ def _award_interrupted_result(remaining, offender, remaining_score, offender_sco
 
 def standings(state, phase="qualification"):
     # Ranking units are 1/42 point. 1 + margin/10.5 = (42 + 4*margin)/42.
+    apply_disqualification_flags(state)
     ids = (
         None
         if phase == "qualification"
@@ -44,6 +47,8 @@ def standings(state, phase="qualification"):
             "name": p["name"],
             "club": p["club"],
             "active": p["active"],
+            "disqualified": bool(p.get("disqualified")),
+            "tags": list(p.get("tags") or []),
             "for": 0,
             "against": 0,
             "wins": 0,
@@ -72,8 +77,9 @@ def standings(state, phase="qualification"):
                 x["for"] += own
                 x["against"] += other
                 x["balance"] += own - other
-            if m.get("first_blood"):
-                rows[m["first_blood"]]["first_bloods"] += 1
+            first_blood = first_blood_competitor(m)
+            if first_blood:
+                rows[first_blood]["first_bloods"] += 1
             result = m.get("outcome", "normal")
             interrupted = interrupting_competitors(state, m)
             if result == "both_absent":
@@ -83,8 +89,10 @@ def standings(state, phase="qualification"):
             if result == "normal":
                 a["fights"] += 1
                 b["fights"] += 1
-            if result in ("a_absent", "b_absent"):
-                winner, loser = (b, a) if result == "a_absent" else (a, b)
+            if result in ("a_absent", "b_absent", "a_walkover", "b_walkover"):
+                winner, loser = (
+                    (b, a) if result in ("a_absent", "a_walkover") else (a, b)
+                )
                 winner["wins"] += 1
                 loser["losses"] += 1
                 winner["units"] += 42

@@ -38,6 +38,8 @@ class Action(StrictModel):
         "save_match",
         "video",
         "publish_results",
+        "reopen_match",
+        "invalidate_phase",
     ]
     qualification_round_count: int | None = Field(default=None, gt=0, strict=True)
     confirm_early_finish: bool = Field(default=False, strict=True)
@@ -58,16 +60,26 @@ class Action(StrictModel):
     pairing_seed: str | None = Field(default=None, min_length=1, max_length=128)
     pairs: list[tuple[int, int]] = Field(default_factory=list)
     bye: int | None = None
-    phase: Literal["qualification", "finals", "qualification_ties", "final_ties"] = (
-        "qualification"
-    )
+    phase: Literal[
+        "qualification", "finals", "qualification_ties", "final_ties", "tag_ties"
+    ] = "qualification"
     round_number: int = Field(default=1, ge=1)
     match_id: int | None = Field(default=None, gt=0, strict=True)
     exchanges: list[MatchExchangeInput] = Field(default_factory=list)
     time_expired: bool = False
     confirmed: bool = False
-    outcome: Literal["normal", "a_absent", "b_absent", "both_absent"] = "normal"
+    outcome: Literal[
+        "normal",
+        "a_absent",
+        "b_absent",
+        "both_absent",
+        "a_walkover",
+        "b_walkover",
+    ] = "normal"
     video: str = Field(default="", max_length=1000)
+    neither_can_continue: bool = False
+    tag: str | None = Field(default=None, max_length=200)
+    resolved_ids: list[int] = Field(default_factory=list)
 
 
 class PenaltyWrite(StrictModel):
@@ -76,9 +88,9 @@ class PenaltyWrite(StrictModel):
     color: Literal["warning", "yellow", "red", "black"]
     deduction: int | None = Field(default=None, strict=True)
     match_id: int | None = Field(default=None, gt=0, strict=True)
-    phase: Literal["qualification", "finals", "qualification_ties", "final_ties"] | None = (
-        None
-    )
+    phase: Literal[
+        "qualification", "finals", "qualification_ties", "final_ties", "tag_ties"
+    ] | None = None
     context: str | None = Field(default=None, max_length=2000)
 
 
