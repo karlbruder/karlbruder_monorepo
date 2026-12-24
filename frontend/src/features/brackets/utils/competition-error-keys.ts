@@ -93,6 +93,7 @@ export const competitionErrorKeys: Readonly<Record<string, keyof typeof competit
   "Promoted places are tied. Staff must record the remaining order.": "promotionNeedsStaffOrder",
   "Publish the round before recording a match card.": "matchCardNeedsPublishedRound",
   "The tie-break is still tied. Resolve it before publication.": "tieBreakStillTied",
+  "Record the black card in the athlete's match in progress.": "blackCardNeedsMatch",
   "Penalty not found.": "penaltyNotFound",
   "The athlete does not belong to this discipline.": "athleteNotInDiscipline",
   "The match does not belong to this discipline.": "matchNotInDiscipline",

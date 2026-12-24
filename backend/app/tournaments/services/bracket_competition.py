@@ -643,7 +643,30 @@ def finalist_ids(state):
 
 
 def generated_finalists_still_match_qualification(state):
-    """Check the final against the cut. A finalist's black card changes nothing here."""
+    """Check the final against the cut. A finalist's black card changes nothing here.
+
+    A card on a qualification match may predate the final or be recorded after it.
+    Card timing is not stored, so accept the final if it matches the cut with or
+    without each such card's effect on its match. The athlete stays disqualified.
+    """
+    penalties = state.get("penalties") or []
+    linked = [
+        index
+        for index, penalty in enumerate(penalties)
+        if penalty["color"] == "black" and penalty.get("match_id") is not None
+    ]
+    for count in range(len(linked) + 1):
+        for ignored in combinations(linked, count):
+            adjusted = [
+                {**penalty, "match_id": None} if index in ignored else penalty
+                for index, penalty in enumerate(penalties)
+            ]
+            if _finalists_match_cut({**state, "penalties": adjusted}):
+                return True
+    return False
+
+
+def _finalists_match_cut(state):
     finalists = finalist_ids(state)
     try:
         decided = qualification_cut_order(state, keep_ids=finalists)

@@ -164,7 +164,13 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   await expect(page.getByText('Luta reaberta.')).toBeVisible()
   await page.getByRole('button', { name: 'Fechar detalhes da luta' }).click()
 
+  // The reopened match is in progress, so its athletes take cards there.
   await page.getByLabel('Atleta').selectOption({ label: athleteB })
+  await page.getByLabel('Cor').selectOption('black')
+  await page.getByRole('button', { name: 'Adicionar penalidade fora da luta' }).click()
+  await expect(page.getByText('Registre o cartão preto nessa luta.')).toBeVisible()
+
+  await page.getByLabel('Atleta').selectOption({ label: opened.names[otherMatch.a] })
   await page.getByLabel('Cor').selectOption('black')
   await page.getByRole('button', { name: 'Adicionar penalidade fora da luta' }).click()
   await expect(page.getByText('Desqualificado nesta modalidade')).toBeVisible()

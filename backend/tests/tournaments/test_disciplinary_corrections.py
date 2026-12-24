@@ -196,3 +196,16 @@ def test_tag_used_by_a_tie_break_cannot_be_deleted(setup, db_session):
         f"/api/staff/tournaments/{tournament_id}/tags/{tag.id}", headers=headers
     )
     assert response.status_code == 409, response.text
+
+
+def test_outside_black_card_is_rejected_during_a_match_in_progress(setup):
+    act, card, _uncard, body = _draft(setup)
+    body = _publish(act, body)
+    match = _matches(body)[0]
+    body = _save(act, body, match, confirmed=False)
+    rejected = card(body["revision"], competitor_id=match["a"], color="black")
+    assert rejected.status_code == 409
+    accepted = card(
+        body["revision"], competitor_id=match["a"], color="black", match_id=match["id"]
+    )
+    assert accepted.status_code == 200, accepted.text

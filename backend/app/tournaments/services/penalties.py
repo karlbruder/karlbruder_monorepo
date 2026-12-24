@@ -14,6 +14,7 @@ from app.tournaments.services.competition_eligibility import (
     clear_publication,
 )
 from app.tournaments.services.competition_store import (
+    PHASE_KINDS,
     load_bracket,
     load_competition_state,
     save_competition_state,
@@ -121,6 +122,13 @@ def _mutate_penalty(
                 and not session.get(Round, match.round_id).published
             ):
                 fail("Publish the round before recording a match card.")
+            if (
+                penalty_id is None
+                and match is None
+                and payload.color == "black"
+                and _has_match_in_progress(state, competitor.id)
+            ):
+                fail("Record the black card in the athlete's match in progress.")
             if penalty_id is None:
                 penalty = Penalty(issued_by_user_id=admin.id)
                 session.add(penalty)
@@ -169,6 +177,18 @@ def _mutate_penalty(
     except Exception:
         session.rollback()
         raise
+
+
+def _has_match_in_progress(state, competitor_id: int) -> bool:
+    """A card outside the match would not interrupt saved, unconfirmed exchanges."""
+    return any(
+        match["exchanges"] and not match["confirmed"]
+        for phase in PHASE_KINDS
+        for round_data in state.get(phase) or []
+        if round_data["published"]
+        for match in round_data["matches"]
+        if competitor_id in (match["a"], match["b"])
+    )
 
 
 def _scoped_penalty(session: Session, bracket_id: int, penalty_id: int | None):

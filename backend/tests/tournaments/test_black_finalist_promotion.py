@@ -167,3 +167,27 @@ def test_black_finalist_leaves_played_final_ties_usable():
     s["penalties"] = black(1)
     e.publish_results(s)
     assert s["final_order"] == [2, 3, 4, 5]
+
+
+@pytest.mark.parametrize("recorded_before_final", [True, False])
+def test_black_card_on_a_qualification_match_never_blocks(recorded_before_final):
+    # Athlete 4 beat 5 narrowly. The card flips that match and would lift 5 above 4.
+    s = finals_state(margins=(12, 11, 10, 3))
+    s["participants"] = [person(i) for i in (1, 2, 3, 4, 5, 11, 12, 13)]
+    s["qualification"][0]["matches"][3] = match(4, 4, 5, 3, 0)
+    card = {**black(4)[0], "match_id": 4}
+    if recorded_before_final:
+        # The card already counted when the cut was made, so 5 reached the final.
+        s["finals"] = [
+            round_(
+                [
+                    match(100 + i, a, b)
+                    for i, (a, b) in enumerate(
+                        [(1, 2), (1, 3), (1, 5), (2, 3), (2, 5), (3, 5)]
+                    )
+                ]
+            )
+        ]
+    s["penalties"] = [card]
+    e.publish_results(s)
+    assert s["final_order"][:3] == [1, 2, 3]
