@@ -2,13 +2,16 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
-import { isPairingAuthorizationRequired, type Competition, type Phase } from "@/features/brackets/api/competition";
+import { CompetitionRequestError, isPairingAuthorizationRequired, type Competition, type Phase } from "@/features/brackets/api/competition";
 import { PairingAudit, SwissPairingEditor } from "@/features/brackets/components/swiss-pairing-editor";
 import { CompetitionRoster } from "@/features/brackets/components/competition-roster";
 import { RoundCountSettings } from "@/features/brackets/components/round-count-settings";
 import { ArenaGenerationDialog } from "@/features/brackets/components/arena-generation-dialog";
 import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
 import { MatchCard } from "@/features/brackets/components/match-card";
+import { OutsideMatchPenalties } from "@/features/brackets/components/outside-match-penalties";
+import { RemainingOrderPanel } from "@/features/brackets/components/remaining-order-panel";
+import type { PenaltyChange } from "@/features/brackets/components/match-penalty-list";
 import { phaseLabel, type Act, type Selection } from "@/features/brackets/utils/competition-view";
 import { routes } from "@/routes";
 
@@ -19,8 +22,13 @@ type GenerationRequest = {
   batch?: boolean;
 };
 
+const REMAINING_ORDER_ERRORS = new Set([
+  "The qualification cut is still tied. Staff must record the remaining order.",
+  "The tie-break ended in a tie. Staff must record the remaining order.",
+]);
+
 export function CompetitionManage({
-  id, admin, data, act, busy, openMatch,
+  id, admin, data, act, busy, openMatch, mutatePenalty, penaltyBusy = false,
 }: {
   id: number;
   admin: string;
@@ -28,6 +36,8 @@ export function CompetitionManage({
   act: Act;
   busy: boolean;
   openMatch: (s: Selection) => void;
+  mutatePenalty: (change: PenaltyChange) => Promise<unknown>;
+  penaltyBusy?: boolean;
 }) {
   const { t: tr } = useTranslation("competition");
   const { t: tErrors } = useTranslation("competitionErrors");
@@ -38,13 +48,19 @@ export function CompetitionManage({
   const [generation, setGeneration] = useState<GenerationRequest | null>(null);
   const [publishError, setPublishError] = useState<{ key: string; error: unknown } | null>(null);
   const [roundCountDirty, setRoundCountDirty] = useState(false);
+  const [remainingAction, setRemainingAction] = useState<"generate_finals" | "publish_results" | null>(null);
   const arenas = data.available_arenas ?? [];
   const names = Object.fromEntries(state.participants.map(p => [p.id, p.name]));
   const clubs = Object.fromEntries(state.participants.map(p => [p.id, p.club]));
   const last = state.qualification.at(-1);
-  const activeCount = state.participants.filter(p => p.active).length;
+  const activeCount = state.participants.filter(p => p.active && !p.disqualified).length;
+  const pending = busy || penaltyBusy;
+  const penalties = state.penalties ?? [];
+  const tagTies = state.tag_ties ?? [];
 
   const run = (body: Record<string, unknown>) => void act(body).catch(() => {});
+  const needsRemainingOrder = (error: unknown) =>
+    error instanceof CompetitionRequestError && !!error.code && REMAINING_ORDER_ERRORS.has(error.code);
 
   async function submitGeneration(request: GenerationRequest, arenaNumbers?: number[]) {
     if (request.body.allow_rematches &&
@@ -64,6 +80,9 @@ export function CompetitionManage({
         setGeneration(null);
         setBlockedRevision(data.revision);
         setRematchAuthorized(false);
+      } else if (needsRemainingOrder(error) && request.body.action === "generate_finals") {
+        setGeneration(null);
+        setRemainingAction("generate_finals");
       } else {
         throw error;
       }
@@ -98,6 +117,9 @@ export function CompetitionManage({
   const canPublishResults = !state.completed && (
     finalsConfigured ? finalsClosed : qualifyingClosed
   );
+  const remainingRows = remainingAction === "publish_results" && finalsConfigured
+    ? data.final_standings
+    : data.standings;
 
   return (
     <div className="bc-stack">
@@ -106,7 +128,31 @@ export function CompetitionManage({
         <Link to={routes.staffTournamentHref(id)}>{tr("editInformationAndDocuments")}</Link>
       </div>
 
-      <CompetitionRoster id={id} admin={admin} data={data} act={act} busy={busy} />
+      <CompetitionRoster id={id} admin={admin} data={data} act={act} busy={pending} />
+
+      <OutsideMatchPenalties data={data} busy={pending} mutatePenalty={mutatePenalty} />
+
+      {remainingAction && (
+        <RemainingOrderPanel
+          title={remainingAction === "generate_finals" ? tr("recordQualificationCutOrder") : tr("recordRemainingAwardOrder")}
+          rows={remainingRows}
+          busy={pending}
+          onSubmit={resolvedIds => {
+            const action = remainingAction;
+            setRemainingAction(null);
+            if (action === "generate_finals") {
+              requestGeneration({
+                title: tr("generateFinals"),
+                body: { action: "generate_finals", resolved_ids: resolvedIds },
+                matchCount: 2,
+                batch: true,
+              });
+              return;
+            }
+            run({ action: "publish_results", resolved_ids: resolvedIds });
+          }}
+        />
+      )}
 
       <section className="bc-panel">
         <h3>{tr("roundsAndPublication")}</h3>
@@ -143,20 +189,40 @@ export function CompetitionManage({
                 }
               }}>{tr("endQualificationEarly")}</button>
           )}
-          {finalsConfigured && <button disabled={busy || roundCountDirty || !canGenerateFinals}
+          {finalsConfigured && <button disabled={pending || roundCountDirty || !canGenerateFinals}
             onClick={() => requestGeneration({
               title: tr("generateFinals"), body: { action: "generate_finals" }, matchCount: 2, batch: true,
             })}>{tr("generateFinals")}</button>}
-          {qualificationConfigured && <button disabled={busy || roundCountDirty || !!state.qualification_ties.length || !!state.finals.length || !qualifyingClosed}
+          {qualificationConfigured && <button disabled={pending || !!tagTies.length || !qualifyingClosed}
             onClick={() => requestGeneration({
-              title: tr("generateQualificationTieBreak"), body: { action: "generate_ties", phase: "qualification" }, batch: true,
-            })}>{tr("generateQualificationTieBreak")}</button>}
-          {finalsConfigured && <button disabled={busy || !!state.final_ties.length || !finalsClosed}
+              title: tr("generateTagTieBreak"), body: { action: "generate_ties", phase: "tag_ties" }, batch: true,
+            })}>{tr("generateTagTieBreak")}</button>}
+          {finalsConfigured && data.finals_format === "round_robin" && <button disabled={pending || !!state.final_ties.length || !finalsClosed}
             onClick={() => requestGeneration({
               title: tr("generateFinalTieBreak"), body: { action: "generate_ties", phase: "finals" }, batch: true,
             })}>{tr("generateFinalTieBreak")}</button>}
-          <button disabled={busy || !canPublishResults}
-            onClick={() => run({ action: "publish_results" })}>{tr("publishFinalStandings")}</button>
+          <button disabled={pending || !canPublishResults}
+            onClick={() => {
+              void act({ action: "publish_results" }).catch(error => {
+                if (needsRemainingOrder(error)) setRemainingAction("publish_results");
+              });
+            }}>{tr("publishFinalStandings")}</button>
+          {!!tagTies.length && <button disabled={pending} onClick={() => {
+            if (!window.confirm(tr("confirmInvalidatePhase"))) return;
+            run({ action: "invalidate_phase", phase: "tag_ties" });
+          }}>{tr("invalidateTagTies")}</button>}
+          {!!state.qualification_ties.length && <button disabled={pending} onClick={() => {
+            if (!window.confirm(tr("confirmInvalidatePhase"))) return;
+            run({ action: "invalidate_phase", phase: "qualification_ties" });
+          }}>{tr("invalidateQualificationTies")}</button>}
+          {!!state.finals.length && <button disabled={pending} onClick={() => {
+            if (!window.confirm(tr("confirmInvalidatePhase"))) return;
+            run({ action: "invalidate_phase", phase: "finals" });
+          }}>{tr("invalidateFinals")}</button>}
+          {!!state.final_ties.length && <button disabled={pending} onClick={() => {
+            if (!window.confirm(tr("confirmInvalidatePhase"))) return;
+            run({ action: "invalidate_phase", phase: "final_ties" });
+          }}>{tr("invalidateFinalTies")}</button>}
         </div>
 
         {blockedRevision === data.revision && (
@@ -172,9 +238,10 @@ export function CompetitionManage({
           </div>
         )}
 
-        {(["qualification", "qualification_ties", "finals", "final_ties"] as Phase[]).map(phase =>
-          state[phase].map(r => {
-            const prior = phase === "qualification" ? undefined : state[phase].filter(previous => previous.number < r.number && !previous.closed).sort((a, b) => a.number - b.number)[0];
+        {(["qualification", "qualification_ties", "tag_ties", "finals", "final_ties"] as Phase[]).map(phase =>
+          (phase === "tag_ties" ? tagTies : state[phase]).map(r => {
+            const phaseRounds = phase === "tag_ties" ? tagTies : state[phase];
+            const prior = phase === "qualification" ? undefined : phaseRounds.filter(previous => previous.number < r.number && !previous.closed).sort((a, b) => a.number - b.number)[0];
             const reason = prior ? tr("closePriorRound", { number: prior.number }) : undefined;
             const roundKey = `${phase}-${r.number}`;
             return (
@@ -188,7 +255,7 @@ export function CompetitionManage({
               })}</p>}
               {r.bye != null && <p>{tr("bye")}: {names[r.bye]}</p>}
               <RoundArenaMatches round={r} staff renderMatch={m => (
-                <MatchCard key={m.id} match={m} names={names} clubs={clubs}
+                <MatchCard key={m.id} match={m} names={names} clubs={clubs} penalties={penalties}
                   onClick={() => openMatch({ phase, round: r.number, match: m.id })} />
               )} />
               {phase === "qualification" && <>

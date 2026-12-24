@@ -42,7 +42,7 @@ These are test cases, not coverage claims. Use the [competition rules](../specs/
 
 - Check a guest, nonmember, member and admin on public and internal events. An unauthorized internal event looks unavailable. Never expose private registration or judge information.
 - Open the second available match first. Compare unsaved, provisional and confirmed scores across two sessions. Reject stale changes and recover after a failed refresh. Keep provisional points out of official standings.
-- Reopen a confirmed match after final publication. Retain the previous result and reason. Check downstream pairings, qualifiers and podiums through review and explicit republication. Verify independent discipline results and authorized replay changes.
+- Reopen a confirmed match after final publication. Recalculate from the current records. If a later phase no longer matches, invalidate that phase, generate it again and publish separately. Verify independent discipline results and authorized replay changes.
 
 ## Verification follow-up
 

@@ -29,7 +29,7 @@ it("explains when earlier final rounds must close and shows publication errors b
       qualification_ties: [], final_ties: [], qualification_round_count: 1, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
   } as Competition;
-  const view = (current: Competition) => <MemoryRouter><CompetitionManage id={1} admin="staff" data={current} act={publish} busy={false} openMatch={() => {}} /></MemoryRouter>;
+  const view = (current: Competition) => <MemoryRouter><CompetitionManage id={1} admin="staff" data={current} act={publish} busy={false} openMatch={() => {}} mutatePenalty={vi.fn(async () => {})} /></MemoryRouter>;
   const { rerender } = render(view(data));
   const round = (number: number) => screen.getByText(`Final · Rodada ${number}`).closest(".bc-round-admin") as HTMLElement;
   expect(within(round(1)).getByRole("button", { name: "Publicar rodada" })).toBeEnabled();
@@ -49,26 +49,27 @@ it("explains when earlier final rounds must close and shows publication errors b
 });
 
 it("applies, adjusts and removes a fighter's card deductions before saving", async () => {
-  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 2 } as Match;
+  const match = { id: 1, a: 1, b: 2, exchanges: [{ side: "a", kind: "head", seconds: 10 }, { side: "a", kind: "head", seconds: 20 }, { side: "a", kind: "torso", seconds: 30 }], score_a: -1, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const save = vi.fn(async () => {});
-  render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 3, head: 3 }} />);
-  const moreYellow = screen.getByRole("button", { name: "Descontar mais um ponto — cartão amarelo — Felipe (atleta A)" });
-  const lessYellow = screen.getByRole("button", { name: "Descontar um ponto a menos — cartão amarelo — Felipe (atleta A)" });
-  const lessRed = screen.getByRole("button", { name: "Descontar um ponto a menos — cartão vermelho — Victor (atleta B)" });
-  expect(lessYellow).toBeDisabled();
-  expect(screen.getByLabelText("Pontos descontados — cartão vermelho — Victor (atleta B)")).toHaveTextContent("−2");
-  fireEvent.click(moreYellow);
-  fireEvent.click(moreYellow);
-  fireEvent.click(moreYellow);
-  expect(moreYellow).toBeDisabled();
-  expect(screen.getByLabelText("Pontos descontados — cartão amarelo — Felipe (atleta A)")).toHaveTextContent("−3");
-  expect(screen.getByText("-3")).toBeInTheDocument();
-  fireEvent.click(lessRed);
-  fireEvent.click(lessRed);
-  expect(lessRed).toBeDisabled();
+  const mutatePenalty = vi.fn(async () => {});
+  const penalties = [
+    { id: 11, competitor_id: 1, match_id: 1, phase_id: null, color: "yellow" as const, deduction: 3 },
+    { id: 12, competitor_id: 1, match_id: 1, phase_id: null, color: "yellow" as const, deduction: 3 },
+    { id: 13, competitor_id: 1, match_id: 1, phase_id: null, color: "yellow" as const, deduction: 3 },
+  ];
+  render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} penalties={penalties} mutatePenalty={mutatePenalty} />);
+  expect(screen.getByText("-1")).toBeInTheDocument();
+  expect(screen.getAllByText("Cartão amarelo")).toHaveLength(3);
+  fireEvent.change(screen.getByLabelText("Desconto do cartão de Felipe (atleta A)"), { target: { value: "2" } });
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar penalidade para Felipe (atleta A)" }));
+  await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
+    action: "create",
+    body: { competitor_id: 1, match_id: 1, color: "yellow", deduction: 2, context: null },
+  }));
   fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
-  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", yellow_a: 3, yellow_b: 0, red_a: 0, red_b: 0, confirmed: false })));
+  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false })));
+  expect(save.mock.calls.at(0)?.at(0)).not.toHaveProperty("yellow_a");
 });
 
 it("blocks generation for an unsaved invalid count and confirms early qualification completion", async () => {
@@ -81,7 +82,7 @@ it("blocks generation for an unsaved invalid count and confirms early qualificat
       qualification_ties: [], final_ties: [], qualification_round_count: 2, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
   } as Competition;
-  render(<MemoryRouter><CompetitionManage id={1} admin="staff" data={data} act={act} busy={false} openMatch={() => {}} /></MemoryRouter>);
+  render(<MemoryRouter><CompetitionManage id={1} admin="staff" data={data} act={act} busy={false} openMatch={() => {}} mutatePenalty={vi.fn(async () => {})} /></MemoryRouter>);
   const input = screen.getByRole("textbox", { name: "Quantidade de rodadas classificatórias" });
   fireEvent.change(input, { target: { value: "1.5" } });
   expect(screen.getByRole("alert")).toHaveTextContent("número inteiro");
@@ -107,7 +108,7 @@ it("sends the selected arena numbers when generating a final", async () => {
       qualification_ties: [], final_ties: [], qualification_round_count: 1, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
   } as Competition;
-  render(<MemoryRouter><CompetitionManage id={1} admin="staff" data={data} act={act} busy={false} openMatch={() => {}} /></MemoryRouter>);
+  render(<MemoryRouter><CompetitionManage id={1} admin="staff" data={data} act={act} busy={false} openMatch={() => {}} mutatePenalty={vi.fn(async () => {})} /></MemoryRouter>);
   fireEvent.click(screen.getByRole("button", { name: "Gerar fase final" }));
   expect(screen.getByRole("checkbox", { name: "Selecionar arena 1" })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: "Selecionar arena 2" })).not.toBeChecked();
@@ -127,7 +128,7 @@ it("selects all configured arenas by default for a qualification round", () => {
       qualification_ties: [], final_ties: [], qualification_round_count: 2, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
   } as Competition;
-  render(<MemoryRouter><CompetitionManage id={1} admin="staff" data={data} act={vi.fn()} busy={false} openMatch={() => {}} /></MemoryRouter>);
+  render(<MemoryRouter><CompetitionManage id={1} admin="staff" data={data} act={vi.fn()} busy={false} openMatch={() => {}} mutatePenalty={vi.fn(async () => {})} /></MemoryRouter>);
   fireEvent.click(screen.getByRole("button", { name: "Gerar próxima rodada" }));
   for (const number of [1, 2, 3]) expect(screen.getByRole("checkbox", { name: `Selecionar arena ${number}` })).toBeChecked();
   fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar arena 2" }));
@@ -158,7 +159,7 @@ it("keeps the public results visible during a background refresh and displays ne
 });
 
 it("uses the configured match duration for regular and tie-break rounds", () => {
-  const match = { id: 1, a: 1, b: 2, exchanges: [{ side: "a", kind: "limbs", seconds: 150 }], score_a: 1, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 0 } as Match;
+  const match = { id: 1, a: 1, b: 2, exchanges: [{ side: "a", kind: "limbs", seconds: 150 }], score_a: 1, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const props = { m: match, round, names: { 1: "Ana", 2: "Bia" }, clubs: {}, admin: true, act: vi.fn(async () => {}), busy: false, close: () => {}, points: { limbs: 1, torso: 3, head: 3 }, timeLimit: 240 };
   const { rerender } = render(<MatchDetail {...props} phase="qualification" />);
@@ -167,11 +168,28 @@ it("uses the configured match duration for regular and tie-break rounds", () => 
   expect(screen.getByLabelText("Tempo do assalto 1 em segundos")).toHaveAttribute("max", "240");
 });
 
+it("reopens a confirmed match and keeps audience penalty context private", async () => {
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 8, score_b: 5, confirmed: true, video: "", outcome: "normal" } as Match;
+  const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
+  const act = vi.fn(async () => {});
+  const penalties = [{ id: 4, competitor_id: 1, match_id: 1, phase_id: null, color: "red" as const, deduction: 3, context: "staff only" }];
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  const { rerender } = render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Ana", 2: "Bia" }} clubs={{}} admin act={act} busy={false} close={() => {}} points={{ limbs: 1, torso: 3, head: 3 }} penalties={penalties} mutatePenalty={vi.fn(async () => {})} />);
+  expect(screen.getByText("staff only")).toBeInTheDocument();
+  expect(screen.getByText("Vitória imposta por cartão. O placar parcial foi preservado.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Reabrir luta" }));
+  await waitFor(() => expect(act).toHaveBeenCalledWith(expect.objectContaining({ action: "reopen_match", match_id: 1 })));
+  expect(confirm).toHaveBeenCalled();
+  rerender(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Ana", 2: "Bia" }} clubs={{}} admin={false} act={act} busy={false} close={() => {}} points={{ limbs: 1, torso: 3, head: 3 }} penalties={penalties} />);
+  expect(screen.queryByText("staff only")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Reabrir luta" })).not.toBeInTheDocument();
+});
+
 it("shows localized match errors instead of backend details", async () => {
   const { LanguageProvider } = await import("@/components/language-provider");
   const { CompetitionRequestError } = await import("@/features/brackets/api/competition");
   window.localStorage.setItem("registrationLanguage", "en");
-  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 0 };
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" };
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true };
   const act = vi.fn().mockRejectedValue(new CompetitionRequestError("Match not found.", 409));
   render(<LanguageProvider><MemoryRouter><MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Ana", 2: "Bob" }} clubs={{ 1: "A", 2: "B" }} admin act={act} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} /></MemoryRouter></LanguageProvider>);
