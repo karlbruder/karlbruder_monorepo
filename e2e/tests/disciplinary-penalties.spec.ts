@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-import { fixturePassword } from '../fixture-data'
+import { fixtureData, fixturePassword } from '../fixture-data'
 import { capture } from '../visual-evidence'
 
 test.use({ trace: 'off' })
@@ -87,7 +87,13 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   await page.goto(`/staff/tournaments/${id}/competition`)
   await page.getByRole('button', { name: new RegExp(athleteA) }).first().click()
   await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
+  await expect(page.getByRole('spinbutton', { name: `Desconto do cartão de amarelo · ${athleteA} (atleta A)` })).toHaveValue('-1')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('spinbutton', { name: `Desconto do cartão de amarelo · ${athleteA} (atleta A)` }).scrollIntoViewIfNeeded()
+  await capture(page, testInfo, '00-card-controls-phone')
+  await page.setViewportSize({ width: 1280, height: 720 })
 
+  await page.getByRole('spinbutton', { name: `Desconto do cartão de amarelo · ${athleteA} (atleta A)` }).fill('-3')
   for (const deduction of ['3', '3', '3']) {
     await page.getByRole('button', { name: `Amarelo −${deduction} para ${athleteA} (atleta A)` }).click()
     await expect(page.getByText('Penalidade salva.')).toBeVisible()
@@ -101,9 +107,35 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   await expect(page.getByText('Placar provisório salvo.')).toBeVisible()
   await capture(page, testInfo, '01-three-yellow-cards-net-minus-one')
 
-  await page.getByText(`Nota privada opcional de ${athleteA} (atleta A)`).click()
-  await page.getByLabel(`Contexto privado de ${athleteA} (atleta A)`).fill('staff only note')
+  const currentResponse = await request.get(path, { headers: { Authorization: `Bearer ${token}` } })
+  expect(currentResponse.ok()).toBeTruthy()
+  const current = await currentResponse.json()
+  const yellow = current.state.penalties.find((penalty: { color: string }) => penalty.color === 'yellow')
+  const otherMatch = current.state.qualification[0].matches.find((candidate: { id: number }) => candidate.id !== match.id)
+  const moved = await request.patch(`${path}/penalties/${yellow.id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { revision: current.revision, competitor_id: otherMatch.a, color: 'yellow', deduction: 3, match_id: otherMatch.id },
+  })
+  expect(moved.status()).toBe(409)
+  const afterRejectedEdit = await request.get(path, { headers: { Authorization: `Bearer ${token}` } })
+  const unchanged = await afterRejectedEdit.json()
+  expect(unchanged.state.penalties).toHaveLength(3)
+  expect(unchanged.state.qualification[0].matches.find((candidate: { id: number }) => candidate.id === match.id).score_a).toBe(-1)
+
+  await page.getByRole('spinbutton', { name: `Desconto do cartão de vermelho · ${athleteA} (atleta A)` }).fill('-3')
   await page.getByRole('button', { name: `Vermelho −3 para ${athleteA} (atleta A)` }).click()
+  await page.getByRole('button', { name: 'Editar penalidade' }).last().click()
+  const penaltyEditor = page.getByRole('dialog', { name: 'Editar penalidade' })
+  await penaltyEditor.getByLabel('Contexto privado').fill('staff only note')
+  await expect(penaltyEditor.getByRole('spinbutton', { name: 'Desconto' })).toHaveValue('-3')
+  await capture(page, testInfo, '02-penalty-editor-desktop')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(penaltyEditor.getByLabel('Contexto privado')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
+  await capture(page, testInfo, '03-penalty-editor-phone')
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await penaltyEditor.getByRole('button', { name: 'Salvar penalidade' }).click()
+  await expect(page.getByText('staff only note')).toBeVisible()
   await expect(page.getByText(`${athleteA} recebeu um cartão que encerra a luta.`)).toBeVisible()
   page.once('dialog', dialog => dialog.accept())
   await page.getByRole('button', { name: 'Confirmar resultado' }).click()
@@ -191,3 +223,182 @@ test('staff invalidate a later phase after a correction and publish again', asyn
   await expect(page.getByRole('heading', { name: /Final · Rodada/ })).toHaveCount(0)
   await capture(page, testInfo, '06-finals-invalidated-after-correction')
 })
+
+for (const resolution of ['repeat', 'manual'] as const) {
+  test(`staff resolve a circular final tie using ${resolution === 'repeat' ? 'another round robin' : 'a confirmed order'}`, async ({ page, request }, testInfo) => {
+    test.setTimeout(180000)
+    const token = await staffToken(request)
+    const { id, path, body } = await createDiscipline(request, token, `E2E Final Tie ${resolution}`, `e2e-final-tie-${resolution}`)
+    let current = await act(request, token, path, { action: 'set_round_count', revision: body.revision, qualification_round_count: 1 })
+    current = await act(request, token, path, { action: 'generate_round', revision: current.revision, pairing_seed: `final-tie-${resolution}` })
+    current = await act(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'qualification', round_number: 1, publication_authorized: true })
+    for (const fight of current.state.qualification[0].matches) {
+      current = await act(request, token, path, { action: 'save_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id, exchanges: [{ side: 'a', kind: 'head', seconds: 10 }], time_expired: true, confirmed: true, outcome: 'normal' })
+    }
+    current = await act(request, token, path, { action: 'close_round', revision: current.revision, phase: 'qualification', round_number: 1 })
+    current = await act(request, token, path, { action: 'generate_finals', revision: current.revision })
+    const [a, b, c, d] = current.state.participants.map((person: { id: number }) => person.id)
+    const circularWinner = (x: number, y: number) => {
+      if (x === d || y === d) return x === d ? y : x
+      if ([x, y].includes(a) && [x, y].includes(b)) return a
+      if ([x, y].includes(b) && [x, y].includes(c)) return b
+      return c
+    }
+    async function finishRounds(phase: 'finals' | 'final_ties', roundNumbers: number[], winner: (a: number, b: number) => number) {
+      for (const roundNumber of roundNumbers) {
+        current = await act(request, token, path, { action: 'publish_round', revision: current.revision, phase, round_number: roundNumber, publication_authorized: true })
+        const fights = current.state[phase].find((round: { number: number }) => round.number === roundNumber).matches
+        for (const fight of fights) {
+          current = await act(request, token, path, { action: 'save_match', revision: current.revision, phase, round_number: roundNumber, match_id: fight.id, exchanges: [{ side: fight.a === winner(fight.a, fight.b) ? 'a' : 'b', kind: 'head', seconds: 10 }], time_expired: true, confirmed: true, outcome: 'normal' })
+        }
+        current = await act(request, token, path, { action: 'close_round', revision: current.revision, phase, round_number: roundNumber })
+      }
+    }
+    await finishRounds('finals', [1, 2, 3], circularWinner)
+    const ordinaryPoints = Object.fromEntries(current.final_standings.map((standing: { id: number; units: number }) => [standing.id, standing.units]))
+    await signIn(page)
+    await page.goto(`/staff/tournaments/${id}/competition`)
+    let generated = page.waitForResponse(response => response.url().endsWith('/competition/longsword/actions') && response.request().postDataJSON()?.action === 'generate_ties')
+    await page.getByRole('button', { name: 'Gerar desempate final' }).click()
+    expect((await generated).ok()).toBeTruthy()
+    current = await (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()
+    expect(current.state.tie_break_sets).toHaveLength(1)
+    await finishRounds('final_ties', current.state.final_ties.map((round: { number: number }) => round.number), circularWinner)
+    await page.reload()
+    if (resolution === 'repeat') {
+      generated = page.waitForResponse(response => response.url().endsWith('/competition/longsword/actions') && response.request().postDataJSON()?.action === 'generate_ties')
+      await page.getByRole('button', { name: 'Gerar desempate final' }).click()
+      expect((await generated).ok()).toBeTruthy()
+      current = await (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()
+      expect(current.state.tie_break_sets).toHaveLength(2)
+      expect(current.state.tie_break_sets[1].previous_id).toBe(current.state.tie_break_sets[0].id)
+      const laterRounds = current.state.final_ties.filter((round: { closed: boolean }) => !round.closed).map((round: { number: number }) => round.number)
+      await finishRounds('final_ties', laterRounds, (x, y) => [a, b, c].find(person => person === x || person === y)!)
+      await page.reload()
+    } else {
+      await page.getByRole('button', { name: /Resolver empate manualmente · Final/ }).click()
+      const panel = page.getByRole('region', { name: 'Resolver empate manualmente' })
+      await panel.getByRole('button', { name: 'Cancelar resolução' }).click()
+      await expect(panel).toHaveCount(0)
+      await page.getByRole('button', { name: /Resolver empate manualmente · Final/ }).click()
+      await expect(panel).toBeVisible()
+      await capture(page, testInfo, '06-final-manual-order-desktop')
+      await page.setViewportSize({ width: 390, height: 844 })
+      await panel.scrollIntoViewIfNeeded()
+      await expect(panel).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
+      await capture(page, testInfo, '06-final-manual-order-phone')
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await panel.getByRole('button', { name: 'Descer' }).first().click()
+      page.once('dialog', dialog => dialog.accept())
+      await panel.getByRole('button', { name: 'Usar esta ordem' }).click()
+      await expect(panel).toHaveCount(0)
+      current = await (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()
+      expect(current.state.tie_break_sets[0].manual_order).toHaveLength(3)
+      await page.reload()
+      expect((await (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()).state.tie_break_sets[0].manual_order).toEqual(current.state.tie_break_sets[0].manual_order)
+    }
+    expect(Object.fromEntries(current.final_standings.map((standing: { id: number; units: number }) => [standing.id, standing.units]))).toEqual(ordinaryPoints)
+    const published = page.waitForResponse(response => response.url().endsWith('/competition/longsword/actions') && response.request().postDataJSON()?.action === 'publish_results')
+    await page.getByRole('button', { name: 'Publicar classificação final' }).click()
+    expect((await published).ok()).toBeTruthy()
+    await expect(page.getByRole('button', { name: 'Publicar classificação final' })).toBeDisabled()
+    await capture(page, testInfo, `07-final-tie-${resolution}-resolved`)
+    if (resolution === 'manual') {
+      current = await (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()
+      const first = current.state.final_ties[0]
+      current = await act(request, token, path, { action: 'reopen_match', revision: current.revision, phase: 'final_ties', round_number: first.number, match_id: first.matches[0].id })
+      expect(current.state.tie_break_sets[0].manual_order).toBeNull()
+      expect(current.state.completed).toBe(false)
+    }
+  })
+}
+
+for (const resolution of ['repeat', 'manual'] as const) {
+  test(`staff resolve a circular tag tie using ${resolution === 'repeat' ? 'another round robin' : 'a confirmed order'}`, async ({ page, request }, testInfo) => {
+    test.setTimeout(180000)
+    const token = await staffToken(request)
+    const fixture = fixtureData().tag_tie_breaks[resolution]
+    const path = `/api/staff/tournaments/${fixture.tournament_id}/competition/longsword`
+    let current = await act(request, token, path, { action: 'import', revision: 0, pass_ids: [fixture.pass_id], registration_ids: fixture.registration_ids })
+    const tagged = current.state.participants.filter((person: { tags: string[] }) => person.tags.includes('Veteran fixture')).map((person: { id: number }) => person.id)
+    expect(tagged).toHaveLength(3)
+    const [a, b, c] = tagged
+    current = await act(request, token, path, { action: 'set_round_count', revision: current.revision, qualification_round_count: 1 })
+    current = await act(request, token, path, { action: 'generate_round', revision: current.revision, pairing_seed: `tag-tie-${resolution}` })
+    current = await act(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'qualification', round_number: 1, publication_authorized: true })
+    for (const fight of current.state.qualification[0].matches) {
+      current = await act(request, token, path, { action: 'save_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id, exchanges: [{ side: 'a', kind: 'head', seconds: 10 }, { side: 'b', kind: 'head', seconds: 20 }], time_expired: true, confirmed: true, outcome: 'normal' })
+    }
+    current = await act(request, token, path, { action: 'close_round', revision: current.revision, phase: 'qualification', round_number: 1 })
+    const ordinaryPoints = Object.fromEntries(current.standings.map((standing: { id: number; units: number }) => [standing.id, standing.units]))
+    const circularWinner = (x: number, y: number) => {
+      if ([x, y].includes(a) && [x, y].includes(b)) return a
+      if ([x, y].includes(b) && [x, y].includes(c)) return b
+      return c
+    }
+    async function finishTies(roundNumbers: number[], winner: (a: number, b: number) => number) {
+      for (const roundNumber of roundNumbers) {
+        current = await act(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'tag_ties', round_number: roundNumber, publication_authorized: true })
+        const fights = current.state.tag_ties.find((round: { number: number }) => round.number === roundNumber).matches
+        for (const fight of fights) {
+          current = await act(request, token, path, { action: 'save_match', revision: current.revision, phase: 'tag_ties', round_number: roundNumber, match_id: fight.id, exchanges: [{ side: fight.a === winner(fight.a, fight.b) ? 'a' : 'b', kind: 'head', seconds: 10 }], time_expired: true, confirmed: true, outcome: 'normal' })
+        }
+        current = await act(request, token, path, { action: 'close_round', revision: current.revision, phase: 'tag_ties', round_number: roundNumber })
+      }
+    }
+    await signIn(page)
+    await page.goto(`/staff/tournaments/${fixture.tournament_id}/competition`)
+    let generated = page.waitForResponse(response => response.url().endsWith('/competition/longsword/actions') && response.request().postDataJSON()?.action === 'generate_ties')
+    await page.getByRole('button', { name: 'Gerar desempate de chave' }).click()
+    expect((await generated).ok()).toBeTruthy()
+    current = await (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()
+    expect(current.state.tie_break_sets[0].tag).toBe('Veteran fixture')
+    await finishTies(current.state.tag_ties.map((round: { number: number }) => round.number), circularWinner)
+    await page.reload()
+    let winner: number
+    if (resolution === 'repeat') {
+      generated = page.waitForResponse(response => response.url().endsWith('/competition/longsword/actions') && response.request().postDataJSON()?.action === 'generate_ties')
+      await page.getByRole('button', { name: 'Gerar desempate de chave' }).click()
+      expect((await generated).ok()).toBeTruthy()
+      current = await (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()
+      expect(current.state.tie_break_sets).toHaveLength(2)
+      await finishTies(current.state.tag_ties.filter((round: { closed: boolean }) => !round.closed).map((round: { number: number }) => round.number), (x, y) => [a, b, c].find(person => person === x || person === y)!)
+      winner = a
+    } else {
+      await page.getByRole('button', { name: /Resolver empate manualmente · Veteran fixture/ }).click()
+      const panel = page.getByRole('region', { name: 'Resolver empate manualmente' })
+      await expect(panel).toBeVisible()
+      await capture(page, testInfo, '07-tag-manual-order-desktop')
+      await page.setViewportSize({ width: 390, height: 844 })
+      await panel.scrollIntoViewIfNeeded()
+      await expect(panel).toBeVisible()
+      await capture(page, testInfo, '07-tag-manual-order-phone')
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await panel.getByRole('button', { name: 'Descer' }).first().click()
+      page.once('dialog', dialog => dialog.accept())
+      await panel.getByRole('button', { name: 'Usar esta ordem' }).click()
+      await expect(panel).toHaveCount(0)
+      current = await (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()
+      winner = current.state.tie_break_sets[0].manual_order[0]
+      await page.reload()
+    }
+    const reloaded = await (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()
+    expect(reloaded.tag_standings['Veteran fixture'][0].id).toBe(winner)
+    expect(Object.fromEntries(reloaded.standings.map((standing: { id: number; units: number }) => [standing.id, standing.units]))).toEqual(ordinaryPoints)
+    const publicState = await (await request.get(`/api/tournaments/${fixture.tournament_id}/competition/longsword`)).json()
+    expect(publicState.tag_standings['Veteran fixture'][0].id).toBe(winner)
+    expect(publicState.state).not.toHaveProperty('tie_break_sets')
+    expect(publicState).not.toHaveProperty('manual_tie_options')
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Operação da competição' })).toBeVisible()
+    await capture(page, testInfo, `08-tag-tie-${resolution}-resolved`)
+    if (resolution === 'manual') {
+      const first = reloaded.state.tag_ties[0]
+      current = await act(request, token, path, { action: 'reopen_match', revision: reloaded.revision, phase: 'tag_ties', round_number: first.number, match_id: first.matches[0].id })
+      expect(current.state.tie_break_sets[0].manual_order).toBeNull()
+      const unresolved = await (await request.get(`/api/tournaments/${fixture.tournament_id}/competition/longsword`)).json()
+      expect(unresolved.tag_standings['Veteran fixture'].slice(0, 3).map((row: { display_rank: number }) => row.display_rank)).toEqual([1, 1, 1])
+    }
+  })
+}

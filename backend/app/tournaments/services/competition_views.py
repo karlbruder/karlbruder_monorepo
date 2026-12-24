@@ -1,10 +1,12 @@
 """Project staff drafts and audience-safe sporting results."""
 
 from copy import deepcopy
+from itertools import combinations
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
 from . import bracket_competition as engine
 from .competition_store import PHASE_KINDS
 from .arena_allocation import refresh_draft_arenas
+from .sporting_errors import CompetitionError
 
 
 def competition_options(settings):
@@ -18,13 +20,85 @@ def competition_options(settings):
     ]
 
 
+def tag_standings(state, tag):
+    rows = [
+        row
+        for row in engine.standings(state, "qualification")
+        if row["active"] and not row.get("disqualified") and tag in row.get("tags", [])
+    ]
+    if not rows:
+        return rows
+    top = [row for row in rows if row["units"] == rows[0]["units"]]
+    roots = [item for item in state.get("tie_break_sets", []) if item.get("phase") == "tag_ties" and item.get("tag") == tag and item.get("previous_id") is None]
+    if roots:
+        matches = {match["id"]: match for round_data in state.get("tag_ties", []) for match in round_data["matches"]}
+        expected = set(row["id"] for row in top) if len(top) > 1 else set()
+        actual = [set(competitor_id for match_id in item["match_ids"] if match_id in matches for competitor_id in (matches[match_id]["a"], matches[match_id]["b"])) for item in roots]
+        if len(actual) != 1 or actual[0] != expected:
+            for row in rows:
+                row["display_rank"] = None
+                row["tie_needs_review"] = True
+            return rows
+    if len(top) < 2:
+        return rows
+    ids = {row["id"] for row in top}
+    if any(item.get("phase") == "tag_ties" and item.get("tag") == tag for item in state.get("tie_break_sets", [])):
+        from .tie_break_sets import resolved_group_order
+
+        try:
+            resolved = resolved_group_order(state, "tag_ties", tag, ids)
+        except CompetitionError as error:
+            resolved = None
+            if str(error).startswith("Current ties no longer match"):
+                for row in rows:
+                    row["display_rank"] = None
+                    row["tie_needs_review"] = True
+                return rows
+        if resolved:
+            by_id = {row["id"]: row for row in top}
+            top = [by_id[competitor_id] for competitor_id in resolved]
+            for index, row in enumerate(top, 1):
+                row["display_rank"] = index
+        else:
+            for row in top:
+                row["display_rank"] = 1
+        return top + rows[len(top):]
+    rounds = state.get("tag_ties") or []
+    if not rounds or not all(round_data["closed"] for round_data in rounds):
+        for row in top:
+            row["display_rank"] = 1
+        return rows
+    matches = [
+        match
+        for round_data in rounds
+        for match in round_data["matches"]
+        if match["a"] in ids and match["b"] in ids
+    ]
+    expected = {frozenset(pair) for pair in combinations(ids, 2)}
+    if (
+        len(matches) != len(expected)
+        or {frozenset((m["a"], m["b"])) for m in matches} != expected
+        or not all(m.get("confirmed") for m in matches)
+    ):
+        for row in top:
+            row["display_rank"] = 1
+        return rows
+    groups = engine.tie_set_groups(state, "tag_ties", ids, matches)
+    order = {competitor_id: index for index, group in enumerate(groups) for competitor_id in group}
+    for row in top:
+        row["display_rank"] = 1 + sum(len(group) for group in groups[:order[row["id"]]])
+    return sorted(top, key=lambda row: order[row["id"]]) + rows[len(top) :]
+
+
 def projection(tournament, settings, row, state, staff=False):
     safe = deepcopy(state)
+    tie_break_sets = safe.get("tie_break_sets", [])
     # The feasibility certificate is not an actual future fixture list.
     safe.pop("swiss_plan", None)
     if not staff:
         safe.pop("avoid_club_opponents", None)
         safe.pop("avoid_club_judges", None)
+        safe.pop("tie_break_sets", None)
     if staff:
         # The reset control needs the explicit choice before we preview the default.
         if not safe["qualification"] and safe["qualification_round_count"] is not None:
@@ -39,9 +113,9 @@ def projection(tournament, settings, row, state, staff=False):
                         points=option["points"],
                         match_time_limit_seconds=option["match_time_limit_seconds"],
                         control_points=option["control_points"],
-                        max_exchanges_per_match=option["max_exchanges_per_match_by_phase"].get(
-                            phase, option["max_exchanges_per_match"]
-                        ),
+                        max_exchanges_per_match=option[
+                            "max_exchanges_per_match_by_phase"
+                        ].get(phase, option["max_exchanges_per_match"]),
                     )
     for phase in ("qualification_ties", "final_ties", "tag_ties"):
         safe.setdefault(phase, [])
@@ -49,7 +123,13 @@ def projection(tournament, settings, row, state, staff=False):
         if safe.get("qualification_early_finish"):
             safe["qualification_early_finish"].pop("actor", None)
         published_competitor_ids = set()
-        for phase in ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties"):
+        for phase in (
+            "qualification",
+            "finals",
+            "qualification_ties",
+            "final_ties",
+            "tag_ties",
+        ):
             safe[phase] = [r for r in safe[phase] if r["published"]]
             for r in safe[phase]:
                 if r.get("bye") is not None:
@@ -130,10 +210,34 @@ def projection(tournament, settings, row, state, staff=False):
                 if entry["id"]
                 in ({r["bye"]} | {i for m in r["matches"] for i in (m["a"], m["b"])})
             ]
-            for phase in ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties")
+            for phase in (
+                "qualification",
+                "finals",
+                "qualification_ties",
+                "final_ties",
+                "tag_ties",
+            )
             for r in safe[phase]
         },
     }
+    if staff:
+        from . import tie_break_sets as tie_engine
+
+        manual_options = []
+        can_generate = {"final_ties": False, "tag_ties": False}
+        for phase in ("final_ties", "tag_ties"):
+            try:
+                pending = tie_engine.pending_groups(safe, phase)
+            except CompetitionError:
+                continue
+            can_generate[phase] = bool(pending)
+            pending_ids = {previous_id for _, _, previous_id, _ in pending if previous_id is not None}
+            for item in safe.get("tie_break_sets", []):
+                if item["id"] in pending_ids:
+                    groups = tie_engine.groups_for_set(safe, item)
+                    manual_options.append({"id": item["id"], "phase": phase, "tag": item["tag"], "competitor_ids": [competitor_id for group in groups for competitor_id in group]})
+        projected["manual_tie_options"] = manual_options
+        projected["tie_break_can_generate"] = can_generate
     tag_names = sorted(
         {
             tag
@@ -141,14 +245,10 @@ def projection(tournament, settings, row, state, staff=False):
             for tag in person.get("tags") or []
         }
     )
-    projected["tag_standings"] = {
-        tag: [
-            row
-            for row in engine.standings(safe, "qualification")
-            if tag in (row.get("tags") or []) and not row.get("disqualified")
-        ]
-        for tag in tag_names
-    }
+    public_match_ids = {match["id"] for round_data in safe["tag_ties"] for match in round_data["matches"]}
+    visible_sets = [item for item in tie_break_sets if staff or set(item["match_ids"]) <= public_match_ids]
+    tag_state = {**safe, "tie_break_sets": visible_sets}
+    projected["tag_standings"] = {tag: tag_standings(tag_state, tag) for tag in tag_names}
     if not staff:
         projected["state"].pop("phase_ids", None)
     return projected

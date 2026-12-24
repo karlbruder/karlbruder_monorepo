@@ -18,9 +18,14 @@ from app.tournaments.services.competition_store import (
     load_competition_state,
     save_competition_state,
 )
-from app.tournaments.services.competition_views import modality_for, points_for, projection
+from app.tournaments.services.competition_views import (
+    modality_for,
+    points_for,
+    projection,
+)
 from app.tournaments.services.match_scoring import rescore_saved_match
 from app.tournaments.services.sporting_errors import CompetitionError, fail
+from app.tournaments.services.tie_break_sets import invalidate_manual_orders
 from app.tournaments.services.tournament_catalog import load_visible_tournament
 
 
@@ -98,18 +103,18 @@ def _mutate_penalty(
         fail("The data changed. Refresh the page before trying again.")
     _, state = load_competition_state(session, tournament, modality, points)
     try:
+        sporting_change = True
         if deleting:
             penalty = _scoped_penalty(session, bracket.id, penalty_id)
             if penalty is None:
                 session.commit()
                 return projection(tournament, settings, bracket, state, True)
             match_id = penalty.match_id
+            competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
             session.delete(penalty)
             session.flush()
         else:
-            competitor, match, phase = _validated_targets(
-                session, bracket.id, payload
-            )
+            competitor, match, phase = _validated_targets(session, bracket.id, payload)
             if penalty_id is None:
                 penalty = Penalty(issued_by_user_id=admin.id)
                 session.add(penalty)
@@ -117,6 +122,14 @@ def _mutate_penalty(
                 penalty = _scoped_penalty(session, bracket.id, penalty_id)
                 if penalty is None:
                     fail("Penalty not found.")
+                if (
+                    payload.color != penalty.color
+                    or competitor.id != penalty.competitor_id
+                    or (match.id if match else None) != penalty.match_id
+                    or (phase.id if phase else None) != penalty.phase_id
+                ):
+                    fail("Only the deduction and private context can be edited.")
+                sporting_change = penalty.deduction != payload.deduction
             penalty.competitor_id = competitor.id
             penalty.match_id = match.id if match is not None else None
             penalty.phase_id = phase.id if phase is not None else None
@@ -125,12 +138,20 @@ def _mutate_penalty(
             penalty.context = payload.context
             session.flush()
             match_id = penalty.match_id
+            competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
         _, state = load_competition_state(session, tournament, modality, points)
-        if match_id is not None:
-            _rescore_match_in_state(session, state, match_id, settings, modality)
-        apply_published_walkovers(state)
-        if state.get("completed"):
-            clear_publication(state)
+        if sporting_change:
+            source_phase = next((kind for kind, identifier in state.get("phase_ids", {}).items() if identifier == phase_id), None)
+            if match_id is not None:
+                source_phase = next((kind for kind in ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties") for round_data in state.get(kind, []) if any(match["id"] == match_id for match in round_data["matches"])), None)
+            if color == "black":
+                source_phase = "black"
+            invalidate_manual_orders(session, state, source_phase, [competitor_id], match_id)
+            if match_id is not None:
+                _rescore_match_in_state(session, state, match_id, settings, modality)
+            apply_published_walkovers(state)
+            if state.get("completed") and source_phase != "tag_ties":
+                clear_publication(state)
         save_competition_state(session, bracket, state)
         bracket.revision += 1
         session.flush()
@@ -198,7 +219,13 @@ def _validate_color_and_deduction(payload: PenaltyWrite) -> None:
 
 def _rescore_match_in_state(session, state, match_id, settings, modality):
     option = modality_for(settings, modality)
-    for kind in ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties"):
+    for kind in (
+        "qualification",
+        "finals",
+        "qualification_ties",
+        "final_ties",
+        "tag_ties",
+    ):
         for round_data in state.get(kind) or []:
             for match in round_data.get("matches") or []:
                 if match["id"] != match_id:

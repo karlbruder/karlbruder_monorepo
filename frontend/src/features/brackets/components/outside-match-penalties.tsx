@@ -4,6 +4,7 @@ import type { Competition, Penalty, PenaltyColor, Phase } from "@/features/brack
 import { phaseKindForId } from "@/features/brackets/utils/penalty-effects";
 import { phaseLabel } from "@/features/brackets/utils/competition-view";
 import type { PenaltyChange } from "@/features/brackets/components/match-penalty-list";
+import { PenaltyEditDialog } from "@/features/brackets/components/penalty-edit-dialog";
 
 const PHASES: Phase[] = ["qualification", "qualification_ties", "finals", "final_ties", "tag_ties"];
 
@@ -24,7 +25,6 @@ export function OutsideMatchPenalties({
   const [color, setColor] = useState<Extract<PenaltyColor, "red" | "black">>("red");
   const [phase, setPhase] = useState<Phase>("qualification");
   const [deduction, setDeduction] = useState(1);
-  const [context, setContext] = useState("");
   return (
     <section className="bc-panel">
       <h3>{tr("outsideMatchPenalties")}</h3>
@@ -53,9 +53,9 @@ export function OutsideMatchPenalties({
                 color,
                 deduction: color === "red" ? deduction : null,
                 phase: color === "red" ? phase : null,
-                context: context.trim() || null,
+                context: null,
               },
-            }).then(() => setContext(""));
+            }).catch(() => {});
           }}
         >
           <label>
@@ -93,10 +93,6 @@ export function OutsideMatchPenalties({
               </label>
             </>
           )}
-          <label>
-            {tr("privatePenaltyContext")}
-            <input value={context} disabled={busy} maxLength={2000} onChange={event => setContext(event.target.value)} />
-          </label>
           <button type="submit" disabled={busy}>{tr("addOutsideMatchPenalty")}</button>
         </form>
       )}
@@ -118,6 +114,7 @@ function OutsidePenaltyRow({
   mutatePenalty: (change: PenaltyChange) => Promise<unknown>;
 }) {
   const { t: tr } = useTranslation("competition");
+  const [editing, setEditing] = useState(false);
   return (
     <div className={`bc-penalty-card bc-penalty-${penalty.color}`}>
       <div className="bc-penalty-label">
@@ -135,6 +132,7 @@ function OutsidePenaltyRow({
           {penalty.context && <small>{penalty.context}</small>}
         </span>
       </div>
+      <button type="button" disabled={busy} onClick={() => setEditing(true)}>{tr("editPenalty")}</button>
       <button
         type="button"
         disabled={busy}
@@ -145,6 +143,7 @@ function OutsidePenaltyRow({
       >
         {tr("deletePenalty")}
       </button>
+      {editing && <PenaltyEditDialog penalty={penalty} athlete={name} phase={phase} busy={busy} mutatePenalty={mutatePenalty} onClose={() => setEditing(false)} />}
     </div>
   );
 }

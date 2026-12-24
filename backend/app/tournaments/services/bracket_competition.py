@@ -1,6 +1,7 @@
 """Qualification, tie-breaks and advancement for a discipline."""
 
 from collections import Counter
+from itertools import combinations
 from datetime import datetime, timezone
 from secrets import token_hex
 
@@ -12,7 +13,7 @@ from .standings import standings
 from .match_scoring import first_blood_competitor
 from .match_scoring import score_match as score_match
 from .sporting_errors import fail, CompetitionError
-from .competition_eligibility import eligible_participants
+from .competition_eligibility import disqualified_ids, eligible_participants
 
 
 def new_state(points):
@@ -134,7 +135,10 @@ def generate_round(
     update_round_target(working)
     if not working["qualification_round_count"] and working.get("capacity") is None:
         fail("Enter a round count for unlimited capacity.")
-    if not working["qualification_round_count"] or len(rounds) >= working["qualification_round_count"]:
+    if (
+        not working["qualification_round_count"]
+        or len(rounds) >= working["qualification_round_count"]
+    ):
         fail("All qualification rounds have already been generated.")
     ctx = pairing_context(
         working, seed or token_hex(16), require_finalists=require_finalists
@@ -158,7 +162,9 @@ def generate_round(
     )
     rounds.append(draft)
     if len(rounds) == 1:
-        state["qualification_planned_round_count"] = working["qualification_round_count"]
+        state["qualification_planned_round_count"] = working[
+            "qualification_round_count"
+        ]
         state["qualification_field_size"] = len(ctx["ids"])
     state["qualification_round_count"] = working["qualification_round_count"]
     state["swiss_plan"] = plan
@@ -178,7 +184,10 @@ def finish_qualification_early(state, *, confirmed, actor):
     if not rounds or not all(round_["closed"] for round_ in rounds):
         fail("Close the current round before ending qualification.")
     update_round_target(state)
-    if not state["qualification_round_count"] or len(rounds) >= state["qualification_round_count"]:
+    if (
+        not state["qualification_round_count"]
+        or len(rounds) >= state["qualification_round_count"]
+    ):
         fail("Qualification has completed the planned rounds.")
     state["qualification_early_finish"] = {
         "actor": actor,
@@ -303,7 +312,10 @@ def qualification_first_bloods(state, competitor_id):
     total = 0
     for round_data in state.get("qualification") or []:
         for match_data in round_data.get("matches") or []:
-            if match_data.get("confirmed") and first_blood_competitor(match_data) == competitor_id:
+            if (
+                match_data.get("confirmed")
+                and first_blood_competitor(match_data) == competitor_id
+            ):
                 total += 1
     return total
 
@@ -331,10 +343,14 @@ def _order_qualification_cut_group(state, rows, group, resolved_ids):
             qualification_score_difference(state, ordered[start]["id"]),
             qualification_first_bloods(state, ordered[start]["id"]),
         )
-        while end < len(ordered) and (
-            qualification_score_difference(state, ordered[end]["id"]),
-            qualification_first_bloods(state, ordered[end]["id"]),
-        ) == current:
+        while (
+            end < len(ordered)
+            and (
+                qualification_score_difference(state, ordered[end]["id"]),
+                qualification_first_bloods(state, ordered[end]["id"]),
+            )
+            == current
+        ):
             end += 1
         tied = ordered[start:end]
         if len(tied) == 1:
@@ -343,11 +359,17 @@ def _order_qualification_cut_group(state, rows, group, resolved_ids):
             dates = [_participant_birth_date(state, row["id"]) for row in tied]
             if all(dates) and len(set(dates)) == len(dates):
                 remaining.extend(
-                    sorted(tied, key=lambda row: _participant_birth_date(state, row["id"]))
+                    sorted(
+                        tied, key=lambda row: _participant_birth_date(state, row["id"])
+                    )
                 )
             else:
                 tied_ids = [row["id"] for row in tied]
-                manual = [competitor_id for competitor_id in resolved_ids if competitor_id in tied_ids]
+                manual = [
+                    competitor_id
+                    for competitor_id in resolved_ids
+                    if competitor_id in tied_ids
+                ]
                 if sorted(manual) != sorted(tied_ids) or len(manual) != len(tied_ids):
                     fail(
                         "The qualification cut is still tied. Staff must record the remaining order."
@@ -380,20 +402,14 @@ def qualification_cut_order(state, resolved_ids=None):
 
 def tie_groups(state, phase):
     rows = [
-        r
-        for r in standings(state, phase)
-        if r["active"] and not r.get("disqualified")
+        r for r in standings(state, phase) if r["active"] and not r.get("disqualified")
     ]
     grouped = {}
     for i, row in enumerate(rows):
         grouped.setdefault(row["units"], []).append((i, row["id"]))
     if phase == "qualification":
         return []
-    return [
-        group
-        for group in grouped.values()
-        if len(group) > 1
-    ]
+    return [group for group in grouped.values() if len(group) > 1]
 
 
 def tag_tie_groups(state):
@@ -425,6 +441,28 @@ def tag_tie_groups(state):
                     if row["units"] == tagged[0]["units"]
                 ]
             )
+    return groups
+
+
+def tie_set_groups(state, phase, competitor_ids, matches):
+    """Rank a single complete set without adding its points to other phases."""
+    competitor_ids = list(competitor_ids)
+    if len(competitor_ids) < 2 or len(set(competitor_ids)) != len(competitor_ids):
+        fail("A tie-break requires at least two distinct athletes.")
+    expected = {frozenset(pair) for pair in combinations(competitor_ids, 2)}
+    actual = [frozenset((match["a"], match["b"])) for match in matches]
+    if len(actual) != len(expected) or set(actual) != expected:
+        fail("The tie-break matches do not match the tied athletes.")
+    if not all(match.get("confirmed") for match in matches):
+        fail("Complete all matches in the tie-break first.")
+    result = standings({**state, phase: [{"matches": matches}]}, phase)
+    groups = []
+    last_units = None
+    for row in result:
+        if not groups or row["units"] != last_units:
+            groups.append([])
+            last_units = row["units"]
+        groups[-1].append(row["id"])
     return groups
 
 
@@ -478,6 +516,10 @@ def generate_ties(state, phase, *, arenas=None):
     if not state[phase] or not all(r["closed"] for r in state[phase]):
         fail("Close the regular matches first.")
     groups = tie_groups(state, phase)
+    if any(item.get("phase") == "final_ties" for item in state.get("tie_break_sets", [])):
+        from .tie_break_sets import validate_source_groups
+
+        validate_source_groups(state, "final_ties")
     if not groups:
         fail("There is no deciding tie in this phase.")
     state[key] = _tie_rounds_from_groups(state, groups, arenas)
@@ -487,12 +529,22 @@ def resolved_order(state, phase, resolved_ids=None):
     if phase == "qualification":
         return qualification_cut_order(state, resolved_ids)
     rows = [
-        r
-        for r in standings(state, phase)
-        if r["active"] and not r.get("disqualified")
+        r for r in standings(state, phase) if r["active"] and not r.get("disqualified")
     ]
     groups = tie_groups(state, phase)
     if not groups:
+        return rows
+    if any(item.get("phase") == "final_ties" for item in state.get("tie_break_sets", [])):
+        from .tie_break_sets import resolved_group_order
+
+        for group in groups:
+            ids = [competitor_id for _, competitor_id in group]
+            ordered_ids = resolved_group_order(state, "final_ties", None, ids)
+            if ordered_ids is None:
+                fail("The tie-break ended in a tie. Staff must record the remaining order.")
+            ordered = [next(row for row in rows if row["id"] == competitor_id) for competitor_id in ordered_ids]
+            for (index, _), row in zip(group, ordered):
+                rows[index] = row
         return rows
     key = "final_ties"
     if not state[key] or not all(r["closed"] for r in state[key]):
@@ -517,17 +569,17 @@ def resolved_order(state, phase, resolved_ids=None):
         # Separate sporting ranking, never credits in the regular phase.
         if any(i not in tie_rows for i in ids):
             fail("The tie-break is incomplete.")
-        if len({tie_rows[i]["units"] for i in ids}) != len(ids):
-            if sorted(manual) != sorted(ids) or len(manual) != len(ids):
-                fail(
-                    "The tie-break ended in a tie. Staff must record the remaining order."
-                )
-            ordered = [next(row for row in rows if row["id"] == competitor_id) for competitor_id in manual]
-        else:
-            ordered = sorted(
-                (rows[idx] for idx, _ in group),
-                key=lambda r: -tie_rows[r["id"]]["units"],
-            )
+        ordered = []
+        for units in sorted({tie_rows[i]["units"] for i in ids}, reverse=True):
+            tied = [i for i in ids if tie_rows[i]["units"] == units]
+            if len(tied) > 1:
+                selected = [i for i in manual if i in tied]
+                if sorted(selected) != sorted(tied) or len(selected) != len(tied):
+                    fail(
+                        "The tie-break ended in a tie. Staff must record the remaining order."
+                    )
+                tied = selected
+            ordered.extend(next(row for row in rows if row["id"] == i) for i in tied)
         for (idx, _), row in zip(group, ordered):
             rows[idx] = row
     return rows
@@ -543,10 +595,13 @@ def generate_finals(
         if not qualification_complete(state):
             fail("Complete all qualification rounds.")
         rows = resolved_order(state, "qualification", resolved_ids)
-        rows = sorted(
-            rows[:FINALIST_COUNT],
-            key=lambda row: (-row["units"], -row["first_bloods"], row["id"]),
-        ) + rows[FINALIST_COUNT:]
+        rows = (
+            sorted(
+                rows[:FINALIST_COUNT],
+                key=lambda row: (-row["units"], -row["first_bloods"], row["id"]),
+            )
+            + rows[FINALIST_COUNT:]
+        )
     else:
         rows = [
             row
@@ -578,12 +633,13 @@ def generate_finals(
 
 
 def generated_finalists_still_match_qualification(state):
+    blocked = disqualified_ids(state)
     generated_finalists = {
         competitor_id
         for round_data in state["finals"]
         for match in round_data["matches"]
         for competitor_id in (match["a"], match["b"])
-    }
+    } - blocked
     rows = [
         row
         for row in standings(state, "qualification")
@@ -595,11 +651,14 @@ def generated_finalists_still_match_qualification(state):
     cut_groups = [
         group
         for group in grouped.values()
-        if len(group) > 1 and group[0][0] < FINALIST_COUNT <= group[-1][0]
+        if len(group) > 1 and group[0][0] < len(generated_finalists) <= group[-1][0]
     ]
     if not cut_groups:
         try:
-            decided = {row["id"] for row in qualification_cut_order(state)[:FINALIST_COUNT]}
+            decided = {
+                row["id"]
+                for row in qualification_cut_order(state)[: len(generated_finalists)]
+            }
         except CompetitionError:
             return False
         return decided == generated_finalists
@@ -607,13 +666,14 @@ def generated_finalists_still_match_qualification(state):
     first_tied_index = min(group[0][0] for group in cut_groups)
     must_qualify = {rows[index]["id"] for index in range(first_tied_index)}
     try:
-        decided = {row["id"] for row in qualification_cut_order(state)[:FINALIST_COUNT]}
+        decided = {
+            row["id"]
+            for row in qualification_cut_order(state)[: len(generated_finalists)]
+        }
         return decided == generated_finalists
     except CompetitionError:
-        return (
-            len(generated_finalists) == FINALIST_COUNT
-            and must_qualify <= generated_finalists
-            and generated_finalists <= (must_qualify | tied_ids)
+        return must_qualify <= generated_finalists and generated_finalists <= (
+            must_qualify | tied_ids
         )
 
 
@@ -628,8 +688,10 @@ def publish_results(state, *, finals_configured=True, resolved_ids=None):
                 "Current qualifiers no longer match the generated final. Invalidate the final and generate it again."
             )
         rows = standings(state, "finals")
-        if any(not r["active"] or r.get("disqualified") for r in rows):
-            fail("A finalist is inactive or disqualified. Review their status before publication.")
+        if any(not r["active"] and not r.get("disqualified") for r in rows):
+            fail(
+                "A finalist is inactive or disqualified. Review their status before publication."
+            )
         state["final_order"] = [
             row["id"] for row in resolved_order(state, "finals", resolved_ids)
         ]

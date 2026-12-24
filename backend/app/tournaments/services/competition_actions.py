@@ -1,13 +1,13 @@
 """Apply one staff action under the tournament lock and bracket revision check."""
 
 from urllib.parse import urlparse
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from app.auth.models import User
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.supabase.roles import get_application_role
 from app.tournaments.competition_schemas import Action
-from app.tournaments.models import Penalty
+from app.tournaments.models import Penalty, Phase, TieBreak, TieBreakMatch, TieBreakPlacement, TournamentTag
 from .competition_views import modality_for, projection
 from app.tournaments.services.competition_participants import prepare_participants
 from app.tournaments.services.competition_registrations import (
@@ -25,12 +25,14 @@ from app.tournaments.services.competition_store import (
 )
 from app.tournaments.services.tournament_catalog import load_visible_tournament
 from app.tournaments.services import bracket_competition as engine
+from app.tournaments.services import tie_break_sets
 from app.tournaments.services.competition_eligibility import (
     apply_disqualification_flags,
     apply_published_walkovers,
     clear_publication,
     discarded_match_ids,
     invalidate_later_phase,
+    LATER_PHASES,
 )
 
 
@@ -80,6 +82,7 @@ def apply_competition_action(
         "publish_results",
         "generate_finals",
         "generate_ties",
+        "resolve_tie",
     }
     if (
         tournament_is_finished(session, tournament_id)
@@ -95,6 +98,8 @@ def apply_competition_action(
         state.setdefault(phase, [])
     p = payload
     action = p.action
+    new_tie_sets = []
+    manual_tie_resolution = None
     try:
         if state["completed"] and action not in correction_actions:
             engine.fail("Final results are published. Sporting changes are locked.")
@@ -217,13 +222,34 @@ def apply_competition_action(
             if p.phase == "qualification":
                 engine.fail("Qualification-cut ties are decided without extra matches.")
             if p.phase == "tag_ties":
-                engine.generate_ties(state, "tag_ties", arenas=arenas)
+                new_tie_sets = tie_break_sets.schedule(state, "tag_ties", arenas)
             elif p.phase != "finals":
                 engine.fail("Invalid phase for a tie-break.")
             elif finals_format != "round_robin":
                 engine.fail("The configured final format does not allow extra matches.")
             else:
-                engine.generate_ties(state, p.phase, arenas=arenas)
+                new_tie_sets = tie_break_sets.schedule(state, "final_ties", arenas)
+                if state.get("completed"):
+                    clear_publication(state)
+        elif action == "resolve_tie":
+            if not p.confirm_resolution or p.tie_break_id is None:
+                engine.fail("Confirm the tie-break order before saving.")
+            tie_set = next((item for item in state["tie_break_sets"] if item["id"] == p.tie_break_id), None)
+            if tie_set is None or tie_set["phase"] not in ("final_ties", "tag_ties"):
+                engine.fail("Tie-break not found.")
+            pending = tie_break_sets.pending_groups(state, tie_set["phase"])
+            if not any(previous_id == tie_set["id"] for _, _, previous_id, _ in pending):
+                engine.fail("There is no deciding tie in this phase.")
+            groups = tie_break_sets.groups_for_set(state, tie_set)
+            expected = {competitor for group in groups for competitor in group}
+            if len(p.resolved_ids) != len(expected) or set(p.resolved_ids) != expected:
+                engine.fail("The tie-break ended in a tie. Staff must record the remaining order.")
+            indexes = {competitor: index for index, competitor in enumerate(p.resolved_ids)}
+            if any(max(indexes[i] for i in left) >= min(indexes[i] for i in right) for left, right in zip(groups, groups[1:])):
+                engine.fail("The tie-break order cannot change already decided positions.")
+            manual_tie_resolution = (tie_set["id"], list(p.resolved_ids))
+            if tie_set["phase"] == "final_ties":
+                clear_publication(state)
         elif action == "publish_results":
             engine.publish_results(
                 state,
@@ -233,6 +259,10 @@ def apply_competition_action(
         elif action == "invalidate_phase":
             match_ids = discarded_match_ids(state, p.phase)
             invalidate_later_phase(state, p.phase)
+            phase_ids = [state["phase_ids"][kind] for kind in LATER_PHASES[p.phase] if kind in state["phase_ids"]]
+            if row is not None and phase_ids:
+                session.execute(delete(TieBreak).where(TieBreak.bracket_id == row.id, TieBreak.phase_id.in_(phase_ids)))
+                state["tie_break_sets"] = [item for item in state.get("tie_break_sets", []) if item["phase"] not in LATER_PHASES[p.phase]]
             if match_ids:
                 for penalty in session.scalars(
                     select(Penalty).where(Penalty.match_id.in_(match_ids))
@@ -260,9 +290,11 @@ def apply_competition_action(
                 engine.fail("Match not found.")
             if not m["confirmed"]:
                 engine.fail("Only a confirmed match can be reopened.")
+            tie_break_sets.invalidate_manual_orders(session, state, p.phase, [m["a"], m["b"]], m["id"])
             m["confirmed"] = False
             r["closed"] = False
-            clear_publication(state)
+            if p.phase != "tag_ties":
+                clear_publication(state)
         else:
             r = next((x for x in state[p.phase] if x["number"] == p.round_number), None)
             if not r:
@@ -358,11 +390,30 @@ def apply_competition_action(
                             "video": video_url(p.video),
                         },
                     )
-                    if state.get("completed"):
+                    if state.get("completed") and p.phase != "tag_ties":
                         clear_publication(state)
         if row is None:
             row = ensure_bracket(session, t, modality)
         save_competition_state(session, row, state)
+        if new_tie_sets:
+            phase_kind = "tag_ties" if p.phase == "tag_ties" else "final_ties"
+            tie_phase = session.scalar(select(Phase).where(Phase.bracket_id == row.id, Phase.kind == phase_kind))
+            for plan in new_tie_sets:
+                tag_id = None
+                if plan["tag"] is not None:
+                    tags = session.scalars(select(TournamentTag).where(TournamentTag.tournament_id == t.id, TournamentTag.name == plan["tag"])).all()
+                    if len(tags) != 1:
+                        engine.fail("The tag is missing or ambiguous.")
+                    tag_id = tags[0].id
+                tie_set = TieBreak(bracket_id=row.id, phase_id=tie_phase.id, tag_id=tag_id, previous_tie_break_id=plan["previous_id"], set_number=plan["set_number"])
+                session.add(tie_set)
+                session.flush()
+                session.add_all(TieBreakMatch(tie_break_id=tie_set.id, match_id=match["id"]) for match in plan["matches"])
+        if manual_tie_resolution:
+            tie_id, order = manual_tie_resolution
+            tie_set = session.get(TieBreak, tie_id)
+            tie_set.manual_resolution_confirmed = True
+            session.add_all(TieBreakPlacement(tie_break_id=tie_id, competitor_id=competitor_id, position=position) for position, competitor_id in enumerate(order, 1))
         row.revision += 1
         session.flush()
         state = load_competition_state(session, t, modality, points)[1]

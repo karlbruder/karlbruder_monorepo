@@ -248,8 +248,8 @@ def test_published_future_match_receives_a_walkover_after_a_black_card(setup):
         for item in deleted.json()["state"]["finals"][0]["matches"]
         if item["id"] == match["id"]
     )
-    assert restored["outcome"] == "normal"
-    assert restored["confirmed"] is False
+    assert restored["outcome"] == "a_walkover"
+    assert restored["confirmed"] is True
 
 
 def test_black_card_keeps_a_started_match_instead_of_converting_it_to_a_walkover(setup):

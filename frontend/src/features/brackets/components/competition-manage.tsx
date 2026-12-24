@@ -49,6 +49,7 @@ export function CompetitionManage({
   const [publishError, setPublishError] = useState<{ key: string; error: unknown } | null>(null);
   const [roundCountDirty, setRoundCountDirty] = useState(false);
   const [remainingAction, setRemainingAction] = useState<"generate_finals" | "publish_results" | null>(null);
+  const [manualTieId, setManualTieId] = useState<number | null>(null);
   const arenas = data.available_arenas ?? [];
   const names = Object.fromEntries(state.participants.map(p => [p.id, p.name]));
   const clubs = Object.fromEntries(state.participants.map(p => [p.id, p.club]));
@@ -57,6 +58,8 @@ export function CompetitionManage({
   const pending = busy || penaltyBusy;
   const penalties = state.penalties ?? [];
   const tagTies = state.tag_ties ?? [];
+  const manualOptions = data.manual_tie_options ?? [];
+  const selectedTie = manualOptions.find(item => item.id === manualTieId);
 
   const run = (body: Record<string, unknown>) => void act(body).catch(() => {});
   const needsRemainingOrder = (error: unknown) =>
@@ -132,6 +135,18 @@ export function CompetitionManage({
 
       <OutsideMatchPenalties data={data} busy={pending} mutatePenalty={mutatePenalty} />
 
+      {selectedTie && <RemainingOrderPanel
+        key={selectedTie.id}
+        title={tr("resolveTieManually")}
+        rows={selectedTie.competitor_ids.map(competitorId => [...data.standings, ...data.final_standings].find(row => row.id === competitorId)).filter((row): row is NonNullable<typeof row> => !!row)}
+        busy={pending}
+        onCancel={() => setManualTieId(null)}
+        onSubmit={resolvedIds => {
+          if (!window.confirm(tr("confirmManualTieResolution"))) return;
+          void act({ action: "resolve_tie", tie_break_id: selectedTie.id, resolved_ids: resolvedIds, confirm_resolution: true }).then(() => setManualTieId(null)).catch(() => {});
+        }}
+      />}
+
       {remainingAction && (
         <RemainingOrderPanel
           title={remainingAction === "generate_finals" ? tr("recordQualificationCutOrder") : tr("recordRemainingAwardOrder")}
@@ -193,14 +208,15 @@ export function CompetitionManage({
             onClick={() => requestGeneration({
               title: tr("generateFinals"), body: { action: "generate_finals" }, matchCount: 2, batch: true,
             })}>{tr("generateFinals")}</button>}
-          {qualificationConfigured && <button disabled={pending || !!tagTies.length || !qualifyingClosed}
+          {qualificationConfigured && <button disabled={pending || !qualifyingClosed || !(data.tie_break_can_generate?.tag_ties ?? !tagTies.length)}
             onClick={() => requestGeneration({
               title: tr("generateTagTieBreak"), body: { action: "generate_ties", phase: "tag_ties" }, batch: true,
             })}>{tr("generateTagTieBreak")}</button>}
-          {finalsConfigured && data.finals_format === "round_robin" && <button disabled={pending || !!state.final_ties.length || !finalsClosed}
+          {finalsConfigured && data.finals_format === "round_robin" && <button disabled={pending || !finalsClosed || !(data.tie_break_can_generate?.final_ties ?? !state.final_ties.length)}
             onClick={() => requestGeneration({
               title: tr("generateFinalTieBreak"), body: { action: "generate_ties", phase: "finals" }, batch: true,
             })}>{tr("generateFinalTieBreak")}</button>}
+          {manualOptions.map(option => <button key={option.id} disabled={pending} onClick={() => setManualTieId(option.id)}>{tr("resolveTieManually")}{option.tag ? ` · ${option.tag}` : ` · ${tr(phaseLabel("finals"))}`}: {option.competitor_ids.map(id => names[id]).join(", ")}</button>)}
           <button disabled={pending || !canPublishResults}
             onClick={() => {
               void act({ action: "publish_results" }).catch(error => {

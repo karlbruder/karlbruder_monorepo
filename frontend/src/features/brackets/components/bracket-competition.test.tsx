@@ -61,6 +61,7 @@ it("applies, adjusts and removes a fighter's card deductions before saving", asy
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} penalties={penalties} mutatePenalty={mutatePenalty} />);
   expect(screen.getByText("-1")).toBeInTheDocument();
   expect(screen.getAllByText("Cartão amarelo")).toHaveLength(3);
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Desconto do cartão de amarelo · Felipe (atleta A)" }), { target: { value: "-2" } });
   fireEvent.click(screen.getByRole("button", { name: "Amarelo −2 para Felipe (atleta A)" }));
   await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
     action: "create",
@@ -69,12 +70,15 @@ it("applies, adjusts and removes a fighter's card deductions before saving", asy
   const recordedCards = screen.getByRole("heading", { name: "Cartões registrados" }).closest(".bc-penalties-log") as HTMLElement;
   fireEvent.click(within(recordedCards).getAllByRole("button", { name: "Editar penalidade" })[0]);
   expect(within(recordedCards).queryByRole("button", { name: "Preto para Felipe (atleta A)" })).not.toBeInTheDocument();
-  expect(within(recordedCards).queryByRole("button", { name: "Advertência para Felipe (atleta A)" })).not.toBeInTheDocument();
-  fireEvent.click(within(recordedCards).getByRole("button", { name: "Amarelo −1 para Felipe (atleta A)" }));
+  expect(within(recordedCards).queryByRole("button", { name: "Aviso para Felipe (atleta A)" })).not.toBeInTheDocument();
+  const editDialog = screen.getByRole("dialog", { name: "Editar penalidade" });
+  fireEvent.change(within(editDialog).getByRole("spinbutton", { name: "Desconto" }), { target: { value: "-1" } });
+  fireEvent.change(within(editDialog).getByLabelText("Contexto privado"), { target: { value: "staff note" } });
+  fireEvent.click(within(editDialog).getByRole("button", { name: "Salvar penalidade" }));
   await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
     action: "update",
     penaltyId: 11,
-    body: { competitor_id: 1, match_id: 1, color: "yellow", deduction: 1, context: null },
+    body: { competitor_id: 1, match_id: 1, phase: null, color: "yellow", deduction: 1, context: "staff note" },
   }));
   fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
   await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false })));
@@ -233,13 +237,16 @@ it("saves the provisional score with the keyboard shortcut", async () => {
   await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false })));
 });
 
-it("lets staff delete a black card and does not offer an edit control", () => {
+it("lets staff edit a black card's private context without a deduction", () => {
   const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const penalties = [{ id: 21, competitor_id: 2, match_id: 1, phase_id: null, color: "black" as const, deduction: null }];
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} penalties={penalties} mutatePenalty={vi.fn(async () => {})} />);
   expect(screen.getByText("Cartão preto")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Editar penalidade" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Editar penalidade" }));
+  const editor = screen.getByRole("dialog", { name: "Editar penalidade" });
+  expect(within(editor).getByLabelText("Contexto privado")).toBeInTheDocument();
+  expect(within(editor).queryByRole("spinbutton")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Excluir penalidade" })).toBeInTheDocument();
 });
 

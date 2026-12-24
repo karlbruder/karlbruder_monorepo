@@ -7,11 +7,13 @@ export function RemainingOrderPanel({
   rows,
   busy,
   onSubmit,
+  onCancel,
 }: {
   title: string;
   rows: Standing[];
   busy: boolean;
   onSubmit: (resolvedIds: number[]) => void;
+  onCancel?: () => void;
 }) {
   const { t: tr } = useTranslation("competition");
   const [order, setOrder] = useState(rows.map(row => row.id));
@@ -41,6 +43,7 @@ export function RemainingOrderPanel({
       <button type="button" className="bc-primary" disabled={busy || !order.length} onClick={() => onSubmit(order)}>
         {tr("saveRemainingOrder")}
       </button>
+      {onCancel && <button type="button" disabled={busy} onClick={onCancel}>{tr("cancelTieResolution")}</button>}
     </section>
   );
 }

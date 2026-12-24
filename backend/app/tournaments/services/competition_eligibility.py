@@ -3,7 +3,7 @@
 PHASES = ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties")
 LATER_PHASES = {
     "qualification_ties": ("qualification_ties", "finals", "final_ties", "tag_ties"),
-    "tag_ties": ("tag_ties", "finals", "final_ties"),
+    "tag_ties": ("tag_ties",),
     "finals": ("finals", "final_ties"),
     "final_ties": ("final_ties",),
 }
@@ -40,8 +40,7 @@ def apply_published_walkovers(state):
             if not round_data.get("published"):
                 continue
             for match in round_data.get("matches") or []:
-                walkover = match.get("outcome") in ("a_walkover", "b_walkover")
-                if match.get("confirmed") and not walkover:
+                if match.get("confirmed"):
                     continue
                 if match.get("exchanges"):
                     continue
@@ -55,9 +54,6 @@ def apply_published_walkovers(state):
                 elif b_blocked:
                     match["outcome"] = "b_walkover"
                     match["confirmed"] = True
-                elif walkover and not match.get("exchanges"):
-                    match["outcome"] = "normal"
-                    match["confirmed"] = False
 
 
 def clear_publication(state):
@@ -86,4 +82,5 @@ def invalidate_later_phase(state, phase):
         fail("That later phase has not been generated.")
     for kind in LATER_PHASES[phase]:
         state[kind] = []
-    clear_publication(state)
+    if phase != "tag_ties":
+        clear_publication(state)

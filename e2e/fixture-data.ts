@@ -4,6 +4,7 @@ import { join } from 'node:path'
 type CancellationRegistration = { tournamentId: number; registrationNumber: string }
 
 type FixtureData = {
+  tag_tie_breaks: Record<'repeat' | 'manual', { tournament_id: number; pass_id: number; registration_ids: number[] }>
   password_recovery: { id: string; email: string; password: string }
   staff_role_changes: { manager_id: string; manager_email: string; target_id: string; target_email: string; public_tournament_id: number; internal_tournament_id: number }
   authorization: {

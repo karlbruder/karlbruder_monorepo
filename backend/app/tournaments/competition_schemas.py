@@ -33,6 +33,7 @@ class Action(StrictModel):
         "edit_pairing",
         "generate_finals",
         "generate_ties",
+        "resolve_tie",
         "publish_round",
         "close_round",
         "save_match",
@@ -65,6 +66,8 @@ class Action(StrictModel):
     ] = "qualification"
     round_number: int = Field(default=1, ge=1)
     match_id: int | None = Field(default=None, gt=0, strict=True)
+    tie_break_id: int | None = Field(default=None, gt=0, strict=True)
+    confirm_resolution: bool = Field(default=False, strict=True)
     exchanges: list[MatchExchangeInput] = Field(default_factory=list)
     time_expired: bool = False
     confirmed: bool = False
@@ -79,7 +82,7 @@ class Action(StrictModel):
     video: str = Field(default="", max_length=1000)
     neither_can_continue: bool = False
     tag: str | None = Field(default=None, max_length=200)
-    resolved_ids: list[int] = Field(default_factory=list)
+    resolved_ids: list[Annotated[int, Field(gt=0, strict=True)]] = Field(default_factory=list)
 
 
 class PenaltyWrite(StrictModel):

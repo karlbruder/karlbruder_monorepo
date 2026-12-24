@@ -55,6 +55,8 @@ export type PenaltyWrite = {
   context?: string | null;
 };
 export type Standing = Participant & {
+  display_rank?: number | null;
+  tie_needs_review?: boolean;
   for: number;
   against: number;
   wins: number;
@@ -142,6 +144,8 @@ export type Competition = {
   final_standings: Standing[];
   round_standings: Record<string, Standing[]>;
   tag_standings?: Record<string, Standing[]>;
+  manual_tie_options?: { id: number; phase: "final_ties" | "tag_ties"; tag: string | null; competitor_ids: number[] }[];
+  tie_break_can_generate?: Partial<Record<"final_ties" | "tag_ties", boolean>>;
 };
 export type Registration = {
   id: number;

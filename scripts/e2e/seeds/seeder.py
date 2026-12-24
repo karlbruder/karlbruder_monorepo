@@ -16,6 +16,7 @@ from seeds.tournament_documents import seed_tournament_documents
 from seeds.minor_consent import seed_minor_consent
 from seeds.messaging import seed_messaging
 from seeds.tournament_list_status import seed_tournament_list_status
+from seeds.tag_tie_breaks import seed_tag_tie_breaks
 
 
 # All features depend on accounts. None currently consumes another feature's output.
@@ -33,6 +34,7 @@ FEATURE_SEEDS: tuple[tuple[str | None, Callable[[Session, dict], dict]], ...] = 
     ('minor_consent', seed_minor_consent),
     ('messaging', seed_messaging),
     ('tournament_list_status', seed_tournament_list_status),
+    ('tag_tie_breaks', seed_tag_tie_breaks),
 )
 
 

@@ -54,9 +54,14 @@ def score_match(state, m, data):
     net_a, net_b = apply_yellow_deductions(state, m, scores[0], scores[1])
     if deciding:
         _reject_extra_deciding_play(state, m, exchanges, limit)
-        if data["confirmed"] and data["outcome"] == "normal" and net_a == net_b:
+        if (
+            data["confirmed"]
+            and data["outcome"] == "normal"
+            and not interrupted
+            and net_a == net_b
+        ):
             fail("A deciding match continues until the scores differ.")
-    elif (
+    if (
         data["confirmed"]
         and data["outcome"] == "normal"
         and not interrupted
@@ -64,7 +69,7 @@ def score_match(state, m, data):
         and not data["time_expired"]
     ):
         fail("Reach the exchange limit or confirm that time expired.")
-    if data["confirmed"] and len(interrupted) == 2:
+    if data["confirmed"] and len(interrupted) == 2 and data["outcome"] != "both_absent":
         fail("Both athletes have an interrupting card. Record an explicit decision.")
     m.update(data)
     m.update(

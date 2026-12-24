@@ -22,6 +22,9 @@ from app.tournaments.models import (
     TournamentDisciplineEntry,
     RegistrationTag,
     TournamentTag,
+    TieBreak,
+    TieBreakMatch,
+    TieBreakPlacement,
 )
 from app.tournaments.services.competition_eligibility import (
     apply_disqualification_flags,
@@ -326,6 +329,40 @@ def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dic
     for kind in PHASE_KINDS:
         phase = phases.get(kind)
         state[kind] = _rounds_from_phase(session, phase) if phase is not None else []
+    tie_breaks = session.scalars(
+        select(TieBreak).where(TieBreak.bracket_id == bracket.id).order_by(TieBreak.id)
+    ).all()
+    tie_break_ids = [item.id for item in tie_breaks]
+    matches_by_tie = {item.id: [] for item in tie_breaks}
+    placements_by_tie = {item.id: [] for item in tie_breaks}
+    for item in session.scalars(
+        select(TieBreakMatch).where(TieBreakMatch.tie_break_id.in_(tie_break_ids)).order_by(TieBreakMatch.id)
+    ):
+        matches_by_tie[item.tie_break_id].append(item.match_id)
+    for item in session.scalars(
+        select(TieBreakPlacement).where(TieBreakPlacement.tie_break_id.in_(tie_break_ids)).order_by(TieBreakPlacement.position)
+    ):
+        placements_by_tie[item.tie_break_id].append(item.competitor_id)
+    tags = {
+        item.id: item.name
+        for item in session.scalars(
+            select(TournamentTag).where(TournamentTag.id.in_([item.tag_id for item in tie_breaks if item.tag_id is not None]))
+        )
+    }
+    phase_names = {phase.id: kind for kind, phase in phases.items()}
+    state["tie_break_sets"] = [
+        {
+            "id": item.id,
+            "phase": phase_names.get(item.phase_id),
+            "tag": tags.get(item.tag_id),
+            "tag_id": item.tag_id,
+            "previous_id": item.previous_tie_break_id,
+            "set_number": item.set_number,
+            "match_ids": matches_by_tie[item.id],
+            "manual_order": placements_by_tie[item.id] if item.manual_resolution_confirmed else None,
+        }
+        for item in tie_breaks
+    ]
     state["penalties"] = [
         {
             "id": penalty.id,
