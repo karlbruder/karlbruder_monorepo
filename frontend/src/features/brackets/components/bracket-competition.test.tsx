@@ -8,6 +8,7 @@ import type { Competition, Match, Round } from "@/features/brackets/api/competit
 import { BracketCompetition } from "@/features/brackets/components/bracket-competition";
 import { CompetitionManage } from "@/features/brackets/components/competition-manage";
 import { MatchDetail } from "@/features/brackets/components/match-detail";
+import { CompetitionRanking } from "@/features/brackets/components/competition-ranking";
 import { LanguageProvider } from "@/components/language-provider";
 
 const render = (ui: ReactElement) => {
@@ -218,11 +219,55 @@ it("saves a YouTube link when the video field is left or Enter is pressed", asyn
   save.mockClear();
   fireEvent.change(video, { target: { value: "https://www.youtube.com/watch?v=def456" } });
   fireEvent.keyDown(video, { key: "Enter" });
+  // Consent for the previous link does not carry over.
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("checkbox", { name: "A divulgação do vídeo está autorizada." }));
   await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
     action: "video",
     video: "https://www.youtube.com/watch?v=def456",
     publication_authorized: true,
   })));
+});
+
+it("requires new permission to replace an authorized link but none to remove it", async () => {
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "https://youtu.be/old", outcome: "normal" } as Match;
+  const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
+  const save = vi.fn(async () => {});
+  render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} />);
+  const video = screen.getByLabelText("Link do YouTube");
+  fireEvent.change(video, { target: { value: "https://youtu.be/new" } });
+  fireEvent.blur(video);
+  expect(save).not.toHaveBeenCalled();
+  expect(screen.getByRole("checkbox", { name: "A divulgação do vídeo está autorizada." })).not.toBeChecked();
+  fireEvent.change(video, { target: { value: "" } });
+  fireEvent.blur(video);
+  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "video", video: "" })));
+});
+
+it.each(["final_ties", "tag_ties"] as const)("confirms a %s match decided past the exchange limit without expired time", phase => {
+  const exchanges = [
+    ...Array.from({ length: 7 }, () => ({ side: "none", kind: "none", seconds: null })),
+    { side: "a", kind: "head", seconds: null },
+  ];
+  const match = { id: 1, a: 1, b: 2, exchanges, score_a: 3, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const round = { number: 1, matches: [match], bye: null, closed: false, published: true, max_exchanges_per_match: 7 } as Round;
+  render(<MatchDetail m={match} round={round} phase={phase} names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} />);
+  expect(screen.getByRole("button", { name: "Confirmar resultado" })).toBeEnabled();
+});
+
+it("hides card controls on a draft round", () => {
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const round = { number: 1, matches: [match], bye: null, closed: false, published: false } as Round;
+  render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} mutatePenalty={vi.fn(async () => {})} />);
+  expect(screen.queryByRole("button", { name: "Preto para Felipe (atleta A)" })).not.toBeInTheDocument();
+});
+
+it("gives a disqualified athlete no numbered placement", () => {
+  const row = (id: number, name: string, disqualified: boolean) => ({ id, name, club: "", active: true, disqualified, for: 0, against: 0, wins: 0, losses: 0, draws: 0, balance: 0, units: 0, first_bloods: 0, byes: 0, fights: 0 });
+  render(<CompetitionRanking rows={[row(1, "Felipe", true), row(2, "Victor", false)]} title="Geral" />);
+  const rows = screen.getAllByRole("row").slice(1);
+  expect(rows[0]).toHaveTextContent("1Victor");
+  expect(rows[1]).toHaveTextContent("—Felipe");
 });
 
 it("saves the provisional score with the keyboard shortcut", async () => {

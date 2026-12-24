@@ -1,5 +1,9 @@
 """Black-card eligibility, published walkovers and later-phase discard."""
 
+from sqlalchemy import select
+
+from app.tournaments.models import Penalty
+
 PHASES = ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties")
 LATER_PHASES = {
     "qualification_ties": ("qualification_ties", "finals", "final_ties", "tag_ties"),
@@ -59,6 +63,28 @@ def apply_published_walkovers(state):
 def clear_publication(state):
     state["completed"] = False
     state.pop("final_order", None)
+
+
+def detach_discarded_penalties(session, state, match_ids):
+    """Keep black cards from removed matches. Other cards go with their match."""
+    if not match_ids:
+        return
+    for penalty in session.scalars(
+        select(Penalty).where(Penalty.match_id.in_(match_ids))
+    ):
+        if penalty.color == "black":
+            penalty.match_id = None
+        else:
+            session.delete(penalty)
+    session.flush()
+    state["penalties"] = [
+        penalty
+        for penalty in state.get("penalties") or []
+        if penalty.get("match_id") not in match_ids or penalty.get("color") == "black"
+    ]
+    for penalty in state["penalties"]:
+        if penalty.get("match_id") in match_ids:
+            penalty["match_id"] = None
 
 
 def discarded_match_ids(state, phase):

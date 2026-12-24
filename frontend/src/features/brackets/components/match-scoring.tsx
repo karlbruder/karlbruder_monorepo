@@ -49,7 +49,9 @@ export function MatchScoring({
   const score = (side: "a" | "b") => netMatchScore(exchanges, side, points, control, yellowDeduction(penalties, m.id, m[side]));
   const counted = exchanges.filter(exchange => exchange.kind !== "inconclusive").length;
   const interrupted = interruptingCompetitorIds(penalties, m);
-  const canConfirm = outcome !== "normal" || interrupted.size === 1 || expired || counted === limit;
+  const deciding = phase === "final_ties" || phase === "tag_ties";
+  const canConfirm = outcome !== "normal" || interrupted.size === 1 || expired || counted === limit
+    || (deciding && counted > limit && score("a") !== score("b"));
   const add = (side: MatchExchange["side"], kind: MatchExchange["kind"]) => { setFeedback(null); setExchanges(old => [...old, { side, kind, seconds: null }]); };
   const pending = busy || penaltyBusy;
   const save = async (confirmed: boolean) => {
@@ -166,7 +168,7 @@ export function MatchScoring({
           </div>
           <div className="bc-video">
             {admin ? <>
-              <label className="bc-video-link">{tr("youtubeLink")}<input type="url" disabled={pending} value={video} placeholder="https://www.youtube.com/watch?v=..." onChange={e => setVideo(e.target.value)} onBlur={() => void saveVideo()} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); void saveVideo(); } }} /></label>
+              <label className="bc-video-link">{tr("youtubeLink")}<input type="url" disabled={pending} value={video} placeholder="https://www.youtube.com/watch?v=..." onChange={e => { setVideo(e.target.value); setConsent(!!m.video && e.target.value === m.video); }} onBlur={() => void saveVideo()} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); void saveVideo(); } }} /></label>
               <div className="bc-video-actions">
                 {m.video && <a href={m.video} target="_blank" rel="noreferrer">{tr("watchOnYoutube")}</a>}
                 <label className="bc-check"><input type="checkbox" checked={consent} disabled={pending} onChange={e => { setConsent(e.target.checked); if (e.target.checked) void saveVideo(true); }} /> {tr("publicationOfTheVideoIsAuthorized")}</label>
@@ -190,11 +192,11 @@ export function MatchScoring({
           {editable && <fieldset className="bc-edit bc-editor bc-detail-section" disabled={pending}>
             <div className="bc-row"><h3>{tr("exchangesHeading")}</h3><span className="bc-chip">{tr("exchangesCounted", { counted, limit })}</span></div>
             <div className="bc-quick-grid">
-              {(["a", "b"] as const).map(side => <div className={`bc-quick-side bc-quick-${side}`} key={side}><AthleteIdentity name={names[m[side]]} club={clubs[m[side]]} /><div className="bc-quick-buttons">{(["limbs", "torso", "head", "control"] as const).map(kind => <button key={kind} type="button" className={`bc-add-${side}`} disabled={counted >= limit && phase !== "final_ties" && phase !== "tag_ties"} onClick={() => add(side, kind)}>{tr(exchangeKinds[kind])} <b>+{kind === "control" ? control : points[kind]}</b></button>)}</div></div>)}
+              {(["a", "b"] as const).map(side => <div className={`bc-quick-side bc-quick-${side}`} key={side}><AthleteIdentity name={names[m[side]]} club={clubs[m[side]]} /><div className="bc-quick-buttons">{(["limbs", "torso", "head", "control"] as const).map(kind => <button key={kind} type="button" className={`bc-add-${side}`} disabled={counted >= limit && !deciding} onClick={() => add(side, kind)}>{tr(exchangeKinds[kind])} <b>+{kind === "control" ? control : points[kind]}</b></button>)}</div></div>)}
             </div>
-            <div className="bc-neutral-actions"><button type="button" disabled={counted >= limit && phase !== "final_ties" && phase !== "tag_ties"} onClick={() => add("none", "none")}>{tr("noScore")}</button><button type="button" disabled={counted >= limit && phase !== "final_ties" && phase !== "tag_ties"} onClick={() => add("none", "inconclusive")}>{tr("restartExchange")}</button></div>
+            <div className="bc-neutral-actions"><button type="button" disabled={counted >= limit && !deciding} onClick={() => add("none", "none")}>{tr("noScore")}</button><button type="button" disabled={counted >= limit && !deciding} onClick={() => add("none", "inconclusive")}>{tr("restartExchange")}</button></div>
           </fieldset>}
-          <div className="bc-detail-section">
+          {round.published && <div className="bc-detail-section">
           <MatchPenaltyList
             match={m}
             names={names}
@@ -204,7 +206,7 @@ export function MatchScoring({
             mutatePenalty={admin ? runPenalty : undefined}
             part="issue"
           />
-          </div>
+          </div>}
           {editable && <fieldset className="bc-edit bc-editor bc-detail-section" disabled={pending}>
             <div className="bc-absences">
               <h3>{tr("absences")}</h3>
@@ -239,7 +241,7 @@ export function MatchScoring({
                 <span className="bc-log-number">{i + 1}</span>
                 <span className={`bc-log-side bc-log-${exchange.side}`}>{exchange.side === "none" ? tr("noOne") : names[m[exchange.side]]}</span>
                 <span>{tr(exchangeKinds[exchange.kind])}</span><strong className={`bc-points-${exchange.side}`}>+{pts(exchange)}</strong>
-                <label className="bc-time-field"><span>{tr("timeS")}</span><input aria-label={tr("exchangeTimeAria", { number: i + 1 })} type="number" min={0} max={phase === "final_ties" || phase === "tag_ties" ? undefined : timeLimit} step={1} placeholder="—" disabled={pending} value={exchange.seconds ?? ""} onChange={e => update(i, { seconds: e.target.value === "" ? null : Number(e.target.value) })} /></label>
+                <label className="bc-time-field"><span>{tr("timeS")}</span><input aria-label={tr("exchangeTimeAria", { number: i + 1 })} type="number" min={0} max={deciding ? undefined : timeLimit} step={1} placeholder="—" disabled={pending} value={exchange.seconds ?? ""} onChange={e => update(i, { seconds: e.target.value === "" ? null : Number(e.target.value) })} /></label>
                 <button type="button" className="bc-icon-button bc-remove" disabled={pending} aria-label={tr("removeExchangeAria", { number: i + 1 })} onClick={() => { setFeedback(null); setExchanges(old => old.filter((_, j) => j !== i)); }}>
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V3h4v1m-5 2v6m3-6v6m3-6v6M4 4l.6 9h6.8L12 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </button>

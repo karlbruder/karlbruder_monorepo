@@ -115,6 +115,12 @@ def _mutate_penalty(
             session.flush()
         else:
             competitor, match, phase = _validated_targets(session, bracket.id, payload)
+            if (
+                penalty_id is None
+                and match is not None
+                and not session.get(Round, match.round_id).published
+            ):
+                fail("Publish the round before recording a match card.")
             if penalty_id is None:
                 penalty = Penalty(issued_by_user_id=admin.id)
                 session.add(penalty)
@@ -140,7 +146,8 @@ def _mutate_penalty(
             match_id = penalty.match_id
             competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
         _, state = load_competition_state(session, tournament, modality, points)
-        if sporting_change:
+        # Warnings have no sporting effect.
+        if sporting_change and color != "warning":
             source_phase = next((kind for kind, identifier in state.get("phase_ids", {}).items() if identifier == phase_id), None)
             if match_id is not None:
                 source_phase = next((kind for kind in ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties") for round_data in state.get(kind, []) if any(match["id"] == match_id for match in round_data["matches"])), None)

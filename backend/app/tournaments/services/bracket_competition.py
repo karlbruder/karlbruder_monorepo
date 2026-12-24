@@ -1,7 +1,7 @@
 """Qualification, tie-breaks and advancement for a discipline."""
 
 from collections import Counter
-from itertools import combinations
+from itertools import combinations, groupby
 from datetime import datetime, timezone
 from secrets import token_hex
 
@@ -382,11 +382,12 @@ def _order_qualification_cut_group(state, rows, group, resolved_ids):
     return remaining
 
 
-def qualification_cut_order(state, resolved_ids=None):
+def qualification_cut_order(state, resolved_ids=None, *, keep_ids=frozenset()):
+    """Order eligible athletes. ``keep_ids`` stay ranked despite a black card."""
     rows = [
         row
         for row in standings(state, "qualification")
-        if row["active"] and not row.get("disqualified")
+        if row["active"] and (not row.get("disqualified") or row["id"] in keep_ids)
     ]
     grouped = {}
     for index, row in enumerate(rows):
@@ -632,49 +633,66 @@ def generate_finals(
         )
 
 
-def generated_finalists_still_match_qualification(state):
-    blocked = disqualified_ids(state)
-    generated_finalists = {
+def finalist_ids(state):
+    return {
         competitor_id
         for round_data in state["finals"]
         for match in round_data["matches"]
         for competitor_id in (match["a"], match["b"])
-    } - blocked
-    rows = [
-        row
-        for row in standings(state, "qualification")
-        if row["active"] and not row.get("disqualified")
-    ]
-    grouped = {}
-    for index, row in enumerate(rows):
-        grouped.setdefault(row["units"], []).append((index, row["id"]))
-    cut_groups = [
-        group
-        for group in grouped.values()
-        if len(group) > 1 and group[0][0] < len(generated_finalists) <= group[-1][0]
-    ]
-    if not cut_groups:
-        try:
-            decided = {
-                row["id"]
-                for row in qualification_cut_order(state)[: len(generated_finalists)]
-            }
-        except CompetitionError:
-            return False
-        return decided == generated_finalists
-    tied_ids = {competitor_id for group in cut_groups for _, competitor_id in group}
-    first_tied_index = min(group[0][0] for group in cut_groups)
-    must_qualify = {rows[index]["id"] for index in range(first_tied_index)}
+    }
+
+
+def generated_finalists_still_match_qualification(state):
+    """Check the final against the cut. A finalist's black card changes nothing here."""
+    finalists = finalist_ids(state)
     try:
-        decided = {
-            row["id"]
-            for row in qualification_cut_order(state)[: len(generated_finalists)]
-        }
-        return decided == generated_finalists
+        decided = qualification_cut_order(state, keep_ids=finalists)
+        return {row["id"] for row in decided[: len(finalists)]} == finalists
     except CompetitionError:
-        return must_qualify <= generated_finalists and generated_finalists <= (
-            must_qualify | tied_ids
-        )
+        # The cut needs a staff order. Accept any choice among the tied athletes.
+        rows = [
+            row
+            for row in standings(state, "qualification")
+            if row["active"]
+            and (not row.get("disqualified") or row["id"] in finalists)
+        ]
+        boundary_units = rows[len(finalists) - 1]["units"]
+        must_qualify = {r["id"] for r in rows if r["units"] > boundary_units}
+        tied = {r["id"] for r in rows if r["units"] == boundary_units}
+        return must_qualify <= finalists <= must_qualify | tied
+
+
+def promotion_groups(state):
+    """Return the tied-on-points groups that can fill disqualified finalists' places."""
+    finalists = finalist_ids(state)
+    vacancies = len(finalists & disqualified_ids(state))
+    groups = []
+    if vacancies:
+        rows = [
+            row
+            for row in standings(state, "qualification")
+            if row["active"]
+            and not row.get("disqualified")
+            and row["id"] not in finalists
+        ]
+        for _, tied in groupby(rows, key=lambda row: row["units"]):
+            if sum(map(len, groups)) >= vacancies:
+                break
+            groups.append([row["id"] for row in tied])
+    return groups, vacancies
+
+
+def promoted_order(state, resolved_ids=None):
+    groups, vacancies = promotion_groups(state)
+    promoted = []
+    for group in groups:
+        if len(group) > 1:
+            selected = [i for i in resolved_ids or [] if i in group]
+            if sorted(selected) != sorted(group):
+                fail("Promoted places are tied. Staff must record the remaining order.")
+            group = selected
+        promoted.extend(group)
+    return promoted[:vacancies]
 
 
 def publish_results(state, *, finals_configured=True, resolved_ids=None):
@@ -694,13 +712,15 @@ def publish_results(state, *, finals_configured=True, resolved_ids=None):
             )
         state["final_order"] = [
             row["id"] for row in resolved_order(state, "finals", resolved_ids)
-        ]
+        ] + promoted_order(state, resolved_ids)
     else:
         if not qualification_complete(state):
             fail("Complete all qualification rounds.")
         active_rows = resolved_order(state, "qualification", resolved_ids)
         inactive_rows = [
-            row for row in standings(state, "qualification") if not row["active"]
+            row
+            for row in standings(state, "qualification")
+            if not row["active"] and not row.get("disqualified")
         ]
         state["final_order"] = [row["id"] for row in active_rows] + [
             row["id"] for row in inactive_rows

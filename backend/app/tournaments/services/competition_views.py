@@ -9,6 +9,20 @@ from .arena_allocation import refresh_draft_arenas
 from .sporting_errors import CompetitionError
 
 
+FIGHT_FIGURES = (
+    "for",
+    "against",
+    "wins",
+    "losses",
+    "draws",
+    "balance",
+    "units",
+    "first_bloods",
+    "byes",
+    "fights",
+)
+
+
 def competition_options(settings):
     settings = settings or {}
     return [
@@ -177,6 +191,14 @@ def projection(tournament, settings, row, state, staff=False):
         safe, "finals" if finals_configured else "qualification"
     )
     if safe["completed"] and safe.get("final_order"):
+        if finals_configured:
+            finalists = {row["id"] for row in final_rows}
+            # Promoted athletes fought no final, so their final-phase figures are zero.
+            final_rows += [
+                {**row, **dict.fromkeys(FIGHT_FIGURES, 0)}
+                for row in engine.standings(safe, "qualification")
+                if row["id"] in safe["final_order"] and row["id"] not in finalists
+            ]
         published_order = {
             competitor_id: index
             for index, competitor_id in enumerate(safe["final_order"])
@@ -187,6 +209,7 @@ def projection(tournament, settings, row, state, staff=False):
                 row["id"],
             )
         )
+    final_rows = [row for row in final_rows if not row.get("disqualified")]
     projected = {
         "tournament": {
             "id": tournament.id,
@@ -237,6 +260,14 @@ def projection(tournament, settings, row, state, staff=False):
                     groups = tie_engine.groups_for_set(safe, item)
                     manual_options.append({"id": item["id"], "phase": phase, "tag": item["tag"], "competitor_ids": [competitor_id for group in groups for competitor_id in group]})
         projected["manual_tie_options"] = manual_options
+        finals_closed = safe["finals"] and all(r["closed"] for r in safe["finals"])
+        groups = engine.promotion_groups(safe)[0] if finals_closed else []
+        projected["promotion_tied_ids"] = [
+            competitor_id
+            for group in groups
+            if len(group) > 1
+            for competitor_id in group
+        ]
         projected["tie_break_can_generate"] = can_generate
     tag_names = sorted(
         {

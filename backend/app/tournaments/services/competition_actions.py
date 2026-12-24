@@ -7,7 +7,7 @@ from app.auth.models import User
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.supabase.roles import get_application_role
 from app.tournaments.competition_schemas import Action
-from app.tournaments.models import Penalty, Phase, TieBreak, TieBreakMatch, TieBreakPlacement, TournamentTag
+from app.tournaments.models import Phase, TieBreak, TieBreakMatch, TieBreakPlacement, TournamentTag
 from .competition_views import modality_for, projection
 from app.tournaments.services.competition_participants import prepare_participants
 from app.tournaments.services.competition_registrations import (
@@ -30,7 +30,9 @@ from app.tournaments.services.competition_eligibility import (
     apply_disqualification_flags,
     apply_published_walkovers,
     clear_publication,
+    detach_discarded_penalties,
     discarded_match_ids,
+    disqualified_ids,
     invalidate_later_phase,
     LATER_PHASES,
 )
@@ -201,6 +203,7 @@ def apply_competition_action(
         elif action == "edit_pairing":
             if p.phase != "qualification":
                 engine.fail("Pairing review is only available during qualification.")
+            before = {m["id"] for r in state["qualification"] for m in r["matches"]}
             engine.edit_pairing(
                 state,
                 p.round_number,
@@ -209,6 +212,8 @@ def apply_competition_action(
                 allow_rematches=p.allow_rematches,
                 actor=str(admin.id),
             )
+            kept = {m["id"] for r in state["qualification"] for m in r["matches"]}
+            detach_discarded_penalties(session, state, before - kept)
         elif action == "generate_finals":
             if finals_format == "none":
                 engine.fail("The finals phase is not configured.")
@@ -263,24 +268,7 @@ def apply_competition_action(
             if row is not None and phase_ids:
                 session.execute(delete(TieBreak).where(TieBreak.bracket_id == row.id, TieBreak.phase_id.in_(phase_ids)))
                 state["tie_break_sets"] = [item for item in state.get("tie_break_sets", []) if item["phase"] not in LATER_PHASES[p.phase]]
-            if match_ids:
-                for penalty in session.scalars(
-                    select(Penalty).where(Penalty.match_id.in_(match_ids))
-                ):
-                    if penalty.color == "black":
-                        penalty.match_id = None
-                    else:
-                        session.delete(penalty)
-                session.flush()
-                state["penalties"] = [
-                    penalty
-                    for penalty in state.get("penalties") or []
-                    if penalty.get("match_id") not in match_ids
-                    or penalty.get("color") == "black"
-                ]
-                for penalty in state["penalties"]:
-                    if penalty.get("match_id") in match_ids:
-                        penalty["match_id"] = None
+            detach_discarded_penalties(session, state, match_ids)
         elif action == "reopen_match":
             r = next((x for x in state[p.phase] if x["number"] == p.round_number), None)
             if not r:
@@ -291,6 +279,9 @@ def apply_competition_action(
             if not m["confirmed"]:
                 engine.fail("Only a confirmed match can be reopened.")
             tie_break_sets.invalidate_manual_orders(session, state, p.phase, [m["a"], m["b"]], m["id"])
+            walkover_side = {"a_walkover": "a", "b_walkover": "b"}.get(m["outcome"])
+            if walkover_side and m[walkover_side] not in disqualified_ids(state):
+                m["outcome"] = "normal"
             m["confirmed"] = False
             r["closed"] = False
             if p.phase != "tag_ties":

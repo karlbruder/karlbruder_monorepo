@@ -1,6 +1,10 @@
 """Apply the published scoring rules to an ordered exchange list."""
 
-from .penalty_effects import apply_yellow_deductions, interrupting_competitors
+from .penalty_effects import (
+    apply_yellow_deductions,
+    interrupting_competitors,
+    yellow_deduction,
+)
 from .sporting_errors import fail
 
 
@@ -80,23 +84,26 @@ def score_match(state, m, data):
 
 
 def _reject_extra_deciding_play(state, match, exchanges, limit):
+    # Card timing is not stored. Any current yellow may or may not have applied yet,
+    # so only reject a lead that no combination of them could have cancelled.
+    slack_a, slack_b = (
+        yellow_deduction(state, match.get("id"), match[side]) for side in ("a", "b")
+    )
     scores = [0, 0]
     valid = 0
-    for item in exchanges:
+    for item in exchanges[:-1]:
         if item["kind"] == "inconclusive":
             continue
         valid += 1
-        if item["kind"] not in ("none",):
+        if item["kind"] != "none":
             points = (
                 state.get("control_points", 3)
                 if item["kind"] == "control"
                 else state["points"][item["kind"]]
             )
             scores[0 if item["side"] == "a" else 1] += points
-        net_a, net_b = apply_yellow_deductions(state, match, scores[0], scores[1])
-        if valid > limit and net_a != net_b and item is not exchanges[-1]:
-            fail("The deciding match already ended when the scores separated.")
-        if valid >= limit and net_a != net_b and item is not exchanges[-1]:
+        difference = scores[0] - scores[1]
+        if valid >= limit and (difference > slack_a or difference < -slack_b):
             fail("The deciding match already ended when the scores separated.")
 
 

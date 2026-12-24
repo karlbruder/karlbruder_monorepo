@@ -90,6 +90,8 @@ export const competitionErrorKeys: Readonly<Record<string, keyof typeof competit
   "Current ties no longer match the generated tie-break. Invalidate the tie-break and generate it again.": "tieBreakNoLongerMatches",
   "A finalist is inactive or disqualified. Review their status before publication.": "inactiveOrDisqualifiedFinalist",
   "This discipline has no competition yet.": "disciplineHasNoCompetition",
+  "Promoted places are tied. Staff must record the remaining order.": "promotionNeedsStaffOrder",
+  "Publish the round before recording a match card.": "matchCardNeedsPublishedRound",
   "Penalty not found.": "penaltyNotFound",
   "The athlete does not belong to this discipline.": "athleteNotInDiscipline",
   "The match does not belong to this discipline.": "matchNotInDiscipline",

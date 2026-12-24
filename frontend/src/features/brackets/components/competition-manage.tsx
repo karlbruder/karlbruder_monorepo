@@ -25,6 +25,7 @@ type GenerationRequest = {
 const REMAINING_ORDER_ERRORS = new Set([
   "The qualification cut is still tied. Staff must record the remaining order.",
   "The tie-break ended in a tie. Staff must record the remaining order.",
+  "Promoted places are tied. Staff must record the remaining order.",
 ]);
 
 export function CompetitionManage({
@@ -121,7 +122,10 @@ export function CompetitionManage({
     finalsConfigured ? finalsClosed : qualifyingClosed
   );
   const remainingRows = remainingAction === "publish_results" && finalsConfigured
-    ? data.final_standings
+    ? [
+        ...data.final_standings,
+        ...data.standings.filter(row => data.promotion_tied_ids?.includes(row.id)),
+      ]
     : data.standings;
 
   return (

@@ -402,3 +402,61 @@ for (const resolution of ['repeat', 'manual'] as const) {
     }
   })
 }
+
+test('staff publish a final with a disqualified finalist and order the tied replacements', async ({ page, request, browser }, testInfo) => {
+  test.setTimeout(180000)
+  const token = await staffToken(request)
+  const { id, path, body } = await createDiscipline(request, token, 'E2E Promoted Finalist', 'e2e-promoted-finalist')
+  let current = await act(request, token, path, {
+    action: 'import_csv', revision: body.revision,
+    competitors: [{ name: 'Enzo', club: 'Clube E' }, { name: 'Fabi', club: 'Clube F' }],
+  })
+  current = await act(request, token, path, { action: 'set_round_count', revision: current.revision, qualification_round_count: 1 })
+  current = await act(request, token, path, { action: 'generate_round', revision: current.revision, pairing_seed: 'promoted-finalist' })
+  current = await act(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'qualification', round_number: 1, publication_authorized: true })
+  const fights = current.state.qualification[0].matches
+  // Different margins decide the fourth finalist. The other two losers stay level on ranking points.
+  for (const [index, fight] of fights.entries()) {
+    const exchanges = Array.from({ length: index + 1 }, (_, number) => ({ side: 'a', kind: 'head', seconds: number + 1 }))
+    current = await act(request, token, path, { action: 'save_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id, exchanges, time_expired: true, confirmed: true, outcome: 'normal' })
+  }
+  current = await act(request, token, path, { action: 'close_round', revision: current.revision, phase: 'qualification', round_number: 1 })
+  current = await act(request, token, path, { action: 'generate_finals', revision: current.revision })
+  const seeds: number[] = [fights[2].a, fights[1].a, fights[0].a, fights[0].b]
+  for (const roundNumber of [1, 2, 3]) {
+    current = await act(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'finals', round_number: roundNumber, publication_authorized: true })
+    for (const fight of current.state.finals[roundNumber - 1].matches) {
+      const side = seeds.indexOf(fight.a) < seeds.indexOf(fight.b) ? 'a' : 'b'
+      current = await act(request, token, path, { action: 'save_match', revision: current.revision, phase: 'finals', round_number: roundNumber, match_id: fight.id, exchanges: [{ side, kind: 'head', seconds: 10 }], time_expired: true, confirmed: true, outcome: 'normal' })
+    }
+    current = await act(request, token, path, { action: 'close_round', revision: current.revision, phase: 'finals', round_number: roundNumber })
+  }
+  const names: Record<number, string> = Object.fromEntries(current.state.participants.map((person: { id: number; name: string }) => [person.id, person.name]))
+  const disqualified = names[seeds[0]]
+  const promoted = names[fights[2].b]
+
+  await signIn(page)
+  await page.goto(`/staff/tournaments/${id}/competition`)
+  await page.getByLabel('Atleta').selectOption({ label: disqualified })
+  await page.getByLabel('Cor').selectOption('black')
+  await page.getByRole('button', { name: 'Adicionar penalidade fora da luta' }).click()
+  await expect(page.getByText('Desqualificado nesta modalidade')).toBeVisible()
+  await page.getByRole('button', { name: 'Publicar classificação final' }).click()
+  const panel = page.locator('section', { has: page.locator('.bc-remaining-order') }).last()
+  await expect(panel.getByRole('listitem')).toHaveCount(5)
+  await panel.getByRole('listitem').nth(3).getByRole('button', { name: 'Descer' }).click()
+  await expect(panel.getByRole('listitem').nth(3)).toContainText(promoted)
+  await capture(page, testInfo, '09-promotion-tie-manual-order')
+  await panel.getByRole('button', { name: 'Usar esta ordem' }).click()
+  await expect(page.getByRole('button', { name: 'Publicar classificação final' })).toBeDisabled()
+
+  const audience = await browser.newContext({ baseURL: 'http://localhost:5174' })
+  const guest = await audience.newPage()
+  await guest.goto(`/tournaments/${id}?view=results&modality=longsword`)
+  const rows = guest.getByRole('row')
+  await expect(rows).toHaveCount(5)
+  await expect(rows.nth(4)).toContainText(promoted)
+  await expect(guest.getByRole('table')).not.toContainText(disqualified)
+  await capture(guest, testInfo, '10-audience-standings-include-promoted-athlete')
+  await audience.close()
+})

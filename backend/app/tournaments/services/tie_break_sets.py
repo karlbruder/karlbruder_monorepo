@@ -1,6 +1,7 @@
 """Rank and schedule separate sets of deciding matches."""
 
 from . import bracket_competition as engine
+from .competition_eligibility import disqualified_ids
 
 
 def _source_groups(state, phase):
@@ -68,6 +69,12 @@ def groups_for_set(state, tie_set):
     return groups
 
 
+def _eligible_members(state, matches):
+    """Athletes of a set who can still be placed."""
+    members = {c for match in matches for c in (match["a"], match["b"])}
+    return members - disqualified_ids(state)
+
+
 def validate_source_groups(state, phase):
     source_groups = _source_groups(state, phase)
     sets = [item for item in state.get("tie_break_sets", []) if item["phase"] == phase]
@@ -81,10 +88,9 @@ def validate_source_groups(state, phase):
     actual = []
     for item in roots:
         matches = _matches_for_set(state, item, require_closed=False)
-        ids = {
-            competitor for match in matches for competitor in (match["a"], match["b"])
-        }
-        actual.append((item["tag"], frozenset(ids)))
+        ids = _eligible_members(state, matches)
+        if len(ids) > 1:
+            actual.append((item["tag"], frozenset(ids)))
     if sorted(actual, key=str) != sorted(
         [(tag, frozenset(ids)) for tag, ids in source_groups], key=str
     ):
@@ -107,20 +113,20 @@ def _pending_existing(state, phase, sets):
     for item in sets:
         if not set(item["match_ids"]) <= closed_ids:
             continue
-        groups = groups_for_set(state, item)
+        blocked = disqualified_ids(state)
+        groups = [
+            [i for i in group if i not in blocked]
+            for group in groups_for_set(state, item)
+        ]
         if item["id"] in children:
             expected = {frozenset(group) for group in groups if len(group) > 1}
             child_groups = set()
             for child in sets:
                 if child["previous_id"] == item["id"]:
                     matches = _matches_for_set(state, child, require_closed=False)
-                    child_groups.add(
-                        frozenset(
-                            competitor
-                            for match in matches
-                            for competitor in (match["a"], match["b"])
-                        )
-                    )
+                    members = _eligible_members(state, matches)
+                    if len(members) > 1:
+                        child_groups.add(frozenset(members))
             if child_groups != expected:
                 engine.fail(
                     "Current ties no longer match the generated tie-break. Invalidate the tie-break and generate it again."
@@ -209,28 +215,26 @@ def resolved_group_order(state, phase, tag, competitor_ids):
     matching = []
     for item in roots:
         matches = _matches_for_set(state, item, require_closed=False)
-        members = {
-            competitor for match in matches for competitor in (match["a"], match["b"])
-        }
-        if members == wanted:
+        if _eligible_members(state, matches) == wanted:
             matching.append(item)
     if len(matching) != 1:
         return None
 
     def resolve(item):
-        groups = groups_for_set(state, item)
+        blocked = disqualified_ids(state)
+        groups = [
+            eligible
+            for group in groups_for_set(state, item)
+            if (eligible := [i for i in group if i not in blocked])
+        ]
         children = [child for child in sets if child["previous_id"] == item["id"]]
         expected_children = {frozenset(group) for group in groups if len(group) > 1}
         actual_children = []
         for child in children:
             matches = _matches_for_set(state, child, require_closed=False)
-            actual_children.append(
-                frozenset(
-                    competitor
-                    for match in matches
-                    for competitor in (match["a"], match["b"])
-                )
-            )
+            members = _eligible_members(state, matches)
+            if len(members) > 1:
+                actual_children.append(frozenset(members))
         if (
             len(actual_children) != len(set(actual_children))
             or not set(actual_children) <= expected_children
@@ -246,12 +250,7 @@ def resolved_group_order(state, phase, tag, competitor_ids):
             candidates = []
             for child in children:
                 matches = _matches_for_set(state, child, require_closed=False)
-                members = {
-                    competitor
-                    for match in matches
-                    for competitor in (match["a"], match["b"])
-                }
-                if members == set(group):
+                if _eligible_members(state, matches) == set(group):
                     candidates.append(child)
             if len(candidates) != 1:
                 return None
