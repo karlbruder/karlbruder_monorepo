@@ -28,6 +28,7 @@ export function MatchPenaltyList({
   staff,
   busy,
   mutatePenalty,
+  part = "all",
 }: {
   match: Match;
   names: Record<string, string>;
@@ -35,53 +36,83 @@ export function MatchPenaltyList({
   staff: boolean;
   busy: boolean;
   mutatePenalty?: (change: PenaltyChange) => Promise<unknown>;
+  part?: "all" | "issue" | "log";
 }) {
   const { t: tr } = useTranslation("competition");
   const current = matchPenalties(penalties, match.id);
+  const showIssue = part !== "log" && staff && !!mutatePenalty;
+  const showLog = part !== "issue";
+  const heading = part === "issue" ? tr("issueCardsHeading") : part === "log" ? tr("recordedCardsHeading") : tr("penaltiesHeading");
+  const headingId = part === "issue" ? "bc-penalty-issue-title" : part === "log" ? "bc-penalty-log-title" : "bc-penalties-title";
+  if (part === "issue" && !showIssue) return null;
   return (
-    <section className="bc-penalties" aria-labelledby="bc-penalties-title">
-      <h3 id="bc-penalties-title">{tr("penaltiesHeading")}</h3>
-      <p className="bc-muted bc-penalty-help">{tr("penaltyListHelp")}</p>
-      <div className="bc-penalty-athletes">
-        {(["a", "b"] as const).map(side => {
-          const athleteId = match[side];
-          const athlete = `${names[athleteId]} (${tr("athlete")} ${side.toUpperCase()})`;
-          const athletePenalties = current.filter(penalty => penalty.competitor_id === athleteId);
-          return (
-            <section className="bc-penalty-athlete" key={side} aria-label={`${tr("penalties")} ${athlete}`}>
-              <strong>{names[athleteId]} <small>· {tr("athleteLabel")} {side.toUpperCase()}</small></strong>
-              <p className="bc-muted">
-                {tr("matchCardTotals", {
-                  yellow: athletePenalties.filter(penalty => penalty.color === "yellow").length,
-                  yellowDeduction: yellowDeduction(penalties, match.id, athleteId),
-                  red: athletePenalties.filter(penalty => penalty.color === "red").length,
-                  redDeduction: redDeductionForMatch(penalties, match.id, athleteId),
-                })}
-              </p>
-              {!athletePenalties.length && <p className="bc-empty">{tr("noPenaltiesRecorded")}</p>}
-              {athletePenalties.map(penalty => (
-                <PenaltyRow
-                  key={penalty.id}
-                  penalty={penalty}
-                  athlete={athlete}
-                  staff={staff}
-                  busy={busy}
-                  mutatePenalty={mutatePenalty}
-                />
-              ))}
-              {staff && mutatePenalty && (
-                <PenaltyIssuePanel
-                  athleteId={athleteId}
-                  matchId={match.id}
-                  athlete={athlete}
-                  busy={busy}
-                  mutatePenalty={mutatePenalty}
-                />
-              )}
-            </section>
-          );
-        })}
-      </div>
+    <section className={`bc-penalties bc-penalties-${part}`} aria-labelledby={headingId}>
+      <h3 id={headingId}>{heading}</h3>
+      {part !== "log" && <p className="bc-muted bc-penalty-help">{tr("penaltyListHelp")}</p>}
+      {showLog && part === "log" ? (
+        <div className="bc-penalty-log">
+          {!current.length && <p className="bc-muted">{tr("noPenaltiesRecorded")}</p>}
+          {current.map(penalty => {
+            const side = penalty.competitor_id === match.a ? "a" : "b";
+            const athlete = `${names[penalty.competitor_id]} (${tr("athlete")} ${side.toUpperCase()})`;
+            return (
+              <PenaltyRow
+                key={penalty.id}
+                penalty={penalty}
+                athlete={athlete}
+                athleteName={names[penalty.competitor_id]}
+                staff={staff}
+                busy={busy}
+                mutatePenalty={mutatePenalty}
+                layout="log"
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <div className="bc-penalty-athletes">
+          {(["a", "b"] as const).map(side => {
+            const athleteId = match[side];
+            const athlete = `${names[athleteId]} (${tr("athlete")} ${side.toUpperCase()})`;
+            const athletePenalties = current.filter(penalty => penalty.competitor_id === athleteId);
+            return (
+              <section className="bc-penalty-athlete" key={side} aria-label={`${tr("penalties")} ${athlete}`}>
+                <strong>{names[athleteId]} <small>· {tr("athleteLabel")} {side.toUpperCase()}</small></strong>
+                {showLog && (
+                  <p className="bc-muted">
+                    {tr("matchCardTotals", {
+                      yellow: athletePenalties.filter(penalty => penalty.color === "yellow").length,
+                      yellowDeduction: yellowDeduction(penalties, match.id, athleteId),
+                      red: athletePenalties.filter(penalty => penalty.color === "red").length,
+                      redDeduction: redDeductionForMatch(penalties, match.id, athleteId),
+                    })}
+                  </p>
+                )}
+                {showLog && !athletePenalties.length && <p className="bc-empty">{tr("noPenaltiesRecorded")}</p>}
+                {showLog && athletePenalties.map(penalty => (
+                  <PenaltyRow
+                    key={penalty.id}
+                    penalty={penalty}
+                    athlete={athlete}
+                    staff={staff}
+                    busy={busy}
+                    mutatePenalty={mutatePenalty}
+                  />
+                ))}
+                {showIssue && mutatePenalty && (
+                  <PenaltyIssuePanel
+                    athleteId={athleteId}
+                    matchId={match.id}
+                    athlete={athlete}
+                    busy={busy}
+                    mutatePenalty={mutatePenalty}
+                  />
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
@@ -89,85 +120,121 @@ export function MatchPenaltyList({
 function PenaltyRow({
   penalty,
   athlete,
+  athleteName,
   staff,
   busy,
   mutatePenalty,
+  layout = "card",
 }: {
   penalty: Penalty;
   athlete: string;
+  athleteName?: string;
   staff: boolean;
   busy: boolean;
   mutatePenalty?: (change: PenaltyChange) => Promise<unknown>;
+  layout?: "card" | "log";
 }) {
   const { t: tr } = useTranslation("competition");
   const [editing, setEditing] = useState(false);
-  const [color, setColor] = useState<PenaltyColor>(penalty.color);
-  const [deduction, setDeduction] = useState(penalty.deduction ?? 1);
-  const [context, setContext] = useState(penalty.context ?? "");
+  const canEditDeduction = needsDeduction(penalty.color);
+  const rowClass = layout === "log" ? `bc-log-row bc-penalty-log-row bc-penalty-${penalty.color}` : `bc-penalty-card bc-penalty-${penalty.color}`;
+  const saveDeduction = (deduction: number) => {
+    if (!mutatePenalty || busy) return;
+    if (deduction === penalty.deduction) {
+      setEditing(false);
+      return;
+    }
+    void mutatePenalty({
+      action: "update",
+      penaltyId: penalty.id,
+      body: {
+        competitor_id: penalty.competitor_id,
+        match_id: penalty.match_id,
+        color: penalty.color,
+        deduction,
+        context: penalty.context ?? null,
+      },
+    }).then(() => setEditing(false)).catch(() => {});
+  };
   return (
-    <div className={`bc-penalty-card bc-penalty-${penalty.color}`}>
-      <div className="bc-penalty-label">
-        <span className="bc-card-icon" aria-hidden="true" />
-        <span>
-          <strong>{tr("card")} {colorLabel(penalty.color, tr)}</strong>
-          <small>
-            {penalty.deduction != null ? tr("deductionPoints", { count: penalty.deduction }) : tr("noDeduction")}
-          </small>
-          {staff && penalty.context && <small>{penalty.context}</small>}
-        </span>
-      </div>
-      {staff && mutatePenalty && !editing && (
+    <div className={rowClass}>
+      {layout === "log" ? (
+        <>
+          <span className="bc-card-icon" aria-hidden="true" />
+          <span className="bc-log-side">{athleteName}</span>
+          <span>
+            {tr("card")} {colorLabel(penalty.color, tr)}
+            {staff && penalty.context && <small>{penalty.context}</small>}
+          </span>
+          {editing && canEditDeduction ? (
+            <div className="bc-penalty-deduction-edit" role="group" aria-label={tr("penaltyDeductionForAthlete", { athlete })}>
+              {DEDUCTIONS.map(deduction => (
+                <button
+                  key={deduction}
+                  type="button"
+                  className={`bc-penalty-choice bc-penalty-choice-${penalty.color}`}
+                  disabled={busy}
+                  aria-pressed={penalty.deduction === deduction}
+                  aria-label={tr(penalty.color === "yellow" ? "issueYellowForAthlete" : "issueRedForAthlete", { athlete, deduction })}
+                  onClick={() => saveDeduction(deduction)}
+                >
+                  {tr("deductionPoints", { count: deduction })}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <strong aria-label={penalty.deduction == null ? tr("noDeduction") : undefined}>{penalty.deduction != null ? tr("deductionPoints", { count: penalty.deduction }) : "—"}</strong>
+          )}
+        </>
+      ) : (
+        <div className="bc-penalty-label">
+          <span className="bc-card-icon" aria-hidden="true" />
+          <span>
+            <strong>{tr("card")} {colorLabel(penalty.color, tr)}</strong>
+            <small>
+              {penalty.deduction != null ? tr("deductionPoints", { count: penalty.deduction }) : tr("noDeduction")}
+            </small>
+            {staff && penalty.context && <small>{penalty.context}</small>}
+          </span>
+        </div>
+      )}
+      {staff && mutatePenalty && (
         <div className="bc-actions">
-          <button type="button" disabled={busy} onClick={() => setEditing(true)}>{tr("editPenalty")}</button>
+          {canEditDeduction && (
+            <button type="button" className={layout === "log" ? "bc-icon-button" : undefined} disabled={busy} aria-label={editing ? tr("cancelPenaltyEdit") : tr("editPenalty")} onClick={() => setEditing(current => !current)}>
+              {layout === "log" ? (editing ? "×" : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5 13.5 4.5 6 12H4v-2zM10.2 3.8l2 2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>) : (editing ? tr("cancelPenaltyEdit") : tr("editPenalty"))}
+            </button>
+          )}
           <button
             type="button"
+            className={layout === "log" ? "bc-icon-button" : undefined}
             disabled={busy}
+            aria-label={tr("deletePenalty")}
             onClick={() => {
               if (!window.confirm(tr("confirmDeletePenalty", { color: colorLabel(penalty.color, tr), athlete }))) return;
               void mutatePenalty({ action: "delete", penaltyId: penalty.id });
             }}
           >
-            {tr("deletePenalty")}
+            {layout === "log" ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V3h4v1m-5 2v6m3-6v6m3-6v6M4 4l.6 9h6.8L12 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg> : tr("deletePenalty")}
           </button>
         </div>
       )}
-      {staff && mutatePenalty && editing && (
-        <form
-          className="bc-penalty-form"
-          onSubmit={event => {
-            event.preventDefault();
-            void mutatePenalty({
-              action: "update",
-              penaltyId: penalty.id,
-              body: {
-                competitor_id: penalty.competitor_id,
-                match_id: penalty.match_id,
-                color,
-                deduction: needsDeduction(color) ? deduction : null,
-                context: context.trim() || null,
-              },
-            }).then(() => setEditing(false));
-          }}
-        >
-          <PenaltyChoiceButtons
-            athlete={athlete}
-            busy={busy}
-            selectedColor={color}
-            selectedDeduction={needsDeduction(color) ? deduction : null}
-            onChoose={(nextColor, nextDeduction) => {
-              setColor(nextColor);
-              if (nextDeduction != null) setDeduction(nextDeduction);
-            }}
-          />
-          <label>
-            {tr("privatePenaltyContextForAthlete", { athlete })}
-            <input value={context} disabled={busy} maxLength={2000} onChange={event => setContext(event.target.value)} />
-          </label>
-          <div className="bc-actions">
-            <button type="submit" disabled={busy}>{tr("savePenalty")}</button>
-            <button type="button" disabled={busy} onClick={() => setEditing(false)}>{tr("cancelPenaltyEdit")}</button>
-          </div>
-        </form>
+      {staff && mutatePenalty && editing && canEditDeduction && layout !== "log" && (
+        <div className="bc-penalty-deduction-edit" role="group" aria-label={tr("penaltyDeductionForAthlete", { athlete })}>
+          {DEDUCTIONS.map(deduction => (
+            <button
+              key={deduction}
+              type="button"
+              className={`bc-penalty-choice bc-penalty-choice-${penalty.color}`}
+              disabled={busy}
+              aria-pressed={penalty.deduction === deduction}
+              aria-label={tr(penalty.color === "yellow" ? "issueYellowForAthlete" : "issueRedForAthlete", { athlete, deduction })}
+              onClick={() => saveDeduction(deduction)}
+            >
+              {tr("deductionPoints", { count: deduction })}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

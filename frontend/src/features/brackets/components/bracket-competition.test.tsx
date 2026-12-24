@@ -66,6 +66,16 @@ it("applies, adjusts and removes a fighter's card deductions before saving", asy
     action: "create",
     body: { competitor_id: 1, match_id: 1, color: "yellow", deduction: 2, context: null },
   }));
+  const recordedCards = screen.getByRole("heading", { name: "Cartões registrados" }).closest(".bc-penalties-log") as HTMLElement;
+  fireEvent.click(within(recordedCards).getAllByRole("button", { name: "Editar penalidade" })[0]);
+  expect(within(recordedCards).queryByRole("button", { name: "Preto para Felipe (atleta A)" })).not.toBeInTheDocument();
+  expect(within(recordedCards).queryByRole("button", { name: "Advertência para Felipe (atleta A)" })).not.toBeInTheDocument();
+  fireEvent.click(within(recordedCards).getByRole("button", { name: "Amarelo −1 para Felipe (atleta A)" }));
+  await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
+    action: "update",
+    penaltyId: 11,
+    body: { competitor_id: 1, match_id: 1, color: "yellow", deduction: 1, context: null },
+  }));
   fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
   await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false })));
   expect(save.mock.calls.at(0)?.at(0)).not.toHaveProperty("yellow_a");
@@ -182,6 +192,70 @@ it("reopens a confirmed match and keeps audience penalty context private", async
   rerender(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Ana", 2: "Bia" }} clubs={{}} admin={false} act={act} busy={false} close={() => {}} points={{ limbs: 1, torso: 3, head: 3 }} penalties={penalties} />);
   expect(screen.queryByText("staff only")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Reabrir luta" })).not.toBeInTheDocument();
+});
+
+it("saves a YouTube link when the video field is left or Enter is pressed", async () => {
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
+  const save = vi.fn(async () => {});
+  render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} />);
+  expect(screen.queryByRole("button", { name: "Salvar link" })).not.toBeInTheDocument();
+  const video = screen.getByLabelText("Link do YouTube");
+  fireEvent.change(video, { target: { value: "https://www.youtube.com/watch?v=abc123" } });
+  fireEvent.blur(video);
+  expect(save).not.toHaveBeenCalled();
+  expect(await screen.findByRole("alert")).toHaveTextContent("Confirme a autorização de divulgação do vídeo.");
+  fireEvent.click(screen.getByRole("checkbox", { name: "A divulgação do vídeo está autorizada." }));
+  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
+    action: "video",
+    video: "https://www.youtube.com/watch?v=abc123",
+    publication_authorized: true,
+  })));
+  save.mockClear();
+  fireEvent.change(video, { target: { value: "https://www.youtube.com/watch?v=def456" } });
+  fireEvent.keyDown(video, { key: "Enter" });
+  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
+    action: "video",
+    video: "https://www.youtube.com/watch?v=def456",
+    publication_authorized: true,
+  })));
+});
+
+it("saves the provisional score with the keyboard shortcut", async () => {
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
+  const save = vi.fn(async () => {});
+  render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} />);
+  fireEvent.keyDown(window, { key: "s", metaKey: true });
+  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false })));
+  save.mockClear();
+  fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false })));
+});
+
+it("lets staff delete a black card and does not offer an edit control", () => {
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
+  const penalties = [{ id: 21, competitor_id: 2, match_id: 1, phase_id: null, color: "black" as const, deduction: null }];
+  render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} penalties={penalties} mutatePenalty={vi.fn(async () => {})} />);
+  expect(screen.getByText("Cartão preto")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Editar penalidade" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Excluir penalidade" })).toBeInTheDocument();
+});
+
+it("asks before closing a match with unsaved scoring changes", () => {
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
+  const close = vi.fn();
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={close} points={{ limbs: 1, torso: 2, head: 3 }} />);
+  fireEvent.click(screen.getByRole("button", { name: "Reiniciar assalto" }));
+  fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes da luta" }));
+  expect(confirm).toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+  confirm.mockReturnValue(true);
+  fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes da luta" }));
+  expect(close).toHaveBeenCalledTimes(1);
 });
 
 it("records an absence from a dedicated button and can clear it", async () => {

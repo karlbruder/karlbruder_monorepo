@@ -64,7 +64,7 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 
 ### Penalties and interrupted matches
 
-- **TC-033:** Staff record each warning or card as a separate editable penalty for the affected athlete. Staff can add, edit or delete a penalty. Each yellow or red occurrence deducts an integer from 1 to 3. A warning or black card has no deduction. Yellow deductions accumulate on the match score. Red deductions apply to the relevant phase ranking. Apply each current deduction once. Where the event permits a ranking penalty outside a match, staff apply it directly to the relevant phase.
+- **TC-033:** Staff record each warning or card as a separate penalty for the affected athlete. Staff can add or delete a penalty. Staff can change only the deduction on a yellow or red card. A warning or black card has no deduction. Staff correct those cards by deleting them and recording a new one. Each yellow or red occurrence deducts an integer from 1 to 3. Yellow deductions accumulate on the match score. Red deductions apply to the relevant phase ranking. Apply each current deduction once. Where the event permits a ranking penalty outside a match, staff apply it directly to the relevant phase.
 - **TC-034:** Distinguish pre-match absence, withdrawal or inability to continue, a match loss imposed by a sanction, and disqualification. Retain the partial score and exchange history when a match ends early. Apply the event’s ranking and participation rules to the recorded outcome. Marking an athlete inactive alone does not decide a match. A black card in one discipline does not disqualify the athlete from another.
 
 ### Shared view and consistency
