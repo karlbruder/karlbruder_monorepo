@@ -594,3 +594,10 @@
 .bc-page .bc-detail-save-failed > .bc-match-finish{grid-row:3}
 [data-theme="dark"] .bc-page .bc-save-failure{background:#431c1c;color:#ffd5d0;border-color:#e69589}
 @media(max-width:960px){.bc-page .bc-save-failure{position:sticky;top:0;z-index:3;flex:none;align-items:flex-start;flex-wrap:wrap}.bc-page .bc-save-failure button{margin-left:auto}.bc-page .bc-save-failure > div{flex-basis:calc(100% - 40px)}}
+
+.bc-page .bc-match-save-summary{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bc-page .bc-match-save-summary > p{text-align:right;margin-left:auto}
+.bc-page .bc-confirm-action{position:relative;display:flex;min-width:0}
+.bc-page .bc-confirm-action:focus-visible{outline:2px solid #c48a53;outline-offset:3px}
+.bc-page .bc-confirm-action > button:disabled{pointer-events:none}
+.bc-page .bc-confirm-tooltip{position:absolute;bottom:calc(100% + 8px);right:0;z-index:6;width:max-content;max-width:min(24rem,calc(100vw - 48px));padding:10px 12px;border:1px solid var(--bc-line);background:var(--bc-ink);color:var(--bc-surface);font-size:.85rem;line-height:1.4;white-space:normal}

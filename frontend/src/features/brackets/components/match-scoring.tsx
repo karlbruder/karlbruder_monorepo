@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
 import type { MatchExchange, Competition, Match, Penalty, Phase, Round } from "@/features/brackets/api/competition";
@@ -41,6 +41,8 @@ export function MatchScoring({
   const [expired, setExpired] = useState(!!m.time_expired);
   const [outcome, setOutcome] = useState(m.outcome);
   const [feedback, setFeedback] = useState<{ error: boolean; text: string; cause?: unknown } | null>(null);
+  const confirmationHelpId = useId();
+  const [showConfirmationHelp, setShowConfirmationHelp] = useState(false);
   const [saveFailure, setSaveFailure] = useState<{ cause: unknown; confirmed: boolean } | null>(null);
   const [videoFeedback, setVideoFeedback] = useState<{ error: boolean; text: string; cause?: unknown } | null>(null);
   const [expiryTouched, setExpiryTouched] = useState(false);
@@ -324,18 +326,25 @@ export function MatchScoring({
       </div>
       {editable && <fieldset className="bc-edit bc-editor bc-match-finish" disabled={pending}>
         {feedback && <p role={feedback.error ? "alert" : "status"} className={feedback.error ? "bc-error" : "bc-success"}>{feedback.cause ? tErrors(competitionErrorKey(feedback.cause)) : feedback.text}</p>}
-        <label className="bc-check"><input type="checkbox" checked={expired} onChange={e => { setFeedback(null); setExpiryTouched(true); setExpired(e.target.checked); }} /> {tr("timeExpired")}</label>
-        {!canConfirm && <p className="bc-muted">{tr("resultConfirmationRequirements")}</p>}
-        <p className="bc-muted">{tr("lastSavedScore")}: {m.score_a} × {m.score_b}</p>
+        <div className="bc-match-save-summary">
+          <label className="bc-check"><input type="checkbox" checked={expired} onChange={e => { setFeedback(null); setExpiryTouched(true); setExpired(e.target.checked); }} /> {tr("timeExpired")}</label>
+          <p className="bc-muted">{tr("lastSavedScore")}: {m.score_a} × {m.score_b}</p>
+        </div>
         <div className="bc-actions">
           <button type="button" disabled={pending} onClick={() => void save(false)}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h8.2L13.5 5v8.5H3zM5 2.5v4h6v-4M5 13.5v-4h6v4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /></svg>
             {pending ? tr("saving") : tr("saveProvisionalScore")}
           </button>
-          <button type="button" className="bc-primary" disabled={pending || !resultReady} onClick={() => void save(true)}>
+          <span className="bc-confirm-action" role={!resultReady ? "group" : undefined} tabIndex={!resultReady ? 0 : undefined} aria-label={!resultReady ? tr("confirmResult") : undefined} aria-describedby={!resultReady ? confirmationHelpId : undefined}
+            onMouseEnter={() => setShowConfirmationHelp(true)} onMouseLeave={() => setShowConfirmationHelp(false)}
+            onFocus={() => setShowConfirmationHelp(true)} onBlur={() => setShowConfirmationHelp(false)}
+            onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); setShowConfirmationHelp(false); } }}>
+          <button type="button" className="bc-primary" aria-describedby={!resultReady ? confirmationHelpId : undefined} disabled={pending || !resultReady} onClick={() => void save(true)}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.2 6.4 11l6.1-6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             {tr("confirmResult")}
           </button>
+          {!resultReady && <span id={confirmationHelpId} role="tooltip" className="bc-confirm-tooltip" hidden={!showConfirmationHelp}>{tr(!canScore ? "startMatchFirst" : "resultConfirmationRequirements")}</span>}
+          </span>
         </div>
       </fieldset>}
     </section>
