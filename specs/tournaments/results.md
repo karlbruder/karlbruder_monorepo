@@ -46,7 +46,7 @@ Final publication applies independently of match status. After a correction, do 
 - **RES-AC-009:** Reopen a published result that changes a qualifier. The existing final stays in place until staff invalidate it and generate it again. Confirming the correction alone does not republish the podium.
 - **RES-AC-010:** Guild members can view an internal schedule, saved exchanges and final results without staff controls. The same information remains inaccessible to nonmembers at every stage.
 - **RES-AC-011:** Viewers can see a sporting sanction without the private reason or staff history.
-- **RES-AC-012:** A failed save leaves the last accepted score unchanged and alerts staff. A failed refresh tells viewers the information could not be updated.
+- **RES-AC-012:** A failed save leaves the last accepted score unchanged and shows a prominent persistent error banner within the match viewport. Keep the draft and provide a retry action. The error remains visible while scrolling on desktop and phones and until a save succeeds or staff explicitly restart the match. A failed refresh tells viewers the information could not be updated.
 - **RES-AC-013:** A public ranking can show club and active or inactive competition status alongside display name and placement. It reveals neither registration confirmation nor payment status.
 - **RES-AC-014:** After publication, staff can replace an authorized video link and then remove it without reopening the result. Reject a new link without confirmation of permission.
 

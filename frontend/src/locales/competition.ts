@@ -1,5 +1,8 @@
 export const competitionTranslations = {
   "pt": {
+    "scoreSaveFailed": "Placar não salvo",
+    "scoreSaveFailedHelp": "Não foi possível salvar no servidor. Suas alterações continuam nesta tela. Tente novamente antes de sair.",
+    "retryScoreSave": "Tentar salvar novamente",
     "doubleExchange": "Double",
     "afterblowExchange": "Afterblow",
     "unresolvedExchange": "Inconclusivo",
@@ -573,6 +576,9 @@ export const competitionTranslations = {
     "signInToViewDocument": "Entre na sua conta para consultar este documento."
   },
   "en": {
+    "scoreSaveFailed": "Score not saved",
+    "scoreSaveFailedHelp": "Could not save to the server. Your changes are still on this screen. Try again before leaving.",
+    "retryScoreSave": "Retry saving score",
     "doubleExchange": "Double",
     "afterblowExchange": "Afterblow",
     "unresolvedExchange": "Inconclusive",

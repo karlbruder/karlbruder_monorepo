@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Session } from "@supabase/supabase-js";
@@ -95,4 +95,36 @@ it.each(["finals", "qualification_ties", "final_ties", "tag_ties"] as const)("lo
   vi.mocked(api.getCompetition).mockResolvedValue({ ...data, state: { ...data.state, qualification: [], [phase]: data.state.qualification } });
   open("/tournaments/1/matches/91?modality=longsword");
   expect(await screen.findByRole("heading", { name: "Match details" })).toBeInTheDocument();
+});
+
+it("retains the mixed-action draft after a failed provisional save and uses the saved revision on the next save", async () => {
+  const startedMatch = { ...match, started_at: new Date().toISOString() };
+  const current = { ...data, state: { ...data.state, qualification: [{ ...data.state.qualification[0], matches: [startedMatch] }] } };
+  vi.mocked(api.getCompetition).mockResolvedValue(current);
+  const savedKinds = ["head", "double", "afterblow", "inconclusive", "ringout"];
+  const savedMatch = { ...startedMatch, score_a: 3, exchanges: savedKinds.map(kind => ({ side: kind === "head" ? "a" : "none", kind, occurred_at: new Date().toISOString() })) } as Match;
+  const saved = { ...current, revision: 2, state: { ...current.state, qualification: [{ ...current.state.qualification[0], matches: [savedMatch] }] } };
+  const mutate = vi.spyOn(api, "mutateCompetition")
+    .mockRejectedValueOnce(new api.CompetitionRequestError(undefined, 500))
+    .mockResolvedValue(saved);
+  open("/staff/tournaments/1/competition/matches/91?modality=longsword", "admin");
+  await screen.findByRole("heading", { name: "Match details" });
+  fireEvent.click(screen.getAllByRole("button", { name: "Head +3" })[0]);
+  for (const name of ["Double", "Afterblow", "Inconclusive", "Ringout"]) fireEvent.click(screen.getByRole("button", { name }));
+  fireEvent.click(screen.getByRole("button", { name: "Save provisional score" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Score not saved");
+  expect(screen.getByRole("alert")).toHaveTextContent("Your changes are still on this screen");
+  expect(screen.queryByText("Provisional score saved.")).not.toBeInTheDocument();
+  expect(screen.getByText("5 of 7 exchanges")).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("button", { name: "Retry saving score" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Retry saving score" }));
+  expect(await screen.findByText("Provisional score saved.")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  const payload = mutate.mock.calls[1][3] as { revision: number; confirmed: boolean; exchanges: { kind: string }[] };
+  expect(payload.revision).toBe(1);
+  expect(payload.confirmed).toBe(false);
+  expect(payload.exchanges.map(entry => entry.kind)).toEqual(savedKinds);
+  expect(screen.getByText("Last saved score: 3 × 0")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Save provisional score" }));
+  await waitFor(() => expect(mutate.mock.calls[2][3]).toEqual(expect.objectContaining({ revision: 2, confirmed: false })));
 });

@@ -41,6 +41,7 @@ export function MatchScoring({
   const [expired, setExpired] = useState(!!m.time_expired);
   const [outcome, setOutcome] = useState(m.outcome);
   const [feedback, setFeedback] = useState<{ error: boolean; text: string; cause?: unknown } | null>(null);
+  const [saveFailure, setSaveFailure] = useState<{ cause: unknown; confirmed: boolean } | null>(null);
   const [videoFeedback, setVideoFeedback] = useState<{ error: boolean; text: string; cause?: unknown } | null>(null);
   const [expiryTouched, setExpiryTouched] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -96,8 +97,9 @@ export function MatchScoring({
     if (confirmed && !window.confirm(tr("confirmResultWarning"))) return;
     try {
       await act(scoreRequest(confirmed));
+      setSaveFailure(null);
       setFeedback({ error: false, text: confirmed ? tr("resultConfirmedNotice") : tr("provisionalScoreSaved") });
-    } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
+    } catch (err) { setSaveFailure({ cause: err, confirmed }); }
   };
   useEffect(() => {
     if (!running) return;
@@ -157,6 +159,7 @@ export function MatchScoring({
     setFeedback(null);
     try {
       await act({ ...base, action: "restart_match" });
+      setSaveFailure(null);
       setExchanges([]);
       setOutcome("normal");
       setExpired(false);
@@ -183,7 +186,12 @@ export function MatchScoring({
     }
   };
   return (
-    <section className="bc-detail" aria-label={tr("matchInformation")}>
+    <section className={`bc-detail${saveFailure ? " bc-detail-save-failed" : ""}`} aria-label={tr("matchInformation")}>
+      {saveFailure && <div className="bc-save-failure" role="alert" aria-atomic="true">
+        <span className="bc-save-failure-icon" aria-hidden="true">⚠</span>
+        <div><strong>{tr("scoreSaveFailed")}</strong><p>{tr("scoreSaveFailedHelp")}</p><p className="bc-save-failure-reason">{tErrors(competitionErrorKey(saveFailure.cause))}</p></div>
+        <button type="button" disabled={pending} onClick={() => void save(saveFailure.confirmed)}>{pending ? tr("saving") : tr("retryScoreSave")}</button>
+      </div>}
       <div className="bc-detail-workstation">
         <div className="bc-detail-commands">
           <div className="bc-detail-commands-body" role="region" aria-label={tr("matchInformation")} tabIndex={0}>

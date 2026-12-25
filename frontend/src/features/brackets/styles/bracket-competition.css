@@ -580,3 +580,17 @@
 .bc-page .bc-log-card .bc-card-icon{flex-shrink:0}
 
 .bc-page .bc-neutral-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+
+.bc-page .bc-detail-save-failed{grid-template-rows:auto minmax(0,1fr) auto;row-gap:12px}
+.bc-page .bc-save-failure{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:12px;padding:12px 16px;border:2px solid #b42318;background:#fff1f0;color:#7a271a;min-width:0}
+.bc-page .bc-save-failure-icon{font-size:1.5rem;align-self:flex-start}
+.bc-page .bc-save-failure > div{flex:1;min-width:0}
+.bc-page .bc-save-failure strong{font-size:1.1rem}
+.bc-page .bc-save-failure p{font-size:.9rem;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+.bc-page .bc-save-failure .bc-save-failure-reason{margin-top:4px;font-size:.8rem}
+.bc-page .bc-save-failure button{flex-shrink:0;border-color:currentColor;background:transparent;color:inherit;font-weight:700}
+.bc-page .bc-detail-save-failed .bc-detail-commands{grid-row:2}
+.bc-page .bc-detail-save-failed .bc-detail-logs{grid-row:2/span 2}
+.bc-page .bc-detail-save-failed > .bc-match-finish{grid-row:3}
+[data-theme="dark"] .bc-page .bc-save-failure{background:#431c1c;color:#ffd5d0;border-color:#e69589}
+@media(max-width:960px){.bc-page .bc-save-failure{position:sticky;top:0;z-index:3;flex:none;align-items:flex-start;flex-wrap:wrap}.bc-page .bc-save-failure button{margin-left:auto}.bc-page .bc-save-failure > div{flex-basis:calc(100% - 40px)}}
