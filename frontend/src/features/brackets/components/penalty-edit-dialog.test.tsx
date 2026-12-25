@@ -39,5 +39,5 @@ it("sends a corrected card time as the matching instant", async () => {
 it("locks the card time on a confirmed match", () => {
   renderDialog({ startedAt: started, locked: true });
   expect(screen.getByRole("textbox", { name: "Tempo do cartão de Felipe, segundos desde o início" })).toBeDisabled();
-  expect(screen.getByText("Reabra a luta antes de alterar o horário deste cartão.")).toBeInTheDocument();
+  expect(screen.getByText("Reabra a luta antes de alterar esta penalidade.")).toBeInTheDocument();
 });

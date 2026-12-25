@@ -17,6 +17,7 @@ export function PenaltyEditDialog({ penalty, athlete, phase, timing, busy, onClo
   const [occurredAt, setOccurredAt] = useState(penalty.occurred_at ?? null);
   const [timeChanged, setTimeChanged] = useState(false);
   const hasDeduction = penalty.color === "yellow" || penalty.color === "red";
+  const locked = timing?.locked ?? false;
   return <EditDialog title={tr("editPenalty")} closeLabel={tr("cancelPenaltyEdit")} busy={busy} onClose={onClose}>
     <form className="bc-fields bc-penalty-edit" onSubmit={event => {
       event.preventDefault();
@@ -28,7 +29,7 @@ export function PenaltyEditDialog({ penalty, athlete, phase, timing, busy, onClo
     }}>
       <p>{athlete}</p>
       {hasDeduction && <label>{tr("penaltyDeduction")}
-        <input type="number" min={-3} max={-1} step={1} value={-deduction} disabled={busy}
+        <input type="number" min={-3} max={-1} step={1} value={-deduction} disabled={busy || locked}
           onChange={event => { const value = Number(event.target.value); if (value >= -3 && value <= -1) setDeduction(-value); }} />
       </label>}
       {timing && <>
@@ -36,15 +37,15 @@ export function PenaltyEditDialog({ penalty, athlete, phase, timing, busy, onClo
           label={tr("cardTimeAria", { athlete })}
           startedAt={timing.startedAt}
           occurredAt={occurredAt}
-          disabled={busy || timing.locked}
+          disabled={busy || locked}
           onChange={value => { setTimeChanged(true); setOccurredAt(value); }}
         />
-        {timing.locked && <p className="bc-muted">{tr("penaltyTimeLockedHelp")}</p>}
       </>}
+      {locked && <p className="bc-muted">{tr("penaltyLockedHelp")}</p>}
       <label>{tr("privatePenaltyContext")}
-        <textarea value={context} disabled={busy} maxLength={2000} onChange={event => setContext(event.target.value)} />
+        <textarea value={context} disabled={busy || locked} maxLength={2000} onChange={event => setContext(event.target.value)} />
       </label>
-      <button type="submit" disabled={busy}>{tr("savePenalty")}</button>
+      <button type="submit" disabled={busy || locked}>{tr("savePenalty")}</button>
     </form>
   </EditDialog>;
 }

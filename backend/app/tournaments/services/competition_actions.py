@@ -81,6 +81,7 @@ def apply_competition_action(
         "reopen_match",
         "invalidate_phase",
         "save_match",
+        "restart_match",
         "close_round",
         "publish_round",
         "publish_results",

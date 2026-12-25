@@ -39,6 +39,7 @@ export function MatchPenaltyList({
 }) {
   const { t: tr } = useTranslation("competition");
   const current = matchPenalties(penalties, match.id);
+  const frozen = busy || match.confirmed;
   const showIssue = part !== "log" && staff && !!mutatePenalty;
   const showLog = part !== "issue";
   const heading = part === "issue" ? tr("issueCardsHeading") : part === "log" ? tr("recordedCardsHeading") : tr("penaltiesHeading");
@@ -61,7 +62,7 @@ export function MatchPenaltyList({
                 athlete={athlete}
                 athleteName={names[penalty.competitor_id]}
                 staff={staff}
-                busy={busy}
+                busy={frozen}
                 mutatePenalty={mutatePenalty}
                 timing={{ startedAt: match.started_at ?? null, locked: match.confirmed }}
                 layout="log"
@@ -95,7 +96,7 @@ export function MatchPenaltyList({
                     penalty={penalty}
                     athlete={athlete}
                     staff={staff}
-                    busy={busy}
+                    busy={frozen}
                     mutatePenalty={mutatePenalty}
                     timing={{ startedAt: match.started_at ?? null, locked: match.confirmed }}
                   />
@@ -105,7 +106,7 @@ export function MatchPenaltyList({
                     athleteId={athleteId}
                     matchId={match.id}
                     athlete={athlete}
-                    busy={busy}
+                    busy={frozen}
                     mutatePenalty={mutatePenalty}
                   />
                 )}

@@ -1,4 +1,4 @@
-"""Staff penalty CRUD, scoring effects, retries and private context."""
+"""Staff penalty CRUD, scoring effects, retries and penalty reasons."""
 
 import pytest
 from sqlalchemy import func, select
@@ -290,11 +290,23 @@ def test_confirmed_match_penalty_change_recalculates_the_score(setup):
         },
     )
     assert confirmed.status_code == 200, confirmed.text
+    reopened = client.post(
+        path + "/actions",
+        headers=headers,
+        json={
+            "action": "reopen_match",
+            "revision": confirmed.json()["revision"],
+            "phase": "qualification",
+            "round_number": 1,
+            "match_id": match["id"],
+        },
+    )
+    assert reopened.status_code == 200, reopened.text
     changed = client.post(
         path + "/penalties",
         headers=headers,
         json={
-            "revision": confirmed.json()["revision"],
+            "revision": reopened.json()["revision"],
             "competitor_id": match["a"],
             "color": "yellow",
             "deduction": 1,

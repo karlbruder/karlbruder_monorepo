@@ -78,7 +78,7 @@ def _matches(body):
     return body["state"]["qualification"][0]["matches"]
 
 
-def test_warning_keeps_published_results(setup):
+def test_warning_on_published_results_needs_a_reopen_first(setup):
     act, card, uncard, body = _draft(setup)
     body = _publish(act, body)
     for match in _matches(body):
@@ -91,15 +91,24 @@ def test_warning_keeps_published_results(setup):
     )
     body = act(action="publish_results", revision=body["revision"])
     match = _matches(body)[0]
+    rejected = card(
+        body["revision"],
+        competitor_id=match["a"],
+        color="warning",
+        match_id=match["id"],
+    )
+    assert rejected.status_code == 409
+    assert rejected.json()["detail"] == (
+        "The result is confirmed. Reopen the match before changing a penalty."
+    )
+    body = act(**_round_args(body, action="reopen_match", match_id=match["id"]))
     body = card(
         body["revision"],
         competitor_id=match["a"],
         color="warning",
         match_id=match["id"],
     ).json()
-    assert body["state"]["completed"]
-    body = uncard(body["revision"], body["state"]["penalties"][0]["id"])
-    assert body["state"]["completed"]
+    assert body["state"]["completed"] is False
 
 
 def test_match_card_is_rejected_on_an_unpublished_round(setup):

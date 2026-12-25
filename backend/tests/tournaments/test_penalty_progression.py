@@ -345,12 +345,25 @@ def test_later_final_stays_until_staff_invalidate_and_regenerate(setup):
         for match in round_data["matches"]
         for competitor_id in (match["a"], match["b"])
     }
-    last_match = finals["state"]["qualification"][-1]["matches"][0]
+    last_round = finals["state"]["qualification"][-1]
+    last_match = last_round["matches"][0]
+    reopened = _post(
+        client,
+        path,
+        headers,
+        {
+            "action": "reopen_match",
+            "revision": finals["revision"],
+            "phase": "qualification",
+            "round_number": last_round["number"],
+            "match_id": last_match["id"],
+        },
+    )
     changed = client.post(
         path + "/penalties",
         headers=headers,
         json={
-            "revision": finals["revision"],
+            "revision": reopened["revision"],
             "competitor_id": last_match["a"],
             "color": "red",
             "deduction": 3,
@@ -385,11 +398,40 @@ def test_later_final_stays_until_staff_invalidate_and_regenerate(setup):
         },
     )
     assert invalidated["state"]["finals"] == []
+    reconfirmed = _post(
+        client,
+        path,
+        headers,
+        {
+            "action": "save_match",
+            "revision": invalidated["revision"],
+            "phase": "qualification",
+            "round_number": last_round["number"],
+            "match_id": last_match["id"],
+            "exchanges": [
+                {"side": item["side"], "kind": item["kind"]}
+                for item in last_match["exchanges"]
+            ],
+            "time_expired": True,
+            "confirmed": True,
+        },
+    )
+    closed = _post(
+        client,
+        path,
+        headers,
+        {
+            "action": "close_round",
+            "revision": reconfirmed["revision"],
+            "phase": "qualification",
+            "round_number": last_round["number"],
+        },
+    )
     regenerated = _post(
         client,
         path,
         headers,
-        {"action": "generate_finals", "revision": invalidated["revision"]},
+        {"action": "generate_finals", "revision": closed["revision"]},
     )
     assert len(regenerated["state"]["finals"]) == 3
 

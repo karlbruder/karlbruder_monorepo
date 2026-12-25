@@ -1,6 +1,9 @@
 from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy import select
+
+from app.tournaments.models import Bracket
 
 from tests.tournaments.test_competition_persistence import (
     _add_competitors,
@@ -170,7 +173,7 @@ def test_match_card_needs_a_started_match(setup):
     card = {"competitor_id": match["a"], "color": "warning", "match_id": match["id"]}
     rejected = client.post(path + "/penalties", headers=headers, json={"revision": body["revision"], **card})
     assert rejected.status_code == 409
-    assert rejected.json()["detail"] == "Start the match before recording a card."
+    assert rejected.json()["detail"] == "Start the match before recording a penalty."
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
     accepted = client.post(path + "/penalties", headers=headers, json={"revision": started.json()["revision"], **card})
     assert accepted.status_code == 200, accepted.text
@@ -301,7 +304,7 @@ def test_card_time_cannot_change_once_the_match_is_confirmed(setup):
         "occurred_at": _time(3),
     })
     assert changed.status_code == 409
-    assert changed.json()["detail"] == "The result is confirmed. Reopen the match before changing a card time."
+    assert changed.json()["detail"] == "The result is confirmed. Reopen the match before changing a penalty time."
 
 
 def test_public_competition_shows_card_time_without_private_context(setup):
@@ -380,6 +383,19 @@ def test_restart_keeps_cards_in_other_matches(setup):
     assert [penalty["match_id"] for penalty in restarted.json()["state"]["penalties"]] == [second["id"]]
 
 
+def test_restart_is_allowed_after_results_are_published(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    session = setup[2]
+    for bracket in session.scalars(select(Bracket)):
+        bracket.completed = True
+    session.commit()
+    restarted = _restart(client, path, headers, started.json()["revision"], match["id"])
+    assert restarted.status_code == 200, restarted.text
+    assert _match(restarted.json())["started_at"] is None
+
+
 def test_restart_is_rejected_for_a_confirmed_match_until_reopened(setup):
     client, path, headers, body = _generated_round(setup)
     match = _match(body)
@@ -446,3 +462,56 @@ def test_scoring_after_a_restart_needs_a_new_start(setup):
     ))
     assert rejected.status_code == 409
     assert rejected.json()["detail"] == "Start the match before scoring it."
+
+
+def test_card_edit_on_a_confirmed_match_needs_a_reopen_first(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    card = {"competitor_id": match["a"], "color": "yellow", "deduction": 1, "match_id": match["id"]}
+    carded = client.post(path + "/penalties", headers=headers, json={"revision": started.json()["revision"], **card})
+    assert carded.status_code == 200, carded.text
+    confirmed = _act(client, path, headers, carded.json()["revision"], **_round_action(
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+    ))
+    assert confirmed.status_code == 200, confirmed.text
+    penalty_id = confirmed.json()["state"]["penalties"][0]["id"]
+    edit = {**card, "deduction": 2}
+    rejected = client.patch(path + f"/penalties/{penalty_id}", headers=headers, json={"revision": confirmed.json()["revision"], **edit})
+    assert rejected.status_code == 409
+    assert rejected.json()["detail"] == "The result is confirmed. Reopen the match before changing a penalty."
+    reopened = _act(client, path, headers, confirmed.json()["revision"], **_round_action(match["id"], "reopen_match"))
+    assert reopened.status_code == 200, reopened.text
+    accepted = client.patch(path + f"/penalties/{penalty_id}", headers=headers, json={"revision": reopened.json()["revision"], **edit})
+    assert accepted.status_code == 200, accepted.text
+    assert accepted.json()["state"]["penalties"][0]["deduction"] == 2
+
+
+def test_adding_or_deleting_a_penalty_on_a_confirmed_match_needs_a_reopen_first(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    card = {"competitor_id": match["a"], "color": "yellow", "deduction": 1, "match_id": match["id"]}
+    carded = client.post(path + "/penalties", headers=headers, json={"revision": started.json()["revision"], **card})
+    assert carded.status_code == 200, carded.text
+    confirmed = _act(client, path, headers, carded.json()["revision"], **_round_action(
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+    ))
+    assert confirmed.status_code == 200, confirmed.text
+    detail = "The result is confirmed. Reopen the match before changing a penalty."
+    added = client.post(path + "/penalties", headers=headers, json={"revision": confirmed.json()["revision"], **card})
+    assert added.status_code == 409
+    assert added.json()["detail"] == detail
+    penalty_id = confirmed.json()["state"]["penalties"][0]["id"]
+    removed = client.request(
+        "DELETE", path + f"/penalties/{penalty_id}", headers=headers, json={"revision": confirmed.json()["revision"]},
+    )
+    assert removed.status_code == 409
+    assert removed.json()["detail"] == detail
+    reopened = _act(client, path, headers, confirmed.json()["revision"], **_round_action(match["id"], "reopen_match"))
+    assert reopened.status_code == 200, reopened.text
+    deleted = client.request(
+        "DELETE", path + f"/penalties/{penalty_id}", headers=headers, json={"revision": reopened.json()["revision"]},
+    )
+    assert deleted.status_code == 200, deleted.text
+    assert deleted.json()["state"]["penalties"] == []

@@ -74,7 +74,7 @@ it("applies, adjusts and removes a fighter's card deductions before saving", asy
   expect(within(recordedCards).queryByRole("button", { name: "Aviso para Felipe (atleta A)" })).not.toBeInTheDocument();
   const editDialog = screen.getByRole("dialog", { name: "Editar penalidade" });
   fireEvent.change(within(editDialog).getByRole("spinbutton", { name: "Desconto" }), { target: { value: "-1" } });
-  fireEvent.change(within(editDialog).getByLabelText("Contexto privado"), { target: { value: "staff note" } });
+  fireEvent.change(within(editDialog).getByLabelText("Motivo da penalidade"), { target: { value: "staff note" } });
   fireEvent.click(within(editDialog).getByRole("button", { name: "Salvar penalidade" }));
   await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
     action: "update",
@@ -304,7 +304,7 @@ it("saves the provisional score with the keyboard shortcut", async () => {
   await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false })));
 });
 
-it("lets staff edit a black card's private context without a deduction", () => {
+it("lets staff edit a black card's penalty reason without a deduction", () => {
   const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", started_at: "2027-03-01T10:00:00.000Z" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const penalties = [{ id: 21, competitor_id: 2, match_id: 1, phase_id: null, color: "black" as const, deduction: null }];
@@ -312,7 +312,7 @@ it("lets staff edit a black card's private context without a deduction", () => {
   expect(screen.getByText("Cartão preto")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Editar penalidade" }));
   const editor = screen.getByRole("dialog", { name: "Editar penalidade" });
-  expect(within(editor).getByLabelText("Contexto privado")).toBeInTheDocument();
+  expect(within(editor).getByLabelText("Motivo da penalidade")).toBeInTheDocument();
   expect(within(editor).queryByRole("spinbutton")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Excluir penalidade" })).toBeInTheDocument();
 });
