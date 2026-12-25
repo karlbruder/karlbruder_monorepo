@@ -277,23 +277,23 @@ def test_card_keeps_its_time_when_an_edit_omits_the_field(setup):
     client, path, headers, body = _generated_round(setup)
     match = _match(body)
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
-    carded = _warning_card(client, path, headers, started.json()["revision"], match, occurred_at=_time(2, 10))
+    carded = _warning_card(client, path, headers, started.json()["revision"], match, issued_at=_time(2, 10))
     assert carded.status_code == 200, carded.text
     penalty = carded.json()["state"]["penalties"][0]
     edited = client.patch(f"{path}/penalties/{penalty['id']}", headers=headers, json={
         "revision": carded.json()["revision"], "competitor_id": match["a"], "color": "warning", "match_id": match["id"],
-        "context": "private note",
+        "reason": "private note",
     })
     assert edited.status_code == 200, edited.text
     kept = edited.json()["state"]["penalties"][0]
-    assert datetime.fromisoformat(kept["occurred_at"]) == datetime(2027, 3, 1, 10, 2, 10, tzinfo=UTC)
+    assert datetime.fromisoformat(kept["issued_at"]) == datetime(2027, 3, 1, 10, 2, 10, tzinfo=UTC)
 
 
 def test_card_time_cannot_change_once_the_match_is_confirmed(setup):
     client, path, headers, body = _generated_round(setup)
     match = _match(body)
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
-    carded = _warning_card(client, path, headers, started.json()["revision"], match, occurred_at=_time(1))
+    carded = _warning_card(client, path, headers, started.json()["revision"], match, issued_at=_time(1))
     confirmed = _act(client, path, headers, carded.json()["revision"], **_round_action(
         match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
     ))
@@ -301,10 +301,10 @@ def test_card_time_cannot_change_once_the_match_is_confirmed(setup):
     penalty = confirmed.json()["state"]["penalties"][0]
     changed = client.patch(f"{path}/penalties/{penalty['id']}", headers=headers, json={
         "revision": confirmed.json()["revision"], "competitor_id": match["a"], "color": "warning", "match_id": match["id"],
-        "occurred_at": _time(3),
+        "issued_at": _time(3),
     })
     assert changed.status_code == 409
-    assert changed.json()["detail"] == "The result is confirmed. Reopen the match before changing a penalty time."
+    assert changed.json()["detail"] == "The result is confirmed. Reopen the match before changing a penalty."
 
 
 def test_public_competition_shows_card_time_without_private_context(setup):
@@ -312,14 +312,14 @@ def test_public_competition_shows_card_time_without_private_context(setup):
     match = _match(body)
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
     carded = _warning_card(
-        client, path, headers, started.json()["revision"], match, occurred_at=_time(2, 10), context="private note",
+        client, path, headers, started.json()["revision"], match, issued_at=_time(2, 10), reason="private note",
     )
     assert carded.status_code == 200, carded.text
     public = client.get(path.replace("/api/staff", "/api"))
     assert public.status_code == 200, public.text
     penalty = public.json()["state"]["penalties"][0]
-    assert datetime.fromisoformat(penalty["occurred_at"]) == datetime(2027, 3, 1, 10, 2, 10, tzinfo=UTC)
-    assert "context" not in penalty
+    assert datetime.fromisoformat(penalty["issued_at"]) == datetime(2027, 3, 1, 10, 2, 10, tzinfo=UTC)
+    assert "reason" not in penalty
     assert "issued_by_user_id" not in penalty
     assert "private note" not in public.text
 
@@ -515,3 +515,50 @@ def test_adding_or_deleting_a_penalty_on_a_confirmed_match_needs_a_reopen_first(
     )
     assert deleted.status_code == 200, deleted.text
     assert deleted.json()["state"]["penalties"] == []
+
+
+def test_card_without_a_time_is_issued_now(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    before = datetime.now(UTC)
+    carded = _warning_card(client, path, headers, started.json()["revision"], match)
+    assert carded.status_code == 200, carded.text
+    issued = datetime.fromisoformat(carded.json()["state"]["penalties"][0]["issued_at"])
+    assert before <= issued <= datetime.now(UTC)
+
+
+def test_reopened_absence_needs_a_restart_before_scoring_or_starting(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    confirmed = _act(client, path, headers, body["revision"], **_round_action(
+        match["id"], "save_match", exchanges=[], outcome="a_absent", confirmed=True,
+    ))
+    reopened = _act(client, path, headers, confirmed.json()["revision"], **_round_action(match["id"], "reopen_match"))
+    assert reopened.status_code == 200, reopened.text
+    scored = _act(client, path, headers, reopened.json()["revision"], **_round_action(
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+    ))
+    assert scored.status_code == 409
+    assert scored.json()["detail"] == "Start the match before scoring it."
+    start = _act(client, path, headers, reopened.json()["revision"], **_round_action(match["id"], "start_match"))
+    assert start.status_code == 409
+    restarted = _restart(client, path, headers, reopened.json()["revision"], match["id"])
+    assert restarted.status_code == 200, restarted.text
+    assert _match(restarted.json())["finished_at"] is None
+    started = _act(client, path, headers, restarted.json()["revision"], **_round_action(match["id"], "start_match"))
+    assert started.status_code == 200, started.text
+
+
+def test_match_can_be_started_again_after_a_restart_under_published_results(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    session = setup[2]
+    for bracket in session.scalars(select(Bracket)):
+        bracket.completed = True
+    session.commit()
+    restarted = _restart(client, path, headers, started.json()["revision"], match["id"])
+    again = _act(client, path, headers, restarted.json()["revision"], **_round_action(match["id"], "start_match"))
+    assert again.status_code == 200, again.text
+    assert _match(again.json())["started_at"] is not None

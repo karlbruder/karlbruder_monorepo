@@ -10,8 +10,9 @@ export function offsetSeconds(startedAt: string, occurredAt: string): number {
   return Math.floor((parseInstant(occurredAt) - parseInstant(startedAt)) / 1000);
 }
 
-export function instantAtOffset(startedAt: string, offset: number): string {
-  return new Date(parseInstant(startedAt) + offset * 1000).toISOString();
+export function instantAtOffset(startedAt: string, offset: number): string | null {
+  const instant = new Date(parseInstant(startedAt) + offset * 1000);
+  return Number.isNaN(instant.getTime()) ? null : instant.toISOString();
 }
 
 export function sameInstant(a?: string | null, b?: string | null): boolean {

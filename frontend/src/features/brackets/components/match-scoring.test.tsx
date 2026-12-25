@@ -137,7 +137,7 @@ it("does not treat a server-formatted time with the same instant as an unsaved c
   expect(confirm).not.toHaveBeenCalled();
 });
 
-it("keeps a card's first click time when its retry follows a failed save", async () => {
+it("gives each card the time of its own press, including after a failed save", async () => {
   vi.setSystemTime(new Date("2027-03-01T10:00:30.000Z"));
   const mutatePenalty = vi.fn().mockRejectedValueOnce(new Error("network")).mockResolvedValue(undefined);
   const match = { ...unstarted, started_at: started };
@@ -149,8 +149,15 @@ it("keeps a card's first click time when its retry follows a failed save", async
   fireEvent.click(warning);
   await reactAct(async () => {});
   expect(mutatePenalty).toHaveBeenCalledTimes(2);
-  expect(mutatePenalty.mock.calls[0][0].body.occurred_at).toBe("2027-03-01T10:00:30.000Z");
-  expect(mutatePenalty.mock.calls[1][0].body.occurred_at).toBe("2027-03-01T10:00:30.000Z");
+  expect(mutatePenalty.mock.calls[0][0].body.issued_at).toBe("2027-03-01T10:00:30.000Z");
+  expect(mutatePenalty.mock.calls[1][0].body.issued_at).toBe("2027-03-01T10:02:00.000Z");
+});
+
+it("shows Restart, not an enabled Start, for a reopened absence", () => {
+  const match = { ...unstarted, finished_at: "2027-03-01T10:00:10.000Z", outcome: "a_absent" } as Match;
+  scoring(match, vi.fn(async () => {}));
+  expect(screen.getByRole("button", { name: "Reiniciar luta" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Iniciar luta" })).toBeDisabled();
 });
 
 const audienceView = (match: Match) => renderScoring(

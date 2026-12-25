@@ -34,7 +34,9 @@ export function OffsetTimeInput({ label, startedAt, occurredAt, disabled, onChan
           onChange(null);
           return;
         }
-        if (/^-?\d+$/.test(text)) onChange(instantAtOffset(startedAt, Number(text)));
+        if (!/^-?\d+$/.test(text)) return;
+        const instant = instantAtOffset(startedAt, Number(text));
+        if (instant) onChange(instant);
       }}
       onBlur={() => setEdit(null)}
     />

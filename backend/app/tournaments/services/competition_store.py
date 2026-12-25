@@ -371,8 +371,8 @@ def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dic
             "phase_id": penalty.phase_id,
             "color": penalty.color,
             "deduction": penalty.deduction,
-            "context": penalty.context,
-            "occurred_at": penalty.occurred_at,
+            "reason": penalty.reason,
+            "issued_at": penalty.issued_at,
             "issued_by_user_id": (
                 str(penalty.issued_by_user_id) if penalty.issued_by_user_id else None
             ),

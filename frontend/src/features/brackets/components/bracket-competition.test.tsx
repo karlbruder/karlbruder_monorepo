@@ -66,7 +66,7 @@ it("applies, adjusts and removes a fighter's card deductions before saving", asy
   fireEvent.click(screen.getByRole("button", { name: "Amarelo −2 para Felipe (atleta A)" }));
   await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
     action: "create",
-    body: expect.objectContaining({ competitor_id: 1, match_id: 1, color: "yellow", deduction: 2, context: null, occurred_at: expect.any(String) }),
+    body: expect.objectContaining({ competitor_id: 1, match_id: 1, color: "yellow", deduction: 2, reason: null, issued_at: expect.any(String) }),
   }));
   const recordedCards = screen.getByRole("heading", { name: "Cartões registrados" }).closest(".bc-penalties-log") as HTMLElement;
   fireEvent.click(within(recordedCards).getAllByRole("button", { name: "Editar penalidade" })[0]);
@@ -79,7 +79,7 @@ it("applies, adjusts and removes a fighter's card deductions before saving", asy
   await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
     action: "update",
     penaltyId: 11,
-    body: { competitor_id: 1, match_id: 1, phase: null, color: "yellow", deduction: 1, context: "staff note" },
+    body: { competitor_id: 1, match_id: 1, phase: null, color: "yellow", deduction: 1, reason: "staff note" },
   }));
   fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
   await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false })));
@@ -189,7 +189,7 @@ it("reopens a confirmed match and keeps audience penalty context private", async
   const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 8, score_b: 5, confirmed: true, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const act = vi.fn(async () => {});
-  const penalties = [{ id: 4, competitor_id: 1, match_id: 1, phase_id: null, color: "red" as const, deduction: 3, context: "staff only" }];
+  const penalties = [{ id: 4, competitor_id: 1, match_id: 1, phase_id: null, color: "red" as const, deduction: 3, reason: "staff only" }];
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
   const { rerender } = render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Ana", 2: "Bia" }} clubs={{}} admin act={act} busy={false} close={() => {}} points={{ limbs: 1, torso: 3, head: 3 }} penalties={penalties} mutatePenalty={vi.fn(async () => {})} />);
   expect(screen.getByText("staff only")).toBeInTheDocument();

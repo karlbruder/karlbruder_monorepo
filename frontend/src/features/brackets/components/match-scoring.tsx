@@ -54,7 +54,7 @@ export function MatchScoring({
   const started = Boolean(m.started_at);
   const finished = Boolean(m.finished_at);
   const running = started && !finished;
-  const canScore = started || finished || m.exchanges.length > 0 || m.confirmed;
+  const canScore = started || m.exchanges.length > 0 || m.confirmed;
   const limit = round.max_exchanges_per_match ?? 7;
   const control = round.control_points ?? 3;
   const pts = (exchange: MatchExchange) => (exchange.kind === "none" || exchange.kind === "inconclusive") ? 0 : exchange.kind === "control" ? control : points[exchange.kind];
@@ -71,7 +71,6 @@ export function MatchScoring({
     setFeedback(null);
     setExchanges(old => [...old, { side, kind, occurred_at: occurredAt }]);
   };
-  const cardAttempt = useRef<{ key: string; occurred_at: string } | null>(null);
   const pending = busy || penaltyBusy;
   const scoreRequest = (confirmed: boolean) => ({
     ...base,
@@ -151,7 +150,7 @@ export function MatchScoring({
       setFeedback({ error: false, text: tr("matchReopened") });
     } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
   };
-  const hasFightRecord = started || m.exchanges.length > 0 || penalties.some(penalty => penalty.match_id === m.id);
+  const hasFightRecord = started || finished || m.exchanges.length > 0 || penalties.some(penalty => penalty.match_id === m.id);
   const restart = async () => {
     if (!admin || m.confirmed || pending) return;
     if (!window.confirm(tr("confirmRestartMatch"))) return;
@@ -172,19 +171,11 @@ export function MatchScoring({
       if ((color === "red" || color === "black")
         && !window.confirm(tr(color === "red" ? "confirmRedCard" : "confirmBlackCard", { athlete: names[competitor_id] }))) return;
     }
-    let attempt = change;
-    if (change.action === "create") {
-      const { competitor_id, color, deduction, phase: cardPhase } = change.body;
-      const key = [competitor_id, color, deduction ?? "", cardPhase ?? ""].join("|");
-      if (cardAttempt.current?.key !== key) cardAttempt.current = { key, occurred_at: change.body.occurred_at ?? new Date().toISOString() };
-      attempt = { ...change, body: { ...change.body, occurred_at: cardAttempt.current.occurred_at } };
-    }
     setFeedback(null);
     try {
       // Save first so the card sees the current exchanges.
-      if (attempt.action === "create" && editable && dirty) await act(scoreRequest(false));
-      await mutatePenalty(attempt);
-      cardAttempt.current = null;
+      if (change.action === "create" && editable && dirty) await act(scoreRequest(false));
+      await mutatePenalty(change);
       setFeedback({ error: false, text: tr("penaltySaved") });
     } catch (err) {
       setFeedback({ error: true, text: "", cause: err });
@@ -232,7 +223,7 @@ export function MatchScoring({
           </p>
           <div className="bc-row"><span className="bc-chip">{m.confirmed ? tr("resultConfirmed") : editable ? (started ? tr("inProgress") : tr("editingScore")) : m.exchanges.length ? tr("provisionalScore") : started ? tr("inProgress") : tr("awaitingMatch")}</span>
           </div>
-          {admin && editable && !started && <div className="bc-row"><button type="button" className="bc-primary" disabled={pending} onClick={() => void start()}>{tr("startMatch")}</button></div>}
+          {admin && editable && !started && <div className="bc-row"><button type="button" className="bc-primary" disabled={pending || finished} onClick={() => void start()}>{tr("startMatch")}</button></div>}
           {editable && !canScore && <p className="bc-muted">{tr("startMatchFirst")}</p>}
           <div className="bc-video">
             {admin ? <>

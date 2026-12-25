@@ -13,8 +13,8 @@ export function PenaltyEditDialog({ penalty, athlete, phase, timing, busy, onClo
 }) {
   const { t: tr } = useTranslation("competition");
   const [deduction, setDeduction] = useState(penalty.deduction ?? 1);
-  const [context, setContext] = useState(penalty.context ?? "");
-  const [occurredAt, setOccurredAt] = useState(penalty.occurred_at ?? null);
+  const [reason, setReason] = useState(penalty.reason ?? "");
+  const [occurredAt, setOccurredAt] = useState(penalty.issued_at ?? null);
   const [timeChanged, setTimeChanged] = useState(false);
   const hasDeduction = penalty.color === "yellow" || penalty.color === "red";
   const locked = timing?.locked ?? false;
@@ -23,8 +23,8 @@ export function PenaltyEditDialog({ penalty, athlete, phase, timing, busy, onClo
       event.preventDefault();
       void mutatePenalty({ action: "update", penaltyId: penalty.id, body: {
         competitor_id: penalty.competitor_id, match_id: penalty.match_id, phase: phase ?? null,
-        color: penalty.color, deduction: hasDeduction ? deduction : null, context: context.trim() || null,
-        ...(timeChanged ? { occurred_at: occurredAt } : {}),
+        color: penalty.color, deduction: hasDeduction ? deduction : null, reason: reason.trim() || null,
+        ...(timeChanged ? { issued_at: occurredAt } : {}),
       } }).then(onClose).catch(() => {});
     }}>
       <p>{athlete}</p>
@@ -42,8 +42,8 @@ export function PenaltyEditDialog({ penalty, athlete, phase, timing, busy, onClo
         />
       </>}
       {locked && <p className="bc-muted">{tr("penaltyLockedHelp")}</p>}
-      <label>{tr("privatePenaltyContext")}
-        <textarea value={context} disabled={busy || locked} maxLength={2000} onChange={event => setContext(event.target.value)} />
+      <label>{tr("privatePenaltyReason")}
+        <textarea value={reason} disabled={busy || locked} maxLength={2000} onChange={event => setReason(event.target.value)} />
       </label>
       <button type="submit" disabled={busy || locked}>{tr("savePenalty")}</button>
     </form>

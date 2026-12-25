@@ -42,9 +42,9 @@ export type Penalty = {
   phase_id: number | null;
   color: PenaltyColor;
   deduction: number | null;
-  context?: string | null;
+  reason?: string | null;
   issued_by_user_id?: string | null;
-  occurred_at?: string | null;
+  issued_at?: string | null;
 };
 export type PenaltyWrite = {
   revision: number;
@@ -53,8 +53,8 @@ export type PenaltyWrite = {
   deduction?: number | null;
   match_id?: number | null;
   phase?: Phase | null;
-  context?: string | null;
-  occurred_at?: string | null;
+  reason?: string | null;
+  issued_at?: string | null;
 };
 export type Standing = Participant & {
   display_rank?: number | null;

@@ -96,8 +96,8 @@ class PenaltyWrite(StrictModel):
     phase: Literal[
         "qualification", "finals", "qualification_ties", "final_ties", "tag_ties"
     ] | None = None
-    context: str | None = Field(default=None, max_length=2000)
-    occurred_at: AwareDatetime | None = None
+    reason: str | None = Field(default=None, max_length=2000)
+    issued_at: AwareDatetime | None = None
 
 
 class PenaltyDelete(StrictModel):

@@ -143,8 +143,8 @@ test('staff time entries and cards when they happen and keep those times through
   const secondEntry = current.match.exchanges[1]
   expect(secondEntry.occurred_at).not.toBeNull()
   const card = current.competition.state.penalties.find((penalty: { match_id: number; competitor_id: number }) => penalty.match_id === match.id && penalty.competitor_id === match.b)
-  expect(card.occurred_at).not.toBeNull()
-  expect(Date.parse(card.occurred_at)).toBeGreaterThanOrEqual(Date.parse(secondEntry.occurred_at))
+  expect(card.issued_at).not.toBeNull()
+  expect(Date.parse(card.issued_at)).toBeGreaterThanOrEqual(Date.parse(secondEntry.occurred_at))
 
   await page.reload()
   await openMatch(page, athleteA)

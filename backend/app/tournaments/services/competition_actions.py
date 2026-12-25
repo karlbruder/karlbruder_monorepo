@@ -82,6 +82,7 @@ def apply_competition_action(
         "invalidate_phase",
         "save_match",
         "restart_match",
+        "start_match",
         "close_round",
         "publish_round",
         "publish_results",
@@ -361,7 +362,6 @@ def apply_competition_action(
                     )
                     has_clock = (
                         m.get("started_at") is not None
-                        or m.get("finished_at") is not None
                         or bool(m["exchanges"])
                     )
                     if scores_or_confirms and not has_clock:

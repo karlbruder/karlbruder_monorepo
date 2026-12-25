@@ -1,5 +1,7 @@
 """Create, edit and delete current disciplinary penalties."""
 
+from datetime import UTC, datetime
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -158,13 +160,6 @@ def _mutate_penalty(
                 ):
                     fail("Only the deduction and penalty reason can be edited.")
                 sporting_change = penalty.deduction != payload.deduction
-                if (
-                    "occurred_at" in payload.model_fields_set
-                    and payload.occurred_at != penalty.occurred_at
-                    and match is not None
-                    and _match_is_confirmed(state, match.id)
-                ):
-                    fail("The result is confirmed. Reopen the match before changing a penalty time.")
                 if match is not None and _match_is_confirmed(state, match.id):
                     fail("The result is confirmed. Reopen the match before changing a penalty.")
             penalty.competitor_id = competitor.id
@@ -172,9 +167,11 @@ def _mutate_penalty(
             penalty.phase_id = phase.id if phase is not None else None
             penalty.color = payload.color
             penalty.deduction = payload.deduction
-            penalty.context = payload.context
-            if penalty_id is None or "occurred_at" in payload.model_fields_set:
-                penalty.occurred_at = payload.occurred_at
+            penalty.reason = payload.reason
+            if penalty_id is None:
+                penalty.issued_at = payload.issued_at or datetime.now(UTC)
+            elif "issued_at" in payload.model_fields_set and payload.issued_at is not None:
+                penalty.issued_at = payload.issued_at
             session.flush()
             match_id = penalty.match_id
             competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
