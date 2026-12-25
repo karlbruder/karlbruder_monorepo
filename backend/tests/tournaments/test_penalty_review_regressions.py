@@ -37,7 +37,7 @@ def match(mid, a, b, sa=3, sb=0):
         "score_b": sb,
         "confirmed": True,
         "exchanges": [
-            {"number": 1, "kind": "head", "side": "a", "points": 3, "seconds": 10}
+            {"number": 1, "kind": "head", "side": "a", "points": 3}
         ],
     }
 
@@ -143,7 +143,7 @@ def test_deciding_match_cannot_confirm_before_time_or_exchange_limit():
         "outcome": "normal",
         "time_expired": False,
         "video": "",
-        "exchanges": [{"side": "a", "kind": "head", "seconds": 10}],
+        "exchanges": [{"side": "a", "kind": "head"}],
     }
     # Target uses aggregates. They are required by its score_match API.
     with pytest.raises(e.CompetitionError):

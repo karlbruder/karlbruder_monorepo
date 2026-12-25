@@ -1,7 +1,7 @@
 # Tournament model and feature map
 
 **Created**: 2026-12-23
-**Last updated**: 2026-12-24
+**Last updated**: 2026-12-25
 
 One registration covers the purchase. A discipline entry tracks a seat. A competitor records participation in one bracket. See the [competition requirements](../specs/tournaments/competition.md) and [implementation gaps](implementation-gaps.md) for outstanding workflows.
 
@@ -146,7 +146,7 @@ flowchart TD
 - **RoundArena** preserves the selected Arena and judge for that round. An assigned match references it through `round_arena_id`. Staff see the Arena number. Unassigned matches have no Arena reference.
 - **Match** uses its integer ID for scoring. Its `display_order` keeps a replacement pairing in its intended slot even when it has a newer ID than the next match.
 - **MatchExchange** records each action. The match stores scores, first blood, confirmation and outcome. Standings are calculated. Final publication writes positions on competitors.
-- **Penalty** records one warning or card for a competitor. A match penalty references its match. An outside-match red card references its phase. An outside-match black card has neither reference. Yellow and red cards have a deduction from one to three. Staff can edit the deduction and optional private context or delete the record. The issuing user ID is stored without a foreign key.
+- **Penalty** records one warning or card for a competitor. A match penalty references its match. An outside-match red card references its phase. An outside-match black card has neither reference. Yellow and red cards have a deduction from one to three. Staff can edit the deduction and optional penalty reason or delete the record. Each penalty stores the time it was issued, filled in at creation when none is given. The issuing user ID is stored without a foreign key.
 - **TieBreak** records a deciding set for a bracket and phase. A tag reference identifies a tag award. A previous set reference and set number link repeated rounds. **TieBreakMatch** associates existing matches with a set without adding a tie-break reference to Match. **TieBreakPlacement** stores each competitor and position in a confirmed staff order. The model can support qualification ties in future formats. Monomachia qualification cuts use score difference, first bloods and age instead of extra matches.
 
 Each tie-break set is ranked separately from regular standings and earlier sets. If a final or tag tie remains, staff can generate another set or confirm an order. A correction can invalidate the affected decision. Staff explicitly invalidate and regenerate a later phase when its fixtures no longer match the current ranking.

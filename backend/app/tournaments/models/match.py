@@ -1,6 +1,8 @@
 """An encounter between two competitors in one round."""
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, String, Text, text
+from datetime import datetime
+
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db.base import BaseModel
@@ -39,9 +41,11 @@ class Match(BaseModel):
     )
     video: Mapped[str] = mapped_column(Text, nullable=False, default="")
     outcome: Mapped[str] = mapped_column(String(16), nullable=False, default="normal")
-    time_expired: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("false")
-    )
     judge_club_conflict_count: Mapped[int | None] = mapped_column(Integer)
     judge_or_competitor_club_missing: Mapped[bool | None] = mapped_column(Boolean)
     display_order: Mapped[int] = mapped_column(Integer, server_default="0")
+    time_expired: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

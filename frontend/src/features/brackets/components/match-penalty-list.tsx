@@ -3,10 +3,14 @@ import { PenaltyEditDialog } from "@/features/brackets/components/penalty-edit-d
 import { useTranslation } from "react-i18next";
 import type { Match, Penalty, PenaltyColor, Phase } from "@/features/brackets/api/competition";
 import { matchPenalties, yellowDeduction, redDeductionForMatch } from "@/features/brackets/utils/penalty-effects";
+import { ActionTime } from "@/features/brackets/components/action-time";
+import type { PenaltyTiming } from "@/features/brackets/components/penalty-edit-dialog";
+
+type PenaltyBody = { competitor_id: number; color: PenaltyColor; deduction?: number | null; match_id?: number | null; phase?: Phase | null; reason?: string | null; issued_at?: string | null };
 
 type PenaltyChange =
-  | { action: "create"; body: { competitor_id: number; color: PenaltyColor; deduction?: number | null; match_id?: number | null; phase?: Phase | null; context?: string | null } }
-  | { action: "update"; penaltyId: number; body: { competitor_id: number; color: PenaltyColor; deduction?: number | null; match_id?: number | null; phase?: Phase | null; context?: string | null } }
+  | { action: "create"; body: PenaltyBody }
+  | { action: "update"; penaltyId: number; body: PenaltyBody }
   | { action: "delete"; penaltyId: number };
 
 function colorLabel(color: PenaltyColor, tr: (key: string) => string) {
@@ -35,6 +39,7 @@ export function MatchPenaltyList({
 }) {
   const { t: tr } = useTranslation("competition");
   const current = matchPenalties(penalties, match.id);
+  const frozen = busy || match.confirmed;
   const showIssue = part !== "log" && staff && !!mutatePenalty;
   const showLog = part !== "issue";
   const heading = part === "issue" ? tr("issueCardsHeading") : part === "log" ? tr("recordedCardsHeading") : tr("penaltiesHeading");
@@ -57,8 +62,9 @@ export function MatchPenaltyList({
                 athlete={athlete}
                 athleteName={names[penalty.competitor_id]}
                 staff={staff}
-                busy={busy}
+                busy={frozen}
                 mutatePenalty={mutatePenalty}
+                timing={{ startedAt: match.started_at ?? null, locked: match.confirmed }}
                 layout="log"
               />
             );
@@ -90,8 +96,9 @@ export function MatchPenaltyList({
                     penalty={penalty}
                     athlete={athlete}
                     staff={staff}
-                    busy={busy}
+                    busy={frozen}
                     mutatePenalty={mutatePenalty}
+                    timing={{ startedAt: match.started_at ?? null, locked: match.confirmed }}
                   />
                 ))}
                 {showIssue && mutatePenalty && (
@@ -99,7 +106,7 @@ export function MatchPenaltyList({
                     athleteId={athleteId}
                     matchId={match.id}
                     athlete={athlete}
-                    busy={busy}
+                    busy={frozen}
                     mutatePenalty={mutatePenalty}
                   />
                 )}
@@ -119,6 +126,7 @@ function PenaltyRow({
   staff,
   busy,
   mutatePenalty,
+  timing,
   layout = "card",
 }: {
   penalty: Penalty;
@@ -127,6 +135,7 @@ function PenaltyRow({
   staff: boolean;
   busy: boolean;
   mutatePenalty?: (change: PenaltyChange) => Promise<unknown>;
+  timing?: PenaltyTiming;
   layout?: "card" | "log";
 }) {
   const { t: tr } = useTranslation("competition");
@@ -139,8 +148,9 @@ function PenaltyRow({
           <span className="bc-card-icon" aria-hidden="true" />
           <span className="bc-log-side">{athleteName}</span>
           <span>
-            {tr("card")} {colorLabel(penalty.color, tr)}
-            {staff && penalty.context && <small>{penalty.context}</small>}
+            <span>{tr("card")} {colorLabel(penalty.color, tr)}</span>
+            <small>{tr("time")}: <ActionTime startedAt={timing?.startedAt} occurredAt={penalty.issued_at} /></small>
+            {staff && penalty.reason && <small>{penalty.reason}</small>}
           </span>
           <strong aria-label={penalty.deduction == null ? tr("noDeduction") : undefined}>{penalty.deduction != null ? tr("deductionPoints", { count: penalty.deduction }) : "—"}</strong>
         </>
@@ -152,7 +162,8 @@ function PenaltyRow({
             <small>
               {penalty.deduction != null ? tr("deductionPoints", { count: penalty.deduction }) : tr("noDeduction")}
             </small>
-            {staff && penalty.context && <small>{penalty.context}</small>}
+            <small>{tr("time")}: <ActionTime startedAt={timing?.startedAt} occurredAt={penalty.issued_at} /></small>
+            {staff && penalty.reason && <small>{penalty.reason}</small>}
           </span>
         </div>
       )}
@@ -175,7 +186,7 @@ function PenaltyRow({
           </button>
         </div>
       )}
-      {staff && mutatePenalty && editing && <PenaltyEditDialog penalty={penalty} athlete={athlete} busy={busy} mutatePenalty={mutatePenalty} onClose={() => setEditing(false)} />}
+      {staff && mutatePenalty && editing && <PenaltyEditDialog penalty={penalty} athlete={athlete} timing={timing} busy={busy} mutatePenalty={mutatePenalty} onClose={() => setEditing(false)} />}
     </div>
   );
 }
@@ -195,6 +206,7 @@ function PenaltyIssuePanel({
 }) {
   const issue = (color: PenaltyColor, deduction: number | null) => {
     if (busy) return;
+    const issuedAt = new Date().toISOString();
     void mutatePenalty({
       action: "create",
       body: {
@@ -202,7 +214,8 @@ function PenaltyIssuePanel({
         match_id: matchId,
         color,
         deduction,
-        context: null,
+        reason: null,
+        issued_at: issuedAt,
       },
     }).catch(() => {});
   };

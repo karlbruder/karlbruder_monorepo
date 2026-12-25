@@ -175,8 +175,9 @@ def test_publication_freezes_phase_limit_and_control_and_video_preserves_row_ids
     discipline.rules.control_points_value = 5
     discipline.rules.max_exchanges_per_match_by_phase = {}
     session.commit()
+    started = act(published, "start_match", match_id=match["id"])
     scored = act(
-        published,
+        started,
         "save_match",
         match_id=match["id"],
         confirmed=True,

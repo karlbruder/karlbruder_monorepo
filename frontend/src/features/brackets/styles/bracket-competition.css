@@ -93,6 +93,7 @@
 .bc-page .bc-card-issue-row input, .bc-page .bc-penalty-edit input[type=number] { text-align: right; }
 .bc-page .edit-dialog:has(.bc-penalty-edit) { width: min(26rem, calc(100vw - 2rem)); }
 .bc-page .bc-penalty-edit { grid-template-columns: minmax(0, 1fr); }
+.bc-page .bc-penalty-edit .bc-time-field { grid-column: 1 / -1; display: grid; font-size: .9rem; }
 .bc-page .edit-dialog textarea { width: 100%; min-height: 6rem; padding: 9px; border: 1px solid var(--bc-line); background: var(--bc-surface); color: var(--bc-ink); font: inherit; resize: vertical; }
 .bc-page .edit-dialog textarea:focus-visible { outline: 2px solid #c48a53; outline-offset: 3px; }
 .bc-page .bc-penalty-choice-warning { border-color: var(--bc-line); }
@@ -528,3 +529,12 @@
   .bc-page .bc-match-result { padding: 12px; gap: 10px; }
   .bc-page .bc-match-result-icon { flex-basis: 40px; height: 40px; }
 }
+.bc-page .bc-match-clock{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--bc-line);border-radius:8px;background:var(--bc-surface)}
+.bc-page .bc-match-clock strong{font-size:1.8rem;font-variant-numeric:tabular-nums}
+.bc-page .bc-clock-over{color:#b45342}
+.bc-page .bc-clock-extensions{display:flex;gap:8px;flex-wrap:wrap}
+.bc-page .bc-match-timing{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:10px 14px;border:1px solid var(--bc-line);border-radius:8px;background:var(--bc-surface)}
+.bc-page .bc-match-timing div{display:grid;gap:2px;min-width:0}
+.bc-page .bc-match-timing dt{font-size:.8rem;color:var(--bc-muted, inherit)}
+.bc-page .bc-match-timing dd{margin:0;font-size:1.1rem;font-variant-numeric:tabular-nums;font-weight:600}
+@media (max-width:480px){.bc-page .bc-match-timing{grid-template-columns:1fr}}

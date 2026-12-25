@@ -17,6 +17,7 @@ from app.tournaments.services.competition_store import (
     load_competition_state,
     save_competition_state,
 )
+from tests.tournaments.match_start_helpers import start_match_through_action
 from tests.tournaments.test_tournament_registrations import (
     _create_event,
     _headers,
@@ -164,13 +165,14 @@ def test_early_finish_and_published_order_use_bracket_and_competitor_columns(set
     assert published.status_code == 200, published.text
     revision = published.json()["revision"]
     for match in published.json()["state"]["qualification"][0]["matches"]:
+        started = start_match_through_action(client, path, headers, revision, match["id"])
         scored = client.post(path + "/actions", headers=headers, json={
             "action": "save_match",
-            "revision": revision,
+            "revision": started["revision"],
             "phase": "qualification",
             "round_number": 1,
             "match_id": match["id"],
-            "exchanges": [{"side": "a", "kind": "head", "seconds": 10}],
+            "exchanges": [{"side": "a", "kind": "head"}],
             "time_expired": True,
             "confirmed": True,
         })

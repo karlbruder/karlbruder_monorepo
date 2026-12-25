@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Match, Penalty, Round } from "@/features/brackets/api/competition";
 import { AthleteIdentity } from "@/features/brackets/components/athlete-identity";
 import { matchResult } from "@/features/brackets/utils/match-result";
+import { elapsedSeconds, formatSignedClock } from "@/features/brackets/utils/match-clock";
 
 export function MatchCard({ match, names, clubs, penalties, onClick }: {
   match: Match;
@@ -11,13 +13,21 @@ export function MatchCard({ match, names, clubs, penalties, onClick }: {
   onClick: () => void;
 }) {
   const { t: tr } = useTranslation("competition");
-  const status = match.confirmed ? "done" : match.exchanges.length ? "live" : "waiting";
+  const status = match.confirmed ? "done" : match.exchanges.length || match.started_at ? "live" : "waiting";
   const result = matchResult(match, penalties);
   const winner = result?.kind === "win" ? result.side : null;
+  const running = Boolean(match.started_at) && !match.finished_at;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return;
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(tick);
+  }, [running]);
   return <button type="button" className={`bc-match bc-match-${status}`} onClick={onClick}>
-    <small className={`bc-match-status bc-status-${status}`}>{match.confirmed ? tr("resultConfirmed") : match.exchanges.length ? tr("provisionalScore") : tr("awaitingMatch")}</small>
+    <small className={`bc-match-status bc-status-${status}`}>{match.confirmed ? tr("resultConfirmed") : match.exchanges.length ? tr("provisionalScore") : match.started_at ? tr("inProgress") : tr("awaitingMatch")}</small>
     <span className={`bc-match-fighter bc-fighter-a ${winner === "a" ? "bc-winner" : ""}`}><AthleteIdentity name={names[match.a]} club={clubs[match.a]} winner={winner === "a"} /><strong>{status === "waiting" ? "—" : match.score_a}</strong></span>
     <span className={`bc-match-fighter bc-fighter-b ${winner === "b" ? "bc-winner" : ""}`}><AthleteIdentity name={names[match.b]} club={clubs[match.b]} winner={winner === "b"} /><strong>{status === "waiting" ? "—" : match.score_b}</strong></span>
+    {match.started_at && <small className="bc-match-duration">{tr("matchDuration")}: {formatSignedClock(Math.max(0, elapsedSeconds(match.started_at, now, match.finished_at)))}</small>}
     <small className="bc-match-footer">{tr("viewDetails")} <span aria-hidden="true">→</span></small>
   </button>;
 }

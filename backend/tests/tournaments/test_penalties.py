@@ -1,10 +1,11 @@
-"""Staff penalty CRUD, scoring effects, retries and private context."""
+"""Staff penalty CRUD, scoring effects, retries and penalty reasons."""
 
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.tournaments.models import Bracket, Match, Penalty
+from tests.tournaments.match_start_helpers import start_all_matches
 from tests.tournaments.test_competition_persistence import (
     _add_competitors,
     _configure,
@@ -48,6 +49,7 @@ def _published_match(setup, exchanges=None):
         },
     )
     assert published.status_code == 200, published.text
+    start_all_matches(session)
     match = published.json()["state"]["qualification"][0]["matches"][0]
     saved = client.post(
         path + "/actions",
@@ -60,10 +62,10 @@ def _published_match(setup, exchanges=None):
             "match_id": match["id"],
             "exchanges": exchanges
             or [
-                {"side": "a", "kind": "head", "seconds": 10},
-                {"side": "a", "kind": "head", "seconds": 20},
-                {"side": "a", "kind": "limbs", "seconds": 30},
-                {"side": "a", "kind": "limbs", "seconds": 40},
+                {"side": "a", "kind": "head"},
+                {"side": "a", "kind": "head"},
+                {"side": "a", "kind": "limbs"},
+                {"side": "a", "kind": "limbs"},
             ],
             "time_expired": True,
         },
@@ -88,7 +90,7 @@ def test_three_yellow_penalties_persist_once_across_reload_and_stale_retry(setup
                 "color": "yellow",
                 "deduction": 3,
                 "match_id": match["id"],
-                "context": "late kit check",
+                "reason": "late kit check",
             },
         )
         assert created.status_code == 200, created.text
@@ -122,11 +124,11 @@ def test_editing_and_deleting_a_yellow_recalculates_the_match_score(setup):
         _published_match(
             setup,
             exchanges=[
-                {"side": "a", "kind": "head", "seconds": 10},
-                {"side": "a", "kind": "head", "seconds": 20},
-                {"side": "b", "kind": "head", "seconds": 30},
-                {"side": "b", "kind": "limbs", "seconds": 40},
-                {"side": "b", "kind": "limbs", "seconds": 50},
+                {"side": "a", "kind": "head"},
+                {"side": "a", "kind": "head"},
+                {"side": "b", "kind": "head"},
+                {"side": "b", "kind": "limbs"},
+                {"side": "b", "kind": "limbs"},
             ],
         )
     )
@@ -251,18 +253,18 @@ def test_audience_sees_sporting_penalties_without_private_context(setup):
             "color": "yellow",
             "deduction": 2,
             "match_id": match["id"],
-            "context": "private incident note",
+            "reason": "private incident note",
         },
     )
     assert created.status_code == 200, created.text
     staff = created.json()["state"]["penalties"][0]
-    assert staff["context"] == "private incident note"
+    assert staff["reason"] == "private incident note"
     public = client.get(
         f"/api/tournaments/{tournament_id}/competition/longsword"
     ).json()["state"]["penalties"][0]
     assert public["color"] == "yellow"
     assert public["deduction"] == 2
-    assert "context" not in public
+    assert "reason" not in public
     assert "issued_by_user_id" not in public
 
 
@@ -280,7 +282,7 @@ def test_confirmed_match_penalty_change_recalculates_the_score(setup):
             "round_number": 1,
             "match_id": match["id"],
             "exchanges": [
-                {"side": item["side"], "kind": item["kind"], "seconds": item["seconds"]}
+                {"side": item["side"], "kind": item["kind"]}
                 for item in match["exchanges"]
             ],
             "time_expired": True,
@@ -288,11 +290,23 @@ def test_confirmed_match_penalty_change_recalculates_the_score(setup):
         },
     )
     assert confirmed.status_code == 200, confirmed.text
+    reopened = client.post(
+        path + "/actions",
+        headers=headers,
+        json={
+            "action": "reopen_match",
+            "revision": confirmed.json()["revision"],
+            "phase": "qualification",
+            "round_number": 1,
+            "match_id": match["id"],
+        },
+    )
+    assert reopened.status_code == 200, reopened.text
     changed = client.post(
         path + "/penalties",
         headers=headers,
         json={
-            "revision": confirmed.json()["revision"],
+            "revision": reopened.json()["revision"],
             "competitor_id": match["a"],
             "color": "yellow",
             "deduction": 1,
@@ -358,16 +372,16 @@ def test_staff_can_edit_and_clear_private_context_without_changing_card(
         json={
             **body,
             "revision": created.json()["revision"],
-            "context": "private note",
+            "reason": "private note",
         },
     )
     assert edited.status_code == 200, edited.text
-    assert edited.json()["state"]["penalties"][0]["context"] == "private note"
+    assert edited.json()["state"]["penalties"][0]["reason"] == "private note"
     assert edited.json()["state"]["completed"] is True
     cleared = client.patch(
         path + f"/penalties/{penalty['id']}",
         headers=headers,
-        json={**body, "revision": edited.json()["revision"], "context": None},
+        json={**body, "revision": edited.json()["revision"], "reason": None},
     )
     assert cleared.status_code == 200, cleared.text
-    assert cleared.json()["state"]["penalties"][0]["context"] is None
+    assert cleared.json()["state"]["penalties"][0]["reason"] is None

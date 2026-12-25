@@ -27,9 +27,6 @@ def score_match(state, m, data):
     limit = state.get("max_exchanges_per_match", 7)
     deciding = bool(state.get("deciding_match"))
     exchanges = data["exchanges"]
-    seconds = [a["seconds"] for a in exchanges if a.get("seconds") is not None]
-    if seconds != sorted(seconds):
-        fail("Exchange times must be in ascending order.")
     valid_count = sum(a["kind"] != "inconclusive" for a in exchanges)
     if not deciding and valid_count > limit:
         fail("The exchange limit has been reached.")

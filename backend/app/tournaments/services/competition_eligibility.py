@@ -1,6 +1,6 @@
 """Black-card eligibility, published walkovers and later-phase discard."""
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.tournaments.models import Penalty
 
@@ -46,7 +46,7 @@ def apply_published_walkovers(state):
             for match in round_data.get("matches") or []:
                 if match.get("confirmed"):
                     continue
-                if match.get("exchanges"):
+                if match.get("exchanges") or match.get("started_at") is not None:
                     continue
                 a_blocked = match["a"] in blocked
                 b_blocked = match["b"] in blocked
@@ -85,6 +85,28 @@ def detach_discarded_penalties(session, state, match_ids):
     for penalty in state["penalties"]:
         if penalty.get("match_id") in match_ids:
             penalty["match_id"] = None
+
+
+def restart_match(session, state, match):
+    """Clear one fight's exchanges, cards and times. Other matches keep their cards."""
+    session.execute(delete(Penalty).where(Penalty.match_id == match["id"]))
+    session.flush()
+    state["penalties"] = [
+        penalty
+        for penalty in state.get("penalties") or []
+        if penalty.get("match_id") != match["id"]
+    ]
+    match.update(
+        exchanges=[],
+        score_a=0,
+        score_b=0,
+        first_blood=None,
+        outcome="normal",
+        started_at=None,
+        finished_at=None,
+    )
+    match.pop("time_expired", None)
+    apply_published_walkovers(state)
 
 
 def discarded_match_ids(state, phase):

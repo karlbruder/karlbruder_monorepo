@@ -42,8 +42,9 @@ export type Penalty = {
   phase_id: number | null;
   color: PenaltyColor;
   deduction: number | null;
-  context?: string | null;
+  reason?: string | null;
   issued_by_user_id?: string | null;
+  issued_at?: string | null;
 };
 export type PenaltyWrite = {
   revision: number;
@@ -52,7 +53,8 @@ export type PenaltyWrite = {
   deduction?: number | null;
   match_id?: number | null;
   phase?: Phase | null;
-  context?: string | null;
+  reason?: string | null;
+  issued_at?: string | null;
 };
 export type Standing = Participant & {
   display_rank?: number | null;
@@ -71,7 +73,7 @@ export type Standing = Participant & {
 export type MatchExchange = {
   side: "a" | "b" | "none";
   kind: "limbs" | "torso" | "head" | "control" | "none" | "inconclusive";
-  seconds: number | null;
+  occurred_at?: string | null;
   points?: number;
   number?: number;
 };
@@ -87,6 +89,8 @@ export type Match = {
   video: string;
   outcome: string;
   time_expired?: boolean;
+  started_at?: string | null;
+  finished_at?: string | null;
   arena_number?: number;
   judge_club_conflict_count?: number;
   judge_or_competitor_club_missing?: boolean;

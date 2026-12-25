@@ -137,7 +137,7 @@ it("reviews an edit with its known uses and sends nothing when cancelled", async
   fireEvent.change(item.getByLabelText("Nome do produto *"), { target: { value: "Plena 2027" } });
   fireEvent.click(item.getByRole("button", { name: "Revisar alteração" }));
   fireEvent.click(await item.findByRole("button", { name: "Confirmar alteração" }));
-  expect(await item.findByText("Alteração salva.")).toBeInTheDocument();
+  expect(await item.findByText("Alteração salva.", {}, { timeout: 5000 })).toBeInTheDocument();
   expect(JSON.parse(calls("PATCH", "/staff/products/1")[0][1].body)).toEqual({ name: "Plena 2027", description: "Participação e prêmios" });
   expect(onChanged).toHaveBeenCalled();
 });

@@ -5,6 +5,7 @@ import { phaseKindForId } from "@/features/brackets/utils/penalty-effects";
 import { phaseLabel } from "@/features/brackets/utils/competition-view";
 import type { PenaltyChange } from "@/features/brackets/components/match-penalty-list";
 import { PenaltyEditDialog } from "@/features/brackets/components/penalty-edit-dialog";
+import { ActionTime } from "@/features/brackets/components/action-time";
 
 const PHASES: Phase[] = ["qualification", "qualification_ties", "finals", "final_ties", "tag_ties"];
 
@@ -48,6 +49,7 @@ export function OutsideMatchPenalties({
           onSubmit={event => {
             event.preventDefault();
             if (busy || !competitorId) return;
+            const issuedAt = new Date().toISOString();
             if (!window.confirm(tr(color === "red" ? "confirmRedCard" : "confirmBlackCard", { athlete: names[competitorId] }))) return;
             void mutatePenalty({
               action: "create",
@@ -56,7 +58,8 @@ export function OutsideMatchPenalties({
                 color,
                 deduction: color === "red" ? deduction : null,
                 phase: color === "red" ? phase : null,
-                context: null,
+                reason: null,
+                issued_at: issuedAt,
               },
             }).catch(() => {});
           }}
@@ -132,7 +135,8 @@ function OutsidePenaltyRow({
                   count: penalty.deduction ?? 0,
                 })}
           </small>
-          {penalty.context && <small>{penalty.context}</small>}
+          <small>{tr("time")}: <ActionTime occurredAt={penalty.issued_at} /></small>
+          {penalty.reason && <small>{penalty.reason}</small>}
         </span>
       </div>
       <button type="button" disabled={busy} onClick={() => setEditing(true)}>{tr("editPenalty")}</button>

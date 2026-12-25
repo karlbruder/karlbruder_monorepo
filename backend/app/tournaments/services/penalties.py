@@ -1,5 +1,7 @@
 """Create, edit and delete current disciplinary penalties."""
 
+from datetime import UTC, datetime
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -110,6 +112,8 @@ def _mutate_penalty(
             if penalty is None:
                 session.commit()
                 return projection(tournament, settings, bracket, state, True)
+            if penalty.match_id is not None and _match_is_confirmed(state, penalty.match_id):
+                fail("The result is confirmed. Reopen the match before changing a penalty.")
             match_id = penalty.match_id
             competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
             session.delete(penalty)
@@ -121,7 +125,21 @@ def _mutate_penalty(
                 and match is not None
                 and not session.get(Round, match.round_id).published
             ):
-                fail("Publish the round before recording a match card.")
+                fail("Publish the round before recording a match penalty.")
+            if (
+                penalty_id is None
+                and match is not None
+                and _match_is_confirmed(state, match.id)
+            ):
+                fail("The result is confirmed. Reopen the match before changing a penalty.")
+            if (
+                penalty_id is None
+                and match is not None
+                and not _match_has_clock_or_result(state, match.id)
+            ):
+                fail("Start the match before recording a penalty.")
+            if penalty_id is not None and "issued_at" in payload.model_fields_set and payload.issued_at is None:
+                fail("The penalty time cannot be cleared.")
             if (
                 penalty_id is None
                 and match is None
@@ -142,14 +160,20 @@ def _mutate_penalty(
                     or (match.id if match else None) != penalty.match_id
                     or (phase.id if phase else None) != penalty.phase_id
                 ):
-                    fail("Only the deduction and private context can be edited.")
+                    fail("Only the deduction and penalty reason can be edited.")
                 sporting_change = penalty.deduction != payload.deduction
+                if match is not None and _match_is_confirmed(state, match.id):
+                    fail("The result is confirmed. Reopen the match before changing a penalty.")
             penalty.competitor_id = competitor.id
             penalty.match_id = match.id if match is not None else None
             penalty.phase_id = phase.id if phase is not None else None
             penalty.color = payload.color
             penalty.deduction = payload.deduction
-            penalty.context = payload.context
+            penalty.reason = payload.reason
+            if penalty_id is None:
+                penalty.issued_at = payload.issued_at or datetime.now(UTC)
+            elif "issued_at" in payload.model_fields_set:
+                penalty.issued_at = payload.issued_at
             session.flush()
             match_id = penalty.match_id
             competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
@@ -180,15 +204,37 @@ def _mutate_penalty(
 
 
 def _has_match_in_progress(state, competitor_id: int) -> bool:
-    """A card outside the match would not interrupt saved, unconfirmed exchanges."""
+    """A card outside the match would not interrupt a started or scored, unconfirmed match."""
     return any(
-        match["exchanges"] and not match["confirmed"]
+        (match["exchanges"] or match.get("started_at") is not None) and not match["confirmed"]
         for phase in PHASE_KINDS
         for round_data in state.get(phase) or []
         if round_data["published"]
         for match in round_data["matches"]
         if competitor_id in (match["a"], match["b"])
     )
+
+
+def _match_has_clock_or_result(state, match_id: int) -> bool:
+    match = _state_match(state, match_id)
+    return match is not None and bool(
+        match.get("started_at") is not None
+        or match["exchanges"]
+    )
+
+
+def _match_is_confirmed(state, match_id: int) -> bool:
+    match = _state_match(state, match_id)
+    return match is not None and bool(match["confirmed"])
+
+
+def _state_match(state, match_id: int):
+    for phase in PHASE_KINDS:
+        for round_data in state.get(phase) or []:
+            for match in round_data["matches"]:
+                if match["id"] == match_id:
+                    return match
+    return None
 
 
 def _scoped_penalty(session: Session, bracket_id: int, penalty_id: int | None):

@@ -165,6 +165,7 @@ def projection(tournament, settings, row, state, staff=False):
                     "phase_id",
                     "color",
                     "deduction",
+                    "issued_at",
                 )
             }
             for penalty in safe.get("penalties") or []

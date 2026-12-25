@@ -1,7 +1,7 @@
 # Implementation gaps
 
 **Created**: 2026-12-22
-**Last updated**: 2026-12-24
+**Last updated**: 2026-12-25
 
 This register groups gaps by topic. It compares the reviewed source at `cc19729` with the [requirements](../specs/README.md). When you pick a gap, recheck the code and tests, then link an existing issue or create one for that work. Remove the entry once the fix is verified.
 
@@ -69,6 +69,12 @@ These follow-ups reflect staff feedback reviewed against `0268a88`. See the [mat
 | Finishing a match and generating the next round | Reduce the number of buttons and repeated steps. Make the next valid action clear as staff confirm the last result, close the round and generate the next draw. | Walk through the last two matches. Keep provisional saving available, require explicit result confirmation and prevent premature closure. Preserve draft review, publication and any required rematch authorization. TC-013/015/017. |
 | Score verification | Investigate the reported concern about addition using saved match histories. No incorrect total has been established. | For an affected match, independently total each side’s exchanges using the published rules. Check scoreless exchanges, restarts and yellow deductions. Compare with the saved score, reloaded result and standings. Check red deductions separately against ranking points. Record the match ID, first divergence and expected versus actual values, or report any missing evidence. |
 
+### Match clock
+
+- The clock has no pause, resume or automatic confirmation. Judges' pauses are not recorded, so the duration includes them.
+- Entry times come from the staff device that pressed each control. The app does not check them for plausibility or sync clocks between devices.
+- Audience timing refreshes with the 10 second public refresh. It does not update in real time.
+
 ### Cards and interrupted matches
 
 Start with the [match editor](../frontend/src/features/brackets/components/match-detail.tsx), [accepted outcomes and roster actions](../backend/app/tournaments/services/competition_actions.py) [scoring](../backend/app/tournaments/services/match_scoring.py) and [standings](../backend/app/tournaments/services/standings.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
@@ -103,6 +109,6 @@ The [shared handlers](../backend/app/api/exception_handlers.py) map exceptions t
 - Recheck [competition coverage](../e2e/competition-scenarios.md) and [concurrent requests](backend-concurrency-testing.md). Earlier test failures need reproduction. Source review alone establishes no passing journeys.
 - Verify Monomachia capacity and offering classifications before roster import. Check hosted redirects, provider settings, access grants, deployment, CloudWatch masking with synthetic values (DEP-009), backups and recovery separately with the [operational guides](README.md). No data protection policy for masking was found in `infra/`. No live infrastructure was checked in this review.
 - Multi-discipline selection and package administration screens are deferred. Manual tags for unlinked competitors can wait. Monomachia organizers will use registered competitors only.
-- The shared registration form remains in use. A simpler Royalty Pass form and the integrated match clock (TC-032) can wait. Staff can time fights externally.
+- The shared registration form remains in use. A simpler Royalty Pass form can wait.
 - [Jogo do Esgriminho](../specs/esgriminho.md) lacks its own backend switch and launcher across screens. Keep the 50-click trigger. Remove the date-based evasive behavior from the actual Arena control. Only the game mascot should dodge the pointer.
 - [Deferred product questions](../specs/open-questions.md#deferred-questions) remain separate from agreed implementation work.

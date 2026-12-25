@@ -32,6 +32,7 @@ def black(*competitor_ids):
             "match_id": None,
             "phase_id": None,
             "deduction": None,
+            "issued_at": None,
         }
         for competitor_id in competitor_ids
     ]

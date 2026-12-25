@@ -1,5 +1,6 @@
 """Apply one staff action under the tournament lock and bracket revision check."""
 
+from datetime import datetime, timezone
 from urllib.parse import urlparse
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -35,6 +36,7 @@ from app.tournaments.services.competition_eligibility import (
     disqualified_ids,
     invalidate_later_phase,
     LATER_PHASES,
+    restart_match,
 )
 
 
@@ -79,6 +81,8 @@ def apply_competition_action(
         "reopen_match",
         "invalidate_phase",
         "save_match",
+        "restart_match",
+        "start_match",
         "close_round",
         "publish_round",
         "publish_results",
@@ -292,7 +296,7 @@ def apply_competition_action(
                 engine.fail("Round not found.")
             if (
                 p.phase != "qualification"
-                and action in ("publish_round", "close_round", "save_match")
+                and action in ("publish_round", "close_round", "start_match", "save_match", "restart_match")
                 and any(
                     not prior["closed"]
                     for prior in state[p.phase]
@@ -333,6 +337,17 @@ def apply_competition_action(
                     if p.video and not p.publication_authorized:
                         engine.fail("Confirm authorization to publish the video.")
                     m["video"] = video_url(p.video)
+                elif action == "start_match":
+                    if not r["published"] or r["closed"]:
+                        engine.fail("The round must be published and open.")
+                    if m["confirmed"]:
+                        engine.fail(
+                            "The result is confirmed. Scores and exchanges are locked."
+                        )
+                    if m.get("finished_at") is not None:
+                        engine.fail("This match has already finished.")
+                    if m.get("started_at") is None:
+                        m["started_at"] = datetime.now(timezone.utc)
                 elif action == "save_match":
                     if m["confirmed"]:
                         engine.fail(
@@ -340,6 +355,17 @@ def apply_competition_action(
                         )
                     if not r["published"] or r["closed"]:
                         engine.fail("The round must be published and open.")
+                    scores_or_confirms = bool(p.exchanges) or (
+                        p.outcome == "normal"
+                        and not p.neither_can_continue
+                        and (p.time_expired or p.confirmed)
+                    )
+                    has_clock = (
+                        m.get("started_at") is not None
+                        or bool(m["exchanges"])
+                    )
+                    if scores_or_confirms and not has_clock:
+                        engine.fail("Start the match before scoring it.")
                     if (
                         p.video
                         and not p.publication_authorized
@@ -347,16 +373,7 @@ def apply_competition_action(
                     ):
                         engine.fail("Confirm authorization to publish the video.")
                     round_points = r.get("points") or points
-                    round_duration = (
-                        r.get("match_time_limit_seconds")
-                        or option["match_time_limit_seconds"]
-                    )
                     deciding = p.phase in ("final_ties", "tag_ties")
-                    if not deciding and any(
-                        exchange.seconds is not None and exchange.seconds > round_duration
-                        for exchange in p.exchanges
-                    ):
-                        engine.fail("The recorded time exceeds the match duration.")
                     outcome = p.outcome
                     if p.neither_can_continue:
                         outcome = "both_absent"
@@ -381,8 +398,16 @@ def apply_competition_action(
                             "video": video_url(p.video),
                         },
                     )
+                    if m["confirmed"] and m.get("finished_at") is None:
+                        m["finished_at"] = datetime.now(timezone.utc)
                     if state.get("completed") and p.phase != "tag_ties":
                         clear_publication(state)
+                elif action == "restart_match":
+                    if not r["published"] or r["closed"]:
+                        engine.fail("The round must be published and open.")
+                    if m["confirmed"]:
+                        engine.fail("The result is confirmed. Reopen the match before restarting it.")
+                    restart_match(session, state, m)
         if row is None:
             row = ensure_bracket(session, t, modality)
         save_competition_state(session, row, state)

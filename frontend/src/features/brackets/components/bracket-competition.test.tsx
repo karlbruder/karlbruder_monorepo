@@ -50,7 +50,7 @@ it("explains when earlier final rounds must close and shows publication errors b
 });
 
 it("applies, adjusts and removes a fighter's card deductions before saving", async () => {
-  const match = { id: 1, a: 1, b: 2, exchanges: [{ side: "a", kind: "head", seconds: 10 }, { side: "a", kind: "head", seconds: 20 }, { side: "a", kind: "torso", seconds: 30 }], score_a: -1, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const match = { id: 1, a: 1, b: 2, exchanges: [{ side: "a", kind: "head", occurred_at: null }, { side: "a", kind: "head", occurred_at: null }, { side: "a", kind: "torso", occurred_at: null }], score_a: -1, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const save = vi.fn(async () => {});
   const mutatePenalty = vi.fn(async () => {});
@@ -66,7 +66,7 @@ it("applies, adjusts and removes a fighter's card deductions before saving", asy
   fireEvent.click(screen.getByRole("button", { name: "Amarelo −2 para Felipe (atleta A)" }));
   await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
     action: "create",
-    body: { competitor_id: 1, match_id: 1, color: "yellow", deduction: 2, context: null },
+    body: expect.objectContaining({ competitor_id: 1, match_id: 1, color: "yellow", deduction: 2, reason: null, issued_at: expect.any(String) }),
   }));
   const recordedCards = screen.getByRole("heading", { name: "Cartões registrados" }).closest(".bc-penalties-log") as HTMLElement;
   fireEvent.click(within(recordedCards).getAllByRole("button", { name: "Editar penalidade" })[0]);
@@ -74,12 +74,12 @@ it("applies, adjusts and removes a fighter's card deductions before saving", asy
   expect(within(recordedCards).queryByRole("button", { name: "Aviso para Felipe (atleta A)" })).not.toBeInTheDocument();
   const editDialog = screen.getByRole("dialog", { name: "Editar penalidade" });
   fireEvent.change(within(editDialog).getByRole("spinbutton", { name: "Desconto" }), { target: { value: "-1" } });
-  fireEvent.change(within(editDialog).getByLabelText("Contexto privado"), { target: { value: "staff note" } });
+  fireEvent.change(within(editDialog).getByLabelText("Motivo da penalidade"), { target: { value: "staff note" } });
   fireEvent.click(within(editDialog).getByRole("button", { name: "Salvar penalidade" }));
   await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
     action: "update",
     penaltyId: 11,
-    body: { competitor_id: 1, match_id: 1, phase: null, color: "yellow", deduction: 1, context: "staff note" },
+    body: { competitor_id: 1, match_id: 1, phase: null, color: "yellow", deduction: 1, reason: "staff note" },
   }));
   fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
   await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false })));
@@ -173,20 +173,23 @@ it("keeps the public results visible during a background refresh and displays ne
 });
 
 it("uses the configured match duration for regular and tie-break rounds", () => {
-  const match = { id: 1, a: 1, b: 2, exchanges: [{ side: "a", kind: "limbs", seconds: 150 }], score_a: 1, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const startedAt = new Date().toISOString();
+  const occurredAt = new Date(Date.parse(startedAt) + 150_000).toISOString();
+  const match = { id: 1, a: 1, b: 2, started_at: startedAt, exchanges: [{ side: "a", kind: "limbs", occurred_at: occurredAt }], score_a: 1, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const props = { m: match, round, names: { 1: "Ana", 2: "Bia" }, clubs: {}, admin: true, act: vi.fn(async () => {}), busy: false, close: () => {}, points: { limbs: 1, torso: 3, head: 3 }, timeLimit: 240 };
   const { rerender } = render(<MatchDetail {...props} phase="qualification" />);
-  expect(screen.getByLabelText("Tempo do assalto 1 em segundos")).toHaveAttribute("max", "240");
+  expect(screen.getByRole("timer")).toHaveTextContent("4:00");
+  expect(screen.getByLabelText("Tempo do assalto 1, segundos desde o início")).toHaveValue("150");
   rerender(<MatchDetail {...props} phase="qualification_ties" />);
-  expect(screen.getByLabelText("Tempo do assalto 1 em segundos")).toHaveAttribute("max", "240");
+  expect(screen.getByRole("timer")).toHaveTextContent("4:00");
 });
 
 it("reopens a confirmed match and keeps audience penalty context private", async () => {
   const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 8, score_b: 5, confirmed: true, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const act = vi.fn(async () => {});
-  const penalties = [{ id: 4, competitor_id: 1, match_id: 1, phase_id: null, color: "red" as const, deduction: 3, context: "staff only" }];
+  const penalties = [{ id: 4, competitor_id: 1, match_id: 1, phase_id: null, color: "red" as const, deduction: 3, reason: "staff only" }];
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
   const { rerender } = render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Ana", 2: "Bia" }} clubs={{}} admin act={act} busy={false} close={() => {}} points={{ limbs: 1, torso: 3, head: 3 }} penalties={penalties} mutatePenalty={vi.fn(async () => {})} />);
   expect(screen.getByText("staff only")).toBeInTheDocument();
@@ -246,8 +249,8 @@ it("requires new permission to replace an authorized link but none to remove it"
 
 it.each(["final_ties", "tag_ties"] as const)("confirms a %s match decided past the exchange limit without expired time", phase => {
   const exchanges = [
-    ...Array.from({ length: 7 }, () => ({ side: "none", kind: "none", seconds: null })),
-    { side: "a", kind: "head", seconds: null },
+    ...Array.from({ length: 7 }, () => ({ side: "none", kind: "none", occurred_at: null })),
+    { side: "a", kind: "head", occurred_at: null },
   ];
   const match = { id: 1, a: 1, b: 2, exchanges, score_a: 3, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true, max_exchanges_per_match: 7 } as Round;
@@ -271,7 +274,7 @@ it("gives a disqualified athlete no numbered placement", () => {
 });
 
 it.each([["Preto", "black"], ["Vermelho −1", "red"]])("asks before a %s card and saves unsaved exchanges first", async (label, color) => {
-  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", started_at: "2027-03-01T10:00:00.000Z" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const calls: string[] = [];
   const save = vi.fn(async () => { calls.push("save"); });
@@ -301,15 +304,15 @@ it("saves the provisional score with the keyboard shortcut", async () => {
   await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false })));
 });
 
-it("lets staff edit a black card's private context without a deduction", () => {
-  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+it("lets staff edit a black card's penalty reason without a deduction", () => {
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", started_at: "2027-03-01T10:00:00.000Z" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const penalties = [{ id: 21, competitor_id: 2, match_id: 1, phase_id: null, color: "black" as const, deduction: null }];
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} penalties={penalties} mutatePenalty={vi.fn(async () => {})} />);
   expect(screen.getByText("Cartão preto")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Editar penalidade" }));
   const editor = screen.getByRole("dialog", { name: "Editar penalidade" });
-  expect(within(editor).getByLabelText("Contexto privado")).toBeInTheDocument();
+  expect(within(editor).getByLabelText("Motivo da penalidade")).toBeInTheDocument();
   expect(within(editor).queryByRole("spinbutton")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Excluir penalidade" })).toBeInTheDocument();
 });
@@ -350,14 +353,14 @@ it("shows localized match errors instead of backend details", async () => {
   const { LanguageProvider } = await import("@/components/language-provider");
   const { CompetitionRequestError } = await import("@/features/brackets/api/competition");
   window.localStorage.setItem("registrationLanguage", "en");
-  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" };
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", started_at: "2027-03-01T10:00:00.000Z" };
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true };
   const act = vi.fn().mockRejectedValue(new CompetitionRequestError("Match not found.", 409));
   render(<LanguageProvider><MemoryRouter><MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Ana", 2: "Bob" }} clubs={{ 1: "A", 2: "B" }} admin act={act} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} /></MemoryRouter></LanguageProvider>);
   expect(screen.getByRole("heading", { name: "Match details" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Exchanges" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Restart exchange" }));
-  expect(screen.getByLabelText("Exchange 1 time in seconds")).toBeInTheDocument();
+  expect(screen.getByLabelText("Exchange 1 time, seconds from start")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Remove exchange 1" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Save provisional score" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Match not found.");

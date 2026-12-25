@@ -63,21 +63,22 @@ def _publish(act, body):
 
 
 def _save(act, body, match, **extra):
+    started = act(action="start_match", **_round_args(body, match_id=match["id"]))
     payload = {
         "match_id": match["id"],
-        "exchanges": [{"side": "b", "kind": "head", "seconds": 10}],
+        "exchanges": [{"side": "b", "kind": "head"}],
         "time_expired": True,
         "confirmed": True,
         **extra,
     }
-    return act(action="save_match", **_round_args(body, **payload))
+    return act(action="save_match", **_round_args(started, **payload))
 
 
 def _matches(body):
     return body["state"]["qualification"][0]["matches"]
 
 
-def test_warning_keeps_published_results(setup):
+def test_warning_on_published_results_needs_a_reopen_first(setup):
     act, card, uncard, body = _draft(setup)
     body = _publish(act, body)
     for match in _matches(body):
@@ -90,15 +91,24 @@ def test_warning_keeps_published_results(setup):
     )
     body = act(action="publish_results", revision=body["revision"])
     match = _matches(body)[0]
+    rejected = card(
+        body["revision"],
+        competitor_id=match["a"],
+        color="warning",
+        match_id=match["id"],
+    )
+    assert rejected.status_code == 409
+    assert rejected.json()["detail"] == (
+        "The result is confirmed. Reopen the match before changing a penalty."
+    )
+    body = act(**_round_args(body, action="reopen_match", match_id=match["id"]))
     body = card(
         body["revision"],
         competitor_id=match["a"],
         color="warning",
         match_id=match["id"],
     ).json()
-    assert body["state"]["completed"]
-    body = uncard(body["revision"], body["state"]["penalties"][0]["id"])
-    assert body["state"]["completed"]
+    assert body["state"]["completed"] is False
 
 
 def test_match_card_is_rejected_on_an_unpublished_round(setup):
@@ -148,10 +158,10 @@ def test_yellow_after_a_continued_deciding_match_still_saves():
     s = e.new_state({"head": 3, "torso": 2, "limbs": 1})
     m = {**e.match(1, 2), "id": 1}
     exchanges = [
-        {"side": side, "kind": "head", "seconds": n}
+        {"side": side, "kind": "head"}
         for n, side in enumerate("ababab", 1)
     ]
-    exchanges += [{"side": "none", "kind": "none", "seconds": n} for n in (7, 130)]
+    exchanges += [{"side": "none", "kind": "none"} for n in (7, 130)]
     s["penalties"] = [
         {
             "id": 1,

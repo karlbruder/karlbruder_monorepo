@@ -1,7 +1,7 @@
 # Monomachia Karlbrüder 2027
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-24
+**Last updated**: 2026-12-25
 
 Monomachia Karlbrüder 2027 uses the shared platform. The guild sets the event’s entry options, competition rules and coverage conditions.
 
@@ -111,7 +111,7 @@ The [regulation, v3](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20
 
 - **MONO-006:** Configure 60 competitor places and **set the Swiss target to seven rounds**. Organizers aim to complete at least six and plan seven to give athletes more opportunities to compete. Six is an operational goal. Staff can explicitly end qualification early under [TC-011](../competition.md#rules). Four eligible athletes advance to a six-match round-robin final over three rounds.
 - **MONO-007:** Apply the scoring table below (December regulation, v3, pp. 11 and 14–15). A scoring exchange credits one athlete. Doubles and afterblows score zero. A restart after a ringout consumes no valid exchange. In close combat or grappling, the judge decides whether a valid hit occurred within three seconds and scores it by target. Warnings may apply independently to either athlete, both or neither.
-- **MONO-008:** The ordinary limits are seven valid exchanges or 120 seconds, whichever comes first. See MONO-018 for tied deciding matches. Start timing at the first Fight command (LUTEM). An ordinary Halt (ALTO) between exchanges leaves the clock running. The judge pauses time for leaving the Arena, equipment failure, falls, injury, illness, withdrawal or other safety interruptions and decides when to resume. A ringout restarts the same exchange. Organizers verbally call the current athletes and announce who fights next. See the December regulation, v3, pp. 13–15 and 22.
+- **MONO-008:** The ordinary limits are seven valid exchanges or 120 seconds, whichever comes first. See the deciding-match table and MONO-AC-016 and MONO-AC-031 for tied matches. Start timing at the first Fight command (LUTEM). The application clock has no pause and is separate from the judge's pauses. An ordinary Halt (ALTO) between exchanges leaves the clock running. The judge pauses time for leaving the Arena, equipment failure, falls, injury, illness, withdrawal or other safety interruptions and decides when to resume. A ringout restarts the same exchange. Organizers verbally call the current athletes and announce who fights next. See the December regulation, v3, pp. 13–15 and 22.
 - **MONO-009:** For an ordinary ending, compare net match scores after yellow-card deductions. The higher score wins and equal scores remain a draw. Negative scores are valid. A judge-declared absence decides the winner independently of the score. Apply MONO-015 if an athlete cannot continue. Cancellation alone creates no sporting outcome. Result confirmation remains a separate staff action under TC-017.
 - **MONO-010:** Record verbal warnings for minor, unintentional, non-recurring faults. They carry no deduction. Judges assess severity, intent and repetition. No number of warnings or cards automatically triggers another sanction.
 - **MONO-011:** Each yellow card deducts an integer from 1 to 3 match points. Deductions accumulate and may leave a negative score. A red card during a match immediately ends it in defeat for the offender, even if leading. The judge also deducts an integer from 1 to 3 ranking points. The ranking total can become negative. Apply MONO-015 to the opponent and MONO-033 outside a match.
