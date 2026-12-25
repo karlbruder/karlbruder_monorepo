@@ -24,10 +24,8 @@ from app.tournaments.models import (
     TournamentProduct,
 )
 from app.tournaments.payments.schemas import PaymentReviewDecisionCreate
-from app.tournaments.schemas import (
-    RegistrationCreate,
-    TournamentCreate,
-)
+from app.tournaments.registrations.schemas import RegistrationCreate
+from app.tournaments.schemas import TournamentCreate
 from app.tournaments.payments.payment_proof_reviews import (
     record_payment_review_decision,
 )

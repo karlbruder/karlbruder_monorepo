@@ -29,6 +29,7 @@ import pytest
         "app.tournaments.registrations.registration_numbers",
         "app.tournaments.registrations.registration_summary",
         "app.tournaments.registrations.registration_upgrades",
+        "app.tournaments.registrations.schemas",
         "app.tournaments.registrations.tournament_registrations",
         "app.tournaments.registrations.waitlist",
         "app.tournaments.services.bracket_errors",

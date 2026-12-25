@@ -55,7 +55,7 @@ from app.tournaments.registrations.registration_documents import (
 )
 
 if TYPE_CHECKING:
-    from app.tournaments.schemas import RegistrationCreate, RegistrationDetails, RegistrationRead
+    from app.tournaments.registrations.schemas import RegistrationCreate, RegistrationDetails, RegistrationRead
 
 _DUPLICATE_CONSTRAINTS = {
     "uq_tournament_registrations_active_user",
@@ -522,7 +522,7 @@ def build_tournament_registration_read(
     registration: TournamentRegistration, *, staff: bool = False, entries: dict[str, str] | None = None
 ) -> RegistrationRead:
     """Read the latest snapshot through the established owner or staff allowlist."""
-    from app.tournaments.schemas import RegistrationRead, StaffRegistrationRead
+    from app.tournaments.registrations.schemas import RegistrationRead, StaffRegistrationRead
 
     schema = StaffRegistrationRead if staff else RegistrationRead
     snapshot = registration.acceptances[-1]

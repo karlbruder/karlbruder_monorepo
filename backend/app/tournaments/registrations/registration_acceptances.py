@@ -19,7 +19,7 @@ from app.tournaments.registrations.models.registration_acceptance import Registr
 
 if TYPE_CHECKING:
     from app.tournaments.models import Tournament
-    from app.tournaments.schemas import RegistrationCreate
+    from app.tournaments.registrations.schemas import RegistrationCreate
 
 DECLARATIONS = json.loads(
     (Path(__file__).parents[1] / "declaration_content.json").read_text()

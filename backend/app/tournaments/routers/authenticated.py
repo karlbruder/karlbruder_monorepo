@@ -22,11 +22,13 @@ from app.tournaments.schemas import (
     PersonalRegistrationSummary,
     TagRead,
     TagSelection,
+    PaymentProofDownloadUrlRead,
+    PaymentProofUploadUrlRead,
+)
+from app.tournaments.registrations.schemas import (
     ParentalConsentFormDownloadUrlRead,
     ParentalConsentFormUploadUrlRead,
     ParentalConsentFormSubmitCreate,
-    PaymentProofDownloadUrlRead,
-    PaymentProofUploadUrlRead,
     RegistrationCreate,
     RegistrationDetails,
     RegistrationRead,

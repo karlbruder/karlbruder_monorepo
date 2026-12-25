@@ -10,7 +10,7 @@ from app.tournaments.models import (
     TournamentPaymentSettings,
     TournamentTag,
 )
-from app.tournaments.schemas import RegistrationCreate
+from app.tournaments.registrations.schemas import RegistrationCreate
 from app.tournaments.services.bracket_settings import replace_bracket_settings
 from app.tournaments.services.discipline_entries import allocate_entries
 from app.tournaments.registrations.registration_acceptances import (

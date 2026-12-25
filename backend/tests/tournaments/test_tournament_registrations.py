@@ -1160,6 +1160,24 @@ def test_registration_contract_rejects_old_payload_fields_and_exposes_only_new_p
     assert not any("/signups" in path or "/parental-term" in path for path in paths)
 
 
+def test_registration_openapi_preserves_contract_names_and_staff_only_fields(setup):
+    client, _, _, _ = setup
+    schemas = client.get("/api/openapi.json").json()["components"]["schemas"]
+
+    assert {
+        "RegistrationCreate",
+        "RegistrationDetails",
+        "RegistrationRead",
+        "StaffRegistrationRead",
+        "ParentalConsentFormUploadUrlRead",
+        "ParentalConsentFormDownloadUrlRead",
+        "ParentalConsentFormSubmitCreate",
+    } <= schemas.keys()
+    private_fields = {"staff_safety_note", "accepted_from_ip", "user_id"}
+    assert private_fields.isdisjoint(schemas["RegistrationRead"]["properties"])
+    assert private_fields <= schemas["StaffRegistrationRead"]["properties"].keys()
+
+
 def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup):
     """REG-004 and CAP-002: competing creates serialize the counter, even at zero capacity."""
     from concurrent.futures import ThreadPoolExecutor
@@ -1172,7 +1190,7 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
     engine = db.sync_engine
     assert engine is not None
     from app.auth.models import User
-    from app.tournaments.schemas import RegistrationCreate
+    from app.tournaments.registrations.schemas import RegistrationCreate
     from app.tournaments.registrations.registration_numbers import (
         is_valid_tournament_registration_number,
     )
@@ -1806,7 +1824,7 @@ def test_tag_editing_closes_after_inclusive_deadline_and_staff_can_still_edit(
 
 
 def test_owner_corrects_registration_without_changing_evidence_or_identity(setup, monkeypatch):
-    from app.tournaments.schemas import RegistrationDetails
+    from app.tournaments.registrations.schemas import RegistrationDetails
 
     client, key, session, _ = setup
     event_id = _create_event(client, key)
@@ -1844,7 +1862,7 @@ def test_owner_corrects_registration_without_changing_evidence_or_identity(setup
 
 
 def test_registration_correction_rejects_duplicate_document_and_preserves_previous_values(setup):
-    from app.tournaments.schemas import RegistrationDetails
+    from app.tournaments.registrations.schemas import RegistrationDetails
 
     client, key, _, _ = setup
     event_id = _create_event(client, key)

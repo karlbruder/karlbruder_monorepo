@@ -14,7 +14,7 @@ from app.core.files.models import ArchivedFile, StoredFile
 from app.karlmart.catalog.models import Price, Product
 from app.tournaments.models import TournamentDocument, TournamentDocumentVersion, TournamentPaymentSettings, TournamentRegistrationDocument
 from app.tournaments.payments.schemas import PaymentReviewDecisionCreate
-from app.tournaments.schemas import RegistrationCreate
+from app.tournaments.registrations.schemas import RegistrationCreate
 from app.tournaments.payments.payment_proof_reviews import record_payment_review_decision
 from app.tournaments.registrations.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest, current_policy_versions
 from app.tournaments.registrations.tournament_registrations import create_tournament_registration
