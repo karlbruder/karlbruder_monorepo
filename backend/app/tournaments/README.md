@@ -507,7 +507,8 @@ Tournament settings and competition responses use `disciplines` for the
 collection and `discipline` for each slug. Staff filter
 `/api/staff/tournaments/{tournament_id}/competition-registrations` with the
 `discipline` query parameter. The old `modality` filter returns 422.
-Browser links also use `discipline`. The earlier names are not supported.
+Browser links also use `discipline`. The earlier names are not supported. A link
+with only the old `modality` parameter falls back to the first discipline.
 
 Each configured discipline has its own capacity and at most one bracket.
 See the [model map](../../../docs/tournament-model.md) for registration and roster counts. A competitor is a snapshot of a
@@ -546,9 +547,11 @@ results stay locked.
 ## Code and persistence boundaries
 
 `configuration/` owns event settings and documents. `offerings/` owns event product
-options. `registrations/` owns participant registrations and discipline entries.
-`payments/` owns tournament payment review. `brackets/` owns bracket workflows and
-records. The shared `Tournament` model remains at the module root.
+options. `registrations/` owns participant registrations, discipline entries, and
+upgrade records. `payments/` owns tournament payment review and proof-payment
+associations. `brackets/` owns bracket workflows and records. The shared
+`Tournament` model remains at the module root. The [model map](../../../docs/tournament-model.md#current-model)
+shows the relationships and ownership boundaries.
 
 Each area exports its own models. `models/__init__.py` also collects them so
 Alembic can load all tournament tables.
@@ -558,7 +561,8 @@ and policy-document reads available to guests, including public document
 discovery and download routes. `routers/authenticated.py` owns
 signed-in registration and participant-document routes. `routers/staff.py` owns
 staff configuration, policy publication, and staff workflows. Each staff route
-requires admin access. Services also enforce record-level rules.
+requires admin access. The bracket and penalty routers expose competition workflows.
+Services also enforce record-level rules.
 
 Tournament services own registration, proof review, and their associations.
 Karlmart owns shared payment and refund facts. Payment review and cancellation
