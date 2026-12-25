@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigationType } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Session } from "@supabase/supabase-js";
 import AppRouter from "@/app/router";
@@ -24,7 +24,8 @@ const data: Competition = {
 
 function Location() {
   const location = useLocation();
-  return <output data-testid="location">{location.pathname}{location.search}</output>;
+  const navigationType = useNavigationType();
+  return <output data-testid="location" data-navigation-type={navigationType}>{location.pathname}{location.search}</output>;
 }
 
 function open(path: string, role?: string) {
@@ -52,6 +53,7 @@ it.each([undefined, "member", "admin"])("opens a read-only match page from compe
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Start match" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /Back to competition/ }));
+  expect(screen.getByTestId("location")).toHaveAttribute("data-navigation-type", "POP");
   expect(screen.getByTestId("location")).toHaveTextContent("/tournaments/1?view=qualification&modality=longsword");
 });
 
@@ -88,6 +90,7 @@ it("navigates from staff competition to the match management page", async () => 
   expect(screen.getByTestId("location")).toHaveTextContent("/staff/tournaments/1/competition/matches/91?modality=longsword");
   expect(screen.getByRole("button", { name: "Start match" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /Back to competition/ }));
+  expect(screen.getByTestId("location")).toHaveAttribute("data-navigation-type", "POP");
   expect(screen.getByTestId("location")).toHaveTextContent("/staff/tournaments/1/competition?modality=longsword");
 });
 
@@ -127,4 +130,15 @@ it("retains the mixed-action draft after a failed provisional save and uses the 
   expect(screen.getByText("Last saved score: 3 × 0")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Save provisional score" }));
   await waitFor(() => expect(mutate.mock.calls[2][3]).toEqual(expect.objectContaining({ revision: 2, confirmed: false })));
+});
+
+
+it.each([
+  ["/tournaments/1/matches/91?modality=longsword", undefined, "/tournaments/1?modality=longsword"],
+  ["/staff/tournaments/1/competition/matches/91?modality=longsword", "admin", "/staff/tournaments/1/competition?modality=longsword"],
+])("returns a directly opened match to its competition without relying on earlier browser history", async (path, role, destination) => {
+  open(path!, role);
+  await screen.findByRole("heading", { name: "Match details" });
+  fireEvent.click(screen.getByRole("button", { name: /Back to competition/ }));
+  expect(screen.getByTestId("location")).toHaveTextContent(destination!);
 });

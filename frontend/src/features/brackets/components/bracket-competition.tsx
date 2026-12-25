@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { type Phase } from "@/features/brackets/api/competition";
 import { tournamentDisplayName } from "@/features/brackets/utils/tournament-display-name";
 import { CompetitionManage } from "@/features/brackets/components/competition-manage";
@@ -41,14 +41,18 @@ function CompetitionPanel({
   const { t: tErrors } = useTranslation("competitionErrors");
   const [round, setRound] = useState<number | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
   const competitionPath = admin ? routes.staffTournamentCompetitionHref(id) : routes.tournamentHref(id);
-  const back = () => navigate(`${competitionPath}?${params}`);
+  const back = () => {
+    if (location.state?.competitionPath === competitionPath) navigate(-1);
+    else navigate(`${competitionPath}?${params}`);
+  };
   const openMatch = (selection: Selection) => {
     const path = admin ? routes.staffTournamentMatchHref(id, selection.match) : routes.tournamentMatchHref(id, selection.match);
     const search = new URLSearchParams(params);
     search.set("modality", modality);
-    navigate(`${path}?${search}`);
+    navigate(`${path}?${search}`, { state: { competitionPath } });
   };
   const query = useCompetition(id, modality, viewerKey, admin);
   const mutation = useCompetitionMutation(id, modality, viewerKey, admin);
