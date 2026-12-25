@@ -48,6 +48,7 @@ export function OutsideMatchPenalties({
           onSubmit={event => {
             event.preventDefault();
             if (busy || !competitorId) return;
+            if (!window.confirm(tr(color === "red" ? "confirmRedCard" : "confirmBlackCard", { athlete: names[competitorId] }))) return;
             void mutatePenalty({
               action: "create",
               body: {

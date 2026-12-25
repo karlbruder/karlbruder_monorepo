@@ -54,22 +54,23 @@ export function MatchScoring({
     || (deciding && counted > limit && score("a") !== score("b"));
   const add = (side: MatchExchange["side"], kind: MatchExchange["kind"]) => { setFeedback(null); setExchanges(old => [...old, { side, kind, seconds: null }]); };
   const pending = busy || penaltyBusy;
+  const scoreRequest = (confirmed: boolean) => ({
+    ...base,
+    action: "save_match",
+    exchanges: exchanges.map(({ side, kind, seconds }) => ({ side, kind, seconds })),
+    time_expired: expired,
+    outcome,
+    confirmed,
+    video: m.video,
+    publication_authorized: false,
+  });
   const save = async (confirmed: boolean) => {
     if (!editable || pending) return;
     setFeedback(null);
     if (confirmed && !canConfirm) { setFeedback({ error: true, text: tr("reachExchangeLimitOrSelectTimeExpired") }); return; }
     if (confirmed && !window.confirm(tr("confirmResultWarning"))) return;
     try {
-      await act({
-        ...base,
-        action: "save_match",
-        exchanges: exchanges.map(({ side, kind, seconds }) => ({ side, kind, seconds })),
-        time_expired: expired,
-        outcome,
-        confirmed,
-        video: m.video,
-        publication_authorized: false,
-      });
+      await act(scoreRequest(confirmed));
       setFeedback({ error: false, text: confirmed ? tr("resultConfirmedNotice") : tr("provisionalScoreSaved") });
     } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
   };
@@ -116,8 +117,15 @@ export function MatchScoring({
   };
   const runPenalty = async (change: PenaltyChange) => {
     if (!mutatePenalty || pending) return;
+    if (change.action === "create") {
+      const { color, competitor_id } = change.body;
+      if ((color === "red" || color === "black")
+        && !window.confirm(tr(color === "red" ? "confirmRedCard" : "confirmBlackCard", { athlete: names[competitor_id] }))) return;
+    }
     setFeedback(null);
     try {
+      // Save first. The server treats a match with no saved exchanges as not started.
+      if (change.action === "create" && editable && dirty) await act(scoreRequest(false));
       await mutatePenalty(change);
       setFeedback({ error: false, text: tr("penaltySaved") });
     } catch (err) {

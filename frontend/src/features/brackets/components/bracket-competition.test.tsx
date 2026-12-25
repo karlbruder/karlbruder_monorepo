@@ -270,6 +270,25 @@ it("gives a disqualified athlete no numbered placement", () => {
   expect(rows[1]).toHaveTextContent("—Felipe");
 });
 
+it.each([["Preto", "black"], ["Vermelho −1", "red"]])("asks before a %s card and saves unsaved exchanges first", async (label, color) => {
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
+  const calls: string[] = [];
+  const save = vi.fn(async () => { calls.push("save"); });
+  const mutatePenalty = vi.fn(async () => { calls.push("card"); });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} mutatePenalty={mutatePenalty} />);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Cabeça/ })[0]);
+  const card = screen.getByRole("button", { name: `${label} para Felipe (atleta A)` });
+  fireEvent.click(card);
+  expect(calls).toEqual([]);
+  confirm.mockReturnValue(true);
+  fireEvent.click(card);
+  await waitFor(() => expect(calls).toEqual(["save", "card"]));
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false }));
+  expect(mutatePenalty).toHaveBeenCalledWith(expect.objectContaining({ body: expect.objectContaining({ color }) }));
+});
+
 it("saves the provisional score with the keyboard shortcut", async () => {
   const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;

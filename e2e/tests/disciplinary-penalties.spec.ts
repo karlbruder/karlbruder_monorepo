@@ -123,6 +123,7 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   expect(unchanged.state.qualification[0].matches.find((candidate: { id: number }) => candidate.id === match.id).score_a).toBe(-1)
 
   await page.getByRole('spinbutton', { name: `Desconto do cartão de vermelho · ${athleteA} (atleta A)` }).fill('-3')
+  page.once('dialog', dialog => dialog.accept())
   await page.getByRole('button', { name: `Vermelho −3 para ${athleteA} (atleta A)` }).click()
   await page.getByRole('button', { name: 'Editar penalidade' }).last().click()
   const penaltyEditor = page.getByRole('dialog', { name: 'Editar penalidade' })
@@ -167,11 +168,13 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   // The reopened match is in progress, so its athletes take cards there.
   await page.getByLabel('Atleta').selectOption({ label: athleteB })
   await page.getByLabel('Cor').selectOption('black')
+  page.once('dialog', dialog => dialog.accept())
   await page.getByRole('button', { name: 'Adicionar penalidade fora da luta' }).click()
   await expect(page.getByText('Registre o cartão preto nessa luta.')).toBeVisible()
 
   await page.getByLabel('Atleta').selectOption({ label: opened.names[otherMatch.a] })
   await page.getByLabel('Cor').selectOption('black')
+  page.once('dialog', dialog => dialog.accept())
   await page.getByRole('button', { name: 'Adicionar penalidade fora da luta' }).click()
   await expect(page.getByText('Desqualificado nesta modalidade')).toBeVisible()
   await page.reload()
@@ -186,6 +189,7 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   await page.getByLabel('Cor').selectOption('red')
   await page.getByLabel('Fase').selectOption('qualification')
   await page.getByLabel('Desconto').selectOption('2')
+  page.once('dialog', dialog => dialog.accept())
   await page.getByRole('button', { name: 'Adicionar penalidade fora da luta' }).click()
   await expect(page.getByText('Desconto de 2 no ranking da fase Classificatória')).toBeVisible()
   await capture(page, testInfo, '05-outside-qualification-red-card')
@@ -445,6 +449,7 @@ test('staff publish a final with a disqualified finalist and order the tied repl
   await page.goto(`/staff/tournaments/${id}/competition`)
   await page.getByLabel('Atleta').selectOption({ label: disqualified })
   await page.getByLabel('Cor').selectOption('black')
+  page.once('dialog', dialog => dialog.accept())
   await page.getByRole('button', { name: 'Adicionar penalidade fora da luta' }).click()
   await expect(page.getByText('Desqualificado nesta modalidade')).toBeVisible()
   await page.getByRole('button', { name: 'Publicar classificação final' }).click()
@@ -466,3 +471,44 @@ test('staff publish a final with a disqualified finalist and order the tied repl
   await capture(guest, testInfo, '10-audience-standings-include-promoted-athlete')
   await audience.close()
 })
+
+for (const card of [
+  { color: 'black', button: 'Preto', question: 'cartão preto' },
+  { color: 'red', button: 'Vermelho −1', question: 'cartão vermelho' },
+]) {
+  test(`staff confirm a ${card.color} card and keep the unsaved score of the fight`, async ({ page, request }, testInfo) => {
+    test.setTimeout(180000)
+    const token = await staffToken(request)
+    const { id, path, body } = await createDiscipline(request, token, `E2E Unsaved ${card.color}`, `e2e-unsaved-${card.color}`)
+    const { match, names } = await openPublishedMatch(request, token, path, body.revision)
+    const athlete = names[match.a]
+    const read = async () => (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()
+    const fight = async () => (await read()).state.qualification[0].matches.find((item: { id: number }) => item.id === match.id)
+
+    await signIn(page)
+    await page.goto(`/staff/tournaments/${id}/competition`)
+    await page.getByRole('button', { name: new RegExp(athlete) }).first().click()
+    await page.getByRole('button', { name: 'Cabeça +3' }).first().click()
+    const give = page.getByRole('button', { name: `${card.button} para ${athlete} (atleta A)` })
+
+    const questions: string[] = []
+    page.once('dialog', dialog => { questions.push(dialog.message()); return dialog.dismiss() })
+    await give.click()
+    await expect.poll(() => questions.length).toBe(1)
+    expect(questions[0]).toContain(card.question)
+    expect((await read()).state.penalties).toHaveLength(0)
+    expect((await fight()).exchanges).toHaveLength(0)
+
+    page.once('dialog', dialog => dialog.accept())
+    await give.click()
+    await expect(page.getByText('Penalidade salva.')).toBeVisible()
+    await page.reload()
+    const saved = await fight()
+    expect(saved).toMatchObject({ outcome: 'normal', confirmed: false, score_a: 3 })
+    expect(saved.exchanges).toHaveLength(1)
+    expect((await read()).state.penalties.map((item: { color: string }) => item.color)).toEqual([card.color])
+    await page.getByRole('button', { name: new RegExp(athlete) }).first().click()
+    await expect(page.locator('.bc-score-side.bc-side-a strong')).toHaveText('3')
+    await capture(page, testInfo, `11-${card.color}-card-keeps-unsaved-score`)
+  })
+}
