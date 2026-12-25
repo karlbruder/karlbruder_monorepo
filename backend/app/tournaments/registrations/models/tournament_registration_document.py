@@ -16,7 +16,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.files.models import StoredFile
 from app.core.db.base import BaseModel
-from app.tournaments.models.tournament_registration import TournamentRegistration
+from .tournament_registration import TournamentRegistration
 
 
 class TournamentRegistrationDocument(BaseModel):

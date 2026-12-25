@@ -47,7 +47,7 @@ Before the first draw the planned count is empty. The current target is also emp
 
 ## Current model
 
-The graphs cover all 33 [tournament models](../backend/app/tournaments/models). Solid arrows point from a referenced record to a record that references it. Repeated nodes connect the graphs. Dotted arrows show application relationships without a foreign key. Karlmart owns commerce records and core owns stored and archived files.
+The graphs cover the tournament models. They live in [tournaments](../backend/app/tournaments/models), [offerings](../backend/app/tournaments/offerings/models), [payments](../backend/app/tournaments/payments/models), and [registrations](../backend/app/tournaments/registrations/models). Solid arrows point from a referenced record to a record that references it. Repeated nodes connect the graphs. Dotted arrows show application relationships without a foreign key. Karlmart owns commerce records and core owns stored and archived files.
 
 ### Event, registration and evidence
 

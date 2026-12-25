@@ -22,15 +22,14 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db.base import BaseModel
-from app.tournaments.models.tournament import Tournament
 
 if TYPE_CHECKING:
     from app.karlmart.orders.models import OrderItem
+    from app.tournaments.models.tournament import Tournament
+
     from .registration_acceptance import RegistrationAcceptance
     from .registration_upgrade_event import RegistrationUpgradeEvent
-    from app.tournaments.models.tournament_registration_document import (
-        TournamentRegistrationDocument,
-    )
+    from .tournament_registration_document import TournamentRegistrationDocument
 
 
 class TournamentRegistration(BaseModel):

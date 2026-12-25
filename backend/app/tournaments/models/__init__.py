@@ -6,17 +6,19 @@ from app.tournaments.payments.models import (
     PaymentProofReview,
     TournamentPaymentSettings,
 )
+from app.tournaments.registrations.models import (
+    RegistrationAcceptance,
+    RegistrationTag,
+    RegistrationUpgradeEvent,
+    RegistrationUpgradeRequest,
+    TournamentRegistration,
+    TournamentRegistrationDocument,
+)
 
 from .tournament import Tournament
 from .tournament_document import TournamentDocument
 from .tournament_document_version import TournamentDocumentVersion
 from .tournament_tag import TournamentTag
-from .registration_tag import RegistrationTag
-from .tournament_registration import TournamentRegistration
-from .tournament_registration_document import TournamentRegistrationDocument
-from .registration_acceptance import RegistrationAcceptance
-from .registration_upgrade_request import RegistrationUpgradeRequest
-from .registration_upgrade_event import RegistrationUpgradeEvent
 from .discipline import Discipline
 from .tournament_bracket_settings import TournamentBracketSettings
 from .tournament_arena import TournamentArena

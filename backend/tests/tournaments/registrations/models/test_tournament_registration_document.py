@@ -11,11 +11,10 @@ from sqlalchemy.exc import IntegrityError
 from app.core.files.models import StoredFile
 from app.karlmart.catalog.models import Price, Product
 from app.karlmart.orders.models import Order, OrderItem
-from app.tournaments.models import (
-    Tournament,
+from app.tournaments.models import Tournament, TournamentProduct
+from app.tournaments.registrations.models import (
     TournamentRegistration,
     TournamentRegistrationDocument,
-    TournamentProduct,
 )
 
 

@@ -25,7 +25,7 @@ from app.core.files.models import ArchivedFile
 if TYPE_CHECKING:
     from .tournament_bracket_settings import TournamentBracketSettings
     from .tournament_discipline import TournamentDiscipline
-    from app.tournaments.models.tournament_registration import TournamentRegistration
+    from app.tournaments.registrations.models.tournament_registration import TournamentRegistration
 
 
 class Tournament(BaseModel):

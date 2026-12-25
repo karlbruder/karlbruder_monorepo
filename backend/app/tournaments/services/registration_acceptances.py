@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.files.models import ArchivedFile
 from app.tournaments.exceptions import RegistrationConflictError
 from app.tournaments.models import TournamentDocument, TournamentDocumentVersion
-from app.tournaments.models.registration_acceptance import RegistrationAcceptance
+from app.tournaments.registrations.models.registration_acceptance import RegistrationAcceptance
 
 if TYPE_CHECKING:
     from app.tournaments.models import Tournament

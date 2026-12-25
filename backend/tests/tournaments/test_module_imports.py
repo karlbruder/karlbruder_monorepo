@@ -20,6 +20,9 @@ import pytest
         "app.tournaments.payments.payment_proof_reviews",
         "app.tournaments.payments.payment_review_notifications",
         "app.tournaments.payments.tournament_payment_settings",
+        "app.tournaments.registrations.models",
+        "app.tournaments.registrations.models.tournament_registration",
+        "app.tournaments.models",
         "app.tournaments.registrations.registration_numbers",
         "app.tournaments.registrations.tournament_registrations",
         "app.tournaments.services.bracket_errors",
@@ -28,6 +31,22 @@ import pytest
 def test_tournament_module_imports_without_a_circular_dependency(module_name):
     subprocess.run(
         [sys.executable, "-c", f"import {module_name}"],
+        check=True,
+    )
+
+
+@pytest.mark.parametrize(
+    "first_module",
+    ["app.tournaments.models", "app.tournaments.registrations.models"],
+)
+def test_registration_model_import_orders_configure_all_mappers(first_module):
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            f"import {first_module}; import app.main; "
+            "from sqlalchemy.orm import configure_mappers; configure_mappers()",
+        ],
         check=True,
     )
 

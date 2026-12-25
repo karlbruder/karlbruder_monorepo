@@ -18,7 +18,7 @@ from app.core.db.base import BaseModel
 
 
 if TYPE_CHECKING:
-    from app.tournaments.models.tournament_registration_document import (
+    from app.tournaments.registrations.models.tournament_registration_document import (
         TournamentRegistrationDocument,
     )
 

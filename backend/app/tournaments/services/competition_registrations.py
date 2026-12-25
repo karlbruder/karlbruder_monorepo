@@ -8,8 +8,8 @@ from app.tournaments.models import (
     TournamentDiscipline,
     Discipline,
 )
-from app.tournaments.models.tournament_registration import TournamentRegistration
 from app.tournaments.offerings.models.tournament_product import TournamentProduct
+from app.tournaments.registrations.models.tournament_registration import TournamentRegistration
 from app.tournaments.services.competition_participants import practice_years_from_start
 
 
