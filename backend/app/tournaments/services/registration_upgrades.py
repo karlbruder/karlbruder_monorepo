@@ -15,7 +15,7 @@ from app.tournaments.exceptions import RegistrationConflictError, RegistrationRe
 from app.tournaments.models import (RegistrationUpgradeEvent,
     RegistrationUpgradeRequest, Tournament, TournamentProduct, TournamentRegistration)
 from app.tournaments.configuration.catalog import load_visible_tournament
-from app.tournaments.services.tournament_registrations import require_registration_eligibility
+from app.tournaments.registrations.tournament_registrations import require_registration_eligibility
 
 
 def _admin(actor: User) -> None:

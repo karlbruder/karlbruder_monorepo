@@ -12,7 +12,7 @@ from app.tournaments.exceptions import (
 from app.tournaments.models import Tournament, TournamentRegistration
 from app.tournaments.services.discipline_entries import allocate_entries
 from app.tournaments.services.capacity import discipline_capacities, registration_consumes_capacity
-from app.tournaments.services.tournament_registrations import list_tournament_registrations_for_staff, require_registration_eligibility
+from app.tournaments.registrations.tournament_registrations import list_tournament_registrations_for_staff, require_registration_eligibility
 
 
 def _require_admin(actor: User) -> None:

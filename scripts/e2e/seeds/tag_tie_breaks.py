@@ -17,7 +17,7 @@ from app.tournaments.services.registration_acceptances import (
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
 )
-from app.tournaments.services.tournament_registrations import (
+from app.tournaments.registrations.tournament_registrations import (
     create_tournament_registration,
 )
 from seeds.disciplines import seed_offering, seed_tournament

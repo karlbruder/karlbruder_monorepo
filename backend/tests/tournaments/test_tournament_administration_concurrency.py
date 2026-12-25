@@ -42,7 +42,7 @@ from app.tournaments.services.tournament_administration import (
     delete_tournament,
     update_tournament,
 )
-from app.tournaments.services.tournament_registrations import (
+from app.tournaments.registrations.tournament_registrations import (
     create_tournament_registration,
 )
 from tests.tournaments.test_tournament_registrations import (

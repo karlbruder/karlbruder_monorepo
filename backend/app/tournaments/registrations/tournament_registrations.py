@@ -38,15 +38,15 @@ from app.tournaments.models import (
     TournamentRegistrationDocument,
     TournamentTag,
 )
-from .registration_acceptances import CHOICE_FIELDS, create_registration_acceptance
+from app.tournaments.services.registration_acceptances import CHOICE_FIELDS, create_registration_acceptance
 from app.tournaments.configuration.catalog import load_visible_tournament
-from . import tournament_local_dates
-from .tournament_local_dates import is_minor_at_tournament_start
+from app.tournaments.services import tournament_local_dates
+from app.tournaments.services.tournament_local_dates import is_minor_at_tournament_start
 from .registration_numbers import (
     MAX_TOURNAMENT_REGISTRATION_NUMBER,
     format_tournament_registration_number,
 )
-from .registration_documents import (
+from app.tournaments.services.registration_documents import (
     create_parental_consent_form_download_url,
     inspect_staged_parental_consent_form_upload,
     promote_staged_parental_consent_form_to_registration,
@@ -230,7 +230,7 @@ def create_tournament_registration(
         raise RegistrationNotAllowedError("Registration email must match account email")
 
     tournament = load_visible_tournament(session, tournament_id, user, lock=True)
-    from .tournament_tags import validate_tags
+    from app.tournaments.services.tournament_tags import validate_tags
     validate_tags(session, tournament_id, payload.tag_ids)
     offering = session.scalar(select(TournamentProduct).where(
         TournamentProduct.id == payload.tournament_product_id,
@@ -322,7 +322,7 @@ def create_tournament_registration(
     final_storage_key: str | None = None
     try:
         session.flush()
-        from .discipline_entries import select_entries
+        from app.tournaments.services.discipline_entries import select_entries
         select_entries(session, tournament_registration, tournament_product, payload.disciplines)
         from app.tournaments.models import RegistrationTag
         session.add_all(RegistrationTag(registration_id=tournament_registration.id, tournament_id=tournament.id, tag_id=tag_id) for tag_id in payload.tag_ids)

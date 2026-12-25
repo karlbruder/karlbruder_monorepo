@@ -1173,10 +1173,10 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
     assert engine is not None
     from app.auth.models import User
     from app.tournaments.schemas import RegistrationCreate
-    from app.tournaments.services.registration_numbers import (
+    from app.tournaments.registrations.registration_numbers import (
         is_valid_tournament_registration_number,
     )
-    from app.tournaments.services.tournament_registrations import (
+    from app.tournaments.registrations.tournament_registrations import (
         create_tournament_registration,
     )
 
@@ -1890,7 +1890,7 @@ def test_personal_registration_list_is_owner_scoped_across_tournaments_even_for_
 def test_registration_read_services_enforce_ownership_and_staff_projection(setup):
     from app.auth.models import User
     from app.tournaments.exceptions import RegistrationResourceNotFoundError
-    from app.tournaments.services.tournament_registrations import (
+    from app.tournaments.registrations.tournament_registrations import (
         list_tournament_registrations,
         read_tournament_registration,
     )

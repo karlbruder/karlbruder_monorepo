@@ -11,7 +11,7 @@ from app.karlmart.catalog.models import Price, Product
 from app.tournaments.models import TournamentPaymentSettings
 from app.tournaments.schemas import RegistrationCreate
 from app.tournaments.services.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest
-from app.tournaments.services.tournament_registrations import create_tournament_registration
+from app.tournaments.registrations.tournament_registrations import create_tournament_registration
 
 
 def seed_payment_resubmission(session: Session, accounts: dict) -> dict:

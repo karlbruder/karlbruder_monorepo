@@ -43,7 +43,7 @@ from app.tournaments.payments.schemas import (
     StaffReviewDocumentRead,
 )
 from app.tournaments.schemas import PaymentProofDownloadUrlRead
-from app.tournaments.services.tournament_registrations import build_tournament_registration_read, require_registration_eligibility
+from app.tournaments.registrations.tournament_registrations import build_tournament_registration_read, require_registration_eligibility
 from app.tournaments.services.registration_documents import (
     create_parental_consent_form_download_url,
     create_payment_proof_download_url,

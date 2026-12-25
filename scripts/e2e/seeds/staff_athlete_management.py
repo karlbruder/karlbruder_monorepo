@@ -15,7 +15,7 @@ from app.tournaments.models import (RegistrationTag, TournamentDocument, Tournam
                                     TournamentPaymentSettings, TournamentTag)
 from app.tournaments.schemas import RegistrationCreate
 from app.tournaments.services.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest, current_policy_versions
-from app.tournaments.services.tournament_registrations import create_tournament_registration
+from app.tournaments.registrations.tournament_registrations import create_tournament_registration
 
 
 def seed_staff_athlete_management(session: Session, accounts: dict) -> dict:

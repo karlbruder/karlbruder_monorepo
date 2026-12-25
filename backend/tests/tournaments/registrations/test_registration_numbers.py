@@ -1,6 +1,6 @@
 import pytest
 
-from app.tournaments.services.registration_numbers import (
+from app.tournaments.registrations.registration_numbers import (
     format_tournament_registration_number,
     is_valid_tournament_registration_number,
 )

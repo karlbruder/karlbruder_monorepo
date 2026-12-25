@@ -20,6 +20,8 @@ import pytest
         "app.tournaments.payments.payment_proof_reviews",
         "app.tournaments.payments.payment_review_notifications",
         "app.tournaments.payments.tournament_payment_settings",
+        "app.tournaments.registrations.registration_numbers",
+        "app.tournaments.registrations.tournament_registrations",
         "app.tournaments.services.bracket_errors",
     ],
 )
