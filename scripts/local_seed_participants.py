@@ -18,8 +18,8 @@ from app.tournaments.models import Tournament, TournamentProduct, TournamentRegi
 from app.tournaments.payments.schemas import PaymentReviewDecisionCreate
 from app.tournaments.schemas import RegistrationCreate
 from app.tournaments.payments.payment_proof_reviews import record_payment_review_decision
-from app.tournaments.services.registration_cancellations import cancel_tournament_registration
-from app.tournaments.services.registration_upgrades import create_request, execute_upgrade
+from app.tournaments.registrations.registration_cancellations import cancel_tournament_registration
+from app.tournaments.registrations.registration_upgrades import create_request, execute_upgrade
 from app.tournaments.registrations.registration_acceptances import (
     CHOICE_FIELDS,
     build_registration_acceptance_content,

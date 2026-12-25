@@ -136,7 +136,7 @@ def read_tournament_registration_summary(
         for key in ("total", "confirmed", "cancelled", "occupied_seats")
     }
     missing = sum(row.missing_prices for row in rows)
-    from .capacity import discipline_capacities
+    from app.tournaments.services.capacity import discipline_capacities
     capacities = discipline_capacities(session,tournament_id)
     return {
         "tournament_id": tournament_id,

@@ -103,7 +103,7 @@ def execute_upgrade(session: Session, actor: User, tournament_id: int, number: s
             raise RegistrationConflictError("Eligibility confirmation is required")
         require_registration_eligibility(session, tournament, registration)
         source = session.get(TournamentProduct, registration.tournament_product_id)
-        from .discipline_entries import select_entries, allocate_entries, offering_disciplines
+        from app.tournaments.services.discipline_entries import select_entries, allocate_entries, offering_disciplines
         from app.tournaments.models import TournamentDisciplineEntry
         if not source.consumes_capacity:
             select_entries(session, registration, target)

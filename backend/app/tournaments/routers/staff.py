@@ -30,7 +30,8 @@ from app.tournaments.payments.schemas import (
     StaffPaymentReviewQueue,
     StaffRegistrationRefundQueue,
 )
-from app.tournaments.registrations import tournament_registrations
+from app.tournaments.registrations import registration_cancellations, registration_upgrades, tournament_registrations, waitlist
+from app.tournaments.registrations.registration_summary import read_tournament_registration_summary
 from app.tournaments.services import tournament_documents
 from app.tournaments.services import tournament_cover
 from app.tournaments.services.messaging_recipients import list_messaging_recipients
@@ -57,11 +58,10 @@ from app.tournaments.schemas import (
     TournamentRead,
     additional_document_read,
 )
-from app.tournaments.services import registration_upgrades, waitlist, registration_cancellations, tournament_administration, tournament_tags
+from app.tournaments.services import tournament_administration, tournament_tags
 from app.tournaments.services.tournament_administration import (
     create_tournament_configuration,
 )
-from app.tournaments.services.registration_summary import read_tournament_registration_summary
 from config import settings
 
 router = APIRouter(prefix="/api/staff/tournaments")

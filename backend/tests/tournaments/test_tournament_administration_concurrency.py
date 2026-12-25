@@ -506,7 +506,7 @@ def test_policy_archive_survives_lost_commit_acknowledgment(committed_policy_tou
 
 def test_waitlist_confirmation_and_payment_approval_share_last_seat(setup):
     from app.core import db
-    from app.tournaments.services.waitlist import confirm_waitlist_registration
+    from app.tournaments.registrations.waitlist import confirm_waitlist_registration
 
     engine = db.sync_engine
     tournament_id, token, _ = _event_and_payload(engine)
