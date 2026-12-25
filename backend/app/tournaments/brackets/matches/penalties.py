@@ -26,9 +26,9 @@ from app.tournaments.brackets.competition_views import (
     points_for,
     projection,
 )
-from app.tournaments.brackets.match_scoring import rescore_saved_match
+from app.tournaments.brackets.matches.scoring import rescore_saved_match
 from app.tournaments.brackets.bracket_errors import CompetitionError, fail
-from app.tournaments.brackets.tie_break_sets import invalidate_manual_orders
+from app.tournaments.brackets.phases.tie_break_sets import invalidate_manual_orders
 from app.tournaments.configuration.catalog import load_visible_tournament
 
 

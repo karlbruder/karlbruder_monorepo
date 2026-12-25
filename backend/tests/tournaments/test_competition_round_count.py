@@ -5,7 +5,7 @@ from copy import deepcopy
 import pytest
 
 from app.tournaments.models import Tournament
-from app.tournaments.brackets import bracket_competition as engine
+from app.tournaments.brackets.state import create_competition_state, create_match_state
 from app.tournaments.configuration.bracket_settings import replace_bracket_settings
 from app.tournaments.brackets.competition_store import (
     ensure_bracket,
@@ -31,10 +31,10 @@ def test_final_generation_uses_only_the_selected_arena(setup):
         "qualification_format": "swiss", "finals_format": "round_robin", "arenas": arenas,
         "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
     })
-    state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [{"id": str(n), "name": f"Athlete {n}", "club": f"Club {n}", "active": True} for n in range(4)]
-    first = engine.match("0", "1")
-    second = engine.match("2", "3")
+    first = create_match_state("0", "1")
+    second = create_match_state("2", "3")
     first.update(confirmed=True, score_a=3, score_b=0)
     second.update(confirmed=True, score_a=1, score_b=0)
     state.update(qualification_round_count=1, qualification=[{"number": 1, "closed": True, "published": True, "bye": None, "matches": [first, second]}])

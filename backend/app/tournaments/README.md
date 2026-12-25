@@ -499,7 +499,9 @@ default to false and apply across disciplines. Each discipline carries its
 own `competitor_capacity`. Its `TournamentDisciplineRules` stores scoring
 and match limits. Payment review, the waitlist and registration summaries
 report capacity and occupancy in `disciplines`.
-Monomachia-only rules such as the top-four cut live in `brackets/monomachia.py`.
+Monomachia's four-finalist pairing schedule lives in
+`brackets/pairing/monomachia.py`. Qualification and final decisions use it with
+the current Monomachia rules.
 The competition routes use `/competition/{discipline}` and the nested JSON
 projection used by the frontend.
 
@@ -533,7 +535,7 @@ effective target in both `qualification_planned_round_count` and
 `qualification_round_count`. Later edits change only `qualification_round_count`.
 Closed qualification rounds determine the completed count. The published ranking is
 `competitors.final_position`. The pairing audit remains JSON on the
-qualification round and is checked against `brackets/pairing_audit_schema.py` before save.
+qualification round and is checked against `brackets/pairing/audit_schema.py` before save.
 Standings are calculated from confirmed results.
 
 Sporting configuration and competitor entry stay editable until the tournament
@@ -555,6 +557,12 @@ shows the relationships and ownership boundaries.
 
 Each area exports its own models. `models/__init__.py` also collects them so
 Alembic can load all tournament tables.
+
+Within `brackets/`, `roster/` prepares competitors, `pairing/` builds pairings,
+`phases/` handles qualification, finals, and tie-break decisions, and `matches/`
+owns scoring and penalty workflows. The action dispatcher keeps the tournament
+lock, revision check, and transaction around the selected workflow. The store
+maps competition state to the bracket records.
 
 `routers/__init__.py` assembles the routes. `routers/anonymous.py` owns catalog
 and policy-document reads available to guests, including public document

@@ -5,7 +5,7 @@ from .penalty_effects import (
     interrupting_competitors,
     yellow_deduction,
 )
-from .bracket_errors import fail
+from app.tournaments.brackets.bracket_errors import fail
 
 
 SCORELESS_KINDS = frozenset({"none", "inconclusive", "double", "afterblow", "ringout"})

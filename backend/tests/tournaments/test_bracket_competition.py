@@ -1,11 +1,21 @@
 """Check regulation calculations and safe progression without a database."""
 
 import pytest
-from app.tournaments.brackets import bracket_competition as e
+from app.tournaments.brackets.bracket_errors import CompetitionError
+from app.tournaments.brackets.matches import scoring as match_scoring
+from app.tournaments.brackets.phases import (
+    finals,
+    qualification,
+    tie_break_calculations,
+    tie_breaks,
+)
+from app.tournaments.brackets.phases import qualification_pairings as e
+from app.tournaments.brackets.standings import standings
+from app.tournaments.brackets.state import create_competition_state, create_match_state
 
 
 def state(n):
-    s = e.new_state({"limbs": 1, "torso": 3, "head": 3})
+    s = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
     s["capacity"] = n
     s["participants"] = [
         {
@@ -32,7 +42,7 @@ def generate(s):
 
 def finish_round(s, r):
     for m in r["matches"]:
-        e.score_match(
+        match_scoring.score_match(
             s,
             m,
             {
@@ -68,7 +78,7 @@ def test_swiss_round_count_follows_configured_capacity(n, qualification_round_co
         finish_round(s, r)
     e.update_round_target(s)
     assert s["qualification_round_count"] == qualification_round_count
-    with pytest.raises(e.CompetitionError):
+    with pytest.raises(CompetitionError):
         e.generate_round(s)
 
 
@@ -77,7 +87,7 @@ def test_exact_win_credit_and_bye():
     generate(s)
     r = s["qualification"][0]
     finish_round(s, r)
-    rows = {row["id"]: row for row in e.standings(s)}
+    rows = {row["id"]: row for row in standings(s)}
     assert rows[r["matches"][0]["a"]]["units"] == 54
     assert rows[r["bye"]]["units"] == 42
     assert rows[r["bye"]]["wins"] == 0
@@ -88,19 +98,19 @@ def test_final_is_round_robin_with_fresh_ranking():
     for _ in range(2):
         generate(s)
         finish_round(s, s["qualification"][-1])
-    e.generate_finals(s)
+    finals.generate_finals(s)
     assert len(s["finals"]) == 3
     pairs = [frozenset((m["a"], m["b"])) for r in s["finals"] for m in r["matches"]]
     assert len(pairs) == len(set(pairs)) == 6
-    assert all(row["units"] == 0 for row in e.standings(s, "finals"))
-    with pytest.raises(e.CompetitionError):
-        e.publish_results(s)
+    assert all(row["units"] == 0 for row in standings(s, "finals"))
+    with pytest.raises(CompetitionError):
+        finals.publish_results(s)
 
 
 def test_unclosed_round_blocks_next_round():
     s = state(4)
     generate(s)
-    with pytest.raises(e.CompetitionError):
+    with pytest.raises(CompetitionError):
         e.generate_round(s)
 
 
@@ -117,7 +127,7 @@ def _closed_qualification_match(match_id, a, b, score_a, score_b, first_side=Non
             }
         )
     return {
-        **e.match(a, b),
+        **create_match_state(a, b),
         "id": match_id,
         "confirmed": True,
         "score_a": score_a,
@@ -167,13 +177,13 @@ def _five_athlete_cut_state():
 
 def test_qualification_cut_uses_score_difference_without_extra_matches():
     s = _five_athlete_cut_state()
-    assert e.qualification_score_difference(s, 3) == -3
-    assert e.qualification_score_difference(s, 4) == 2
-    ordered = [row["id"] for row in e.qualification_cut_order(s)]
+    assert qualification.qualification_score_difference(s, 3) == -3
+    assert qualification.qualification_score_difference(s, 4) == 2
+    ordered = [row["id"] for row in qualification.qualification_cut_order(s)]
     assert ordered.index(4) < ordered.index(3)
-    with pytest.raises(e.CompetitionError, match="without extra matches"):
-        e.generate_ties(s, "qualification")
-    e.generate_finals(s)
+    with pytest.raises(CompetitionError, match="without extra matches"):
+        tie_breaks.generate_ties(s, "qualification")
+    finals.generate_finals(s)
     finalists = {
         competitor_id
         for round_data in s["finals"]
@@ -196,9 +206,13 @@ def test_qualification_cut_uses_first_bloods_when_score_difference_is_tied():
     s["qualification"][0]["matches"][1]["exchanges"] = [
         {"side": "a", "kind": "limbs", "seconds": 1, "points": 1, "number": 1}
     ]
-    assert e.qualification_score_difference(s, 3) == e.qualification_score_difference(s, 4)
-    assert e.qualification_first_bloods(s, 4) > e.qualification_first_bloods(s, 3)
-    ordered = [row["id"] for row in e.qualification_cut_order(s)]
+    assert qualification.qualification_score_difference(
+        s, 3
+    ) == qualification.qualification_score_difference(s, 4)
+    assert qualification.qualification_first_bloods(
+        s, 4
+    ) > qualification.qualification_first_bloods(s, 3)
+    ordered = [row["id"] for row in qualification.qualification_cut_order(s)]
     assert ordered.index(4) < ordered.index(3)
 
 
@@ -214,12 +228,12 @@ def test_qualification_cut_uses_older_age_then_staff_order():
     s["qualification"][1]["matches"][1]["exchanges"] = []
     s["participants"][3]["birth_date"] = "1990-01-01"
     s["participants"][4]["birth_date"] = "2000-01-01"
-    ordered = [row["id"] for row in e.qualification_cut_order(s)]
+    ordered = [row["id"] for row in qualification.qualification_cut_order(s)]
     assert ordered.index(3) < ordered.index(4)
     s["participants"][3]["birth_date"] = None
-    with pytest.raises(e.CompetitionError, match="Staff must record"):
-        e.qualification_cut_order(s)
-    ordered = [row["id"] for row in e.qualification_cut_order(s, [4, 3])]
+    with pytest.raises(CompetitionError, match="Staff must record"):
+        qualification.qualification_cut_order(s)
+    ordered = [row["id"] for row in qualification.qualification_cut_order(s, [4, 3])]
     assert ordered.index(4) < ordered.index(3)
 
 
@@ -227,9 +241,9 @@ def test_tag_first_place_tie_generates_extra_matches():
     s = _five_athlete_cut_state()
     s["participants"][3]["tags"] = ["Mystai"]
     s["participants"][4]["tags"] = ["Mystai"]
-    groups = e.tag_tie_groups(s)
+    groups = tie_break_calculations.tag_tie_groups(s)
     assert groups
-    e.generate_ties(s, "tag_ties")
+    tie_breaks.generate_ties(s, "tag_ties")
     assert s["tag_ties"]
     assert s["qualification_ties"] == []
 
@@ -243,7 +257,7 @@ def test_first_blood_comes_from_the_first_positive_exchange():
             {"side": "b", "kind": "head", "points": 3, "number": 2},
         ],
     }
-    from app.tournaments.brackets.match_scoring import first_blood_competitor
+    from app.tournaments.brackets.matches.scoring import first_blood_competitor
 
     assert first_blood_competitor(match) == 5
 
@@ -265,16 +279,16 @@ def test_provisional_score_updates_and_confirmed_result_is_locked():
         "outcome": "normal",
         "video": "",
     }
-    e.score_match(s, m, deepcopy(draft))
+    match_scoring.score_match(s, m, deepcopy(draft))
     assert (m["score_a"], m["score_b"], m["confirmed"]) == (6, 1, False)
-    assert all(r["units"] == 0 for r in e.standings(s))
-    with pytest.raises(e.CompetitionError, match="exchange limit"):
-        e.score_match(s, m, {**deepcopy(draft), "confirmed": True})
+    assert all(r["units"] == 0 for r in standings(s))
+    with pytest.raises(CompetitionError, match="exchange limit"):
+        match_scoring.score_match(s, m, {**deepcopy(draft), "confirmed": True})
     assert not m["confirmed"]
-    e.score_match(s, m, {**deepcopy(draft), "confirmed": True, "time_expired": True})
+    match_scoring.score_match(s, m, {**deepcopy(draft), "confirmed": True, "time_expired": True})
     snapshot = deepcopy(m)
-    with pytest.raises(e.CompetitionError, match="result is confirmed"):
-        e.score_match(s, m, deepcopy(draft))
+    with pytest.raises(CompetitionError, match="result is confirmed"):
+        match_scoring.score_match(s, m, deepcopy(draft))
     assert m == snapshot
     assert m["confirmed"]
 
@@ -287,12 +301,12 @@ def test_absence_and_bye_do_not_count_for_absent_athlete():
     m = r["matches"][0]
     m["outcome"] = "a_absent"
     m["score_a"] = m["score_b"] = 0
-    rows = {x["id"]: x for x in e.standings(s)}
+    rows = {x["id"]: x for x in standings(s)}
     assert rows[m["a"]]["fights"] == 0
     assert rows[m["b"]]["fights"] == 1
     assert rows[r["bye"]]["fights"] == 0
-    with pytest.raises(e.CompetitionError, match="qualification rounds"):
-        e.generate_finals(s)
+    with pytest.raises(CompetitionError, match="qualification rounds"):
+        finals.generate_finals(s)
 
 
 def test_field_size_is_fixed_when_qualification_begins():
@@ -340,7 +354,7 @@ def test_same_club_is_allowed_after_first_round():
     for _ in range(1):
         generate(s)
         finish_round(s, s["qualification"][-1])
-    assert all(r["fights"] == 2 for r in e.standings(s))
+    assert all(r["fights"] == 2 for r in standings(s))
 
 
 def test_arena_allocation_changes_per_round_without_rewriting_history():
@@ -375,22 +389,22 @@ def test_finals_and_tiebreaks_receive_arena_assignments(monkeypatch):
     s = state(4)
     s["qualification_round_count"] = 1
     s["qualification"] = [{"number": 1, "closed": True, "matches": [], "bye": None}]
-    monkeypatch.setattr(e, "update_round_target", lambda _: None)
+    monkeypatch.setattr(finals, "update_round_target", lambda _: None)
     monkeypatch.setattr(
-        e,
+        finals,
         "resolved_order",
         lambda *_args, **_kwargs: [
             {**person, "units": 0, "first_bloods": 0} for person in s["participants"]
         ],
     )
     arenas = [{"number": i, "club": str(i), "judge_name": ""} for i in (1, 2)]
-    e.generate_finals(s, arenas=arenas)
+    finals.generate_finals(s, arenas=arenas)
     assert all({m["arena_number"] for m in r["matches"]} == {1, 2} for r in s["finals"])
     s["finals"] = [
         {"number": 1, "closed": True, "published": True, "matches": [], "bye": None}
     ]
-    monkeypatch.setattr(e, "tie_groups", lambda *_: [[(i, i) for i in range(4)]])
-    e.generate_ties(s, "finals", arenas=arenas)
+    monkeypatch.setattr(tie_breaks, "tie_groups", lambda *_: [[(i, i) for i in range(4)]])
+    tie_breaks.generate_ties(s, "finals", arenas=arenas)
     assert all(
         {m["arena_number"] for m in r["matches"]} == {1, 2}
         for r in s["final_ties"]
@@ -401,7 +415,7 @@ def test_tied_deciding_match_continues_past_the_ordinary_limit():
     s = state(2)
     s["max_exchanges_per_match"] = 7
     s["control_points"] = 3
-    match = e.match(0, 1)
+    match = create_match_state(0, 1)
     match["id"] = 1
     exchanges = [
         {"side": "a", "kind": "limbs"},
@@ -412,8 +426,8 @@ def test_tied_deciding_match_continues_past_the_ordinary_limit():
         {"side": "b", "kind": "limbs"},
         {"side": "none", "kind": "none"},
     ]
-    with pytest.raises(e.CompetitionError, match="scores differ"):
-        e.score_match(
+    with pytest.raises(CompetitionError, match="scores differ"):
+        match_scoring.score_match(
             {**s, "deciding_match": True},
             match,
             {
@@ -425,7 +439,7 @@ def test_tied_deciding_match_continues_past_the_ordinary_limit():
             },
         )
     exchanges.append({"side": "a", "kind": "limbs"})
-    e.score_match(
+    match_scoring.score_match(
         {**s, "deciding_match": True},
         match,
         {
@@ -448,8 +462,8 @@ def test_remaining_final_tie_needs_a_staff_order():
             "closed": True,
             "published": True,
             "matches": [
-                {**e.match(0, 1), "id": 1, "confirmed": True, "score_a": 0, "score_b": 0},
-                {**e.match(2, 3), "id": 2, "confirmed": True, "score_a": 0, "score_b": 0},
+                {**create_match_state(0, 1), "id": 1, "confirmed": True, "score_a": 0, "score_b": 0},
+                {**create_match_state(2, 3), "id": 2, "confirmed": True, "score_a": 0, "score_b": 0},
             ],
         }
     ]
@@ -459,14 +473,14 @@ def test_remaining_final_tie_needs_a_staff_order():
             "closed": True,
             "published": True,
             "matches": [
-                {**e.match(0, 1), "id": 3, "confirmed": True, "score_a": 0, "score_b": 0},
-                {**e.match(2, 3), "id": 4, "confirmed": True, "score_a": 0, "score_b": 0},
+                {**create_match_state(0, 1), "id": 3, "confirmed": True, "score_a": 0, "score_b": 0},
+                {**create_match_state(2, 3), "id": 4, "confirmed": True, "score_a": 0, "score_b": 0},
             ],
         }
     ]
-    with pytest.raises(e.CompetitionError, match="Staff must record"):
-        e.resolved_order(s, "finals")
-    ordered = [row["id"] for row in e.resolved_order(s, "finals", [1, 0, 3, 2])]
+    with pytest.raises(CompetitionError, match="Staff must record"):
+        tie_breaks.resolved_order(s, "finals")
+    ordered = [row["id"] for row in tie_breaks.resolved_order(s, "finals", [1, 0, 3, 2])]
     assert ordered[:2] == [1, 0]
 
 
@@ -480,11 +494,11 @@ def test_every_scoreless_outcome_counts_toward_the_limit_and_can_finish_a_match(
         "exchanges": [{"side": "none", "kind": kind} for _ in range(7)],
         "confirmed": False, "time_expired": False, "outcome": "normal", "video": "",
     }
-    e.score_match(s, match, payload)
+    match_scoring.score_match(s, match, payload)
     assert (match["score_a"], match["score_b"], match["first_blood"]) == (0, 0, None)
-    with pytest.raises(e.CompetitionError, match="exchange limit"):
-        e.score_match(s, match, {**payload, "exchanges": [*payload["exchanges"], {"side": "none", "kind": kind}]})
-    e.score_match(s, match, {**payload, "confirmed": True})
+    with pytest.raises(CompetitionError, match="exchange limit"):
+        match_scoring.score_match(s, match, {**payload, "exchanges": [*payload["exchanges"], {"side": "none", "kind": kind}]})
+    match_scoring.score_match(s, match, {**payload, "confirmed": True})
     assert match["confirmed"]
 
 
@@ -494,5 +508,5 @@ def test_a_scoreless_exchange_cannot_credit_an_athlete(kind):
     s = state(4)
     generate(s)
     match = s["qualification"][0]["matches"][0]
-    with pytest.raises(e.CompetitionError, match="non-scoring exchange"):
-        e.score_match(s, match, {"exchanges": [{"side": "a", "kind": kind}], "confirmed": False})
+    with pytest.raises(CompetitionError, match="non-scoring exchange"):
+        match_scoring.score_match(s, match, {"exchanges": [{"side": "a", "kind": kind}], "confirmed": False})

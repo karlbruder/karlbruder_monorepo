@@ -3,13 +3,14 @@
 import pytest
 from pydantic import ValidationError
 
-from app.tournaments.brackets.pairing_audit_schema import PairingAudit, validate_pairing_audit
-from app.tournaments.brackets import bracket_competition as engine
-from app.tournaments.brackets import swiss_pairing as swiss
+from app.tournaments.brackets.pairing.audit_schema import PairingAudit, validate_pairing_audit
+from app.tournaments.brackets.phases import qualification_pairings as engine
+from app.tournaments.brackets.state import create_competition_state
+from app.tournaments.brackets.pairing import swiss
 
 
 def make_state(count):
-    state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
     state["capacity"] = count
     state["participants"] = [
         {

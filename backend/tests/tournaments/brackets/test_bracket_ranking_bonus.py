@@ -1,6 +1,7 @@
 import pytest
 
-from app.tournaments.brackets import bracket_competition
+from app.tournaments.brackets.standings import standings
+from app.tournaments.brackets.state import create_competition_state, create_match_state
 
 
 @pytest.mark.parametrize(
@@ -16,16 +17,16 @@ from app.tournaments.brackets import bracket_competition
     ],
 )
 def test_victory_bonus_floors_negative_scores_and_is_capped(score_a, score_b, winner, winner_units):
-    state = bracket_competition.new_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [
         {"id": player, "name": player, "club": "", "active": True}
         for player in ("a", "b")
     ]
-    match = bracket_competition.match("a", "b")
+    match = create_match_state("a", "b")
     match.update(confirmed=True, score_a=score_a, score_b=score_b)
     state["qualification"] = [{"matches": [match], "bye": None}]
 
-    rows = {row["id"]: row for row in bracket_competition.standings(state)}
+    rows = {row["id"]: row for row in standings(state)}
 
     assert rows[winner]["units"] == winner_units
     assert rows[winner]["wins"] == 1
@@ -38,15 +39,15 @@ def test_victory_bonus_floors_negative_scores_and_is_capped(score_a, score_b, wi
 @pytest.mark.parametrize("score,units", [(0, 0), (1, 21), (5, 21), (-1, 21)])
 def test_draw_credit_distinguishes_zero_from_other_equal_scores(score, units):
     """MONO-013 awards no ranking credit only for the scoreless draw."""
-    state = bracket_competition.new_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [
         {"id": player, "name": player, "club": "", "active": True}
         for player in ("a", "b")
     ]
-    match = bracket_competition.match("a", "b")
+    match = create_match_state("a", "b")
     match.update(confirmed=True, score_a=score, score_b=score)
     state["qualification"] = [{"matches": [match], "bye": None}]
-    for row in bracket_competition.standings(state):
+    for row in standings(state):
         assert row["units"] == units
         assert row["draws"] == 1
         assert row["wins"] == row["losses"] == 0

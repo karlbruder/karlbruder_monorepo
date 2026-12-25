@@ -1,7 +1,11 @@
 """Regression checks for final publication and penalty corrections."""
 
 import pytest
-from app.tournaments.brackets import bracket_competition as e
+from app.tournaments.brackets.bracket_errors import CompetitionError
+from app.tournaments.brackets.matches import scoring as match_scoring
+from app.tournaments.brackets.phases import finals, tie_break_calculations
+from app.tournaments.brackets.standings import standings
+from app.tournaments.brackets.state import create_competition_state, create_match_state
 from tests.tournaments.test_competition_persistence import (
     competition_setup as persistence_setup,
 )
@@ -13,7 +17,7 @@ def setup_fixture(monkeypatch, db_session):
 
 
 def state():
-    s = e.new_state({"head": 3, "torso": 2, "limbs": 1})
+    s = create_competition_state({"head": 3, "torso": 2, "limbs": 1})
     s["participants"] = [
         {
             "id": i,
@@ -31,7 +35,7 @@ def state():
 
 def match(mid, a, b, sa=3, sb=0):
     return {
-        **e.match(a, b),
+        **create_match_state(a, b),
         "id": mid,
         "score_a": sa,
         "score_b": sb,
@@ -79,7 +83,7 @@ def test_black_final_can_publish_remaining_athletes():
             "deduction": None,
         }
     ]
-    e.publish_results(s)
+    finals.publish_results(s)
     assert s["completed"] and s["final_order"] == [1, 2, 3]
 
 
@@ -106,7 +110,7 @@ def test_black_finalist_does_not_invalidate_existing_qualifiers():
             "deduction": None,
         }
     ]
-    e.publish_results(s)
+    finals.publish_results(s)
     assert s["final_order"] == [1, 2, 3]
 
 
@@ -128,7 +132,7 @@ def test_manual_award_order_accepts_ui_whole_ranking():
     ]
     # Their three decisive extra matches again form a circular tie.
     s["final_ties"] = [round_([match(7, 1, 2), match(8, 2, 3), match(9, 3, 1)])]
-    e.publish_results(s, resolved_ids=[3, 2, 1, 4])
+    finals.publish_results(s, resolved_ids=[3, 2, 1, 4])
     assert s["final_order"] == [3, 2, 1, 4]
 
 
@@ -136,7 +140,7 @@ def test_deciding_match_cannot_confirm_before_time_or_exchange_limit():
     # R4: TC-017 ordinary limits still apply before overtime starts.
     s = state()
     s["deciding_match"] = True
-    m = e.match(1, 2)
+    m = create_match_state(1, 2)
     m["id"] = 1
     payload = {
         "confirmed": True,
@@ -146,8 +150,8 @@ def test_deciding_match_cannot_confirm_before_time_or_exchange_limit():
         "exchanges": [{"side": "a", "kind": "head"}],
     }
     # Target uses aggregates. They are required by its score_match API.
-    with pytest.raises(e.CompetitionError):
-        e.score_match(s, m, payload)
+    with pytest.raises(CompetitionError):
+        match_scoring.score_match(s, m, payload)
 
 
 def test_penalty_cannot_move_and_leave_old_score_deducted(setup):
@@ -195,13 +199,13 @@ def test_penalty_cannot_move_and_leave_old_score_deducted(setup):
 def test_two_interrupting_cards_allow_explicit_neither_can_continue():
     # R6: explicit neither-can-continue must settle both cards without credit.
     s = state()
-    m = e.match(1, 2)
+    m = create_match_state(1, 2)
     m["id"] = 1
     s["penalties"] = [
         {"id": i, "competitor_id": i, "color": "red", "deduction": 1, "match_id": 1}
         for i in (1, 2)
     ]
-    e.score_match(
+    match_scoring.score_match(
         s,
         m,
         {
@@ -214,7 +218,7 @@ def test_two_interrupting_cards_allow_explicit_neither_can_continue():
     )
     assert m["confirmed"] and m["outcome"] == "both_absent"
     s["qualification"] = [round_([m])]
-    rows = {row["id"]: row for row in e.standings(s)}
+    rows = {row["id"]: row for row in standings(s)}
     assert [(rows[i]["units"], rows[i]["wins"], rows[i]["draws"]) for i in (1, 2)] == [
         (-42, 0, 0),
         (-42, 0, 0),
@@ -225,12 +229,12 @@ def test_deciding_tied_score_can_end_with_red_defeat():
     # R4: a red card decides defeat even with an equal partial score.
     s = state()
     s["deciding_match"] = True
-    m = e.match(1, 2)
+    m = create_match_state(1, 2)
     m["id"] = 1
     s["penalties"] = [
         {"id": 1, "competitor_id": 1, "color": "red", "deduction": 1, "match_id": 1}
     ]
-    e.score_match(
+    match_scoring.score_match(
         s,
         m,
         {
@@ -280,11 +284,11 @@ def test_completed_tag_tie_changes_projected_tag_order():
         p["tags"] = ["Veteran"]
     s["qualification_round_count"] = 1
     s["qualification"] = [round_([match(1, 1, 3), match(2, 2, 4)])]
-    qualification_before = e.standings(s, "qualification")
-    finals_before = e.standings(s, "finals")
+    qualification_before = standings(s, "qualification")
+    finals_before = standings(s, "finals")
     s["tag_ties"] = [round_([match(3, 2, 1)])]
-    assert e.standings(s, "qualification") == qualification_before
-    assert e.standings(s, "finals") == finals_before
+    assert standings(s, "qualification") == qualification_before
+    assert standings(s, "finals") == finals_before
     from types import SimpleNamespace
     from app.tournaments.brackets.competition_views import projection
 
@@ -301,27 +305,27 @@ def test_completed_tag_tie_changes_projected_tag_order():
 def test_tie_break_set_ranking_keeps_a_circular_tie_unresolved():
     s = state()
     matches = [match(21, 1, 2), match(22, 2, 3), match(23, 3, 1)]
-    assert e.tie_set_groups(s, "final_ties", [1, 2, 3], matches) == [[1, 2, 3]]
-    assert all(row["units"] == 0 for row in e.standings(s, "qualification"))
+    assert tie_break_calculations.tie_set_groups(s, "final_ties", [1, 2, 3], matches) == [[1, 2, 3]]
+    assert all(row["units"] == 0 for row in standings(s, "qualification"))
 
 
 def test_tie_break_set_ranking_separates_the_winner():
     s = state()
-    assert e.tie_set_groups(s, "tag_ties", [1, 2], [match(21, 2, 1)]) == [[2], [1]]
+    assert tie_break_calculations.tie_set_groups(s, "tag_ties", [1, 2], [match(21, 2, 1)]) == [[2], [1]]
 
 
 def test_tie_break_set_rejects_missing_or_unconfirmed_matches():
     s = state()
-    with pytest.raises(e.CompetitionError):
-        e.tie_set_groups(s, "final_ties", [1, 2, 3], [match(21, 1, 2)])
+    with pytest.raises(CompetitionError):
+        tie_break_calculations.tie_set_groups(s, "final_ties", [1, 2, 3], [match(21, 1, 2)])
     unconfirmed = match(22, 1, 2)
     unconfirmed["confirmed"] = False
-    with pytest.raises(e.CompetitionError):
-        e.tie_set_groups(s, "final_ties", [1, 2], [unconfirmed])
+    with pytest.raises(CompetitionError):
+        tie_break_calculations.tie_set_groups(s, "final_ties", [1, 2], [unconfirmed])
 
 
 def test_unresolved_final_tie_can_generate_a_second_round_robin():
-    from app.tournaments.brackets.tie_break_sets import schedule
+    from app.tournaments.brackets.phases.tie_break_sets import schedule
 
     s = final_state()
     s["finals"] = [
@@ -407,7 +411,7 @@ def test_changed_tag_tie_is_marked_for_review_instead_of_awarding_a_winner():
 
 
 def test_independent_completed_tie_can_be_resolved_while_another_is_open():
-    from app.tournaments.brackets.tie_break_sets import pending_groups
+    from app.tournaments.brackets.phases.tie_break_sets import pending_groups
 
     s = state()
     for competitor_id in (5, 6):
@@ -469,7 +473,7 @@ def test_independent_completed_tie_can_be_resolved_while_another_is_open():
 
 
 def test_manual_tie_order_cannot_override_a_decided_score_group():
-    from app.tournaments.brackets.tie_break_sets import groups_for_set
+    from app.tournaments.brackets.phases.tie_break_sets import groups_for_set
 
     s = state()
     matches = [
@@ -486,12 +490,12 @@ def test_manual_tie_order_cannot_override_a_decided_score_group():
         "match_ids": [item["id"] for item in matches],
         "manual_order": [2, 1, 3, 4],
     }
-    with pytest.raises(e.CompetitionError):
+    with pytest.raises(CompetitionError):
         groups_for_set(s, tie_set)
 
 
 def test_changed_earlier_tie_set_cannot_silently_ignore_later_matches():
-    from app.tournaments.brackets.tie_break_sets import resolved_group_order
+    from app.tournaments.brackets.phases.tie_break_sets import resolved_group_order
 
     s = state()
     first = [match(11, 1, 2, 4, 0), match(12, 2, 3), match(13, 3, 1)]
@@ -517,7 +521,7 @@ def test_changed_earlier_tie_set_cannot_silently_ignore_later_matches():
             "manual_order": None,
         },
     ]
-    with pytest.raises(e.CompetitionError, match="Current ties no longer match"):
+    with pytest.raises(CompetitionError, match="Current ties no longer match"):
         resolved_group_order(s, "final_ties", None, [1, 2, 3])
 
 
@@ -534,16 +538,16 @@ def test_outside_red_uses_the_same_phase_deduction_in_each_tie_break_set():
             "phase_id": 42,
         }
     ]
-    qualification_before = e.standings(s, "qualification")
+    qualification_before = standings(s, "qualification")
     for match_id in (31, 32):
         fight = match(match_id, 2, 1)
-        assert e.tie_set_groups(s, "tag_ties", [1, 2], [fight]) == [[1], [2]]
+        assert tie_break_calculations.tie_set_groups(s, "tag_ties", [1, 2], [fight]) == [[1], [2]]
         assert (fight["score_a"], fight["score_b"], fight["outcome"]) == (
             3,
             0,
             "normal",
         )
-    assert e.standings(s, "qualification") == qualification_before
+    assert standings(s, "qualification") == qualification_before
 
 
 def test_red_during_a_tie_break_imposes_defeat_despite_a_lead():
@@ -559,5 +563,5 @@ def test_red_during_a_tie_break_imposes_defeat_despite_a_lead():
             "phase_id": None,
         }
     ]
-    assert e.tie_set_groups(s, "final_ties", [1, 2], [fight]) == [[2], [1]]
+    assert tie_break_calculations.tie_set_groups(s, "final_ties", [1, 2], [fight]) == [[2], [1]]
     assert (fight["score_a"], fight["score_b"]) == (3, 0)

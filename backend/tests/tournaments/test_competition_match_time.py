@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from app.tournaments.models import Tournament
 from app.tournaments.configuration.schemas import TournamentDisciplineSettings
-from app.tournaments.brackets import bracket_competition as engine
+from app.tournaments.brackets.state import create_competition_state, create_match_state
 from app.tournaments.configuration.bracket_settings import replace_bracket_settings
 from app.tournaments.brackets.competition_store import ensure_bracket, save_competition_state
 from tests.tournaments.match_start_helpers import start_matches
@@ -34,9 +34,9 @@ def test_exchange_time_beyond_the_discipline_limit_is_kept(setup, phase):
         "qualification_format": "swiss", "finals_format": "round_robin",
         "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}, "match_time_limit_seconds": 180}],
     })
-    state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [{"id": name, "name": name, "club": name, "active": True} for name in ("a", "b")]
-    match = engine.match("a", "b")
+    match = create_match_state("a", "b")
     state[phase] = [{"number": 1, "matches": [match], "bye": None, "closed": False, "published": True}]
     state["published"] = True
     bracket = ensure_bracket(session, tournament, "longsword")

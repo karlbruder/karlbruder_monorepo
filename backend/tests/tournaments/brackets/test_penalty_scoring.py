@@ -1,11 +1,12 @@
 """Independent scoring checks for yellow deductions and interrupting cards."""
 
-from app.tournaments.brackets import bracket_competition as engine
+from app.tournaments.brackets.state import create_competition_state
+from app.tournaments.brackets.matches import scoring as match_scoring
 from app.tournaments.brackets.standings import standings
 
 
 def _state():
-    state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [
         {"id": 1, "name": "Athlete 1", "club": "Club 1", "active": True},
         {"id": 2, "name": "Athlete 2", "club": "Club 2", "active": True},
@@ -64,7 +65,7 @@ def test_three_yellow_cards_of_three_leave_a_gross_eight_at_minus_one():
         {"id": 2, "competitor_id": 1, "match_id": 10, "color": "yellow", "deduction": 3},
         {"id": 3, "competitor_id": 1, "match_id": 10, "color": "yellow", "deduction": 3},
     ]
-    engine.score_match(
+    match_scoring.score_match(
         state,
         match,
         {

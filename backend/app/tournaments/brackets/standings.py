@@ -1,8 +1,8 @@
 """Derive phase rankings from confirmed results and closed byes."""
 
 from .competition_eligibility import apply_disqualification_flags
-from .match_scoring import first_blood_competitor
-from .penalty_effects import (
+from .matches.scoring import first_blood_competitor
+from .matches.penalty_effects import (
     interrupting_competitors,
     outside_red_deduction,
     red_deduction_for_match,

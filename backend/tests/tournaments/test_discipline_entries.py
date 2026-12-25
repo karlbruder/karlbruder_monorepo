@@ -11,7 +11,7 @@ from app.tournaments.models import (
     RoundArena,
     TournamentDiscipline,
 )
-from app.tournaments.brackets.competition_participants import prepare_participants
+from app.tournaments.brackets.roster.participants import prepare_participants
 from tests.tournaments.test_tournament_registrations import (
     _create_event,
     _event,

@@ -7,7 +7,7 @@ from app.tournaments.configuration.models import TournamentDiscipline, Disciplin
 from app.tournaments.registrations.models import TournamentDisciplineEntry
 from app.tournaments.offerings.models.tournament_product import TournamentProduct
 from app.tournaments.registrations.models.tournament_registration import TournamentRegistration
-from app.tournaments.brackets.competition_participants import practice_years_from_start
+from app.tournaments.brackets.roster.participants import practice_years_from_start
 
 
 def competition_registration_rows(

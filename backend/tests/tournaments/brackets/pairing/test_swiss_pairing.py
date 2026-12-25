@@ -5,12 +5,15 @@ from itertools import combinations
 
 import pytest
 
-from app.tournaments.brackets import bracket_competition as engine
-from app.tournaments.brackets import swiss_pairing as swiss
+from app.tournaments.brackets.bracket_errors import CompetitionError
+from app.tournaments.brackets.pairing import swiss
+from app.tournaments.brackets.phases import qualification_pairings as engine
+from app.tournaments.brackets.standings import standings
+from app.tournaments.brackets.state import create_competition_state
 
 
 def make_state(n):
-    state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
     state["capacity"] = n
     state["avoid_club_opponents"] = True
     state["participants"] = [
@@ -183,7 +186,7 @@ def test_bye_never_repeats_when_viable():
         assert bye not in byes
         byes.add(bye)
         close(state)
-    assert min(row["fights"] for row in engine.standings(state)) == 3
+    assert min(row["fights"] for row in standings(state)) == 3
 
 
 def test_small_field_can_complete_without_rematches():
@@ -209,7 +212,7 @@ def test_manual_edit_validates_and_preserves_audit():
     state = make_state(8)
     engine.generate_round(state, actor="admin-1", seed="edit")
     original = state["qualification"][0]["pairing_audit"]["generated"]
-    with pytest.raises(engine.CompetitionError, match="exactly once"):
+    with pytest.raises(CompetitionError, match="exactly once"):
         engine.edit_pairing(state, 1, [[0, 1]]*4, None, actor="admin-2")
     assert state["qualification"][0]["pairing_audit"]["generated"] == original
     ctx = engine.pairing_context({**state, "qualification": []}, "edit")
@@ -223,7 +226,7 @@ def test_manual_edit_validates_and_preserves_audit():
     assert audit["edits"][-1]["actor"] == "admin-2"
     assert audit["generated"]["pairs"] == [list(e) for e in proposal]
     close(state)
-    with pytest.raises(engine.CompetitionError, match="draft"):
+    with pytest.raises(CompetitionError, match="draft"):
         engine.edit_pairing(state, 1, proposal, None, actor="admin-2")
     engine.generate_round(state, seed="round2")
     with pytest.raises(engine.PairingAuthorizationRequired):
@@ -242,7 +245,7 @@ def test_lookahead_rejects_local_optimum_that_would_leave_odd_cycles():
     available = cycle | set(bad)
     history = Counter({frozenset(e): 1 for e in combinations(ids,2) if e not in available})
     state = make_state(8)
-    rows = engine.standings(state)
+    rows = standings(state)
     for row in rows:
         row["fights"] = 4
     ctx = swiss.build_context(state["participants"],rows,history,3,False,"trap")
@@ -271,12 +274,12 @@ def test_legacy_draft_requires_revalidation_and_tampered_certificate_blocks_publ
     engine.generate_round(state, seed="legacy")
     round_ = state["qualification"][0]
     round_.pop("pairing_audit")
-    with pytest.raises(engine.CompetitionError, match="draft is outdated"):
+    with pytest.raises(CompetitionError, match="draft is outdated"):
         engine.validate_pairing_publication(state,round_)
     engine.edit_pairing(state,1,[(m["a"],m["b"]) for m in round_["matches"]],None,actor="admin")
     engine.validate_pairing_publication(state,round_)
     state["swiss_plan"] = []
-    with pytest.raises(engine.CompetitionError, match="future rounds"):
+    with pytest.raises(CompetitionError, match="future rounds"):
         engine.validate_pairing_publication(state,round_)
 
 

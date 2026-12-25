@@ -12,7 +12,7 @@ from time import monotonic
 
 import networkx as nx
 
-from .club_names import normalize_club, similar_clubs
+from app.tournaments.brackets.club_names import normalize_club, similar_clubs
 
 VERSION = "swiss-blossom-lookahead-v5"
 BYE = "__bye__"

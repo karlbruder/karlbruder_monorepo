@@ -3,10 +3,11 @@
 from copy import deepcopy
 from itertools import combinations
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
-from . import bracket_competition as engine
 from .competition_store import PHASE_KINDS
 from .arena_allocation import refresh_draft_arenas
 from .bracket_errors import CompetitionError
+from .phases import finals, qualification_pairings, tie_break_calculations
+from .standings import standings
 
 
 FIGHT_FIGURES = (
@@ -37,7 +38,7 @@ def competition_options(settings):
 def tag_standings(state, tag):
     rows = [
         row
-        for row in engine.standings(state, "qualification")
+        for row in standings(state, "qualification")
         if row["active"] and not row.get("disqualified") and tag in row.get("tags", [])
     ]
     if not rows:
@@ -57,7 +58,7 @@ def tag_standings(state, tag):
         return rows
     ids = {row["id"] for row in top}
     if any(item.get("phase") == "tag_ties" and item.get("tag") == tag for item in state.get("tie_break_sets", [])):
-        from .tie_break_sets import resolved_group_order
+        from .phases.tie_break_sets import resolved_group_order
 
         try:
             resolved = resolved_group_order(state, "tag_ties", tag, ids)
@@ -97,7 +98,7 @@ def tag_standings(state, tag):
         for row in top:
             row["display_rank"] = 1
         return rows
-    groups = engine.tie_set_groups(state, "tag_ties", ids, matches)
+    groups = tie_break_calculations.tie_set_groups(state, "tag_ties", ids, matches)
     order = {competitor_id: index for index, group in enumerate(groups) for competitor_id in group}
     for row in top:
         row["display_rank"] = 1 + sum(len(group) for group in groups[:order[row["id"]]])
@@ -117,7 +118,7 @@ def projection(tournament, settings, row, state, staff=False):
         # The reset control needs the explicit choice before we preview the default.
         if not safe["qualification"] and safe["qualification_round_count"] is not None:
             safe["configured_round_count"] = safe["qualification_round_count"]
-        engine.update_round_target(safe)
+        qualification_pairings.update_round_target(safe)
         option = get_discipline_settings(settings, state["discipline"])
         for phase in PHASE_KINDS:
             for draft in safe[phase]:
@@ -188,7 +189,7 @@ def projection(tournament, settings, row, state, staff=False):
             p.pop("publication_authorized", None)
             p.pop("birth_date", None)
     finals_configured = (settings or {}).get("finals_format") != "none"
-    final_rows = engine.standings(
+    final_rows = standings(
         safe, "finals" if finals_configured else "qualification"
     )
     if safe["completed"] and safe.get("final_order"):
@@ -197,7 +198,7 @@ def projection(tournament, settings, row, state, staff=False):
             # Promoted athletes fought no final, so their final-phase figures are zero.
             final_rows += [
                 {**row, **dict.fromkeys(FIGHT_FIGURES, 0)}
-                for row in engine.standings(safe, "qualification")
+                for row in standings(safe, "qualification")
                 if row["id"] in safe["final_order"] and row["id"] not in finalists
             ]
         published_order = {
@@ -225,12 +226,12 @@ def projection(tournament, settings, row, state, staff=False):
         "revision": row.revision if row else 0,
         **({"available_arenas": (settings or {}).get("arenas") or []} if staff else {}),
         "state": safe,
-        "standings": engine.standings(safe),
+        "standings": standings(safe),
         "final_standings": final_rows,
         "round_standings": {
             f"{phase}-{r['number']}": [
                 entry
-                for entry in engine.standings({**safe, phase: [r]}, phase)
+                for entry in standings({**safe, phase: [r]}, phase)
                 if entry["id"]
                 in ({r["bye"]} | {i for m in r["matches"] for i in (m["a"], m["b"])})
             ]
@@ -245,7 +246,7 @@ def projection(tournament, settings, row, state, staff=False):
         },
     }
     if staff:
-        from . import tie_break_sets as tie_engine
+        from .phases import tie_break_sets as tie_engine
 
         manual_options = []
         can_generate = {"final_ties": False, "tag_ties": False}
@@ -262,7 +263,7 @@ def projection(tournament, settings, row, state, staff=False):
                     manual_options.append({"id": item["id"], "phase": phase, "tag": item["tag"], "competitor_ids": [competitor_id for group in groups for competitor_id in group]})
         projected["manual_tie_options"] = manual_options
         finals_closed = safe["finals"] and all(r["closed"] for r in safe["finals"])
-        groups = engine.promotion_groups(safe)[0] if finals_closed else []
+        groups = finals.promotion_groups(safe)[0] if finals_closed else []
         projected["promotion_tied_ids"] = [
             competitor_id
             for group in groups

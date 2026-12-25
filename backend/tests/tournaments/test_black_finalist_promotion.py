@@ -4,8 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.tournaments.brackets import bracket_competition as e
+from app.tournaments.brackets.bracket_errors import CompetitionError
 from app.tournaments.brackets.competition_views import projection
+from app.tournaments.brackets.phases import finals
+from app.tournaments.brackets.state import create_competition_state
 from tests.tournaments.test_penalty_review_regressions import match, round_
 
 POINTS = {"head": 3, "torso": 2, "limbs": 1}
@@ -40,7 +42,7 @@ def black(*competitor_ids):
 
 def finals_state(margins=(12, 11, 10, 9, 6, 3)):
     """Athlete i beats athlete 10+i by margins[i-1]. Athletes 1 to 4 reach the final."""
-    s = e.new_state(POINTS)
+    s = create_competition_state(POINTS)
     winners = range(1, len(margins) + 1)
     s["participants"] = [person(i) for i in [*winners, *(10 + i for i in winners)]]
     s["qualification_round_count"] = 1
@@ -66,16 +68,16 @@ def test_vacated_places_go_to_the_next_qualification_athletes(disqualified, expe
     s = finals_state()
     s["penalties"] = black(*disqualified)
     resolved = [11, 12, 13, 14, 15, 16]
-    e.publish_results(s, resolved_ids=resolved)
+    finals.publish_results(s, resolved_ids=resolved)
     assert s["final_order"] == expected
 
 
 def test_tied_promotion_candidates_need_a_staff_order():
     s = finals_state(margins=(12, 11, 10, 9, 6, 6))
     s["penalties"] = black(4)
-    with pytest.raises(e.CompetitionError, match="Promoted places are tied"):
-        e.publish_results(s)
-    e.publish_results(s, resolved_ids=[1, 2, 3, 6, 5])
+    with pytest.raises(CompetitionError, match="Promoted places are tied"):
+        finals.publish_results(s)
+    finals.publish_results(s, resolved_ids=[1, 2, 3, 6, 5])
     assert s["final_order"] == [1, 2, 3, 6]
 
 
@@ -85,7 +87,7 @@ def test_fewer_eligible_athletes_publish_a_shorter_list():
     s["qualification"] = [round_([match(1, 1, 2), match(2, 3, 4)])]
     s["penalties"] = black(4)
     s["qualification"][0]["matches"] = [match(1, 1, 3), match(2, 2, 4)]
-    e.publish_results(s)
+    finals.publish_results(s)
     assert s["final_order"] == [1, 2, 3]
 
 
@@ -99,13 +101,13 @@ def test_black_finalist_after_a_score_difference_cut_does_not_block():
     matches += [match(20, 4, 11, 25, 0), match(21, 5, 12, 22, 0), draw]
     s["qualification"] = [round_(matches)]
     s["finals"] = []
-    e.generate_finals(s)
+    finals.generate_finals(s)
     for index, round_data in enumerate(s["finals"]):
         round_data.update(closed=True, published=True)
         for offset, m in enumerate(round_data["matches"]):
             m.update(id=100 + index * 2 + offset, confirmed=True, score_a=3)
     s["penalties"] = black(1)
-    e.publish_results(s, resolved_ids=[2, 3, 4, 5])
+    finals.publish_results(s, resolved_ids=[2, 3, 4, 5])
     assert 1 not in s["final_order"] and s["final_order"][-1] == 5
 
 
@@ -113,14 +115,14 @@ def test_qualification_correction_still_blocks_publication():
     s = finals_state()
     s["penalties"] = black(1)
     s["qualification"][0]["matches"][4] = match(5, 5, 15, 20, 0)
-    with pytest.raises(e.CompetitionError, match="no longer match"):
-        e.publish_results(s)
+    with pytest.raises(CompetitionError, match="no longer match"):
+        finals.publish_results(s)
 
 
 def test_audience_standings_include_the_promoted_athlete():
     s = finals_state()
     s["penalties"] = black(4)
-    e.publish_results(s)
+    finals.publish_results(s)
     tournament = SimpleNamespace(id=1, name="t", description="", location="")
     out = projection(tournament, {"finals_format": "round_robin"}, None, s, False)
     rows = out["final_standings"]
@@ -132,7 +134,7 @@ def test_disqualified_athlete_has_no_placement_without_finals():
     s = finals_state()
     s["finals"] = []
     s["penalties"] = black(2)
-    e.publish_results(s, finals_configured=False, resolved_ids=[11, 12, 13, 14, 15, 16])
+    finals.publish_results(s, finals_configured=False, resolved_ids=[11, 12, 13, 14, 15, 16])
     tournament = SimpleNamespace(id=1, name="t", description="", location="")
     out = projection(tournament, {"finals_format": "none"}, None, s, False)
     assert 2 not in s["final_order"]
@@ -166,7 +168,7 @@ def test_black_finalist_leaves_played_final_ties_usable():
         }
     ]
     s["penalties"] = black(1)
-    e.publish_results(s)
+    finals.publish_results(s)
     assert s["final_order"] == [2, 3, 4, 5]
 
 
@@ -190,5 +192,5 @@ def test_black_card_on_a_qualification_match_never_blocks(recorded_before_final)
             )
         ]
     s["penalties"] = [card]
-    e.publish_results(s)
+    finals.publish_results(s)
     assert s["final_order"][:3] == [1, 2, 3]

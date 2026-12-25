@@ -10,7 +10,9 @@ from app.tournaments.models import (
     SwissPlanPairing,
     Tournament,
 )
-from app.tournaments.brackets import bracket_competition as engine
+from app.tournaments.brackets.bracket_errors import CompetitionError
+from app.tournaments.brackets.phases import qualification_pairings as engine
+from app.tournaments.brackets.state import create_competition_state
 from app.tournaments.configuration.bracket_settings import replace_bracket_settings
 from app.tournaments.brackets.competition_store import (
     ensure_bracket,
@@ -129,7 +131,7 @@ def test_invalid_pairing_audit_is_rejected_before_save(setup):
     _configure(session, tournament_id)
     tournament = session.get(Tournament, tournament_id)
     bracket = ensure_bracket(session, tournament, "longsword")
-    state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
     state["capacity"] = 4
     state["participants"] = [
         {"id": index, "name": f"Athlete {index}", "club": f"Club {index}", "active": True}
@@ -137,7 +139,7 @@ def test_invalid_pairing_audit_is_rejected_before_save(setup):
     ]
     engine.generate_round(state, actor="admin", seed="invalid-audit", require_finalists=False)
     state["qualification"][0]["pairing_audit"]["seed"] = ""
-    with pytest.raises(engine.CompetitionError, match="pairing audit is invalid"):
+    with pytest.raises(CompetitionError, match="pairing audit is invalid"):
         save_competition_state(session, bracket, state)
 
 

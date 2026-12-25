@@ -8,26 +8,39 @@ import pytest
 @pytest.mark.parametrize(
     "module_name",
     [
+        "app.tournaments.brackets",
+        "app.tournaments.brackets.action_handlers",
+        "app.tournaments.brackets.action_handlers.participants",
+        "app.tournaments.brackets.action_handlers.rounds_and_matches",
         "app.tournaments.brackets.arena_allocation",
-        "app.tournaments.brackets.bracket_competition",
         "app.tournaments.brackets.bracket_errors",
         "app.tournaments.brackets.club_names",
         "app.tournaments.brackets.competition_actions",
         "app.tournaments.brackets.competition_eligibility",
-        "app.tournaments.brackets.competition_participants",
-        "app.tournaments.brackets.competition_registrations",
         "app.tournaments.brackets.competition_store",
         "app.tournaments.brackets.competition_views",
-        "app.tournaments.brackets.match_scoring",
+        "app.tournaments.brackets.matches",
+        "app.tournaments.brackets.matches.penalties",
+        "app.tournaments.brackets.matches.penalty_effects",
+        "app.tournaments.brackets.matches.scoring",
         "app.tournaments.brackets.models",
-        "app.tournaments.brackets.monomachia",
-        "app.tournaments.brackets.pairing_audit_schema",
-        "app.tournaments.brackets.penalties",
-        "app.tournaments.brackets.penalty_effects",
+        "app.tournaments.brackets.pairing",
+        "app.tournaments.brackets.pairing.audit_schema",
+        "app.tournaments.brackets.pairing.monomachia",
+        "app.tournaments.brackets.pairing.swiss",
+        "app.tournaments.brackets.phases",
+        "app.tournaments.brackets.phases.finals",
+        "app.tournaments.brackets.phases.qualification",
+        "app.tournaments.brackets.phases.qualification_pairings",
+        "app.tournaments.brackets.phases.tie_break_calculations",
+        "app.tournaments.brackets.phases.tie_break_sets",
+        "app.tournaments.brackets.phases.tie_breaks",
+        "app.tournaments.brackets.roster",
+        "app.tournaments.brackets.roster.participants",
+        "app.tournaments.brackets.roster.registrations",
         "app.tournaments.brackets.schemas",
         "app.tournaments.brackets.standings",
-        "app.tournaments.brackets.swiss_pairing",
-        "app.tournaments.brackets.tie_break_sets",
+        "app.tournaments.brackets.state",
         "app.tournaments.configuration.bracket_settings",
         "app.tournaments.configuration.catalog",
         "app.tournaments.configuration.models",
@@ -140,7 +153,17 @@ def test_bracket_models_are_available_from_the_tournament_registry():
 
 
 def test_bracket_engine_and_penalties_share_competition_error():
-    from app.tournaments.brackets import bracket_competition, bracket_errors, penalties
+    from app.tournaments.brackets import bracket_errors
+    from app.tournaments.brackets.matches import penalties
+    from app.tournaments.brackets.phases import qualification_pairings
+    from app.tournaments.routers import bracket_competition
 
+    assert issubclass(
+        qualification_pairings.PairingAuthorizationRequired, bracket_errors.CompetitionError
+    )
+    assert (
+        bracket_competition.PairingAuthorizationRequired
+        is qualification_pairings.PairingAuthorizationRequired
+    )
     assert bracket_competition.CompetitionError is bracket_errors.CompetitionError
     assert penalties.CompetitionError is bracket_errors.CompetitionError

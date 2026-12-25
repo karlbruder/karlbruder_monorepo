@@ -15,7 +15,7 @@ from app.tournaments.brackets.competition_views import (
     points_for,
 )
 from app.tournaments.brackets.schemas import Action
-from app.tournaments.brackets.competition_registrations import (
+from app.tournaments.brackets.roster.registrations import (
     competition_registration_rows,
 )
 from app.tournaments.configuration.bracket_settings import load_bracket_settings
@@ -23,7 +23,10 @@ from app.tournaments.brackets.competition_store import (
     load_competition_state,
 )
 from app.tournaments.configuration.catalog import load_visible_tournament
-from app.tournaments.brackets import bracket_competition as engine
+from app.tournaments.brackets.bracket_errors import CompetitionError
+from app.tournaments.brackets.phases.qualification_pairings import (
+    PairingAuthorizationRequired,
+)
 
 router = APIRouter()
 DB = Annotated[Session, Depends(get_session)]
@@ -114,7 +117,7 @@ def mutate(
         return apply_competition_action(
             tournament_id, discipline, payload, session, admin
         )
-    except engine.PairingAuthorizationRequired as error:
+    except PairingAuthorizationRequired as error:
         raise HTTPException(
             409,
             {
@@ -122,5 +125,5 @@ def mutate(
                 "message": "Pairing authorization required",
             },
         ) from error
-    except engine.CompetitionError as error:
+    except CompetitionError as error:
         raise HTTPException(409, str(error)) from error

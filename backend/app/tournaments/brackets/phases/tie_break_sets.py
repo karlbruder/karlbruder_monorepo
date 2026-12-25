@@ -1,22 +1,29 @@
 """Rank and schedule separate sets of deciding matches."""
 
-from . import bracket_competition as engine
-from .competition_eligibility import disqualified_ids
+from ..bracket_errors import CompetitionError, fail
+from ..competition_eligibility import disqualified_ids
+from ..standings import standings
+from .qualification import qualification_complete
+from .tie_break_calculations import (
+    build_tie_rounds_from_groups,
+    tie_groups,
+    tie_set_groups,
+)
 
 
 def _source_groups(state, phase):
     if phase == "final_ties":
         if not state["finals"] or not all(r["closed"] for r in state["finals"]):
-            engine.fail("Close the regular matches first.")
+            fail("Close the regular matches first.")
         return [
             (None, [competitor_id for _, competitor_id in group])
-            for group in engine.tie_groups(state, "finals")
+            for group in tie_groups(state, "finals")
         ]
-    if not engine.qualification_complete(state):
-        engine.fail("Complete all qualification rounds.")
+    if not qualification_complete(state):
+        fail("Complete all qualification rounds.")
     rows = [
         row
-        for row in engine.standings(state, "qualification")
+        for row in standings(state, "qualification")
         if row["active"] and not row.get("disqualified")
     ]
     tags = sorted({tag for row in rows for tag in row.get("tags", [])})
@@ -36,10 +43,10 @@ def _matches_for_set(state, tie_set, *, require_closed=True):
         for match in round_data["matches"]:
             if match["id"] in tie_set["match_ids"]:
                 if require_closed and not round_data["closed"]:
-                    engine.fail("Complete all matches in the tie-break first.")
+                    fail("Complete all matches in the tie-break first.")
                 matches[match["id"]] = match
     if set(matches) != set(tie_set["match_ids"]):
-        engine.fail(
+        fail(
             "Current ties no longer match the generated tie-break. Invalidate the tie-break and generate it again."
         )
     return [matches[match_id] for match_id in tie_set["match_ids"]]
@@ -50,11 +57,11 @@ def groups_for_set(state, tie_set):
     competitors = sorted(
         {competitor for match in matches for competitor in (match["a"], match["b"])}
     )
-    groups = engine.tie_set_groups(state, tie_set["phase"], competitors, matches)
+    groups = tie_set_groups(state, tie_set["phase"], competitors, matches)
     order = tie_set.get("manual_order")
     if order is not None:
         if len(order) != len(competitors) or set(order) != set(competitors):
-            engine.fail(
+            fail(
                 "Current ties no longer match the generated tie-break. Invalidate the tie-break and generate it again."
             )
         positions = {competitor: index for index, competitor in enumerate(order)}
@@ -62,7 +69,7 @@ def groups_for_set(state, tie_set):
             max(positions[i] for i in left) >= min(positions[i] for i in right)
             for left, right in zip(groups, groups[1:])
         ):
-            engine.fail(
+            fail(
                 "Current ties no longer match the generated tie-break. Invalidate the tie-break and generate it again."
             )
         groups = [[competitor] for competitor in order]
@@ -80,7 +87,7 @@ def validate_source_groups(state, phase):
     sets = [item for item in state.get("tie_break_sets", []) if item["phase"] == phase]
     if not sets:
         if state[phase]:
-            engine.fail(
+            fail(
                 "Current ties no longer match the generated tie-break. Invalidate the tie-break and generate it again."
             )
         return source_groups, sets
@@ -94,7 +101,7 @@ def validate_source_groups(state, phase):
     if sorted(actual, key=str) != sorted(
         [(tag, frozenset(ids)) for tag, ids in source_groups], key=str
     ):
-        engine.fail(
+        fail(
             "Current ties no longer match the generated tie-break. Invalidate the tie-break and generate it again."
         )
     return source_groups, sets
@@ -128,7 +135,7 @@ def _pending_existing(state, phase, sets):
                     if len(members) > 1:
                         child_groups.add(frozenset(members))
             if child_groups != expected:
-                engine.fail(
+                fail(
                     "Current ties no longer match the generated tie-break. Invalidate the tie-break and generate it again."
                 )
         else:
@@ -151,7 +158,7 @@ def pending_groups(state, phase):
     sets = [item for item in state.get("tie_break_sets", []) if item["phase"] == phase]
     if not sets:
         if state[phase]:
-            engine.fail(
+            fail(
                 "Current ties no longer match the generated tie-break. Invalidate the tie-break and generate it again."
             )
         return [(tag, ids, None, 1) for tag, ids in source_groups]
@@ -174,7 +181,7 @@ def pending_groups(state, phase):
             if members != set(ids):
                 continue
             pending.extend(_pending_existing(state, phase, tag_sets))
-        except engine.CompetitionError:
+        except CompetitionError:
             # A stale tag decision must not block an independent tag.
             continue
     return pending
@@ -183,10 +190,10 @@ def pending_groups(state, phase):
 def schedule(state, phase, arenas):
     pending = pending_groups(state, phase)
     if not pending:
-        engine.fail("There is no deciding tie in this phase.")
+        fail("There is no deciding tie in this phase.")
     plans = []
     for tag, ids, previous_id, number in pending:
-        rounds = engine._tie_rounds_from_groups(state, [list(enumerate(ids))], arenas)
+        rounds = build_tie_rounds_from_groups(state, [list(enumerate(ids))], arenas)
         matches = []
         for round_data in rounds:
             round_data["number"] = len(state[phase]) + 1
@@ -239,7 +246,7 @@ def resolved_group_order(state, phase, tag, competitor_ids):
             len(actual_children) != len(set(actual_children))
             or not set(actual_children) <= expected_children
         ):
-            engine.fail(
+            fail(
                 "Current ties no longer match the generated tie-break. Invalidate the tie-break and generate it again."
             )
         ordered = []

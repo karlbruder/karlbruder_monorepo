@@ -9,7 +9,7 @@ from app.auth.dependencies import require_admin
 from app.auth.models import User
 from app.core.db.session import get_session
 from app.tournaments.brackets.schemas import PenaltyDelete, PenaltyWrite
-from app.tournaments.brackets.penalties import (
+from app.tournaments.brackets.matches.penalties import (
     create_penalty,
     delete_penalty,
     update_penalty,
