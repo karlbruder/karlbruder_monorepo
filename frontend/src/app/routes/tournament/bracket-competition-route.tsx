@@ -6,7 +6,7 @@ import { BracketCompetition } from "@/features/brackets/components/bracket-compe
 
 export default function BracketCompetitionRoute() {
   const { t } = useTranslation("competitionRoute");
-  const { tournamentId } = useParams();
+  const { tournamentId, matchId } = useParams();
   const { session, authReady } = useAuthSession();
   const id = Number(tournamentId);
   const role = session?.user.app_metadata?.karlbruder_role;
@@ -16,10 +16,11 @@ export default function BracketCompetitionRoute() {
     <div className="application-page">
       {!authReady ? (
         <p role="status">{t("loading")}</p>
-      ) : Number.isSafeInteger(id) && id > 0 ? (
+      ) : Number.isSafeInteger(id) && id > 0 && (matchId === undefined || (Number.isSafeInteger(Number(matchId)) && Number(matchId) > 0)) ? (
         <BracketCompetition
           key={`${id}:${viewerKey}`}
           id={id}
+          matchId={matchId === undefined ? undefined : Number(matchId)}
           account={session?.user.id}
           viewerKey={viewerKey}
           canManage={role === "admin"}
@@ -35,14 +36,14 @@ export default function BracketCompetitionRoute() {
 // Mounted inside AuthenticatedLayout and StaffLayout; no second footer.
 export function StaffBracketCompetitionRoute() {
   const { t } = useTranslation("competitionRoute");
-  const { tournamentId } = useParams();
+  const { tournamentId, matchId } = useParams();
   const { session, authReady } = useAuthSession();
   const id = Number(tournamentId);
   if (!authReady) return <p role="status">{t("loading")}</p>;
   if (session?.user.app_metadata?.karlbruder_role !== "admin") {
     return <p role="alert">{t("staffOnly")}</p>;
   }
-  if (!Number.isSafeInteger(id) || id <= 0) return <p role="alert">{t("invalidTournament")}</p>;
+  if (!Number.isSafeInteger(id) || id <= 0 || (matchId !== undefined && (!Number.isSafeInteger(Number(matchId)) || Number(matchId) <= 0))) return <p role="alert">{t("invalidTournament")}</p>;
   const account = session.user.id;
-  return <BracketCompetition key={`${id}:${account}:staff`} id={id} admin={account} account={account} viewerKey={`${account}:admin`} />;
+  return <BracketCompetition key={`${id}:${account}:staff`} id={id} matchId={matchId === undefined ? undefined : Number(matchId)} admin={account} account={account} viewerKey={`${account}:admin`} />;
 }

@@ -1,7 +1,7 @@
 # Tournament results
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-24
+**Last updated**: 2026-12-25
 
 Athletes and spectators need to follow matches as they happen and know which scores count. Guild staff need to publish standings and correct mistakes without losing the original result.
 
@@ -20,6 +20,8 @@ Athletes and spectators need to follow matches as they happen and know which sco
 - **RES-011:** Results may show display name, club, category, competition activity, phase, round, Arena, elapsed time, exchanges, scores, sporting sanctions, match status and placement. Exclude registration identifiers, birth dates, private incident context, judge conflict details and staff identity. Apply [PRIV-006 and PRIV-010](consent-and-privacy.md#rules), including safeguards for minors.
 - **RES-012:** Distinguish results pending publication from information that failed to load or refresh. Never present stale information as current or show another event’s results.
 - **RES-013:** Staff may add or replace an HTTPS YouTube match link after confirming permission to publish the video. They can remove the link at any time. These actions remain available after final publication and leave scores unchanged. Permission to publish results alone does not authorize recording or broadcast. See [Monomachia coverage](events/monomachia-2027.md#participation-and-coverage).
+
+- **RES-014:** Opening a match from a competition navigates to a dedicated page identified by its match ID. Staff management and read-only viewing reuse the match detail interface. Direct links and refreshes retain the selected match and discipline. Provide a return path to the competition.
 
 ## Consultation and publication flow
 
@@ -47,6 +49,8 @@ Final publication applies independently of match status. After a correction, do 
 - **RES-AC-012:** A failed save leaves the last accepted score unchanged and alerts staff. A failed refresh tells viewers the information could not be updated.
 - **RES-AC-013:** A public ranking can show club and active or inactive competition status alongside display name and placement. It reveals neither registration confirmation nor payment status.
 - **RES-AC-014:** After publication, staff can replace an authorized video link and then remove it without reopening the result. Reject a new link without confirmation of permission.
+
+- **RES-AC-015:** Open a match from public viewing and staff management. Each navigates to its dedicated match URL without a dialog. Reloading that URL preserves the match and discipline. The return control opens the competition in the selected discipline.
 
 ## Deferred questions
 

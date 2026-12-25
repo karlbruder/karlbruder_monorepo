@@ -28,17 +28,28 @@ function CompetitionPanel({
   admin,
   viewerKey,
   tab,
+  matchId,
 }: {
   id: number;
   modality: string;
   admin?: string;
   viewerKey: string;
   tab: Tab;
+  matchId?: number;
 }) {
   const { t: tr } = useTranslation("competition");
   const { t: tErrors } = useTranslation("competitionErrors");
   const [round, setRound] = useState<number | null>(null);
-  const [detail, setDetail] = useState<Selection | null>(null);
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const competitionPath = admin ? routes.staffTournamentCompetitionHref(id) : routes.tournamentHref(id);
+  const back = () => navigate(`${competitionPath}?${params}`);
+  const openMatch = (selection: Selection) => {
+    const path = admin ? routes.staffTournamentMatchHref(id, selection.match) : routes.tournamentMatchHref(id, selection.match);
+    const search = new URLSearchParams(params);
+    search.set("modality", modality);
+    navigate(`${path}?${search}`);
+  };
   const query = useCompetition(id, modality, viewerKey, admin);
   const mutation = useCompetitionMutation(id, modality, viewerKey, admin);
   const penaltyMutation = usePenaltyMutation(id, modality, viewerKey, admin);
@@ -63,8 +74,10 @@ function CompetitionPanel({
   const penalties = state.penalties ?? [];
   const roundsFor = (kind: Phase) => kind === "tag_ties" ? tagTies : state[kind];
   const selected = state[phase].find(item => item.number === round);
-  const detailRound = detail ? roundsFor(detail.phase).find(item => item.number === detail.round) : undefined;
-  const detailMatch = detailRound?.matches.find(match => match.id === detail?.match);
+  const detailPhase = (["qualification", "finals", "qualification_ties", "final_ties", "tag_ties"] as Phase[])
+    .find(kind => roundsFor(kind).some(item => item.matches.some(match => match.id === matchId)));
+  const detailRound = detailPhase ? roundsFor(detailPhase).find(item => item.matches.some(match => match.id === matchId)) : undefined;
+  const detailMatch = detailRound?.matches.find(match => match.id === matchId);
   const rows = phase === "qualification" ? data.standings : data.final_standings;
   const filtered = selected ? (data.round_standings[`${phase}-${selected.number}`] ?? []) : rows;
   // The final starts at zero, so each table only counts the cards of what it ranks.
@@ -74,9 +87,32 @@ function CompetitionPanel({
     selected ? undefined : state.phase_ids?.[phase],
   );
 
+  if (matchId !== undefined) {
+    if (!detailRound || !detailMatch || !detailPhase) return <section className="bc-panel"><p role="alert">{tr("matchUnavailable")}</p><button onClick={back}>{tr("backToCompetition")}</button></section>;
+    return (
+        <MatchDetail
+          key={matchId}
+          m={detailMatch}
+          round={detailRound}
+          phase={detailPhase}
+          names={names}
+          clubs={clubs}
+          admin={tab === "manage" && !!admin}
+          act={mutation.mutateAsync}
+          busy={mutation.isPending}
+          close={back}
+          points={detailRound.points ?? state.points}
+          timeLimit={detailRound.match_time_limit_seconds ?? data.modalities.find(item => item.modality === modality)?.match_time_limit_seconds ?? 180}
+          penalties={penalties}
+          mutatePenalty={tab === "manage" && admin ? penaltyMutation.mutateAsync : undefined}
+          penaltyBusy={penaltyMutation.isPending}
+        />
+    );
+  }
+
   return (
     <>
-      {(mutation.isError || penaltyMutation.isError) && !detail && <p role="alert" className="bc-error">{tErrors(competitionErrorKey(mutation.error ?? penaltyMutation.error))}</p>}
+      {(mutation.isError || penaltyMutation.isError) && <p role="alert" className="bc-error">{tErrors(competitionErrorKey(mutation.error ?? penaltyMutation.error))}</p>}
       {tab === "manage" && admin ? (
         <CompetitionManage
           key={`${id}-${modality}-${admin}`}
@@ -85,7 +121,7 @@ function CompetitionPanel({
           data={data}
           act={mutation.mutateAsync}
           busy={mutation.isPending}
-          openMatch={setDetail}
+          openMatch={openMatch}
           mutatePenalty={penaltyMutation.mutateAsync}
           penaltyBusy={penaltyMutation.isPending}
         />
@@ -134,7 +170,7 @@ function CompetitionPanel({
                   key={`${phase}-${selected.number}`}
                   round={selected}
                   staff={!!admin}
-                  renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} penalties={penalties} onClick={() => setDetail({ phase, round: selected.number, match: match.id })} />}
+                  renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} penalties={penalties} onClick={() => openMatch({ phase, round: selected.number, match: match.id })} />}
                 />
               </>
             ) : phase === "finals" ? (
@@ -145,7 +181,7 @@ function CompetitionPanel({
                     <RoundArenaMatches
                       round={item}
                       staff={!!admin}
-                      renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} penalties={penalties} onClick={() => setDetail({ phase, round: item.number, match: match.id })} />}
+                      renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} penalties={penalties} onClick={() => openMatch({ phase, round: item.number, match: match.id })} />}
                     />
                   </div>
                 ))}
@@ -164,7 +200,7 @@ function CompetitionPanel({
                     <RoundArenaMatches
                       round={item}
                       staff={!!admin}
-                      renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} penalties={penalties} onClick={() => setDetail({ phase: tiePhase, round: item.number, match: match.id })} />}
+                      renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} penalties={penalties} onClick={() => openMatch({ phase: tiePhase, round: item.number, match: match.id })} />}
                     />
                   </div>
                 ))}
@@ -179,7 +215,7 @@ function CompetitionPanel({
                     <RoundArenaMatches
                       round={item}
                       staff={!!admin}
-                      renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} penalties={penalties} onClick={() => setDetail({ phase: "tag_ties", round: item.number, match: match.id })} />}
+                      renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} penalties={penalties} onClick={() => openMatch({ phase: "tag_ties", round: item.number, match: match.id })} />}
                     />
                   </div>
                 ))}
@@ -192,25 +228,6 @@ function CompetitionPanel({
           </section>
         </div>
       )}
-      {detail && detailRound && detailMatch && (
-        <MatchDetail
-          key={detail.match}
-          m={detailMatch}
-          round={detailRound}
-          phase={detail.phase}
-          names={names}
-          clubs={clubs}
-          admin={tab === "manage" && !!admin}
-          act={mutation.mutateAsync}
-          busy={mutation.isPending}
-          close={() => setDetail(null)}
-          points={detailRound.points ?? state.points}
-          timeLimit={detailRound.match_time_limit_seconds ?? data.modalities.find(item => item.modality === modality)?.match_time_limit_seconds ?? 180}
-          penalties={penalties}
-          mutatePenalty={tab === "manage" && admin ? penaltyMutation.mutateAsync : undefined}
-          penaltyBusy={penaltyMutation.isPending}
-        />
-      )}
     </>
   );
 }
@@ -221,19 +238,21 @@ export function BracketCompetition({
   account,
   viewerKey,
   canManage = false,
+  matchId,
 }: {
   id: number;
   admin?: string;
   account?: string;
   viewerKey: string;
   canManage?: boolean;
+  matchId?: number;
 }) {
   const { t: tr } = useTranslation("competition");
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const overview = useCompetitionOverview(id, viewerKey);
   const requested = params.get("view");
-  const tab = admin ? "manage" : competitionAreas.find(area => area.id === requested && area.id !== "manage")?.id;
+  const tab = admin ? "manage" : competitionAreas.find(area => area.id === requested && area.id !== "manage")?.id ?? (matchId !== undefined ? "qualification" : undefined);
   const Container = admin ? "section" : "main";
   const backPath = admin ? routes.staffTournamentHref(id) : routes.tournaments;
   const choose = (view?: Tab, modality?: string) => {
@@ -264,7 +283,9 @@ export function BracketCompetition({
         </div>
         <div className="bc-hero-emblem" aria-hidden="true">⚔</div>
       </header>
-      {!tab ? (
+      {matchId !== undefined ? (
+        current ? <CompetitionPanel key={`${id}-${current}-${viewerKey}-${matchId}`} id={id} modality={current} admin={admin} viewerKey={viewerKey} tab={tab ?? "qualification"} matchId={matchId} /> : <p role="alert">{tr("matchUnavailable")}</p>
+      ) : !tab ? (
         <TournamentOverview
           t={tournament}
           account={account}

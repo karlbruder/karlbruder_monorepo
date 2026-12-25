@@ -1,5 +1,7 @@
 export const competitionTranslations = {
   "pt": {
+    "matchUnavailable": "Luta indisponível.",
+    "backToCompetition": "Voltar à competição",
     "roundCountExceedsCompleted": "Informe um número inteiro maior que {{completed}}. Para encerrar agora, use o encerramento antecipado.",
     "roundCountPositive": "Informe um número inteiro maior que zero.",
     "qualificationRoundCount": "Quantidade de rodadas classificatórias",
@@ -558,6 +560,8 @@ export const competitionTranslations = {
     "signInToViewDocument": "Entre na sua conta para consultar este documento."
   },
   "en": {
+    "matchUnavailable": "Match unavailable.",
+    "backToCompetition": "Back to competition",
     "roundCountExceedsCompleted": "Enter a whole number greater than {{completed}}. To end now, use early completion.",
     "roundCountPositive": "Enter a whole number greater than zero.",
     "qualificationRoundCount": "Number of qualification rounds",

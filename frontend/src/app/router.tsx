@@ -71,6 +71,8 @@ export default function AppRouter() {
           element={<RegistrationRoute />}
         />
 
+        <Route path={routes.tournamentMatch} element={<BracketCompetitionRoute />} />
+
         {/* Authentication */}
 
         <Route
@@ -127,6 +129,8 @@ export default function AppRouter() {
               path={routes.staffTournamentAdd}
               element={<BracketsCreateRoute />}
             />
+
+            <Route path={routes.staffTournamentMatch} element={<StaffBracketCompetitionRoute />} />
 
             {/* Tournament administration */}
 

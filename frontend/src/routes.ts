@@ -5,6 +5,10 @@ function segment(value: string | number) {
 export const routes = {
   home: "/",
   tournaments: "/tournaments",
+  tournamentMatch: "/tournaments/:tournamentId/matches/:matchId",
+  tournamentMatchHref: (tournamentId: string | number, matchId: string | number) => `/tournaments/${segment(tournamentId)}/matches/${segment(matchId)}`,
+  staffTournamentMatch: "/staff/tournaments/:tournamentId/competition/matches/:matchId",
+  staffTournamentMatchHref: (tournamentId: string | number, matchId: string | number) => `/staff/tournaments/${segment(tournamentId)}/competition/matches/${segment(matchId)}`,
   tournament: "/tournaments/:tournamentId",
   tournamentHref: (tournamentId: string | number) => `/tournaments/${segment(tournamentId)}`,
   legacyTournamentRegistration: "/tournaments/registration",

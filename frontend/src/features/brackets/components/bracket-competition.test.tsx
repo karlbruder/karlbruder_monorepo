@@ -324,11 +324,11 @@ it("asks before closing a match with unsaved scoring changes", () => {
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={close} points={{ limbs: 1, torso: 2, head: 3 }} />);
   fireEvent.click(screen.getByRole("button", { name: "Reiniciar assalto" }));
-  fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes da luta" }));
+  fireEvent.click(screen.getByRole("button", { name: /Voltar à competição/ }));
   expect(confirm).toHaveBeenCalled();
   expect(close).not.toHaveBeenCalled();
   confirm.mockReturnValue(true);
-  fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes da luta" }));
+  fireEvent.click(screen.getByRole("button", { name: /Voltar à competição/ }));
   expect(close).toHaveBeenCalledTimes(1);
 });
 
