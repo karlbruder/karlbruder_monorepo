@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.tournaments.brackets.pairing.audit_schema import PairingAudit, validate_pairing_audit
-from app.tournaments.brackets.phases import qualification_pairings as engine
+from app.tournaments.brackets.phases import qualification_pairings
 from app.tournaments.brackets.state import create_competition_state
 from app.tournaments.brackets.pairing import swiss
 
@@ -37,7 +37,7 @@ def all_matchings(vertices):
 
 def test_generated_pairing_audit_matches_the_stored_schema():
     state = make_state(5)
-    engine.generate_round(state, actor="admin", seed="schema-generate")
+    qualification_pairings.generate_round(state, actor="admin", seed="schema-generate")
     validated = validate_pairing_audit(state["qualification"][0]["pairing_audit"])
     assert validated["seed"] == "schema-generate"
     assert validated["generated"]["bye"] is not None
@@ -49,9 +49,9 @@ def test_generated_pairing_audit_matches_the_stored_schema():
 
 def test_edited_pairing_audit_keeps_original_and_edit_history():
     state = make_state(8)
-    engine.generate_round(state, actor="admin-1", seed="schema-edit")
+    qualification_pairings.generate_round(state, actor="admin-1", seed="schema-edit")
     original_pairs = state["qualification"][0]["pairing_audit"]["generated"]["pairs"]
-    context = engine.pairing_context({**state, "qualification": []}, "schema-edit")
+    context = qualification_pairings.pairing_context({**state, "qualification": []}, "schema-edit")
     proposal = next(
         matching
         for matching in all_matchings(list(range(8)))
@@ -61,7 +61,7 @@ def test_edited_pairing_audit_keeps_original_and_edit_history():
     state["qualification"][0]["pairing_audit"] = validate_pairing_audit(
         state["qualification"][0]["pairing_audit"]
     )
-    engine.edit_pairing(state, 1, proposal, None, actor="admin-2")
+    qualification_pairings.edit_pairing(state, 1, proposal, None, actor="admin-2")
     validated = validate_pairing_audit(state["qualification"][0]["pairing_audit"])
     assert validated["method"] == "manual"
     assert validated["original"]["generated"]["pairs"] == original_pairs
@@ -70,7 +70,7 @@ def test_edited_pairing_audit_keeps_original_and_edit_history():
 
 def test_pairing_audit_rejects_unknown_fields():
     state = make_state(4)
-    engine.generate_round(state, actor="admin", seed="schema-extra")
+    qualification_pairings.generate_round(state, actor="admin", seed="schema-extra")
     payload = dict(state["qualification"][0]["pairing_audit"])
     payload["unexpected"] = True
     with pytest.raises(ValidationError):
@@ -79,7 +79,7 @@ def test_pairing_audit_rejects_unknown_fields():
 
 def test_pairing_audit_accepts_the_legacy_school_conflicts_key():
     state = make_state(4)
-    engine.generate_round(state, actor="admin", seed="schema-legacy")
+    qualification_pairings.generate_round(state, actor="admin", seed="schema-legacy")
     payload = dict(state["qualification"][0]["pairing_audit"])
     payload["input"] = dict(payload["input"])
     payload["input"]["school_conflicts"] = payload["input"].pop("club_conflicts")
@@ -90,7 +90,7 @@ def test_pairing_audit_accepts_the_legacy_school_conflicts_key():
 
 def test_pairing_audit_rejects_a_missing_seed():
     state = make_state(4)
-    engine.generate_round(state, actor="admin", seed="schema-missing")
+    qualification_pairings.generate_round(state, actor="admin", seed="schema-missing")
     payload = dict(state["qualification"][0]["pairing_audit"])
     payload.pop("seed")
     with pytest.raises(ValidationError):

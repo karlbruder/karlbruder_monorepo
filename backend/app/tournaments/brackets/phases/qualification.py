@@ -1,9 +1,53 @@
-"""Qualification completion and finalist cut calculations."""
+"""Qualification round target, completion, and finalist cut."""
+
+from datetime import datetime, timezone
 
 from ..bracket_errors import fail
 from ..matches.scoring import first_blood_competitor
 from ..pairing.monomachia import FINALIST_COUNT
 from ..standings import standings
+
+
+def update_round_target(state):
+    """Use the configured count, or calculate the default before qualification."""
+    rounds = state["qualification"]
+    if state["completed"] or state["finals"] or state.get("qualification_ties"):
+        return
+    if state.get("qualification_round_count") is not None:
+        return
+    size = state.get("capacity")
+    if size is None or size < 2:
+        state["qualification_round_count"] = None
+        return
+    state["qualification_round_count"] = max((size - 1).bit_length(), len(rounds))
+
+
+def finish_qualification_early(state, *, confirmed, actor):
+    if not confirmed:
+        fail("Confirm the early end of qualification.")
+    if (
+        state["completed"]
+        or state["finals"]
+        or state.get("qualification_ties")
+        or state.get("qualification_early_finish")
+    ):
+        fail("Qualification has already ended.")
+    rounds = state["qualification"]
+    if not rounds or not all(round_["closed"] for round_ in rounds):
+        fail("Close the current round before ending qualification.")
+    update_round_target(state)
+    if (
+        not state["qualification_round_count"]
+        or len(rounds) >= state["qualification_round_count"]
+    ):
+        fail("Qualification has completed the planned rounds.")
+    state["qualification_early_finish"] = {
+        "actor": actor,
+        "at": datetime.now(timezone.utc).isoformat(),
+        "completed_rounds": len(rounds),
+        "planned_rounds": state["qualification_round_count"],
+    }
+    state.pop("swiss_plan", None)
 
 
 def qualification_complete(state):

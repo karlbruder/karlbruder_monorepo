@@ -7,7 +7,7 @@ import pytest
 
 from app.tournaments.brackets.bracket_errors import CompetitionError
 from app.tournaments.brackets.pairing import swiss
-from app.tournaments.brackets.phases import qualification_pairings as engine
+from app.tournaments.brackets.phases import qualification, qualification_pairings
 from app.tournaments.brackets.standings import standings
 from app.tournaments.brackets.state import create_competition_state
 
@@ -25,11 +25,11 @@ def make_state(n):
 
 def close(state):
     round_ = state["qualification"][-1]
-    engine.validate_pairing_publication(state, round_)
+    qualification_pairings.validate_pairing_publication(state, round_)
     for m in round_["matches"]:
         m.update(confirmed=True, score_a=3, score_b=1)
     round_.update(published=True, closed=True)
-    engine.update_round_target(state)
+    qualification.update_round_target(state)
 
 
 def all_matchings(vertices):
@@ -44,8 +44,8 @@ def all_matchings(vertices):
 
 def test_lexicographic_global_optimum_matches_exhaustive_small_graph():
     state = make_state(8)
-    engine.update_round_target(state)
-    ctx = engine.pairing_context(state, "lex-seed")
+    qualification.update_round_target(state)
+    ctx = qualification_pairings.pairing_context(state, "lex-seed")
     costs = swiss.eligible_edges(ctx, True)
     actual = swiss.matching(ctx["vertices"], costs)
     expected = min(swiss.total_cost(p, costs) for p in all_matchings(ctx["vertices"]) if all(e in costs for e in p))
@@ -61,7 +61,7 @@ def test_same_seed_reproducible_with_same_clubs():
     second = deepcopy(first)
     second["participants"].reverse()
     for state in (first, second):
-        engine.generate_round(state, seed="same-seed")
+        qualification_pairings.generate_round(state, seed="same-seed")
     assert first["qualification"][0]["pairing_audit"]["generated"] == second["qualification"][0]["pairing_audit"]["generated"]
     assert first["swiss_plan"] == second["swiss_plan"]
 
@@ -71,7 +71,7 @@ def test_first_round_prefers_different_clubs_over_similar_experience():
     for i, player in enumerate(state["participants"]):
         player["club"] = "A" if i < 4 else "B"
         player["experience"] = 1 if i < 4 else 10
-    engine.generate_round(state, seed="different-clubs")
+    qualification_pairings.generate_round(state, seed="different-clubs")
     clubs = {p["id"]: p["club"] for p in state["participants"]}
     round_ = state["qualification"][0]
     assert all(clubs[m["a"]] != clubs[m["b"]] for m in round_["matches"])
@@ -84,7 +84,7 @@ def test_first_round_minimizes_unavoidable_same_club_matches():
     state = make_state(8)
     for i, player in enumerate(state["participants"]):
         player["club"] = "Karlbruder" if i < 6 else "Outra"
-    engine.generate_round(state, seed="unbalanced-clubs")
+    qualification_pairings.generate_round(state, seed="unbalanced-clubs")
     matches = state["qualification"][0]["matches"]
     assert sum((m["a"] < 6) == (m["b"] < 6) for m in matches) == 2
 
@@ -107,14 +107,14 @@ def test_club_aliases_or_high_similarity_are_avoided_but_allowed_in_first_round(
     state = make_state(8)
     state["participants"][0]["club"] = first
     state["participants"][1]["club"] = second
-    engine.update_round_target(state)
-    ctx = engine.pairing_context(state, "aliases")
+    qualification.update_round_target(state)
+    ctx = qualification_pairings.pairing_context(state, "aliases")
     pair = swiss.edge(0, 1)
     assert pair in ctx["club_conflicts"]
     assert pair in swiss.eligible_edges(ctx, True)
     assert pair in swiss.eligible_edges(ctx, False)
     assert pair in swiss.eligible_edges(ctx, True, first_round=False)
-    engine.generate_round(state, seed="aliases")
+    qualification_pairings.generate_round(state, seed="aliases")
     assert all(swiss.edge(m["a"], m["b"]) != pair for m in state["qualification"][0]["matches"])
     assert swiss.validate_plan(ctx, [swiss.encode(r["pairs"], r["bye"]) for r in state["qualification"][0]["pairing_audit"]["certificate"]])
 
@@ -124,7 +124,7 @@ def test_experience_is_minimized_after_club_restriction_and_unknown_is_not_zero(
     for i, player in enumerate(state["participants"]):
         player.update(club="A" if i < 4 else "B", experience=(i % 4) * 5,
                       experience_known=True)
-    engine.generate_round(state, seed="experience")
+    qualification_pairings.generate_round(state, seed="experience")
     players = {p["id"]: p for p in state["participants"]}
     for match in state["qualification"][0]["matches"]:
         a, b = players[match["a"]], players[match["b"]]
@@ -139,7 +139,7 @@ def test_known_experience_is_compared_when_other_athletes_have_no_information():
     for i, player in enumerate(state["participants"]):
         player.update(club=str(i), experience_known=i < 4,
                       experience=[1, 2, 10, 11, None, None, None, None][i])
-    engine.generate_round(state, seed="partially-known")
+    qualification_pairings.generate_round(state, seed="partially-known")
     pairs = {swiss.edge(m["a"], m["b"]) for m in state["qualification"][0]["matches"]}
     assert {(0, 1), (2, 3)} <= pairs
 
@@ -150,8 +150,8 @@ def test_first_round_normalizes_clubs_and_ignores_missing_clubs_and_bye():
     state["participants"][1]["club"] = "  KARLBRUDER  "
     state["participants"][2]["club"] = ""
     state["participants"][3]["club"] = ""
-    engine.update_round_target(state)
-    ctx = engine.pairing_context(state, "club-name")
+    qualification.update_round_target(state)
+    ctx = qualification_pairings.pairing_context(state, "club-name")
     assert ctx["costs"][swiss.edge(0, 1)][4] == 1
     assert ctx["costs"][swiss.edge(2, 3)][4] == 0
     assert ctx["costs"][swiss.edge(0, swiss.BYE)][4] == 0
@@ -159,15 +159,15 @@ def test_first_round_normalizes_clubs_and_ignores_missing_clubs_and_bye():
 
 def test_club_has_no_effect_after_first_round():
     first = make_state(8)
-    engine.generate_round(first, seed="first-round")
+    qualification_pairings.generate_round(first, seed="first-round")
     close(first)
     second = deepcopy(first)
     for player in second["participants"]:
         player["club"] = "Same club"
-    assert (engine.pairing_context(first, "round-two")["costs"]
-            == engine.pairing_context(second, "round-two")["costs"])
+    assert (qualification_pairings.pairing_context(first, "round-two")["costs"]
+            == qualification_pairings.pairing_context(second, "round-two")["costs"])
     for state in (first, second):
-        engine.generate_round(state, seed="round-two")
+        qualification_pairings.generate_round(state, seed="round-two")
     a = first["qualification"][1]["pairing_audit"]
     b = second["qualification"][1]["pairing_audit"]
     assert a["generated"] == b["generated"]
@@ -181,7 +181,7 @@ def test_bye_never_repeats_when_viable():
     state = make_state(9)
     byes = set()
     for _ in range(4):
-        engine.generate_round(state, seed="bye-seed")
+        qualification_pairings.generate_round(state, seed="bye-seed")
         bye = state["qualification"][-1]["bye"]
         assert bye not in byes
         byes.add(bye)
@@ -192,7 +192,7 @@ def test_bye_never_repeats_when_viable():
 def test_small_field_can_complete_without_rematches():
     state = make_state(6)
     for _ in range(3):
-        engine.generate_round(state, seed="small-field")
+        qualification_pairings.generate_round(state, seed="small-field")
         assert state["qualification"][-1]["pairing_audit"]["rematches"] == 0
         close(state)
     assert state["qualification_round_count"] == 3
@@ -201,25 +201,25 @@ def test_small_field_can_complete_without_rematches():
 def test_custom_round_count_can_use_authorized_rematches_when_needed():
     state = make_state(4)
     state["qualification_round_count"] = 7
-    with pytest.raises(engine.PairingAuthorizationRequired):
-        engine.generate_round(state, seed="custom")
-    engine.generate_round(state, allow_rematches=True, actor="admin", seed="custom")
+    with pytest.raises(qualification_pairings.PairingAuthorizationRequired):
+        qualification_pairings.generate_round(state, seed="custom")
+    qualification_pairings.generate_round(state, allow_rematches=True, actor="admin", seed="custom")
     assert state["qualification_round_count"] == 7
     assert state["qualification"][0]["pairing_audit"]["authorized_by"] == "admin"
 
 
 def test_manual_edit_validates_and_preserves_audit():
     state = make_state(8)
-    engine.generate_round(state, actor="admin-1", seed="edit")
+    qualification_pairings.generate_round(state, actor="admin-1", seed="edit")
     original = state["qualification"][0]["pairing_audit"]["generated"]
     with pytest.raises(CompetitionError, match="exactly once"):
-        engine.edit_pairing(state, 1, [[0, 1]]*4, None, actor="admin-2")
+        qualification_pairings.edit_pairing(state, 1, [[0, 1]]*4, None, actor="admin-2")
     assert state["qualification"][0]["pairing_audit"]["generated"] == original
-    ctx = engine.pairing_context({**state, "qualification": []}, "edit")
+    ctx = qualification_pairings.pairing_context({**state, "qualification": []}, "edit")
     proposal = next(p for p in all_matchings(list(range(8)))
                     if [list(e) for e in p] != original["pairs"]
                     and swiss.validate_round(ctx, p, True))
-    engine.edit_pairing(state, 1, proposal, None, actor="admin-2")
+    qualification_pairings.edit_pairing(state, 1, proposal, None, actor="admin-2")
     audit = state["qualification"][0]["pairing_audit"]
     assert audit["method"] == "manual"
     assert audit["original"]["generated"] == original
@@ -227,10 +227,10 @@ def test_manual_edit_validates_and_preserves_audit():
     assert audit["generated"]["pairs"] == [list(e) for e in proposal]
     close(state)
     with pytest.raises(CompetitionError, match="draft"):
-        engine.edit_pairing(state, 1, proposal, None, actor="admin-2")
-    engine.generate_round(state, seed="round2")
-    with pytest.raises(engine.PairingAuthorizationRequired):
-        engine.edit_pairing(state, 2, proposal, None, actor="admin-2")
+        qualification_pairings.edit_pairing(state, 1, proposal, None, actor="admin-2")
+    qualification_pairings.generate_round(state, seed="round2")
+    with pytest.raises(qualification_pairings.PairingAuthorizationRequired):
+        qualification_pairings.edit_pairing(state, 2, proposal, None, actor="admin-2")
     assert state["qualification"][1]["pairing_audit"]["rematches"] == 0
 
 
@@ -271,36 +271,36 @@ def test_lookahead_rejects_local_optimum_that_would_leave_odd_cycles():
 
 def test_legacy_draft_requires_revalidation_and_tampered_certificate_blocks_publish():
     state = make_state(8)
-    engine.generate_round(state, seed="legacy")
+    qualification_pairings.generate_round(state, seed="legacy")
     round_ = state["qualification"][0]
     round_.pop("pairing_audit")
     with pytest.raises(CompetitionError, match="draft is outdated"):
-        engine.validate_pairing_publication(state,round_)
-    engine.edit_pairing(state,1,[(m["a"],m["b"]) for m in round_["matches"]],None,actor="admin")
-    engine.validate_pairing_publication(state,round_)
+        qualification_pairings.validate_pairing_publication(state,round_)
+    qualification_pairings.edit_pairing(state,1,[(m["a"],m["b"]) for m in round_["matches"]],None,actor="admin")
+    qualification_pairings.validate_pairing_publication(state,round_)
     state["swiss_plan"] = []
     with pytest.raises(CompetitionError, match="future rounds"):
-        engine.validate_pairing_publication(state,round_)
+        qualification_pairings.validate_pairing_publication(state,round_)
 
 
 def test_absence_does_not_extend_qualification():
     state = make_state(8)
-    engine.generate_round(state, seed="absence")
+    qualification_pairings.generate_round(state, seed="absence")
     round_ = state["qualification"][0]
-    engine.validate_pairing_publication(state,round_)
+    qualification_pairings.validate_pairing_publication(state,round_)
     for m in round_["matches"]:
         m.update(confirmed=True,score_a=3,score_b=1)
     round_["matches"][0]["outcome"] = "a_absent"
     round_.update(closed=True,published=True)
-    engine.update_round_target(state)
+    qualification.update_round_target(state)
     assert state["qualification_round_count"] == 3
-    engine.generate_round(state)
+    qualification_pairings.generate_round(state)
 
 
 def test_odd_integer_field_assigns_a_bye():
     """Integer competitor IDs must pair with the bye sentinel on an odd field."""
     state = make_state(5)
-    engine.generate_round(state, seed="odd-integer-field")
+    qualification_pairings.generate_round(state, seed="odd-integer-field")
     round_ = state["qualification"][0]
     paired = [competitor_id for match in round_["matches"] for competitor_id in (match["a"], match["b"])]
     assert len(round_["matches"]) == 2
@@ -311,7 +311,7 @@ def test_odd_integer_field_assigns_a_bye():
 
 def test_disabling_opponent_preference_removes_first_round_club_cost():
     state = make_state(8)
-    engine.update_round_target(state)
-    assert engine.pairing_context(state, "clubs")["club_conflicts"]
+    qualification.update_round_target(state)
+    assert qualification_pairings.pairing_context(state, "clubs")["club_conflicts"]
     state["avoid_club_opponents"] = False
-    assert not engine.pairing_context(state, "clubs")["club_conflicts"]
+    assert not qualification_pairings.pairing_context(state, "clubs")["club_conflicts"]

@@ -11,7 +11,7 @@ from app.tournaments.models import (
     Tournament,
 )
 from app.tournaments.brackets.bracket_errors import CompetitionError
-from app.tournaments.brackets.phases import qualification_pairings as engine
+from app.tournaments.brackets.phases import qualification_pairings
 from app.tournaments.brackets.state import create_competition_state
 from app.tournaments.configuration.bracket_settings import replace_bracket_settings
 from app.tournaments.brackets.competition_store import (
@@ -137,7 +137,7 @@ def test_invalid_pairing_audit_is_rejected_before_save(setup):
         {"id": index, "name": f"Athlete {index}", "club": f"Club {index}", "active": True}
         for index in range(4)
     ]
-    engine.generate_round(state, actor="admin", seed="invalid-audit", require_finalists=False)
+    qualification_pairings.generate_round(state, actor="admin", seed="invalid-audit", require_finalists=False)
     state["qualification"][0]["pairing_audit"]["seed"] = ""
     with pytest.raises(CompetitionError, match="pairing audit is invalid"):
         save_competition_state(session, bracket, state)

@@ -5,7 +5,11 @@ from urllib.parse import urlparse
 
 from app.tournaments.brackets.bracket_errors import fail
 from app.tournaments.brackets.matches import scoring as match_scoring
-from app.tournaments.brackets.phases import qualification_pairings, tie_break_sets
+from app.tournaments.brackets.phases import (
+    qualification,
+    qualification_pairings,
+    tie_break_sets,
+)
 from app.tournaments.brackets.arena_allocation import refresh_draft_arenas
 from app.tournaments.brackets.competition_eligibility import (
     apply_published_walkovers,
@@ -108,7 +112,7 @@ def apply_round_or_match_action(session, state, payload, settings, option, point
             fail("Publish the round and confirm all matches.")
         round_data["closed"] = True
         if payload.phase == "qualification":
-            qualification_pairings.update_round_target(state)
+            qualification.update_round_target(state)
     else:
         match = next(
             (item for item in round_data["matches"] if item["id"] == payload.match_id),

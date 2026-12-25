@@ -7,11 +7,11 @@ from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.supabase.roles import get_application_role
 from app.tournaments.brackets.schemas import Action
 from app.tournaments.brackets.models import Phase, TieBreak, TieBreakMatch, TieBreakPlacement
-from app.tournaments.brackets.action_handlers.participants import (
+from app.tournaments.brackets.roster.actions import (
     add_competition_participants,
     change_competition_attendance,
 )
-from app.tournaments.brackets.action_handlers.rounds_and_matches import (
+from app.tournaments.brackets.matches.round_actions import (
     apply_round_or_match_action,
     reopen_match,
 )
@@ -27,7 +27,12 @@ from app.tournaments.brackets.competition_store import (
 )
 from app.tournaments.configuration.catalog import load_visible_tournament
 from app.tournaments.brackets.bracket_errors import CompetitionError, fail
-from app.tournaments.brackets.phases import finals, qualification_pairings, tie_break_sets
+from app.tournaments.brackets.phases import (
+    finals,
+    qualification,
+    qualification_pairings,
+    tie_break_sets,
+)
 from app.tournaments.brackets.competition_eligibility import (
     clear_publication,
     detach_discarded_penalties,
@@ -121,7 +126,7 @@ def apply_competition_action(
         elif action == "finish_qualification_early":
             if qualification_format == "none":
                 fail("The qualification phase is not configured.")
-            qualification_pairings.finish_qualification_early(
+            qualification.finish_qualification_early(
                 state, confirmed=p.confirm_early_finish, actor=str(admin.id)
             )
         elif action in ("add", "import", "import_csv"):

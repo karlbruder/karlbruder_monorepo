@@ -11,20 +11,7 @@ from ..pairing import swiss
 from ..pairing.monomachia import FINALIST_COUNT
 from ..standings import standings
 from ..state import create_match_state
-
-
-def update_round_target(state):
-    """Use the configured count, or calculate the default before qualification."""
-    rounds = state["qualification"]
-    if state["completed"] or state["finals"] or state.get("qualification_ties"):
-        return
-    if state.get("qualification_round_count") is not None:
-        return
-    size = state.get("capacity")
-    if size is None or size < 2:
-        state["qualification_round_count"] = None
-        return
-    state["qualification_round_count"] = max((size - 1).bit_length(), len(rounds))
+from .qualification import update_round_target
 
 
 class PairingAuthorizationRequired(CompetitionError):
@@ -133,34 +120,6 @@ def generate_round(
         state["qualification_field_size"] = len(ctx["ids"])
     state["qualification_round_count"] = working["qualification_round_count"]
     state["swiss_plan"] = plan
-
-
-def finish_qualification_early(state, *, confirmed, actor):
-    if not confirmed:
-        fail("Confirm the early end of qualification.")
-    if (
-        state["completed"]
-        or state["finals"]
-        or state.get("qualification_ties")
-        or state.get("qualification_early_finish")
-    ):
-        fail("Qualification has already ended.")
-    rounds = state["qualification"]
-    if not rounds or not all(round_["closed"] for round_ in rounds):
-        fail("Close the current round before ending qualification.")
-    update_round_target(state)
-    if (
-        not state["qualification_round_count"]
-        or len(rounds) >= state["qualification_round_count"]
-    ):
-        fail("Qualification has completed the planned rounds.")
-    state["qualification_early_finish"] = {
-        "actor": actor,
-        "at": datetime.now(timezone.utc).isoformat(),
-        "completed_rounds": len(rounds),
-        "planned_rounds": state["qualification_round_count"],
-    }
-    state.pop("swiss_plan", None)
 
 
 def edit_pairing(state, round_number, pairs, bye, *, allow_rematches=False, actor=None):

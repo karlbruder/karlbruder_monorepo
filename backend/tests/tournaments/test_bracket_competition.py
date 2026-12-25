@@ -9,7 +9,7 @@ from app.tournaments.brackets.phases import (
     tie_break_calculations,
     tie_breaks,
 )
-from app.tournaments.brackets.phases import qualification_pairings as e
+from app.tournaments.brackets.phases import qualification_pairings
 from app.tournaments.brackets.standings import standings
 from app.tournaments.brackets.state import create_competition_state, create_match_state
 
@@ -32,10 +32,10 @@ def state(n):
 
 def generate(s):
     try:
-        e.generate_round(s, seed="test-seed")
-    except e.PairingAuthorizationRequired:
+        qualification_pairings.generate_round(s, seed="test-seed")
+    except qualification_pairings.PairingAuthorizationRequired:
         assert len([p for p in s["participants"] if p["active"]]) < 8
-        e.generate_round(
+        qualification_pairings.generate_round(
             s, allow_rematches=True, actor="test-organizer", seed="test-seed"
         )
 
@@ -76,10 +76,10 @@ def test_swiss_round_count_follows_configured_capacity(n, qualification_round_co
             assert pair not in seen
             seen.add(pair)
         finish_round(s, r)
-    e.update_round_target(s)
+    qualification.update_round_target(s)
     assert s["qualification_round_count"] == qualification_round_count
     with pytest.raises(CompetitionError):
-        e.generate_round(s)
+        qualification_pairings.generate_round(s)
 
 
 def test_exact_win_credit_and_bye():
@@ -111,7 +111,7 @@ def test_unclosed_round_blocks_next_round():
     s = state(4)
     generate(s)
     with pytest.raises(CompetitionError):
-        e.generate_round(s)
+        qualification_pairings.generate_round(s)
 
 
 def _closed_qualification_match(match_id, a, b, score_a, score_b, first_side=None):
@@ -314,7 +314,7 @@ def test_field_size_is_fixed_when_qualification_begins():
     generate(s)
     finish_round(s, s["qualification"][-1])
     s["participants"][0]["active"] = False
-    e.update_round_target(s)
+    qualification.update_round_target(s)
     assert s["qualification_field_size"] == 9
     assert s["qualification_round_count"] == 4
 
@@ -325,7 +325,7 @@ def test_existing_rounds_are_not_discarded_when_new_target_is_lower():
         {"number": number, "closed": True, "matches": [], "bye": None}
         for number in range(1, 4)
     ]
-    e.update_round_target(s)
+    qualification.update_round_target(s)
     assert s["qualification_round_count"] == 3
 
 
@@ -333,7 +333,7 @@ def test_existing_rounds_are_not_discarded_when_new_target_is_lower():
 def test_configured_round_count_overrides_default(configured):
     s = state(4)
     s["qualification_round_count"] = configured
-    e.update_round_target(s)
+    qualification.update_round_target(s)
     assert s["qualification_round_count"] == configured
 
 
@@ -341,7 +341,7 @@ def test_started_legacy_competition_keeps_its_existing_target():
     s = state(4)
     s["qualification"] = [{"number": 1, "closed": True, "matches": [], "bye": None}]
     s["qualification_round_count"] = 7
-    e.update_round_target(s)
+    qualification.update_round_target(s)
     assert s["qualification_round_count"] == 7
 
 
@@ -364,14 +364,14 @@ def test_arena_allocation_changes_per_round_without_rewriting_history():
         {"number": 2, "club": "1", "judge_name": "Juiz 2"},
         {"number": 3, "club": "2", "judge_name": "Juiz 3"},
     ]
-    e.generate_round(s, seed="arena-round-1", arenas=arenas)
+    qualification_pairings.generate_round(s, seed="arena-round-1", arenas=arenas)
     first = s["qualification"][0]
     assert sorted({m["arena_number"] for m in first["matches"]}) == [1, 2, 3]
     finish_round(s, first)
     from copy import deepcopy
 
     saved = deepcopy(first)
-    e.generate_round(s, seed="arena-round-2", arenas=arenas[:2])
+    qualification_pairings.generate_round(s, seed="arena-round-2", arenas=arenas[:2])
     assert s["qualification"][0] == saved
     second = s["qualification"][1]
     assert len(second["arenas"]) == 2
@@ -380,7 +380,7 @@ def test_arena_allocation_changes_per_round_without_rewriting_history():
         2,
     ]
     pairs = [(m["a"], m["b"]) for m in second["matches"]]
-    e.edit_pairing(s, 2, pairs, second["bye"], actor="arena-test")
+    qualification_pairings.edit_pairing(s, 2, pairs, second["bye"], actor="arena-test")
     assert len(second["arenas"]) == 2
     assert all("arena_number" in m for m in second["matches"])
 

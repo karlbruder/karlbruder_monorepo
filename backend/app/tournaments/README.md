@@ -558,10 +558,16 @@ shows the relationships and ownership boundaries.
 Each area exports its own models. `models/__init__.py` also collects them so
 Alembic can load all tournament tables.
 
-Within `brackets/`, `roster/` prepares competitors, `pairing/` builds pairings,
-`phases/` handles qualification, finals, and tie-break decisions, and `matches/`
-owns scoring and penalty workflows. The action dispatcher keeps the tournament
-lock, revision check, and transaction around the selected workflow. The store
+Within `brackets/`:
+
+- `roster/` prepares competitors and applies import and attendance actions.
+- `pairing/` holds the Swiss and final pairing algorithms. They do not change
+  competition state.
+- `phases/` changes state for qualification rounds, finals, and tie-breaks.
+- `matches/` owns scoring, penalties, and round and match actions.
+
+`competition_actions.py` keeps the tournament lock, revision check, and
+transaction around the selected workflow. Workflows do not commit. The store
 maps competition state to the bracket records.
 
 `routers/__init__.py` assembles the routes. `routers/anonymous.py` owns catalog

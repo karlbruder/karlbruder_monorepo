@@ -8,8 +8,11 @@ from ..competition_eligibility import disqualified_ids
 from ..pairing.monomachia import FINALIST_COUNT, build_four_finalist_round_robin_pairings
 from ..state import create_match_state
 from ..standings import standings
-from .qualification import qualification_complete, qualification_cut_order
-from .qualification_pairings import update_round_target
+from .qualification import (
+    qualification_complete,
+    qualification_cut_order,
+    update_round_target,
+)
 from .tie_breaks import resolved_order
 
 

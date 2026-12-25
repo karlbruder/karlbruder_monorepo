@@ -6,7 +6,12 @@ from app.tournaments.exceptions import RegistrationResourceNotFoundError
 from .competition_store import PHASE_KINDS
 from .arena_allocation import refresh_draft_arenas
 from .bracket_errors import CompetitionError
-from .phases import finals, qualification_pairings, tie_break_calculations
+from .phases import finals, qualification, tie_break_calculations
+from .phases.tie_break_sets import (
+    groups_for_set,
+    pending_groups,
+    resolved_group_order,
+)
 from .standings import standings
 
 
@@ -58,8 +63,6 @@ def tag_standings(state, tag):
         return rows
     ids = {row["id"] for row in top}
     if any(item.get("phase") == "tag_ties" and item.get("tag") == tag for item in state.get("tie_break_sets", [])):
-        from .phases.tie_break_sets import resolved_group_order
-
         try:
             resolved = resolved_group_order(state, "tag_ties", tag, ids)
         except CompetitionError as error:
@@ -118,7 +121,7 @@ def projection(tournament, settings, row, state, staff=False):
         # The reset control needs the explicit choice before we preview the default.
         if not safe["qualification"] and safe["qualification_round_count"] is not None:
             safe["configured_round_count"] = safe["qualification_round_count"]
-        qualification_pairings.update_round_target(safe)
+        qualification.update_round_target(safe)
         option = get_discipline_settings(settings, state["discipline"])
         for phase in PHASE_KINDS:
             for draft in safe[phase]:
@@ -246,20 +249,18 @@ def projection(tournament, settings, row, state, staff=False):
         },
     }
     if staff:
-        from .phases import tie_break_sets as tie_engine
-
         manual_options = []
         can_generate = {"final_ties": False, "tag_ties": False}
         for phase in ("final_ties", "tag_ties"):
             try:
-                pending = tie_engine.pending_groups(safe, phase)
+                pending = pending_groups(safe, phase)
             except CompetitionError:
                 continue
             can_generate[phase] = bool(pending)
             pending_ids = {previous_id for _, _, previous_id, _ in pending if previous_id is not None}
             for item in safe.get("tie_break_sets", []):
                 if item["id"] in pending_ids:
-                    groups = tie_engine.groups_for_set(safe, item)
+                    groups = groups_for_set(safe, item)
                     manual_options.append({"id": item["id"], "phase": phase, "tag": item["tag"], "competitor_ids": [competitor_id for group in groups for competitor_id in group]})
         projected["manual_tie_options"] = manual_options
         finals_closed = safe["finals"] and all(r["closed"] for r in safe["finals"])
