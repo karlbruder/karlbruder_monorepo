@@ -97,7 +97,7 @@ export function StaffTournamentForm({
         const capacity = values.competitorCapacity.trim();
         payload.bracket_settings = {
           ...bracketSettings,
-          modalities: withDisciplineCapacity(bracketSettings.modalities, capacity ? Number(capacity) : null),
+          disciplines: withDisciplineCapacity(bracketSettings.disciplines, capacity ? Number(capacity) : null),
         };
       }
       const saved = await saveStaffTournament(
@@ -128,7 +128,7 @@ export function StaffTournamentForm({
         {t("datesUseBrowserTimeZone", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}
       </p>
 
-      <StaffTournamentAdministrativeFields multipleDisciplines={(bracketSettings?.modalities.length ?? 0) > 1} values={values} onChange={setValues} />
+      <StaffTournamentAdministrativeFields multipleDisciplines={(bracketSettings?.disciplines.length ?? 0) > 1} values={values} onChange={setValues} />
 
       <StaffBracketSettings
         value={bracketSettings}

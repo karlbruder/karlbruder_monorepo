@@ -12,7 +12,7 @@ from .monomachia import FINALIST_COUNT, build_four_finalist_round_robin_pairings
 from .standings import standings
 from .match_scoring import first_blood_competitor
 from .match_scoring import score_match as score_match
-from .sporting_errors import fail, CompetitionError
+from .bracket_errors import fail, CompetitionError
 from .competition_eligibility import disqualified_ids, eligible_participants
 
 

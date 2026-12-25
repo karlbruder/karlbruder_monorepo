@@ -14,33 +14,33 @@ from app.tournaments.services.penalties import (
     delete_penalty,
     update_penalty,
 )
-from app.tournaments.services.sporting_errors import CompetitionError
+from app.tournaments.services.bracket_errors import CompetitionError
 
 router = APIRouter()
 DB = Annotated[Session, Depends(get_session)]
 Admin = Annotated[User, Depends(require_admin)]
 
 
-@router.post("/api/staff/tournaments/{tournament_id}/competition/{modality}/penalties")
+@router.post("/api/staff/tournaments/{tournament_id}/competition/{discipline}/penalties")
 def create(
     tournament_id: int,
-    modality: str,
+    discipline: str,
     payload: PenaltyWrite,
     session: DB,
     admin: Admin,
 ):
     try:
-        return create_penalty(session, tournament_id, modality, payload, admin)
+        return create_penalty(session, tournament_id, discipline, payload, admin)
     except CompetitionError as error:
         raise HTTPException(409, str(error)) from error
 
 
 @router.patch(
-    "/api/staff/tournaments/{tournament_id}/competition/{modality}/penalties/{penalty_id}"
+    "/api/staff/tournaments/{tournament_id}/competition/{discipline}/penalties/{penalty_id}"
 )
 def update(
     tournament_id: int,
-    modality: str,
+    discipline: str,
     penalty_id: int,
     payload: PenaltyWrite,
     session: DB,
@@ -48,18 +48,18 @@ def update(
 ):
     try:
         return update_penalty(
-            session, tournament_id, modality, penalty_id, payload, admin
+            session, tournament_id, discipline, penalty_id, payload, admin
         )
     except CompetitionError as error:
         raise HTTPException(409, str(error)) from error
 
 
 @router.delete(
-    "/api/staff/tournaments/{tournament_id}/competition/{modality}/penalties/{penalty_id}"
+    "/api/staff/tournaments/{tournament_id}/competition/{discipline}/penalties/{penalty_id}"
 )
 def delete(
     tournament_id: int,
-    modality: str,
+    discipline: str,
     penalty_id: int,
     payload: PenaltyDelete,
     session: DB,
@@ -67,7 +67,7 @@ def delete(
 ):
     try:
         return delete_penalty(
-            session, tournament_id, modality, penalty_id, payload, admin
+            session, tournament_id, discipline, penalty_id, payload, admin
         )
     except CompetitionError as error:
         raise HTTPException(409, str(error)) from error

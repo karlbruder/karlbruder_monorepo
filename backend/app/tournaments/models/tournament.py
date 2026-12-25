@@ -79,7 +79,7 @@ class Tournament(BaseModel):
         ForeignKey("public.archived_files.id", ondelete="RESTRICT")
     )
 
-    sporting_settings: Mapped["TournamentBracketSettings | None"] = relationship(
+    bracket_settings: Mapped["TournamentBracketSettings | None"] = relationship(
         cascade="all, delete-orphan", passive_deletes=True
     )
     disciplines: Mapped[list["TournamentDiscipline"]] = relationship(

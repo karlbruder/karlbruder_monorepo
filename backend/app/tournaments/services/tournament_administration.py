@@ -23,16 +23,16 @@ from app.tournaments.models import (
 )
 from app.tournaments.services.bracket_settings import load_bracket_settings, replace_bracket_settings
 from app.tournaments.services.competition_store import tournament_is_finished
+from app.tournaments.offerings.schemas import OfferingInput
 from app.tournaments.schemas import (
     StaffTournamentList,
     StaffTournamentRead,
     TournamentCreate,
     StaffTournamentCreate,
-    OfferingInput,
     TournamentRead,
 )
 from app.tournaments.services.registration_acceptances import PolicyVersions, current_policy_versions
-from app.tournaments.services.tournament_products import add_offerings
+from app.tournaments.offerings.services import add_offerings
 from app.tournaments.configuration.catalog import build_tournament_read
 from app.tournaments.services.tournament_payment_settings import create_tournament_payment_settings
 from app.tournaments.configuration.slugs import resolve_tournament_slug

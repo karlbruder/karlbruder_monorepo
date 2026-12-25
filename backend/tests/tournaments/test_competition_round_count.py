@@ -29,7 +29,7 @@ def test_final_generation_uses_only_the_selected_arena(setup):
     tournament = session.get(Tournament, tournament_id)
     replace_bracket_settings(session, tournament, {
         "qualification_format": "swiss", "finals_format": "round_robin", "arenas": arenas,
-        "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
+        "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
     })
     state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [{"id": str(n), "name": f"Athlete {n}", "club": f"Club {n}", "active": True} for n in range(4)]
@@ -59,7 +59,7 @@ def test_staff_can_configure_reset_and_lock_round_count(setup):
     tournament_id = _create_event(client, key, competitor_capacity=4)
     replace_bracket_settings(session, session.get(Tournament, tournament_id), {
         "qualification_format": "swiss", "finals_format": "round_robin",
-        "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
+        "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
     })
     session.flush()
     admin = _headers(key, role="admin")

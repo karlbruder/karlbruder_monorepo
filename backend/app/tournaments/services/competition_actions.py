@@ -9,7 +9,7 @@ from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.supabase.roles import get_application_role
 from app.tournaments.competition_schemas import Action
 from app.tournaments.models import Phase, TieBreak, TieBreakMatch, TieBreakPlacement, TournamentTag
-from .competition_views import modality_for, projection
+from .competition_views import get_discipline_settings, projection
 from app.tournaments.services.competition_participants import prepare_participants
 from app.tournaments.services.competition_registrations import (
     competition_registration_rows,
@@ -56,14 +56,14 @@ def video_url(value):
 
 
 def apply_competition_action(
-    tournament_id: int, modality: str, payload: Action, session: Session, admin: User
+    tournament_id: int, discipline: str, payload: Action, session: Session, admin: User
 ):
     if get_application_role(admin) != "admin":
         raise AdminAccessRequiredException()
     # All mutations of this tournament serialize, including first creation.
     t = load_visible_tournament(session, tournament_id, admin, lock=True)
     settings = load_bracket_settings(session, t) or {}
-    option = modality_for(settings, modality)
+    option = get_discipline_settings(settings, discipline)
     points = option["points"]
     qualification_format = settings.get("qualification_format")
     finals_format = settings.get("finals_format")
@@ -95,7 +95,7 @@ def apply_competition_action(
         and payload.action not in correction_actions
     ):
         raise engine.CompetitionError("Tournament is finished and cannot be edited")
-    row, state = load_competition_state(session, t, modality, points)
+    row, state = load_competition_state(session, t, discipline, points)
     if payload.revision != (row.revision if row else 0):
         raise engine.CompetitionError(
             "The data changed. Refresh the page before trying again."
@@ -154,7 +154,7 @@ def apply_competition_action(
                 if not p.pass_ids or not p.registration_ids:
                     engine.fail("Select the passes and registrations to import.")
                 regs = competition_registration_rows(
-                    session, t, p.registration_ids, p.pass_ids, modality
+                    session, t, p.registration_ids, p.pass_ids, discipline
                 )
                 if {r["id"] for r in regs} != set(p.registration_ids):
                     engine.fail(
@@ -409,7 +409,7 @@ def apply_competition_action(
                         engine.fail("The result is confirmed. Reopen the match before restarting it.")
                     restart_match(session, state, m)
         if row is None:
-            row = ensure_bracket(session, t, modality)
+            row = ensure_bracket(session, t, discipline)
         save_competition_state(session, row, state)
         if new_tie_sets:
             phase_kind = "tag_ties" if p.phase == "tag_ties" else "final_ties"
@@ -432,7 +432,7 @@ def apply_competition_action(
             session.add_all(TieBreakPlacement(tie_break_id=tie_id, competitor_id=competitor_id, position=position) for position, competitor_id in enumerate(order, 1))
         row.revision += 1
         session.flush()
-        state = load_competition_state(session, t, modality, points)[1]
+        state = load_competition_state(session, t, discipline, points)[1]
         response = projection(t, settings, row, state, True)
         session.commit()
         return response

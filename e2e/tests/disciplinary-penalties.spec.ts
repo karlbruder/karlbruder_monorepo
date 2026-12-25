@@ -31,7 +31,7 @@ async function createDiscipline(request: APIRequestContext, token: string, name:
       is_internal: false, registration_opens_on: '2026-10-01', registration_closes_on: '2026-10-31',
       bracket_settings: {
         qualification_format: 'swiss', finals_format: 'round_robin',
-        modalities: [{ modality: 'longsword', points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 120 }],
+        disciplines: [{ discipline: 'longsword', points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 120 }],
       },
     },
   })
@@ -148,7 +148,7 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
 
   const audience = await browser.newContext({ baseURL: 'http://localhost:5174' })
   const guest = await audience.newPage()
-  await guest.goto(`/tournaments/${id}?view=qualification&modality=longsword`)
+  await guest.goto(`/tournaments/${id}?view=qualification&discipline=longsword`)
   await guest.getByRole('button', { name: /Rodada 1/ }).click()
   await guest.getByRole('button', { name: new RegExp(athleteA) }).first().click()
   await expect(guest.getByText('Cartão vermelho', { exact: true })).toBeVisible()
@@ -472,7 +472,7 @@ test('staff publish a final with a disqualified finalist and order the tied repl
 
   const audience = await browser.newContext({ baseURL: 'http://localhost:5174' })
   const guest = await audience.newPage()
-  await guest.goto(`/tournaments/${id}?view=results&modality=longsword`)
+  await guest.goto(`/tournaments/${id}?view=results&discipline=longsword`)
   const rows = guest.getByRole('row')
   await expect(rows).toHaveCount(5)
   await expect(rows.nth(4)).toContainText(promoted)

@@ -484,7 +484,7 @@ the reviewed preview. A changed price or verified total rejects the decision.
 See [decision 0012](../../../specs/decisions/0012-registration-upgrades-and-no-downgrades.md)
 for target and financial rules.
 
-## Sporting persistence
+## Bracket persistence
 
 Follow the [tournament hierarchy](../../../docs/tournament-model.md#tournament-hierarchy) and [application vocabulary](../../../specs/taxonomy.md#application-vocabulary). A tournament is a competition. Keep `Competition` out of model prefixes and suffixes. A phase groups rounds. A round groups matches. A match records an ordered list of `exchanges` as `MatchExchange` rows.
 
@@ -495,13 +495,19 @@ Keep competition and Arena error identifiers stable in English for translation. 
 Staff send and receive `bracket_settings` on the tournament API. The
 shared `TournamentBracketSettings` stores `qualification_format` and
 `finals_format`. A value of `none` skips the phase. Both club preferences
-default to false and apply across disciplines. Each modality carries its
+default to false and apply across disciplines. Each discipline carries its
 own `competitor_capacity`. Its `TournamentDisciplineRules` stores scoring
 and match limits. Payment review, the waitlist and registration summaries
 report capacity and occupancy in `disciplines`.
 Monomachia-only rules such as the top-four cut live in `services/monomachia.py`.
-The public competition routes keep the existing `/competition/{modality}` paths
-and the nested JSON projection used by the frontend.
+The competition routes use `/competition/{discipline}` and the nested JSON
+projection used by the frontend.
+
+Tournament settings and competition responses use `disciplines` for the
+collection and `discipline` for each slug. Staff filter
+`/api/staff/tournaments/{tournament_id}/competition-registrations` with the
+`discipline` query parameter. The old `modality` filter returns 422.
+Browser links also use `discipline`. The earlier names are not supported.
 
 Each configured discipline has its own capacity and at most one bracket.
 See the [model map](../../../docs/tournament-model.md) for registration and roster counts. A competitor is a snapshot of a

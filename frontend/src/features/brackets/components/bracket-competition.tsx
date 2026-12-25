@@ -10,7 +10,7 @@ import { MatchCard, RoundCard } from "@/features/brackets/components/match-card"
 import { MatchDetail } from "@/features/brackets/components/match-detail";
 import { TournamentOverview } from "@/features/brackets/components/tournament-overview";
 import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
-import { competitionAreas, modalityLabels, type Selection, type Tab } from "@/features/brackets/utils/competition-view";
+import { competitionAreas, disciplineLabels, type Selection, type Tab } from "@/features/brackets/utils/competition-view";
 import {
   useCompetition,
   useCompetitionMutation,
@@ -24,14 +24,14 @@ import { routes } from "@/routes";
 
 function CompetitionPanel({
   id,
-  modality,
+  discipline,
   admin,
   viewerKey,
   tab,
   matchId,
 }: {
   id: number;
-  modality: string;
+  discipline: string;
   admin?: string;
   viewerKey: string;
   tab: Tab;
@@ -51,12 +51,12 @@ function CompetitionPanel({
   const openMatch = (selection: Selection) => {
     const path = admin ? routes.staffTournamentMatchHref(id, selection.match) : routes.tournamentMatchHref(id, selection.match);
     const search = new URLSearchParams(params);
-    search.set("modality", modality);
+    search.set("discipline", discipline);
     navigate(`${path}?${search}`, { state: { competitionPath } });
   };
-  const query = useCompetition(id, modality, viewerKey, admin);
-  const mutation = useCompetitionMutation(id, modality, viewerKey, admin);
-  const penaltyMutation = usePenaltyMutation(id, modality, viewerKey, admin);
+  const query = useCompetition(id, discipline, viewerKey, admin);
+  const mutation = useCompetitionMutation(id, discipline, viewerKey, admin);
+  const penaltyMutation = usePenaltyMutation(id, discipline, viewerKey, admin);
 
   if (query.isLoading) return <p role="status">{tr("loadingCompetition")}</p>;
   if (query.isError || !query.data) {
@@ -106,7 +106,7 @@ function CompetitionPanel({
           busy={mutation.isPending}
           close={back}
           points={detailRound.points ?? state.points}
-          timeLimit={detailRound.match_time_limit_seconds ?? data.modalities.find(item => item.modality === modality)?.match_time_limit_seconds ?? 180}
+          timeLimit={detailRound.match_time_limit_seconds ?? data.disciplines.find(item => item.discipline === discipline)?.match_time_limit_seconds ?? 180}
           penalties={penalties}
           mutatePenalty={tab === "manage" && admin ? penaltyMutation.mutateAsync : undefined}
           penaltyBusy={penaltyMutation.isPending}
@@ -119,7 +119,7 @@ function CompetitionPanel({
       {(mutation.isError || penaltyMutation.isError) && <p role="alert" className="bc-error">{tErrors(competitionErrorKey(mutation.error ?? penaltyMutation.error))}</p>}
       {tab === "manage" && admin ? (
         <CompetitionManage
-          key={`${id}-${modality}-${admin}`}
+          key={`${id}-${discipline}-${admin}`}
           id={id}
           admin={admin}
           data={data}
@@ -259,11 +259,11 @@ export function BracketCompetition({
   const tab = admin ? "manage" : competitionAreas.find(area => area.id === requested && area.id !== "manage")?.id ?? (matchId !== undefined ? "qualification" : undefined);
   const Container = admin ? "section" : "main";
   const backPath = admin ? routes.staffTournamentHref(id) : routes.tournaments;
-  const choose = (view?: Tab, modality?: string) => {
+  const choose = (view?: Tab, discipline?: string) => {
     const next = new URLSearchParams(params);
     if (view && !admin) next.set("view", view);
     else next.delete("view");
-    if (modality) next.set("modality", modality);
+    if (discipline) next.set("discipline", discipline);
     setParams(next);
   };
 
@@ -271,8 +271,8 @@ export function BracketCompetition({
   if (!overview.data || overview.isError) return <Container className="bc-page"><p role="alert">{tr("tournamentUnavailable")}</p><Link to={backPath}>{tr("back")}</Link></Container>;
 
   const tournament = overview.data;
-  const selected = params.get("modality");
-  const current = tournament.modalities.find(modality => modality.modality === selected)?.modality ?? tournament.modalities[0]?.modality;
+  const selected = params.get("discipline");
+  const current = tournament.disciplines.find(discipline => discipline.discipline === selected)?.discipline ?? tournament.disciplines[0]?.discipline;
   return (
     <Container className={`bc-page${admin ? " bc-staff-page" : ""}${matchId !== undefined ? " bc-match-screen" : ""}`}>
       {matchId === undefined && <>
@@ -284,13 +284,13 @@ export function BracketCompetition({
           <small>KARLBRÜDER / {admin ? tr("administration") : tr("competition")}</small>
           <h1>{tournamentDisplayName(tournament.name, tournament.starts_at)}</h1>
           {tournament.location && <p>{tournament.location}</p>}
-          {!tab && <div className="bc-hero-tags">{tournament.modalities.map(modality => <span key={modality.modality}>{(modalityLabels[modality.modality] ? tr(modalityLabels[modality.modality]) : modality.modality)}</span>)}</div>}
+          {!tab && <div className="bc-hero-tags">{tournament.disciplines.map(discipline => <span key={discipline.discipline}>{(disciplineLabels[discipline.discipline] ? tr(disciplineLabels[discipline.discipline]) : discipline.discipline)}</span>)}</div>}
         </div>
         <div className="bc-hero-emblem" aria-hidden="true">⚔</div>
       </header>
       </>}
       {matchId !== undefined ? (
-        current ? <CompetitionPanel key={`${id}-${current}-${viewerKey}-${matchId}`} id={id} modality={current} admin={admin} viewerKey={viewerKey} tab={tab ?? "qualification"} matchId={matchId} /> : <p role="alert">{tr("matchUnavailable")}</p>
+        current ? <CompetitionPanel key={`${id}-${current}-${viewerKey}-${matchId}`} id={id} discipline={current} admin={admin} viewerKey={viewerKey} tab={tab ?? "qualification"} matchId={matchId} /> : <p role="alert">{tr("matchUnavailable")}</p>
       ) : !tab ? (
         <TournamentOverview
           t={tournament}
@@ -301,7 +301,7 @@ export function BracketCompetition({
             if (view === "manage") {
               if (!canManage) return;
               const search = new URLSearchParams();
-              if (current) search.set("modality", current);
+              if (current) search.set("discipline", current);
               navigate({
                 pathname: routes.staffTournamentCompetitionHref(id),
                 search: search.toString(),
@@ -327,16 +327,16 @@ export function BracketCompetition({
             </section>
           ) : (
             <>
-              <div className="bc-modality">
+              <div className="bc-discipline">
                 <label>
                   <span>{tr("discipline")}</span>
                   <select value={current} onChange={event => choose(tab, event.target.value)}>
-                    {tournament.modalities.map(modality => <option value={modality.modality} key={modality.modality}>{(modalityLabels[modality.modality] ? tr(modalityLabels[modality.modality]) : modality.modality)}</option>)}
+                    {tournament.disciplines.map(discipline => <option value={discipline.discipline} key={discipline.discipline}>{(disciplineLabels[discipline.discipline] ? tr(disciplineLabels[discipline.discipline]) : discipline.discipline)}</option>)}
                   </select>
                 </label>
                 {admin && <span className="bc-chip">{tr("administratorMode")}</span>}
               </div>
-              <CompetitionPanel key={`${id}-${current}-${tab}-${viewerKey}`} id={id} modality={current} admin={admin} viewerKey={viewerKey} tab={tab} />
+              <CompetitionPanel key={`${id}-${current}-${tab}-${viewerKey}`} id={id} discipline={current} admin={admin} viewerKey={viewerKey} tab={tab} />
             </>
           )}
         </>

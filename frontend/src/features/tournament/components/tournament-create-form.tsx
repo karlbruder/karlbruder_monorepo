@@ -180,7 +180,7 @@ export function TournamentCreateForm({
         refunds_allowed: values.refundsAllowed,
         avoid_club_opponents: bracketSettings.avoid_club_opponents,
         avoid_club_judges: bracketSettings.avoid_club_judges,
-        modalities: withDisciplineCapacity(bracketSettings.modalities, participantCapacity),
+        disciplines: withDisciplineCapacity(bracketSettings.disciplines, participantCapacity),
         qualification_format: bracketSettings.qualification_format,
         finals_format: bracketSettings.finals_format,
         scoring,
@@ -209,7 +209,7 @@ export function TournamentCreateForm({
         <fieldset disabled={saving} className="staff-bracket-edit">
           <p>{tStaff("datesUseBrowserTimeZone", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}</p>
 
-          <StaffTournamentAdministrativeFields multipleDisciplines={(bracketSettings?.modalities.length ?? 0) > 1} values={values} onChange={setValues} />
+          <StaffTournamentAdministrativeFields multipleDisciplines={(bracketSettings?.disciplines.length ?? 0) > 1} values={values} onChange={setValues} />
 
           <StaffBracketSettings
             value={bracketSettings}

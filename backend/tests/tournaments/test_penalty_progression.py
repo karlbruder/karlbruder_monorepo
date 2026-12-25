@@ -16,28 +16,28 @@ def progression_setup(monkeypatch, db_session):
     yield from persistence_setup.__wrapped__(monkeypatch, db_session)
 
 
-def _open_discipline(setup, modality="longsword", count=4, finals=True):
+def _open_discipline(setup, discipline="longsword", count=4, finals=True):
     client, key, session, _ = setup
     tournament_id = _create_event(client, key, competitor_capacity=count)
     _configure(
         session,
         tournament_id,
         finals_format="round_robin" if finals else "none",
-        modalities=[
+        disciplines=[
             {
-                "modality": "longsword",
+                "discipline": "longsword",
                 "points": {"limbs": 1, "torso": 3, "head": 3},
                 "match_time_limit_seconds": 180,
             },
             {
-                "modality": "sabre",
+                "discipline": "sabre",
                 "points": {"limbs": 1, "torso": 2, "head": 3},
                 "match_time_limit_seconds": 180,
             },
         ],
     )
     session.commit()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/{modality}"
+    path = f"/api/staff/tournaments/{tournament_id}/competition/{discipline}"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, count)
     return client, session, tournament_id, path, headers, revision

@@ -1,11 +1,29 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { apiFetch } from "@/lib/api-client";
-import { CompetitionRequestError, createPenalty, deletePenalty, getCompetition, isPairingAuthorizationRequired, mutateCompetition, updatePenalty } from "@/features/brackets/api/competition";
+import { CompetitionRequestError, createPenalty, deletePenalty, getCompetition, getRegistrations, isPairingAuthorizationRequired, mutateCompetition, updatePenalty } from "@/features/brackets/api/competition";
 import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
 import { i18n } from "@/lib/i18n";
 
 vi.mock("@/lib/api-client", () => ({ apiFetch: vi.fn() }));
 afterEach(() => vi.resetAllMocks());
+
+it("filters competition registrations by the encoded discipline", async () => {
+  vi.mocked(apiFetch).mockImplementation(async () => new Response("[]", { status: 200 }));
+
+  await getRegistrations(1, "staff", undefined, "sword & buckler");
+  expect(apiFetch).toHaveBeenLastCalledWith(
+    "/staff/tournaments/1/competition-registrations?discipline=sword%20%26%20buckler",
+    expect.anything(),
+    expect.objectContaining({ expectedAccountId: "staff" }),
+  );
+
+  await getRegistrations(1, "staff");
+  expect(apiFetch).toHaveBeenLastCalledWith(
+    "/staff/tournaments/1/competition-registrations",
+    expect.anything(),
+    expect.objectContaining({ expectedAccountId: "staff" }),
+  );
+});
 
 it("maps backend errors without exposing unrecognized diagnostic text", async () => {
   vi.mocked(apiFetch).mockResolvedValue(new Response(JSON.stringify({ detail: "unexpected private detail" }), { status: 409 }));

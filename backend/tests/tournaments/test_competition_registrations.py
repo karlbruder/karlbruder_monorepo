@@ -24,7 +24,7 @@ def test_confirmed_roster_is_tournament_scoped_and_revalidated_on_import(setup):
     event = session.get(Tournament, event_id)
     replace_bracket_settings(session, event, {
         "qualification_format": "swiss", "finals_format": "round_robin",
-        "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
+        "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
     })
     records = []
     for index, (tournament_id, status) in enumerate([

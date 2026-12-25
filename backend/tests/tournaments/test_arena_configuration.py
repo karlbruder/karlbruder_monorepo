@@ -6,8 +6,8 @@ from app.tournaments.schemas import BracketSettings, StaffTournamentRead, Tourna
 
 def settings(**kwargs):
     return BracketSettings.model_validate({
-        "modalities": [
-            {"modality": "sabre", "points": {"limbs": 1, "torso": 2, "head": 3}}
+        "disciplines": [
+            {"discipline": "sabre", "points": {"limbs": 1, "torso": 2, "head": 3}}
         ],
         "qualification_format": "swiss",
         "finals_format": "round_robin",

@@ -13,6 +13,13 @@ from app.auth.models import User
 from app.auth.account_email import AccountEmailReadError
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
+from app.tournaments.offerings import services as tournament_products
+from app.tournaments.offerings.schemas import (
+    OfferingCapacityRead,
+    OfferingCapacityUpdate,
+    OfferingInput,
+    StaffProductRead,
+)
 from app.tournaments.services import tournament_documents
 from app.tournaments.services import tournament_cover
 from app.tournaments.services.messaging_recipients import list_messaging_recipients
@@ -41,16 +48,12 @@ from app.tournaments.schemas import (
     StaffTournamentRead,
     TournamentCreate,
     StaffTournamentCreate,
-    OfferingInput,
-    OfferingCapacityUpdate,
-    OfferingCapacityRead,
     RegistrationSummaryRead,
-    StaffProductRead,
     StaffRegistrationTotals,
     TournamentRead,
     additional_document_read,
 )
-from app.tournaments.services import registration_upgrades, tournament_products, waitlist, payment_proof_reviews, registration_cancellations, tournament_administration, tournament_registrations, tournament_tags
+from app.tournaments.services import registration_upgrades, waitlist, payment_proof_reviews, registration_cancellations, tournament_administration, tournament_registrations, tournament_tags
 from app.tournaments.services.tournament_administration import (
     create_tournament_configuration,
 )

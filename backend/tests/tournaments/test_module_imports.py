@@ -1,0 +1,31 @@
+import subprocess
+import sys
+
+import pytest
+
+
+@pytest.mark.parametrize(
+    "module_name",
+    [
+        "app.tournaments.configuration.catalog",
+        "app.tournaments.configuration.slugs",
+        "app.tournaments.configuration.schemas",
+        "app.tournaments.schemas",
+        "app.tournaments.offerings.models",
+        "app.tournaments.offerings.schemas",
+        "app.tournaments.offerings.services",
+        "app.tournaments.services.bracket_errors",
+    ],
+)
+def test_tournament_module_imports_without_a_circular_dependency(module_name):
+    subprocess.run(
+        [sys.executable, "-c", f"import {module_name}"],
+        check=True,
+    )
+
+
+def test_bracket_engine_and_penalties_share_competition_error():
+    from app.tournaments.services import bracket_competition, bracket_errors, penalties
+
+    assert bracket_competition.CompetitionError is bracket_errors.CompetitionError
+    assert penalties.CompetitionError is bracket_errors.CompetitionError

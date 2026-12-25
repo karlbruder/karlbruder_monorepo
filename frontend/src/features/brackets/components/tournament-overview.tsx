@@ -10,7 +10,7 @@ import {
   type TournamentDocument,
 } from "@/features/brackets/api/competition";
 import { TournamentCover } from "@/features/brackets/components/tournament-cover";
-import { competitionAreas, modalityLabels, type Tab } from "@/features/brackets/utils/competition-view";
+import { competitionAreas, disciplineLabels, type Tab } from "@/features/brackets/utils/competition-view";
 import { PUBLIC_COMPETITION_REFRESH_INTERVAL_MS } from "@/features/brackets/hooks/use-competition";
 import { useOpenFetchedBlob } from "@/hooks/use-open-fetched-blob";
 import { routes } from "@/routes";
@@ -63,9 +63,9 @@ export function TournamentOverview({
     enabled: !!account,
   });
   const results = useQueries({
-    queries: t.modalities.map(modality => ({
-      queryKey: ["competition", t.id, modality.modality, viewerKey, "public"],
-      queryFn: ({ signal }: { signal: AbortSignal }) => getCompetition(t.id, modality.modality, signal),
+    queries: t.disciplines.map(discipline => ({
+      queryKey: ["competition", t.id, discipline.discipline, viewerKey, "public"],
+      queryFn: ({ signal }: { signal: AbortSignal }) => getCompetition(t.id, discipline.discipline, signal),
       refetchInterval: PUBLIC_COMPETITION_REFRESH_INTERVAL_MS,
     })),
   });
@@ -73,10 +73,10 @@ export function TournamentOverview({
     ...Object.entries(policy.data ?? {}).filter(([purpose]) => purpose === "rules").map(([, doc]) => ({ ...doc, purpose: "rules" as const })),
     ...(additional.data ?? []),
   ];
-  const published = t.modalities.flatMap((modality, index) => {
+  const published = t.disciplines.flatMap((discipline, index) => {
     const data = results[index]?.data;
     return data?.state.completed
-      ? [{ label: modalityLabels[modality.modality] ? tr(modalityLabels[modality.modality]) : modality.modality, rows: data.final_standings.slice(0, 3) }]
+      ? [{ label: disciplineLabels[discipline.discipline] ? tr(disciplineLabels[discipline.discipline]) : discipline.discipline, rows: data.final_standings.slice(0, 3) }]
       : [];
   });
 

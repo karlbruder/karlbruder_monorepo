@@ -22,7 +22,7 @@ def test_external_roster_preserves_homonyms_and_rejects_invalid_batch_atomically
     tournament_id = _create_event(client, key, competitor_capacity=8)
     replace_bracket_settings(session, session.get(Tournament, tournament_id), {
         "qualification_format": "swiss", "finals_format": "round_robin",
-        "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
+        "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
     })
     session.flush()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
@@ -69,7 +69,7 @@ def test_staff_can_add_a_competitor_after_the_first_round_exists(setup):
     tournament_id = _create_event(client, key, competitor_capacity=8)
     replace_bracket_settings(session, session.get(Tournament, tournament_id), {
         "qualification_format": "swiss", "finals_format": "round_robin",
-        "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
+        "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
     })
     session.flush()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
@@ -100,7 +100,7 @@ def test_staff_can_generate_a_round_for_an_odd_integer_field(setup):
     tournament_id = _create_event(client, key, competitor_capacity=8)
     replace_bracket_settings(session, session.get(Tournament, tournament_id), {
         "qualification_format": "swiss", "finals_format": "round_robin",
-        "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
+        "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
     })
     session.flush()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"

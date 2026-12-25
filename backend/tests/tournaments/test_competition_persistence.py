@@ -34,8 +34,8 @@ def _configure(session, tournament_id, **overrides):
     settings = {
         "qualification_format": "swiss",
         "finals_format": "none",
-        "modalities": [{
-            "modality": "longsword",
+        "disciplines": [{
+            "discipline": "longsword",
             "points": {"limbs": 1, "torso": 3, "head": 3},
             "match_time_limit_seconds": 180,
         }],

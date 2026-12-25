@@ -29,9 +29,9 @@ it("shows discipline choices before any bracket configuration exists", async () 
   expect(judges).not.toBeChecked();
 });
 
-it("configures a positive match duration for an existing tournament modality", async () => {
+it("configures a positive match duration for an existing tournament discipline", async () => {
   function Settings() {
-    const [settings, setSettings] = useState<BracketSettings>({ ...emptyBracketSettings(), modalities: [{ modality: "longsword", points: { limbs: 1, torso: 3, head: 3 } }] });
+    const [settings, setSettings] = useState<BracketSettings>({ ...emptyBracketSettings(), disciplines: [{ discipline: "longsword", points: { limbs: 1, torso: 3, head: 3 } }] });
     return <StaffBracketSettings value={settings} onChange={setSettings} disabled={false} />;
   }
   render(<LanguageProvider><Settings /></LanguageProvider>);

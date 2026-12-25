@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.tournaments.models import Tournament
-from app.tournaments.schemas import TournamentModality
+from app.tournaments.schemas import TournamentDisciplineSettings
 from app.tournaments.services import bracket_competition as engine
 from app.tournaments.services.bracket_settings import replace_bracket_settings
 from app.tournaments.services.competition_store import ensure_bracket, save_competition_state
@@ -22,17 +22,17 @@ def competition_setup(monkeypatch, db_session):
 @pytest.mark.parametrize("value", [0, -1, 1.5, "180", True])
 def test_match_duration_requires_a_positive_integer(value):
     with pytest.raises(ValidationError):
-        TournamentModality(modality="longsword", points={"limbs": 1, "torso": 3, "head": 3}, match_time_limit_seconds=value)
+        TournamentDisciplineSettings(discipline="longsword", points={"limbs": 1, "torso": 3, "head": 3}, match_time_limit_seconds=value)
 
 
 @pytest.mark.parametrize("phase", ["qualification", "finals", "qualification_ties", "final_ties", "tag_ties"])
-def test_exchange_time_beyond_the_modality_limit_is_kept(setup, phase):
+def test_exchange_time_beyond_the_discipline_limit_is_kept(setup, phase):
     client, key, session, _ = setup
     tournament_id = _create_event(client, key, competitor_capacity=8)
     tournament = session.get(Tournament, tournament_id)
     replace_bracket_settings(session, tournament, {
         "qualification_format": "swiss", "finals_format": "round_robin",
-        "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}, "match_time_limit_seconds": 180}],
+        "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}, "match_time_limit_seconds": 180}],
     })
     state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [{"id": name, "name": name, "club": name, "active": True} for name in ("a", "b")]
@@ -52,12 +52,12 @@ def test_exchange_time_beyond_the_modality_limit_is_kept(setup, phase):
     })
     assert response.status_code == 200, response.text
     saved = client.get(path, headers=headers).json()
-    assert saved["modalities"][0]["match_time_limit_seconds"] == 180
+    assert saved["disciplines"][0]["match_time_limit_seconds"] == 180
     exchange = saved["state"][phase][0]["matches"][0]["exchanges"][0]
     assert datetime.fromisoformat(exchange["occurred_at"]) == occurred
     assert exchange["points"] == 1
 
 
-def test_existing_modality_defaults_to_180_seconds():
-    modality = TournamentModality(modality="longsword", points={"limbs": 1, "torso": 3, "head": 3})
-    assert modality.match_time_limit_seconds == 180
+def test_existing_discipline_defaults_to_180_seconds():
+    discipline = TournamentDisciplineSettings(discipline="longsword", points={"limbs": 1, "torso": 3, "head": 3})
+    assert discipline.match_time_limit_seconds == 180

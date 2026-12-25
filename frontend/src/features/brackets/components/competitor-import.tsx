@@ -10,7 +10,7 @@ import "@/features/brackets/styles/competitor-import.css";
 
 type Props = {
   id: number;
-  modality?: string;
+  discipline?: string;
   admin: string;
   participants: Participant[];
   busy: boolean;
@@ -19,7 +19,7 @@ type Props = {
 
 type Mode = "db" | "manual" | "csv";
 
-export function CompetitorImport({ id, modality, admin, participants, busy, act }: Props) {
+export function CompetitorImport({ id, discipline, admin, participants, busy, act }: Props) {
   const { t } = useTranslation("competition");
   const [mode, setMode] = useState<Mode>("db");
   const [passIds, setPassIds] = useState<number[]>([]);
@@ -36,7 +36,7 @@ export function CompetitorImport({ id, modality, admin, participants, busy, act 
   const submitLock = useRef(false);
   const csvInput = useRef<HTMLInputElement>(null);
   const disabled = busy || submitting;
-  const registrations = useCompetitionRegistrations(id, admin, mode === "db", modality);
+  const registrations = useCompetitionRegistrations(id, admin, mode === "db", discipline);
 
   const all = registrations.data ?? [];
   const ready = !disabled;

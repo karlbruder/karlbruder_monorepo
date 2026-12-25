@@ -22,12 +22,12 @@ from app.tournaments.services.competition_store import (
     save_competition_state,
 )
 from app.tournaments.services.competition_views import (
-    modality_for,
+    get_discipline_settings,
     points_for,
     projection,
 )
 from app.tournaments.services.match_scoring import rescore_saved_match
-from app.tournaments.services.sporting_errors import CompetitionError, fail
+from app.tournaments.services.bracket_errors import CompetitionError, fail
 from app.tournaments.services.tie_break_sets import invalidate_manual_orders
 from app.tournaments.configuration.catalog import load_visible_tournament
 
@@ -35,19 +35,19 @@ from app.tournaments.configuration.catalog import load_visible_tournament
 def create_penalty(
     session: Session,
     tournament_id: int,
-    modality: str,
+    discipline: str,
     payload: PenaltyWrite,
     admin: User,
 ):
     return _mutate_penalty(
-        session, tournament_id, modality, admin, payload.revision, payload, None, False
+        session, tournament_id, discipline, admin, payload.revision, payload, None, False
     )
 
 
 def update_penalty(
     session: Session,
     tournament_id: int,
-    modality: str,
+    discipline: str,
     penalty_id: int,
     payload: PenaltyWrite,
     admin: User,
@@ -55,7 +55,7 @@ def update_penalty(
     return _mutate_penalty(
         session,
         tournament_id,
-        modality,
+        discipline,
         admin,
         payload.revision,
         payload,
@@ -67,7 +67,7 @@ def update_penalty(
 def delete_penalty(
     session: Session,
     tournament_id: int,
-    modality: str,
+    discipline: str,
     penalty_id: int,
     payload: PenaltyDelete,
     admin: User,
@@ -75,7 +75,7 @@ def delete_penalty(
     return _mutate_penalty(
         session,
         tournament_id,
-        modality,
+        discipline,
         admin,
         payload.revision,
         None,
@@ -87,7 +87,7 @@ def delete_penalty(
 def _mutate_penalty(
     session: Session,
     tournament_id: int,
-    modality: str,
+    discipline: str,
     admin: User,
     revision: int,
     payload: PenaltyWrite | None,
@@ -98,13 +98,13 @@ def _mutate_penalty(
         raise AdminAccessRequiredException()
     tournament = load_visible_tournament(session, tournament_id, admin, lock=True)
     settings = load_bracket_settings(session, tournament) or {}
-    points = points_for(settings, modality)
-    bracket = load_bracket(session, tournament.id, modality)
+    points = points_for(settings, discipline)
+    bracket = load_bracket(session, tournament.id, discipline)
     if bracket is None:
         fail("This discipline has no competition yet.")
     if revision != bracket.revision:
         fail("The data changed. Refresh the page before trying again.")
-    _, state = load_competition_state(session, tournament, modality, points)
+    _, state = load_competition_state(session, tournament, discipline, points)
     try:
         sporting_change = True
         if deleting:
@@ -177,7 +177,7 @@ def _mutate_penalty(
             session.flush()
             match_id = penalty.match_id
             competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
-        _, state = load_competition_state(session, tournament, modality, points)
+        _, state = load_competition_state(session, tournament, discipline, points)
         # Warnings have no sporting effect.
         if sporting_change and color != "warning":
             source_phase = next((kind for kind, identifier in state.get("phase_ids", {}).items() if identifier == phase_id), None)
@@ -187,14 +187,14 @@ def _mutate_penalty(
                 source_phase = "black"
             invalidate_manual_orders(session, state, source_phase, [competitor_id], match_id)
             if match_id is not None:
-                _rescore_match_in_state(session, state, match_id, settings, modality)
+                _rescore_match_in_state(session, state, match_id, settings, discipline)
             apply_published_walkovers(state)
             if state.get("completed") and source_phase != "tag_ties":
                 clear_publication(state)
         save_competition_state(session, bracket, state)
         bracket.revision += 1
         session.flush()
-        _, state = load_competition_state(session, tournament, modality, points)
+        _, state = load_competition_state(session, tournament, discipline, points)
         response = projection(tournament, settings, bracket, state, True)
         session.commit()
         return response
@@ -290,8 +290,8 @@ def _validate_color_and_deduction(payload: PenaltyWrite) -> None:
         fail("Warnings and black cards have no deduction.")
 
 
-def _rescore_match_in_state(session, state, match_id, settings, modality):
-    option = modality_for(settings, modality)
+def _rescore_match_in_state(session, state, match_id, settings, discipline):
+    option = get_discipline_settings(settings, discipline)
     for kind in (
         "qualification",
         "finals",

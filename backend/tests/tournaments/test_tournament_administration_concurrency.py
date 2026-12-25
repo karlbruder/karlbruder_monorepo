@@ -77,7 +77,7 @@ def _event_and_payload(engine):
         ])
         from app.tournaments.services.bracket_settings import replace_bracket_settings
         from app.tournaments.services.discipline_entries import configure_offering
-        replace_bracket_settings(session,tournament,{"modalities":[{"modality":"longsword"}]})
+        replace_bracket_settings(session,tournament,{"disciplines":[{"discipline":"longsword"}]})
         configure_offering(session,session.scalar(select(TournamentProduct).where(TournamentProduct.tournament_id == tournament.id)))
         session.commit()
         token = calculate_registration_acceptance_digest(build_registration_acceptance_content(tournament, "pt"))
@@ -88,7 +88,7 @@ def _event_and_payload(engine):
             is_internal=False,
             registration_opens_on=tournament.registration_opens_on,
             registration_closes_on=tournament.registration_closes_on,
-            bracket_settings={"modalities": [{"modality": "longsword", "competitor_capacity": 0}]},
+            bracket_settings={"disciplines": [{"discipline": "longsword", "competitor_capacity": 0}]},
         )
         return tournament.id, token, payload
 
@@ -567,7 +567,7 @@ def test_waitlist_confirmation_and_payment_approval_share_last_seat(setup):
 
 def test_offering_capacity_change_waits_for_first_purchase_and_is_rejected(setup):
     from app.core import db
-    from app.tournaments.services.tournament_products import update_offering_capacity
+    from app.tournaments.offerings.services import update_offering_capacity
 
     engine = db.sync_engine
     tournament_id, token, _ = _event_and_payload(engine)

@@ -44,9 +44,9 @@ def seed_tag_tie_breaks(session, accounts):
             {
                 "qualification_format": "swiss",
                 "finals_format": "none",
-                "modalities": [
+                "disciplines": [
                     {
-                        "modality": "longsword",
+                        "discipline": "longsword",
                         "competitor_capacity": 4,
                         "points": {"limbs": 1, "torso": 2, "head": 3},
                         "match_time_limit_seconds": 120,

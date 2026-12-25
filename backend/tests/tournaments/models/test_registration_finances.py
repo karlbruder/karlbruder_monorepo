@@ -145,7 +145,7 @@ def evidence(db_session):
     db_session.add(tournament)
     db_session.flush()
     from app.tournaments.services.bracket_settings import replace_bracket_settings
-    replace_bracket_settings(db_session,tournament,{"modalities":[{"modality":"longsword","competitor_capacity":0}]})
+    replace_bracket_settings(db_session,tournament,{"disciplines":[{"discipline":"longsword","competitor_capacity":0}]})
     registration = _registration(db_session, tournament)
     document = _document(db_session, registration)
     return tournament, registration, document

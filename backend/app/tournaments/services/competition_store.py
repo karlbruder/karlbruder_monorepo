@@ -55,9 +55,9 @@ def tournament_is_finished(session: Session, tournament_id: int) -> bool:
     return all(bracket.completed for bracket in brackets)
 
 
-def load_bracket(session: Session, tournament_id: int, modality: str) -> Bracket | None:
+def load_bracket(session: Session, tournament_id: int, discipline: str) -> Bracket | None:
     tournament_discipline = tournament_discipline_for_slug(
-        session, tournament_id, modality
+        session, tournament_id, discipline
     )
     if tournament_discipline is None:
         return None
@@ -68,9 +68,9 @@ def load_bracket(session: Session, tournament_id: int, modality: str) -> Bracket
     )
 
 
-def ensure_bracket(session: Session, tournament: Tournament, modality: str) -> Bracket:
+def ensure_bracket(session: Session, tournament: Tournament, discipline: str) -> Bracket:
     tournament_discipline = tournament_discipline_for_slug(
-        session, tournament.id, modality
+        session, tournament.id, discipline
     )
     if tournament_discipline is None:
         raise engine.CompetitionError(
@@ -89,19 +89,19 @@ def ensure_bracket(session: Session, tournament: Tournament, modality: str) -> B
 
 
 def load_competition_state(
-    session: Session, tournament: Tournament, modality: str, points: dict
+    session: Session, tournament: Tournament, discipline: str, points: dict
 ) -> tuple[Bracket | None, dict]:
-    bracket = load_bracket(session, tournament.id, modality)
+    bracket = load_bracket(session, tournament.id, discipline)
     if bracket is None:
         state = engine.new_state(points)
     else:
         state = _state_from_bracket(session, bracket, points)
-    discipline = tournament_discipline_for_slug(session, tournament.id, modality)
-    if discipline:
-        state["capacity"] = discipline.competitor_capacity
-    state["modality"] = modality
-    state["avoid_club_opponents"] = tournament.sporting_settings.avoid_club_opponents
-    state["avoid_club_judges"] = tournament.sporting_settings.avoid_club_judges
+    tournament_discipline = tournament_discipline_for_slug(session, tournament.id, discipline)
+    if tournament_discipline:
+        state["capacity"] = tournament_discipline.competitor_capacity
+    state["discipline"] = discipline
+    state["avoid_club_opponents"] = tournament.bracket_settings.avoid_club_opponents
+    state["avoid_club_judges"] = tournament.bracket_settings.avoid_club_judges
     return bracket, state
 
 

@@ -1,8 +1,8 @@
 import { apiFetch } from "@/lib/api-client";
 import { captureSessionScope } from "@/lib/session-scope";
 
-export type Modality = {
-  modality: string;
+export type Discipline = {
+  discipline: string;
   match_time_limit_seconds?: number;
   points: { limbs: number; torso: number; head: number };
 };
@@ -12,7 +12,7 @@ export type Overview = {
   description: string | null;
   location: string | null;
   starts_at: string;
-  modalities: Modality[];
+  disciplines: Discipline[];
 };
 export type TournamentDocument = {
   id: number;
@@ -117,18 +117,18 @@ export type Round = {
   published: boolean;
   pairing_audit?: PairingAudit;
   arenas?: CompetitionArena[];
-  points?: Modality["points"];
+  points?: Discipline["points"];
   match_time_limit_seconds?: number;
 };
 export type Competition = {
   revision: number;
-  modality?: string;
+  discipline?: string;
   available_arenas?: CompetitionArena[];
-  modalities: Modality[];
+  disciplines: Discipline[];
   qualification_format?: string | null;
   finals_format?: string | null;
   state: {
-    points: Modality["points"];
+    points: Discipline["points"];
     participants: Participant[];
     penalties?: Penalty[];
     phase_ids?: Partial<Record<Phase, number>>;
@@ -211,38 +211,38 @@ async function request<T>(
 export const getOverview = (id: number, signal?: AbortSignal) =>
   request<Overview>(`/tournaments/${id}/competition`, signal);
 
-const path = (id: number, modality: string, staff = false) =>
-  `${staff ? "/staff" : ""}/tournaments/${id}/competition/${encodeURIComponent(modality)}`;
+const path = (id: number, discipline: string, staff = false) =>
+  `${staff ? "/staff" : ""}/tournaments/${id}/competition/${encodeURIComponent(discipline)}`;
 
-export const getCompetition = (id: number, modality: string, signal?: AbortSignal, account?: string) =>
-  request<Competition>(path(id, modality, !!account), signal, account);
+export const getCompetition = (id: number, discipline: string, signal?: AbortSignal, account?: string) =>
+  request<Competition>(path(id, discipline, !!account), signal, account);
 
-export const getRegistrations = (id: number, account: string, signal?: AbortSignal, modality?: string) =>
-  request<Registration[]>(`/staff/tournaments/${id}/competition-registrations${modality ? `?modality=${encodeURIComponent(modality)}` : ""}`, signal, account);
+export const getRegistrations = (id: number, account: string, signal?: AbortSignal, discipline?: string) =>
+  request<Registration[]>(`/staff/tournaments/${id}/competition-registrations${discipline ? `?discipline=${encodeURIComponent(discipline)}` : ""}`, signal, account);
 
-export const mutateCompetition = (id: number, modality: string, account: string, body: object) =>
-  request<Competition>(`${path(id, modality, true)}/actions`, undefined, account, body);
+export const mutateCompetition = (id: number, discipline: string, account: string, body: object) =>
+  request<Competition>(`${path(id, discipline, true)}/actions`, undefined, account, body);
 
-export const createPenalty = (id: number, modality: string, account: string, body: PenaltyWrite) =>
-  request<Competition>(`${path(id, modality, true)}/penalties`, undefined, account, body);
+export const createPenalty = (id: number, discipline: string, account: string, body: PenaltyWrite) =>
+  request<Competition>(`${path(id, discipline, true)}/penalties`, undefined, account, body);
 
 export const updatePenalty = (
   id: number,
-  modality: string,
+  discipline: string,
   account: string,
   penaltyId: number,
   body: PenaltyWrite,
-) => request<Competition>(`${path(id, modality, true)}/penalties/${penaltyId}`, undefined, account, body, "PATCH");
+) => request<Competition>(`${path(id, discipline, true)}/penalties/${penaltyId}`, undefined, account, body, "PATCH");
 
 export const deletePenalty = (
   id: number,
-  modality: string,
+  discipline: string,
   account: string,
   penaltyId: number,
   revision: number,
 ) =>
   request<Competition>(
-    `${path(id, modality, true)}/penalties/${penaltyId}`,
+    `${path(id, discipline, true)}/penalties/${penaltyId}`,
     undefined,
     account,
     { revision },

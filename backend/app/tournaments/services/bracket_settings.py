@@ -49,7 +49,7 @@ def load_bracket_settings(session: Session, tournament: Tournament) -> dict | No
     ).all()
     if not disciplines:
         return None
-    shared = tournament.sporting_settings
+    shared = tournament.bracket_settings
     first = disciplines[0][0].rules
     arenas = session.scalars(
         select(TournamentArena)
@@ -67,9 +67,9 @@ def load_bracket_settings(session: Session, tournament: Tournament) -> dict | No
                 "value": first.control_points_value,
             },
         },
-        "modalities": [
+        "disciplines": [
             {
-                "modality": slug,
+                "discipline": slug,
                 "competitor_capacity": row.competitor_capacity,
                 "control_points": row.rules.control_points_value,
                 "max_exchanges_per_match": row.rules.max_exchanges_per_match,
@@ -135,7 +135,7 @@ def replace_bracket_settings(
     session: Session, tournament: Tournament, settings: dict | BracketSettings | None
 ) -> None:
     if settings is None:
-        tournament.sporting_settings = None
+        tournament.bracket_settings = None
         existing = session.scalars(
             select(TournamentDiscipline).where(
                 TournamentDiscipline.tournament_id == tournament.id
@@ -161,9 +161,9 @@ def replace_bracket_settings(
         if isinstance(settings, BracketSettings)
         else settings
     )
-    shared = tournament.sporting_settings
+    shared = tournament.bracket_settings
     if shared is None:
-        shared = tournament.sporting_settings = TournamentBracketSettings()
+        shared = tournament.bracket_settings = TournamentBracketSettings()
     shared.avoid_club_opponents = payload.get("avoid_club_opponents", False)
     shared.avoid_club_judges = payload.get("avoid_club_judges", False)
     scoring = payload.get("scoring") or {}
@@ -195,12 +195,12 @@ def replace_bracket_settings(
         )
     }
     kept_ids = set()
-    for modality in payload["modalities"]:
-        discipline = catalog[modality["modality"]]
-        points = modality.get("points", {"limbs": 1, "torso": 2, "head": 3})
-        duration = modality.get("match_time_limit_seconds", 180)
+    for discipline_settings in payload["disciplines"]:
+        discipline = catalog[discipline_settings["discipline"]]
+        points = discipline_settings.get("points", {"limbs": 1, "torso": 2, "head": 3})
+        duration = discipline_settings.get("match_time_limit_seconds", 180)
         row = existing.get(discipline.id)
-        capacity = modality.get(
+        capacity = discipline_settings.get(
             "competitor_capacity", row.competitor_capacity if row else None
         )
         if row and capacity is not None:
@@ -229,8 +229,8 @@ def replace_bracket_settings(
                     "Capacity cannot be below confirmed participation"
                 )
         values = {
-            "max_exchanges_per_match": modality.get("max_exchanges_per_match", 7),
-            "max_exchanges_per_match_by_phase": modality.get(
+            "max_exchanges_per_match": discipline_settings.get("max_exchanges_per_match", 7),
+            "max_exchanges_per_match_by_phase": discipline_settings.get(
                 "max_exchanges_per_match_by_phase", {}
             ),
             "points_limbs": points["limbs"],
@@ -240,7 +240,7 @@ def replace_bracket_settings(
             "scoring_method": scoring.get("method", "clean"),
             "scoring_double_enabled": bool(scoring.get("double_enabled", False)),
             "control_points_mode": control.get("mode", "specific"),
-            "control_points_value": modality.get(
+            "control_points_value": discipline_settings.get(
                 "control_points", control.get("value", 3)
             ),
         }

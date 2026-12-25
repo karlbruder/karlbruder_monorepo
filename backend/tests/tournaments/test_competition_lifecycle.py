@@ -23,8 +23,8 @@ def _configure(session, tournament_id, **overrides):
     settings = {
         "qualification_format": "swiss",
         "finals_format": "round_robin",
-        "modalities": [{
-            "modality": "longsword",
+        "disciplines": [{
+            "discipline": "longsword",
             "points": {"limbs": 1, "torso": 3, "head": 3},
             "match_time_limit_seconds": 180,
         }],
@@ -69,9 +69,9 @@ def _generate_round(client, path, headers, revision, seed):
 def test_removing_a_started_discipline_keeps_the_bracket(setup):
     client, key, session, _ = setup
     tournament_id = _create_event(client, key, competitor_capacity=8)
-    _configure(session, tournament_id, modalities=[
-        {"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}},
-        {"modality": "sabre", "points": {"limbs": 1, "torso": 2, "head": 3}},
+    _configure(session, tournament_id, disciplines=[
+        {"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}},
+        {"discipline": "sabre", "points": {"limbs": 1, "torso": 2, "head": 3}},
     ])
     session.commit()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
@@ -86,7 +86,7 @@ def test_removing_a_started_discipline_keeps_the_bracket(setup):
         json=_event(bracket_settings={
             "qualification_format": "swiss",
             "finals_format": "round_robin",
-            "modalities": [{"modality": "sabre", "points": {"limbs": 1, "torso": 2, "head": 3}}],
+            "disciplines": [{"discipline": "sabre", "points": {"limbs": 1, "torso": 2, "head": 3}}],
         }),
     )
     assert rejected.status_code == 409, rejected.text
@@ -144,8 +144,8 @@ def test_published_round_keeps_scoring_and_duration_after_settings_change(setup)
     assert published.status_code == 200, published.text
     match = published.json()["state"]["qualification"][0]["matches"][0]
     started = start_match_through_action(client, path, headers, published.json()["revision"], match["id"])
-    _configure(session, tournament_id, modalities=[{
-        "modality": "longsword",
+    _configure(session, tournament_id, disciplines=[{
+        "discipline": "longsword",
         "points": {"limbs": 1, "torso": 2, "head": 1},
         "match_time_limit_seconds": 120,
     }])

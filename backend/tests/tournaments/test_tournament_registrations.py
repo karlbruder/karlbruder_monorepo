@@ -166,7 +166,7 @@ def _event(*, internal=False, **overrides):
     return {
         "name": "Fixture Tournament",
         "slug": f"fixture-{_slug_serial}",
-        "bracket_settings": {"modalities": [{"modality": "longsword", "competitor_capacity": overrides.pop("competitor_capacity", None)}]},
+        "bracket_settings": {"disciplines": [{"discipline": "longsword", "competitor_capacity": overrides.pop("competitor_capacity", None)}]},
         "starts_at": "2027-01-17T12:00:00Z",
         "is_internal": internal,
         "registration_opens_on": "2026-10-01",
@@ -1194,7 +1194,7 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
         session.flush()
         from app.tournaments.services.bracket_settings import replace_bracket_settings
         from app.tournaments.services.discipline_entries import configure_offering
-        replace_bracket_settings(session,event,{"modalities":[{"modality":"longsword","competitor_capacity":0}]})
+        replace_bracket_settings(session,event,{"disciplines":[{"discipline":"longsword","competitor_capacity":0}]})
         product = Product(name="Concurrent entry", description="Tournament entry")
         session.add(product)
         session.flush()
@@ -1459,7 +1459,7 @@ def _staff_update_payload(client, event_id, key, **changes):
     assert response.status_code == 200, response.text
     current = response.json()
     if "competitor_capacity" in changes:
-        current["bracket_settings"]["modalities"][0]["competitor_capacity"] = changes.pop("competitor_capacity")
+        current["bracket_settings"]["disciplines"][0]["competitor_capacity"] = changes.pop("competitor_capacity")
     return {
         **{name: current[name] for name in TournamentCreate.model_fields},
         **changes,
@@ -2088,7 +2088,7 @@ def test_policy_migration_preserves_earlier_acceptances_and_uploads(setup):
     owner = _headers(key)
     # Existing master tournaments receive their discipline through manual setup.
     from app.tournaments.services.bracket_settings import replace_bracket_settings
-    replace_bracket_settings(session,session.get(Tournament,event),{"modalities":[{"modality":"longsword"}]})
+    replace_bracket_settings(session,session.get(Tournament,event),{"disciplines":[{"discipline":"longsword"}]})
     with_documents = _post_registration(client, event, owner)
     assert with_documents.status_code == 201, with_documents.text
     assert with_documents.json()["rules_version_id"] == current_rules

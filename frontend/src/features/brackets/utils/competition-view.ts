@@ -5,7 +5,7 @@ export type Tab = "qualification" | "finals" | "results" | "manage";
 export type Selection = { phase: Phase; round: number; match: number };
 export type Act = (body: Record<string, unknown>) => Promise<unknown>;
 
-export const modalityLabels: Record<string, string> = {
+export const disciplineLabels: Record<string, string> = {
   longsword: "longsword",
   sabre: "sabre",
   rapier: "rapier",

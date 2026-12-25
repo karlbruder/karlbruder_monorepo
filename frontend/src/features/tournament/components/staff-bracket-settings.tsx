@@ -2,12 +2,12 @@ import { useTranslation } from "react-i18next";
 import "@/features/tournament/components/staff-bracket-settings.css";
 import { ArenaSettings } from "@/features/tournament/components/arena-settings";
 import { ScoringSettings } from "@/features/tournament/components/scoring-settings";
-import { modalityLabelKeys } from "@/features/tournament/types/bracket-settings";
-import type { BracketFormat, BracketModality, BracketRegion, BracketSettings } from "@/features/tournament/types/bracket-settings";
+import { disciplineLabelKeys } from "@/features/tournament/types/bracket-settings";
+import type { BracketFormat, DisciplineSlug, BracketRegion, BracketSettings } from "@/features/tournament/types/bracket-settings";
 import { bracketSettingsError, emptyBracketSettings } from "@/features/tournament/utils/staff-bracket-settings";
 import { DEFAULT_SCORING } from "@/features/tournament/utils/staff-bracket-scoring";
 
-const modalities: BracketModality[] = [
+const disciplines: DisciplineSlug[] = [
   "longsword",
   "sabre",
   "rapier",
@@ -23,7 +23,7 @@ const formats: BracketFormat[] = [
   "swiss",
 ];
 const regions: BracketRegion[] = ["limbs", "torso", "head"];
-type Modality = BracketModality;
+type Discipline = DisciplineSlug;
 type Region = BracketRegion;
 
 const formatLabelKeys = {
@@ -38,23 +38,23 @@ export function StaffBracketSettings({ value, onChange, disabled }: {
 }) {
   const { t } = useTranslation("staffTournament");
   const settings = value ?? emptyBracketSettings();
-  const hasSelectedDisciplines = settings.modalities.length > 0;
+  const hasSelectedDisciplines = settings.disciplines.length > 0;
   function currentSettings() {
     return value ?? emptyBracketSettings();
   }
-  function toggle(id: Modality, checked: boolean) {
+  function toggle(id: Discipline, checked: boolean) {
     const current = currentSettings();
-    onChange({ ...current, modalities: checked
-      ? [...current.modalities, { modality: id, points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 180 }]
-      : current.modalities.filter(item => item.modality !== id) });
+    onChange({ ...current, disciplines: checked
+      ? [...current.disciplines, { discipline: id, points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 180 }]
+      : current.disciplines.filter(item => item.discipline !== id) });
   }
-  function updateDiscipline(id: Modality, changes: Partial<BracketSettings["modalities"][number]>) {
-    onChange({ ...settings, modalities: settings.modalities.map(item =>
-      item.modality === id ? { ...item, ...changes } : item) });
+  function updateDiscipline(id: Discipline, changes: Partial<BracketSettings["disciplines"][number]>) {
+    onChange({ ...settings, disciplines: settings.disciplines.map(item =>
+      item.discipline === id ? { ...item, ...changes } : item) });
   }
-  function setPoints(id: Modality, region: Region, points: number) {
+  function setPoints(id: Discipline, region: Region, points: number) {
     const current = currentSettings();
-    onChange({ ...current, modalities: current.modalities.map(item => item.modality === id
+    onChange({ ...current, disciplines: current.disciplines.map(item => item.discipline === id
       ? { ...item, points: { ...item.points, [region]: points } } : item) });
   }
   const error = bracketSettingsError(value, t);
@@ -64,21 +64,21 @@ export function StaffBracketSettings({ value, onChange, disabled }: {
       <p>{t("selectDisciplinesAndPoints")}</p>
       {!hasSelectedDisciplines && <p>{t("noDisciplinesSelected")}</p>}
       <details className="staff-bracket-dropdown" open>
-        <summary>{t("selectDisciplines")} ({settings.modalities.length})</summary>
-        {modalities.map((id) => {
-          const selected = settings.modalities.find(item => item.modality === id);
-          return <div className="staff-bracket-modality" key={id}>
+        <summary>{t("selectDisciplines")} ({settings.disciplines.length})</summary>
+        {disciplines.map((id) => {
+          const selected = settings.disciplines.find(item => item.discipline === id);
+          return <div className="staff-bracket-discipline" key={id}>
             <label className="staff-bracket-option">
               <input type="checkbox" checked={!!selected} disabled={disabled} onChange={event => toggle(id, event.target.checked)} />
-              <span>{t(modalityLabelKeys[id])}</span>
+              <span>{t(disciplineLabelKeys[id])}</span>
             </label>
             {selected && <div className="staff-bracket-points">
               <label>
                 {t("matchDurationSeconds")}
                 <input type="number" min={1} step={1} value={selected.match_time_limit_seconds ?? 180} disabled={disabled}
-                  onChange={event => onChange({ ...settings, modalities: settings.modalities.map(item => item.modality === id ? { ...item, match_time_limit_seconds: Number(event.target.value) } : item) })} />
+                  onChange={event => onChange({ ...settings, disciplines: settings.disciplines.map(item => item.discipline === id ? { ...item, match_time_limit_seconds: Number(event.target.value) } : item) })} />
               </label>
-              {settings.modalities.length > 1 && <label>{t("competitorCapacityField")}
+              {settings.disciplines.length > 1 && <label>{t("competitorCapacityField")}
                 <input type="number" min={0} disabled={disabled} value={selected.competitor_capacity ?? ""}
                   onChange={event => updateDiscipline(id, { competitor_capacity: event.target.value === "" ? null : event.target.valueAsNumber })} />
               </label>}
@@ -86,7 +86,7 @@ export function StaffBracketSettings({ value, onChange, disabled }: {
                 <input type="number" min={1} required disabled={disabled} value={selected.max_exchanges_per_match ?? 7}
                   onChange={event => updateDiscipline(id, { max_exchanges_per_match: Number(event.target.value) })} />
               </label>
-              {settings.modalities.length > 1 && <label>{t("controlValue")}
+              {settings.disciplines.length > 1 && <label>{t("controlValue")}
                 <input type="number" min={0} required disabled={disabled} value={selected.control_points ?? settings.scoring?.control_points?.value ?? 3}
                   onChange={event => updateDiscipline(id, { control_points: Number(event.target.value) })} />
               </label>}
@@ -124,13 +124,13 @@ export function StaffBracketSettings({ value, onChange, disabled }: {
           </label>
         ))}
         <ScoringSettings
-          showControl={settings.modalities.length === 1}
+          showControl={settings.disciplines.length === 1}
           value={settings.scoring ?? DEFAULT_SCORING}
           onChange={(scoring) =>
             onChange({
               ...settings,
               scoring,
-              modalities: settings.modalities.length > 1 ? settings.modalities : settings.modalities.map(item => ({
+              disciplines: settings.disciplines.length > 1 ? settings.disciplines : settings.disciplines.map(item => ({
                 ...item, control_points: scoring.control_points?.value ?? undefined,
               })),
             })

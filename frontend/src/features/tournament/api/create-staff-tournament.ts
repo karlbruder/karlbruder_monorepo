@@ -40,7 +40,7 @@ function tournamentPayloadFromDraft(draft: TournamentDraft) {
     bracket_settings: {
       avoid_club_opponents: draft.avoid_club_opponents,
       avoid_club_judges: draft.avoid_club_judges,
-      modalities: draft.modalities,
+      disciplines: draft.disciplines,
       qualification_format: draft.qualification_format,
       finals_format: draft.finals_format,
       scoring: draft.scoring,

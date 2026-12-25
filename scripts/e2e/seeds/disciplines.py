@@ -12,7 +12,7 @@ def seed_tournament(session: Session, *, competitor_capacity=None, **values) -> 
     session.add(tournament)
     session.flush()
     replace_bracket_settings(session, tournament, {
-        "modalities": [{"modality": "longsword", "competitor_capacity": competitor_capacity}],
+        "disciplines": [{"discipline": "longsword", "competitor_capacity": competitor_capacity}],
     })
     return tournament
 

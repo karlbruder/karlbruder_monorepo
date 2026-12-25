@@ -38,8 +38,98 @@ def test_creation_requires_a_discipline_and_accepts_defaults(setup):
     path = "/api/staff/tournaments"
     headers = _headers(key, role="admin")
     assert client.post(path, headers=headers, json=payload).status_code == 422
-    payload["bracket_settings"] = {"modalities": [{"modality": "sabre"}]}
+    payload["bracket_settings"] = {"disciplines": [{"discipline": "sabre"}]}
     assert client.post(path, headers=headers, json=payload).status_code == 201
+
+
+@pytest.mark.parametrize(
+    "bracket_settings",
+    [
+        {"modalities": [{"modality": "longsword"}]},
+        {"disciplines": [{"modality": "longsword"}]},
+        {
+            "disciplines": [{"discipline": "longsword", "modality": "sabre"}],
+        },
+        {
+            "disciplines": [{"discipline": "longsword"}],
+            "modalities": [{"modality": "sabre"}],
+        },
+    ],
+)
+def test_tournament_creation_rejects_old_bracket_field_names(setup, bracket_settings):
+    client, key, _, _ = setup
+    response = client.post(
+        "/api/staff/tournaments",
+        headers=_headers(key, role="admin"),
+        json=_event(bracket_settings=bracket_settings),
+    )
+    assert response.status_code == 422
+
+
+def test_tournament_creation_reports_duplicate_disciplines(setup):
+    client, key, _, _ = setup
+    response = client.post(
+        "/api/staff/tournaments",
+        headers=_headers(key, role="admin"),
+        json=_event(
+            bracket_settings={
+                "disciplines": [
+                    {"discipline": "longsword"},
+                    {"discipline": "longsword"},
+                ]
+            }
+        ),
+    )
+    assert response.status_code == 422
+    assert "Duplicate disciplines" in response.text
+
+
+def test_tournament_and_competition_responses_use_discipline_names(setup):
+    client, key, _, _ = setup
+    headers = _headers(key, role="admin")
+    response = client.post(
+        "/api/staff/tournaments",
+        headers=headers,
+        json=_event(bracket_settings={"disciplines": [{"discipline": "longsword"}]}),
+    )
+    assert response.status_code == 201, response.text
+    tournament_id = response.json()["id"]
+    tournament = client.get(f"/api/staff/tournaments/{tournament_id}", headers=headers)
+    assert tournament.status_code == 200
+    settings = tournament.json()["bracket_settings"]
+    assert settings["disciplines"][0]["discipline"] == "longsword"
+    assert "modalities" not in settings
+    assert "modality" not in settings["disciplines"][0]
+
+    overview = client.get(f"/api/tournaments/{tournament_id}/competition")
+    assert overview.status_code == 200
+    assert overview.json()["disciplines"][0]["discipline"] == "longsword"
+    assert "modalities" not in overview.json()
+    for path in (
+        f"/api/tournaments/{tournament_id}/competition/longsword",
+        f"/api/staff/tournaments/{tournament_id}/competition/longsword",
+    ):
+        projection = client.get(path, headers=headers)
+        assert projection.status_code == 200, projection.text
+        assert projection.json()["discipline"] == "longsword"
+        assert projection.json()["disciplines"][0]["discipline"] == "longsword"
+        assert "modality" not in projection.json()
+        assert "modalities" not in projection.json()
+
+
+def test_competition_openapi_exposes_discipline_parameters(setup):
+    client, _, _, _ = setup
+    paths = client.get("/api/openapi.json").json()["paths"]
+    competition_path = "/api/staff/tournaments/{tournament_id}/competition/{discipline}"
+    assert competition_path in paths
+    parameters = paths[competition_path]["get"]["parameters"]
+    assert any(item["name"] == "discipline" and item["in"] == "path" for item in parameters)
+    roster = paths["/api/staff/tournaments/{tournament_id}/competition-registrations"]
+    query_parameters = {
+        item["name"] for item in roster["get"]["parameters"] if item["in"] == "query"
+    }
+    assert "discipline" in query_parameters
+    assert "modality" not in query_parameters
 
 
 @pytest.mark.parametrize("initial_places", [0, 1])
@@ -54,9 +144,9 @@ def test_selected_entries_confirm_independently_and_do_not_duplicate_price(
         client,
         key,
         bracket_settings={
-            "modalities": [
-                {"modality": "longsword", "competitor_capacity": initial_places},
-                {"modality": "sabre", "competitor_capacity": 0},
+            "disciplines": [
+                {"discipline": "longsword", "competitor_capacity": initial_places},
+                {"discipline": "sabre", "competitor_capacity": 0},
             ]
         },
         new_products=[
@@ -81,7 +171,7 @@ def test_selected_entries_confirm_independently_and_do_not_duplicate_price(
     session.commit()
     headers = _headers(key, role="admin")
     base = f"/api/staff/tournaments/{event}"
-    roster = base + "/competition-registrations?modality="
+    roster = base + "/competition-registrations?discipline="
     if not initial_places:
         confirm = base + f"/registrations/{registration.registration_number}/confirm"
         for discipline in session.scalars(
@@ -109,6 +199,22 @@ def test_selected_entries_confirm_independently_and_do_not_duplicate_price(
         == "confirmed"
     )
     assert client.get(roster + "sabre", headers=headers).json() == []
+    assert len(client.get(base + "/competition-registrations", headers=headers).json()) == 1
+    assert client.get(
+        base + "/competition-registrations?modality=sabre", headers=headers
+    ).status_code == 422
+    assert client.get(
+        base + "/competition-registrations?discipline=longsword&modality=sabre",
+        headers=headers,
+    ).status_code == 422
+    assert client.get(
+        base + "/competition-registrations?modality=", headers=headers
+    ).status_code == 422
+    assert len(
+        client.get(
+            base + "/competition-registrations?unrelated=value", headers=headers
+        ).json()
+    ) == 1
     summary = client.get(base + "/registration-summary", headers=headers).json()
     assert [row["occupied"] for row in summary["disciplines"]] == [1, 0]
     sabre = session.get(TournamentDiscipline, summary["disciplines"][1]["id"])
@@ -141,9 +247,9 @@ def test_publication_freezes_phase_limit_and_control_and_video_preserves_row_ids
         client,
         key,
         bracket_settings={
-            "modalities": [
+            "disciplines": [
                 {
-                    "modality": "longsword",
+                    "discipline": "longsword",
                     "competitor_capacity": 60,
                     "control_points": 2,
                     "max_exchanges_per_match": 7,
@@ -261,7 +367,7 @@ def test_draft_tracks_arena_edits_until_publication(setup):
     client, key, session, _ = setup
     headers = _headers(key, role="admin")
     settings = {
-        "modalities": [{"modality": "longsword", "competitor_capacity": 4}],
+        "disciplines": [{"discipline": "longsword", "competitor_capacity": 4}],
         "arenas": [{"number": 1, "name": "East", "judge_name": "A", "club": "Club"}],
     }
     event = _create_event(client, key, bracket_settings=settings)
@@ -315,9 +421,9 @@ def test_club_preferences_are_opt_in_and_shared_while_match_rules_are_independen
     client, key, _, _ = setup
     headers = _headers(key, role="admin")
     settings = {
-        "modalities": [
-            {"modality": "longsword", "control_points": 3},
-            {"modality": "sabre", "control_points": 2},
+        "disciplines": [
+            {"discipline": "longsword", "control_points": 3},
+            {"discipline": "sabre", "control_points": 2},
         ]
     }
     event = _create_event(client, key, bracket_settings=settings)
@@ -328,7 +434,7 @@ def test_club_preferences_are_opt_in_and_shared_while_match_rules_are_independen
     updated = client.put(base, headers=headers, json=_event(bracket_settings=settings))
     assert updated.status_code == 200, updated.text
     assert [
-        m["control_points"] for m in updated.json()["bracket_settings"]["modalities"]
+        m["control_points"] for m in updated.json()["bracket_settings"]["disciplines"]
     ] == [3, 2]
     for discipline in ("longsword", "sabre"):
         state = client.get(f"{base}/competition/{discipline}", headers=headers).json()[

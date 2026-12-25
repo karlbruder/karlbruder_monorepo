@@ -1,12 +1,12 @@
 """Tournament-owned records and associations in PostgreSQL public."""
 
+from app.tournaments.offerings.models import TournamentProduct, TournamentProductDiscipline
+
 from .tournament import Tournament
 from .tournament_document import TournamentDocument
 from .tournament_document_version import TournamentDocumentVersion
 from .tournament_tag import TournamentTag
 from .registration_tag import RegistrationTag
-from .tournament_product import TournamentProduct
-from .tournament_product_discipline import TournamentProductDiscipline
 from .tournament_registration import TournamentRegistration
 from .tournament_registration_document import TournamentRegistrationDocument
 from .registration_acceptance import RegistrationAcceptance

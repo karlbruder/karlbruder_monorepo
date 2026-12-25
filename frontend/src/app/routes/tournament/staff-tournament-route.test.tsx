@@ -106,8 +106,11 @@ it("opens the saved tournament for document uploads after creating it", async ()
   fireEvent.click(screen.getByRole("button", { name: "Criar torneio" }));
   await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true));
   const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "POST")!;
-  expect(JSON.parse(init.body)).not.toHaveProperty("competitor_capacity");
-  expect(JSON.parse(init.body)).toMatchObject({ name: "New event", bracket_settings: { modalities: [{ competitor_capacity: 8 }] }, is_internal: false, refunds_allowed: false });
+  const payload = JSON.parse(init.body);
+  expect(payload).not.toHaveProperty("competitor_capacity");
+  expect(payload.bracket_settings).not.toHaveProperty("modalities");
+  expect(payload.bracket_settings.disciplines[0]).not.toHaveProperty("modality");
+  expect(payload).toMatchObject({ name: "New event", bracket_settings: { disciplines: [{ discipline: "longsword", competitor_capacity: 8 }] }, is_internal: false, refunds_allowed: false });
   await waitFor(() => expect(screen.getAllByRole("button", { name: "Enviar arquivo" })).toHaveLength(3));
 });
 it("publishes both policies independently and keeps the current file on a failed replacement", async () => {
@@ -520,7 +523,7 @@ it("shows staff operations, products, tags, and administrative fields on tournam
 
 it("saves an administrative change without rewriting unchanged unsupported bracket settings", async () => {
   const unsupported = {
-    modalities: [{ modality: "longsword", points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 180 }],
+    disciplines: [{ discipline: "longsword", points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 180 }],
     qualification_format: "single_elimination",
     finals_format: "round_robin",
   };

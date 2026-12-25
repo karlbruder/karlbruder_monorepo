@@ -6,7 +6,7 @@ from app.tournaments.exceptions import RegistrationResourceNotFoundError
 from . import bracket_competition as engine
 from .competition_store import PHASE_KINDS
 from .arena_allocation import refresh_draft_arenas
-from .sporting_errors import CompetitionError
+from .bracket_errors import CompetitionError
 
 
 FIGHT_FIGURES = (
@@ -30,7 +30,7 @@ def competition_options(settings):
             **option,
             "match_time_limit_seconds": option.get("match_time_limit_seconds", 180),
         }
-        for option in settings.get("modalities", [])
+        for option in settings.get("disciplines", [])
     ]
 
 
@@ -118,7 +118,7 @@ def projection(tournament, settings, row, state, staff=False):
         if not safe["qualification"] and safe["qualification_round_count"] is not None:
             safe["configured_round_count"] = safe["qualification_round_count"]
         engine.update_round_target(safe)
-        option = modality_for(settings, state["modality"])
+        option = get_discipline_settings(settings, state["discipline"])
         for phase in PHASE_KINDS:
             for draft in safe[phase]:
                 if not draft["published"]:
@@ -218,10 +218,10 @@ def projection(tournament, settings, row, state, staff=False):
             "description": tournament.description,
             "location": tournament.location,
         },
-        "modalities": competition_options(settings),
+        "disciplines": competition_options(settings),
         "qualification_format": (settings or {}).get("qualification_format"),
         "finals_format": (settings or {}).get("finals_format"),
-        "modality": state.get("modality"),
+        "discipline": state.get("discipline"),
         "revision": row.revision if row else 0,
         **({"available_arenas": (settings or {}).get("arenas") or []} if staff else {}),
         "state": safe,
@@ -284,14 +284,14 @@ def projection(tournament, settings, row, state, staff=False):
     return projected
 
 
-def modality_for(settings, modality):
+def get_discipline_settings(settings, discipline):
     for option in competition_options(settings):
-        if option["modality"] == modality:
+        if option["discipline"] == discipline:
             return option
     raise RegistrationResourceNotFoundError(
         "This discipline is not configured for the tournament."
     )
 
 
-def points_for(settings, modality):
-    return modality_for(settings, modality)["points"]
+def points_for(settings, discipline):
+    return get_discipline_settings(settings, discipline)["points"]

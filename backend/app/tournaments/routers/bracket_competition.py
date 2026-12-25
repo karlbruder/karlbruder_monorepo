@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from app.auth.dependencies import get_current_user, require_admin
 from app.auth.models import AnonymousUser, User
@@ -41,7 +41,7 @@ def overview(tournament_id: int, session: DB, user: Viewer):
         "description": t.description,
         "location": t.location,
         "starts_at": t.starts_at,
-        "modalities": competition_options(settings),
+        "disciplines": competition_options(settings),
     }
 
 
@@ -57,30 +57,36 @@ def competition_cover(
     return {"url": tournament_cover.cover_url(session, storage, tournament_id, user)}
 
 
-@router.get("/api/tournaments/{tournament_id}/competition/{modality}")
-def public_competition(tournament_id: int, modality: str, session: DB, user: Viewer):
+@router.get("/api/tournaments/{tournament_id}/competition/{discipline}")
+def public_competition(tournament_id: int, discipline: str, session: DB, user: Viewer):
     t = load_visible_tournament(session, tournament_id, user)
     settings = load_bracket_settings(session, t)
     row, state = load_competition_state(
-        session, t, modality, points_for(settings, modality)
+        session, t, discipline, points_for(settings, discipline)
     )
     return projection(t, settings, row, state)
 
 
-@router.get("/api/staff/tournaments/{tournament_id}/competition/{modality}")
-def staff_competition(tournament_id: int, modality: str, session: DB, admin: Admin):
+@router.get("/api/staff/tournaments/{tournament_id}/competition/{discipline}")
+def staff_competition(tournament_id: int, discipline: str, session: DB, admin: Admin):
     t = load_visible_tournament(session, tournament_id, admin)
     settings = load_bracket_settings(session, t)
     row, state = load_competition_state(
-        session, t, modality, points_for(settings, modality)
+        session, t, discipline, points_for(settings, discipline)
     )
     return projection(t, settings, row, state, True)
 
 
 @router.get("/api/staff/tournaments/{tournament_id}/competition-registrations")
 def eligible_registrations(
-    tournament_id: int, session: DB, admin: Admin, modality: str | None = None
+    tournament_id: int,
+    session: DB,
+    admin: Admin,
+    request: Request,
+    discipline: str | None = None,
 ):
+    if "modality" in request.query_params:
+        raise HTTPException(422, "Use the discipline query parameter.")
     tournament = load_visible_tournament(session, tournament_id, admin)
     return [
         {
@@ -96,17 +102,17 @@ def eligible_registrations(
                 "source_tournament_name",
             )
         }
-        for row in competition_registration_rows(session, tournament, modality=modality)
+        for row in competition_registration_rows(session, tournament, discipline=discipline)
     ]
 
 
-@router.post("/api/staff/tournaments/{tournament_id}/competition/{modality}/actions")
+@router.post("/api/staff/tournaments/{tournament_id}/competition/{discipline}/actions")
 def mutate(
-    tournament_id: int, modality: str, payload: Action, session: DB, admin: Admin
+    tournament_id: int, discipline: str, payload: Action, session: DB, admin: Admin
 ):
     try:
         return apply_competition_action(
-            tournament_id, modality, payload, session, admin
+            tournament_id, discipline, payload, session, admin
         )
     except engine.PairingAuthorizationRequired as error:
         raise HTTPException(

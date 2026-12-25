@@ -31,7 +31,7 @@ async function createDiscipline(request: APIRequestContext, token: string, name:
       is_internal: false, registration_opens_on: '2026-10-01', registration_closes_on: '2026-10-31',
       bracket_settings: {
         qualification_format: 'swiss', finals_format: 'round_robin',
-        modalities: [{ modality: 'longsword', points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 120 }],
+        disciplines: [{ discipline: 'longsword', points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 120 }],
       },
     },
   })
@@ -298,7 +298,7 @@ test('audience sees the match duration run, freeze after confirmation and refres
   const audience = await browser.newContext({ baseURL: 'http://localhost:5174', viewport: { width: 1280, height: 720 }, locale: 'pt-BR' })
   const guest = await audience.newPage()
   const openAudienceMatch = async (target: Page, round = /Rodada 1/) => {
-    await target.goto(`/tournaments/${id}?view=qualification&modality=longsword`)
+    await target.goto(`/tournaments/${id}?view=qualification&discipline=longsword`)
     await target.getByRole('button', { name: round }).click()
     await target.getByRole('button', { name: new RegExp(athleteA) }).first().click()
   }
@@ -410,7 +410,7 @@ test('provisional saves persist scoring and every zero-point action across reloa
   try {
     await audience.addInitScript(() => localStorage.setItem('registrationLanguage', 'pt'))
     const guest = await audience.newPage()
-    await guest.goto(`/tournaments/${id}/matches/${match.id}?modality=longsword`)
+    await guest.goto(`/tournaments/${id}/matches/${match.id}?discipline=longsword`)
     await expect(guest.locator('.bc-score-side.bc-side-a strong')).toHaveText('3')
     await expect(guest.getByRole('table', { name: 'Registro da luta' }).getByRole('row')).toHaveCount(6)
     await expect(guest.getByText('Placar provisório', { exact: true })).toBeVisible()
@@ -432,7 +432,7 @@ test('returning from match details uses the previous competition history and res
   const { id, path, body } = await createDiscipline(request, token, 'E2E Match Return Position', 'e2e-match-return-position')
   const { match, names } = await openPublishedMatch(request, token, path, body.revision)
   await signIn(page)
-  await page.goto(`/staff/tournaments/${id}/competition?modality=longsword`)
+  await page.goto(`/staff/tournaments/${id}/competition?discipline=longsword`)
   const card = page.getByRole('button', { name: new RegExp(names[match.a]) }).first()
   await card.scrollIntoViewIfNeeded()
   const previousScroll = await page.evaluate(() => scrollY)
@@ -440,7 +440,7 @@ test('returning from match details uses the previous competition history and res
   await card.click()
   await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
   await page.getByRole('button', { name: 'Voltar à competição', exact: true }).click()
-  await expect(page).toHaveURL(`/staff/tournaments/${id}/competition?modality=longsword`)
+  await expect(page).toHaveURL(`/staff/tournaments/${id}/competition?discipline=longsword`)
   await expect(card).toBeInViewport()
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(previousScroll - 40)
   await capture(page, testInfo, '10-return-to-competition-scroll-position')
@@ -453,7 +453,7 @@ test('match action feedback uses floating themed toasts that dismiss automatical
   const { id, path, body } = await createDiscipline(request, token, 'E2E Match Action Feedback', 'e2e-match-action-feedback')
   const { match } = await openPublishedMatch(request, token, path, body.revision)
   await signIn(page)
-  await page.goto(`/staff/tournaments/${id}/competition/matches/${match.id}?modality=longsword`)
+  await page.goto(`/staff/tournaments/${id}/competition/matches/${match.id}?discipline=longsword`)
   await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
   await page.getByRole('button', { name: 'Iniciar luta', exact: true }).click()
   await expect(page.getByRole('timer')).toBeVisible()

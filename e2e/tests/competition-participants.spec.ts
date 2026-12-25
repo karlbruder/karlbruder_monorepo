@@ -19,7 +19,7 @@ test('staff import external homonyms without registrations and retain them after
       is_internal: false, registration_opens_on: '2026-10-01', registration_closes_on: '2026-10-31',
       bracket_settings: {
         qualification_format: 'swiss', finals_format: 'round_robin',
-        modalities: [{ modality: 'longsword', points: { limbs: 1, torso: 3, head: 3 }, match_time_limit_seconds: 120 }],
+        disciplines: [{ discipline: 'longsword', points: { limbs: 1, torso: 3, head: 3 }, match_time_limit_seconds: 120 }],
       },
     },
   })

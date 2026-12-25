@@ -1,4 +1,4 @@
-import { modalityLabelKeys } from "@/features/tournament/types/bracket-settings";
+import { disciplineLabelKeys } from "@/features/tournament/types/bracket-settings";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "@/hooks/use-language";
 import type { RegistrationSummary, SummaryMetric } from "@/features/tournament/api/staff-registrations";
@@ -16,7 +16,7 @@ export function StaffRegistrationSummary({ summary }: { summary: RegistrationSum
     <h2 id="registration-summary-title">{t("tournamentSummary")}</h2>
     <p><strong>{t("totalRegistrations")}: {summary.counts.total}</strong> · {t("confirmed")}: {summary.counts.confirmed}</p>
     {summary.disciplines.map(({ id, discipline, occupied, capacity }) =>
-      <p key={id}><strong>{summary.disciplines.length > 1 && tStaff(modalityLabelKeys[discipline]) + " · "}{t("competitorSeats")}: {occupied} / {capacity ?? t("unlimitedSeats")}</strong> · {t("available")}: {capacity === null ? t("unlimited") : capacity - occupied}</p>)}
+      <p key={id}><strong>{summary.disciplines.length > 1 && tStaff(disciplineLabelKeys[discipline]) + " · "}{t("competitorSeats")}: {occupied} / {capacity ?? t("unlimitedSeats")}</strong> · {t("available")}: {capacity === null ? t("unlimited") : capacity - occupied}</p>)}
     <h3>{t("registrationsByProduct")}</h3>
     <div className="review-table-scroll" role="region" aria-label={t("productSummary")} aria-describedby="summary-scroll-hint" tabIndex={0}><table className="review-table registration-summary-table"><thead><tr><th>{t("product")}</th><th>Total</th><th>{t("confirmed")}</th><th>{t("cancelled")}</th><th>{t("registrationPrices")}</th><th>{t("discounts")}</th><th>{t("afterDiscounts")}</th><th>{t("received")}</th></tr></thead><tbody>
       {rows.map(row => <tr key={row.tournament_product_id ?? "unavailable"}><th scope="row">{row.name ?? tCommon("unavailable")}{!row.consumes_capacity && "*"}</th>{cells(row.counts, row.money)}</tr>)}

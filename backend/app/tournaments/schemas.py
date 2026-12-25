@@ -21,139 +21,30 @@ from pydantic import (
     model_validator,
 )
 
-from app.karlmart.catalog.schemas import ProductDraft
 from app.tournaments.configuration.slugs import TOURNAMENT_SLUG_PATTERN
+from app.tournaments.configuration.schemas import (
+    ArenaDefinition as ArenaDefinition,
+    BracketSettings as BracketSettings,
+    CompetitionFormat as CompetitionFormat,
+    ControlPointsConfig as ControlPointsConfig,
+    ControlPointsMode as ControlPointsMode,
+    DisciplineSlug as DisciplineSlug,
+    DisciplinePoints as DisciplinePoints,
+    QualificationFormat as QualificationFormat,
+    ScoringConfig as ScoringConfig,
+    ScoringMethod as ScoringMethod,
+    TournamentDisciplineSettings as TournamentDisciplineSettings,
+)
+from app.tournaments.offerings.schemas import (
+    LinkedTournamentRead as LinkedTournamentRead,
+    OfferingCapacityRead as OfferingCapacityRead,
+    OfferingCapacityUpdate as OfferingCapacityUpdate,
+    OfferingInput as OfferingInput,
+    OfferingProductDraft as OfferingProductDraft,
+    StaffProductRead as StaffProductRead,
+    TournamentProductRead as TournamentProductRead,
+)
 
-
-Modality = Literal[
-    "longsword",
-    "sabre",
-    "rapier",
-    "rapier_dagger",
-    "singlestick",
-    "sword_buckler",
-    "sidesword",
-]
-
-CompetitionFormat = Literal[
-    "none",
-    "round_robin",
-    "double_elimination",
-    "single_elimination",
-    "swiss",
-]
-
-QualificationFormat = Literal[
-    "none",
-    "round_robin",
-    "double_elimination",
-    "single_elimination",
-    "swiss",
-]
-
-
-class ModalityPoints(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    limbs: int = Field(ge=0, le=3, strict=True)
-    torso: int = Field(ge=0, le=3, strict=True)
-    head: int = Field(ge=0, le=3, strict=True)
-
-    @model_validator(mode="after")
-    def validate_points(self):
-        if self.limbs == self.torso == self.head == 0:
-            raise ValueError(
-                "At least one region must award points"
-            )
-
-        return self
-
-
-class TournamentModality(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    modality: Modality
-    points: ModalityPoints = Field(default_factory=lambda: ModalityPoints(limbs=1, torso=2, head=3))
-    competitor_capacity: int | None = Field(default=None, ge=0)
-    control_points: int | None = Field(default=None, ge=0, strict=True)
-    max_exchanges_per_match: int = Field(default=7, gt=0, strict=True)
-    max_exchanges_per_match_by_phase: dict[Literal["qualification","finals","qualification_ties","final_ties"], Annotated[int, Field(gt=0, strict=True)]] = Field(default_factory=dict)
-    match_time_limit_seconds: int = Field(default=180, gt=0, strict=True)
-
-
-ScoringMethod = Literal[
-    "clean",
-    "subtraction",
-    "afterblow",
-]
-
-
-ControlPointsMode = Literal["unchanged", "add_one", "specific"]
-
-
-class ControlPointsConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    mode: ControlPointsMode = "specific"
-    value: int | None = Field(default=3, strict=True)
-
-
-class ScoringConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    method: ScoringMethod = "clean"
-
-    double_enabled: bool = Field(
-        default=False,
-        strict=True,
-    )
-
-    control_points: ControlPointsConfig = Field(default_factory=ControlPointsConfig)
-
-
-class ArenaDefinition(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-    number: int = Field(ge=1, le=60, strict=True)
-    club: str = Field(default="", max_length=200)
-    name: str = Field(default="", max_length=200)
-    judge_name: str = Field(default="", max_length=200)
-
-
-class BracketSettings(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    scoring: ScoringConfig = Field(
-        default_factory=ScoringConfig
-    )
-
-    modalities: list[TournamentModality] = Field(
-        min_length=1,
-        max_length=7,
-    )
-
-    avoid_club_opponents: bool = False
-    avoid_club_judges: bool = False
-    qualification_format: QualificationFormat = "swiss"
-    finals_format: CompetitionFormat = "round_robin"
-    arenas: list[ArenaDefinition] = Field(default_factory=list, max_length=60)
-
-    @model_validator(mode="after")
-    def validate_modalities(self):
-        names = [
-            item.modality
-            for item in self.modalities
-        ]
-
-        if len(names) != len(set(names)):
-            raise ValueError("Duplicate modalities")
-
-        numbers = [arena.number for arena in self.arenas]
-        if numbers != list(range(1, len(numbers) + 1)):
-            raise ValueError("Arenas must be numbered consecutively from 1")
-
-        return self
-    
 
 class DisciplineCapacity(BaseModel):
     id: int
@@ -268,42 +159,10 @@ class TournamentCreate(BaseModel):
         return self
 
 
-class OfferingProductDraft(ProductDraft):
-    disciplines: list[Modality] = Field(default_factory=list)
-    max_disciplines_per_registration: int = Field(default=1, ge=1)
-    consumes_capacity: bool = True
-
-
 class StaffTournamentCreate(TournamentCreate):
     bracket_settings: BracketSettings
     existing_product_ids: list[int] = Field(default_factory=list)
     new_products: list[OfferingProductDraft] = Field(default_factory=list)
-
-
-class OfferingInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    existing_product_ids: list[int] = Field(default_factory=list)
-    new_products: list[OfferingProductDraft] = Field(default_factory=list)
-
-
-class LinkedTournamentRead(BaseModel):
-    id: int
-    name: str
-    offering_id: int
-    consumes_capacity: bool
-    capacity_editable: bool
-    bracket_settings: BracketSettings | None = None
-
-
-class StaffProductRead(BaseModel):
-    id: int
-    name: str
-    description: str
-    is_active: bool
-    price_id: int | None
-    amount: Decimal | None
-    currency: str | None
-    tournaments: list[LinkedTournamentRead]
 
 
 class StaffRegistrationTotals(BaseModel):
@@ -401,7 +260,7 @@ class RegistrationCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    disciplines: list[Modality] = Field(default_factory=list)
+    disciplines: list[DisciplineSlug] = Field(default_factory=list)
     tag_ids: list[int] = Field(default_factory=list)
     tournament_product_id: int = Field(gt=0)
     price_id: int = Field(gt=0)
@@ -760,18 +619,6 @@ class PaymentReviewDecisionRead(BaseModel):
     ]
 
 
-class TournamentProductRead(BaseModel):
-    capacity_full: bool = False
-    consumes_capacity: bool = True
-    id: int
-    product_id: int
-    name: str
-    description: str
-    price_id: int | None
-    amount: Decimal | None
-    currency: str | None
-
-
 class TagInput(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     name: str = Field(min_length=1, max_length=200)
@@ -950,16 +797,6 @@ class RegistrationSummaryRead(BaseModel):
     counts: SummaryCounts
     money: SummaryMoney
     products: list[SummaryProduct]
-
-
-class OfferingCapacityUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    consumes_capacity: bool
-
-
-class OfferingCapacityRead(BaseModel):
-    id: int
-    consumes_capacity: bool
 
 
 class UpgradeRequestCreate(BaseModel):

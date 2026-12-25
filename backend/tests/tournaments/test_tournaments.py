@@ -78,7 +78,7 @@ def _event(name="Fixture Tournament", *, internal=False, **overrides):
     return {
         "name": name,
         "slug": f"fixture-{_slug_serial}",
-        "bracket_settings": {"modalities": [{"modality": "longsword"}]},
+        "bracket_settings": {"disciplines": [{"discipline": "longsword"}]},
         "starts_at": "2027-01-17T12:00:00Z",
         "is_internal": internal,
         **overrides,

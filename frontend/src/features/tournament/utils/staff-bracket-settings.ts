@@ -3,7 +3,7 @@ import { DEFAULT_SCORING } from "@/features/tournament/utils/staff-bracket-scori
 import type { BracketSettings } from "@/features/tournament/types/bracket-settings";
 
 export function emptyBracketSettings(): BracketSettings {
-  return { modalities: [], qualification_format: "swiss", finals_format: "round_robin", scoring: { ...DEFAULT_SCORING }, arenas: [] };
+  return { disciplines: [], qualification_format: "swiss", finals_format: "round_robin", scoring: { ...DEFAULT_SCORING }, arenas: [] };
 }
 
 export function bracketSettingsError(settings: BracketSettings | null, t: TFunction<"staffTournament">): string {
@@ -13,11 +13,11 @@ export function bracketSettingsError(settings: BracketSettings | null, t: TFunct
   if (!qualificationSupported || !finalsSupported || (settings.qualification_format === "none" && settings.finals_format === "none")) {
     return t("competitionFormatNotImplemented");
   }
-  if (!settings.modalities.length) return t("selectAtLeastOneDiscipline");
-  if (settings.modalities.some(item => !Number.isSafeInteger(item.match_time_limit_seconds ?? 180) || (item.match_time_limit_seconds ?? 180) < 1)) {
+  if (!settings.disciplines.length) return t("selectAtLeastOneDiscipline");
+  if (settings.disciplines.some(item => !Number.isSafeInteger(item.match_time_limit_seconds ?? 180) || (item.match_time_limit_seconds ?? 180) < 1)) {
     return t("enterPositiveMatchDuration");
   }
-  if (settings.modalities.some(({ points }) => Object.values(points).every(value => value === 0))) {
+  if (settings.disciplines.some(({ points }) => Object.values(points).every(value => value === 0))) {
     return t("disciplineMustAwardPoints");
   }
   return "";
@@ -25,15 +25,15 @@ export function bracketSettingsError(settings: BracketSettings | null, t: TFunct
 
 // The single-discipline form displays capacity alongside the event details.
 export function preserveDisciplineSettings(previous: BracketSettings | null, next: BracketSettings, capacity: string) {
-  const before = previous?.modalities ?? [];
-  if (before.length === 1 && next.modalities.length > 1) {
-    const modalities = next.modalities.map(item => item.modality === before[0].modality
+  const before = previous?.disciplines ?? [];
+  if (before.length === 1 && next.disciplines.length > 1) {
+    const disciplines = next.disciplines.map(item => item.discipline === before[0].discipline
       ? { ...item, competitor_capacity: capacity.trim() ? Number(capacity) : null }
       : item);
-    return { settings: { ...next, modalities }, capacity: "" };
+    return { settings: { ...next, disciplines }, capacity: "" };
   }
-  if (before.length > 1 && next.modalities.length === 1) {
-    const [remaining] = next.modalities;
+  if (before.length > 1 && next.disciplines.length === 1) {
+    const [remaining] = next.disciplines;
     const scoring = next.scoring ?? DEFAULT_SCORING;
     const control = remaining.control_points ?? scoring.control_points?.value ?? 3;
     return {
@@ -47,6 +47,6 @@ export function preserveDisciplineSettings(previous: BracketSettings | null, nex
   return { settings: next, capacity };
 }
 
-export function withDisciplineCapacity(modalities: BracketSettings["modalities"], capacity: number | null) {
-  return modalities.length === 1 ? [{ ...modalities[0], competitor_capacity: capacity }] : modalities;
+export function withDisciplineCapacity(disciplines: BracketSettings["disciplines"], capacity: number | null) {
+  return disciplines.length === 1 ? [{ ...disciplines[0], competitor_capacity: capacity }] : disciplines;
 }

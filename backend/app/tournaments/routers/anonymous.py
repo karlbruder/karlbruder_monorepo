@@ -8,6 +8,7 @@ from app.auth.dependencies import AuthenticatedUser, get_current_user
 from app.auth.models import AnonymousUser, User
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
+from app.tournaments.offerings.schemas import TournamentProductRead
 from app.tournaments.services import tournament_documents
 from app.tournaments.schemas import PolicyDocumentRead, policy_document_read, PaymentProofDownloadUrlRead
 from app.tournaments.schemas import (
@@ -15,7 +16,6 @@ from app.tournaments.schemas import (
     PublicDocumentList,
     TournamentList,
     TournamentRead,
-    TournamentProductRead,
     additional_document_read,
 )
 from app.tournaments.services.registration_acceptances import current_policy_versions
@@ -24,7 +24,7 @@ from app.tournaments.configuration.catalog import (
     build_tournament_read,
     load_visible_tournament,
 )
-from app.tournaments.services.tournament_products import list_tournament_products
+from app.tournaments.offerings.services import list_tournament_products
 
 router = APIRouter(prefix="/api")
 

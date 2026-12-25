@@ -8,13 +8,13 @@ from app.tournaments.models import (
     TournamentDiscipline,
     Discipline,
 )
-from app.tournaments.models.tournament_product import TournamentProduct
 from app.tournaments.models.tournament_registration import TournamentRegistration
+from app.tournaments.offerings.models.tournament_product import TournamentProduct
 from app.tournaments.services.competition_participants import practice_years_from_start
 
 
 def competition_registration_rows(
-    session, tournament, registration_ids=None, pass_ids=None, modality=None
+    session, tournament, registration_ids=None, pass_ids=None, discipline=None
 ):
     query = (
         select(TournamentRegistration, TournamentProduct.id, Product.name)
@@ -42,8 +42,8 @@ def competition_registration_rows(
             TournamentProduct.tournament_id == tournament.id,
         )
     )
-    if modality is not None:
-        query = query.where(Discipline.slug == modality)
+    if discipline is not None:
+        query = query.where(Discipline.slug == discipline)
     if registration_ids is not None:
         query = query.where(
             TournamentRegistration.id.in_(registration_ids),
@@ -56,7 +56,7 @@ def competition_registration_rows(
             "club": registration.club or "",
             "pass_id": pass_id,
             "pass_name": pass_name,
-            "registration_status": "confirmed" if modality else registration.registration_status,
+            "registration_status": "confirmed" if discipline else registration.registration_status,
             "hema_started_year": registration.hema_started_year,
             "source_tournament_id": tournament.id,
             "source_tournament_name": tournament.name,

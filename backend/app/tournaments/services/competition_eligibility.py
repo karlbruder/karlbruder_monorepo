@@ -122,7 +122,7 @@ def discarded_match_ids(state, phase):
 
 
 def invalidate_later_phase(state, phase):
-    from .sporting_errors import fail
+    from .bracket_errors import fail
 
     if phase not in LATER_PHASES:
         fail("Only a later phase can be invalidated.")
