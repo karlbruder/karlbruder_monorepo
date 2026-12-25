@@ -26,20 +26,24 @@ async function showTournamentPage(page: Page, response: Promise<Response>) {
   await expect(page.locator('.st-card h3')).toHaveText(result.items.map(item => item.name))
 }
 
-async function findStaffTournament(page: Page, name: string, firstPage: Promise<Response>) {
+async function findStaffTournament(page: Page, name: string) {
   const card = page.locator('.st-card').filter({ has: page.getByRole('heading', { name, exact: true }) })
   const next = page.getByRole('button', { name: /Próxima/ })
-  await showTournamentPage(page, firstPage)
-  if (await card.count() > 0) return card
-  await expect(next).toBeVisible()
-  let offset = 0
-  while (await card.count() === 0 && await next.isEnabled()) {
-    offset += 20
-    const response = tournamentPage(page, offset)
-    await next.click()
-    await showTournamentPage(page, response)
-  }
-  await expect(card).toBeVisible()
+  // Other workers create and delete tournaments, which shifts rows between offset pages.
+  // Walk the whole list again when that hides the target.
+  await expect(async () => {
+    const firstPage = tournamentPage(page, 0)
+    await page.goto('/staff/tournaments')
+    await showTournamentPage(page, firstPage)
+    let offset = 0
+    while (await card.count() === 0 && await next.isEnabled()) {
+      offset += 20
+      const response = tournamentPage(page, offset)
+      await next.click()
+      await showTournamentPage(page, response)
+    }
+    await expect(card).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 60000 })
   return card
 }
 
@@ -69,9 +73,7 @@ test('public and staff tournament cards show the same event status', async ({ pa
 
   await signInStaff(page)
   for (const tournament of statuses) {
-    const firstPage = tournamentPage(page, 0)
-    await page.goto('/staff/tournaments')
-    const card = await findStaffTournament(page, tournament.name, firstPage)
+    const card = await findStaffTournament(page, tournament.name)
     await expectCardLabels(card, tournament.labels)
   }
   await capture(page, testInfo, '02-staff-list-shows-matching-statuses')
@@ -111,9 +113,7 @@ test('moving a tournament beyond three months updates both lists from registrati
   expect((await update).ok()).toBeTruthy()
   await expect(page.getByText('Alterações do torneio salvas.')).toBeVisible()
 
-  const firstPage = tournamentPage(page, 0)
-  await page.goto('/staff/tournaments')
-  const staffCard = await findStaffTournament(page, name, firstPage)
+  const staffCard = await findStaffTournament(page, name)
   await expect(staffCard.getByText('Futuro', { exact: true })).toBeVisible()
   await expect(staffCard.getByText('Inscrições abertas')).toHaveCount(0)
   await capture(page, testInfo, '02-staff-list-shows-future-after-date-change')

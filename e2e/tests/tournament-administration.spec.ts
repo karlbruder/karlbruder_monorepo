@@ -20,20 +20,24 @@ async function showTournamentPage(page: Page, response: Promise<Response>) {
 
 // Start waiting for the first page before opening the list. The list shows cached rows while it refetches.
 // Searching those rows can miss a renamed tournament and page past it.
-async function findTournament(page: Page, name: string, firstPage: Promise<Response>) {
+async function findTournament(page: Page, name: string) {
   const link = page.getByRole('link', { name, exact: true })
   const next = page.getByRole('button', { name: /Próxima/ })
-  await showTournamentPage(page, firstPage)
-  if (await link.count() > 0) return link
-  await expect(next).toBeVisible()
-  let offset = 0
-  while (await link.count() === 0 && await next.isEnabled()) {
-    offset += 20
-    const response = tournamentPage(page, offset)
-    await next.click()
-    await showTournamentPage(page, response)
-  }
-  await expect(link).toBeVisible()
+  // Other workers create and delete tournaments, which shifts rows between offset pages.
+  // Walk the whole list again when that hides the target.
+  await expect(async () => {
+    const firstPage = tournamentPage(page, 0)
+    await page.goto('/staff/tournaments')
+    await showTournamentPage(page, firstPage)
+    let offset = 0
+    while (await link.count() === 0 && await next.isEnabled()) {
+      offset += 20
+      const response = tournamentPage(page, offset)
+      await next.click()
+      await showTournamentPage(page, response)
+    }
+    await expect(link).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 60000 })
   return link
 }
 
@@ -89,33 +93,25 @@ test('staff persist tournament edits without changing another tournament and del
     ['Chave Pix', 'administration-updated@example.test'],
   ]) await expect((label === 'Descrição' ? page.getByRole('textbox', { name: label, exact: true }) : page.getByLabel(label, { exact: true }))).toHaveValue(value)
   await capture(page, testInfo, '01-tournament-edits-reloaded')
-  let firstPage = tournamentPage(page, 0)
-  await page.getByRole('link', { name: 'Torneios', exact: true }).last().click()
-  await (await findTournament(page, 'E2E Administration Sentinel', firstPage)).click()
+  await (await findTournament(page, 'E2E Administration Sentinel')).click()
   await expect(page).toHaveURL(new RegExp(`/staff/tournaments/${sentinelId}$`))
   await expect(page.getByLabel('Local', { exact: true })).toHaveValue('Sentinel venue')
   await expect(page.getByRole('textbox', { name: 'Descrição', exact: true })).toHaveValue('Sentinel description')
   await expect(page.getByLabel('Chave Pix', { exact: true })).toHaveValue('sentinel@example.test')
   await capture(page, testInfo, '02-other-tournament-unchanged')
-  firstPage = tournamentPage(page, 0)
-  await page.getByRole('link', { name: 'Torneios', exact: true }).last().click()
-  await (await findTournament(page, 'E2E Administration Updated', firstPage)).click()
+  await (await findTournament(page, 'E2E Administration Updated')).click()
   const deletion = page.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'DELETE')
   await page.getByRole('button', { name: 'Excluir torneio' }).click()
   await page.getByRole('button', { name: 'Confirmar exclusão' }).click()
   expect((await deletion).ok()).toBeTruthy()
   await expect(page).toHaveURL(/\/staff\/tournaments$/)
-  firstPage = tournamentPage(page, 0)
-  await page.reload()
-  await findTournament(page, 'E2E Administration Sentinel', firstPage)
+  await findTournament(page, 'E2E Administration Sentinel')
   // The browser detail route provides an authenticated check after deletion.
   const missing = page.waitForResponse(response => response.url().endsWith(`/api/staff/tournaments/${id}`))
   await page.goto(`/staff/tournaments/${id}`)
   expect((await missing).status()).toBe(404)
   await expect(page.getByRole('alert')).toBeVisible()
-  firstPage = tournamentPage(page, 0)
-  await page.goto('/staff/tournaments')
-  await findTournament(page, 'E2E Administration Sentinel', firstPage)
+  await findTournament(page, 'E2E Administration Sentinel')
   await capture(page, testInfo, '03-empty-tournament-deleted-sentinel-retained')
 })
 

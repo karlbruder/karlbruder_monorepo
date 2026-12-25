@@ -10,6 +10,9 @@ setup only when using that workflow.
   `scripts/e2e/seeds/`. Keep its shape and consumers in sync with the seeds.
 - Use synthetic data and isolate stateful journeys so tests can run concurrently.
   Exercise real service boundaries and assert user-visible outcomes.
+- All tests share one database and mail inbox. Search shared lists for your own
+  record instead of relying on its position or page. Do not count global totals.
+  Do not depend on test order or another test's changes.
 - Journeys use Portuguese by default. Set another language explicitly when testing
   localization. Prefer roles and accessible names or labels. Use test IDs when a
   suitable accessible locator is unavailable. Share helpers for repeated actions.

@@ -1,7 +1,7 @@
 # End-to-end tests
 
 **Created**: 2026-11-20
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-25
 
 Browser journeys exercise the application across real service boundaries with
 synthetic data. For rules about changing E2E tests and fixtures, also read
@@ -60,8 +60,8 @@ flowchart LR
 
 The runner uses a fresh disposable stack and cleans it up after success or
 failure. It generates temporary Auth keys, a certificate, and fixture metadata.
-Tests use Playwright’s default worker count and parallelism. Different test files
-can run concurrently. Pass `--workers` to the runner to override the worker count.
+Tests use Playwright’s default worker count with `fullyParallel`. Any two tests
+can run concurrently, including two from the same file. Pass `--workers` to the runner to override the worker count.
 Debug mode uses one worker through Playwright’s `--debug` option.
 
 Normal tests exclude `tests/seed.spec.ts`, which is the agent exploration entry

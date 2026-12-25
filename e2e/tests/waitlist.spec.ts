@@ -41,6 +41,8 @@ async function participant(browser: Browser, account: string, tournamentId: numb
 
 async function approve(staff: Page, number: string, outcome: 'confirmed' | 'waitlist') {
   await staff.goto('/staff/payment-reviews')
+  await staff.getByLabel('Buscar inscrição exata').fill(number)
+  await staff.getByRole('button', { name: 'Buscar', exact: true }).click()
   await staff.getByRole('row').filter({ hasText: number }).getByRole('button', { name: `Revisar ${number}` }).click()
   await staff.getByLabel('Valor recebido (BRL)').fill('100,00')
   await staff.getByRole('checkbox', { name: 'Conferi o recebimento e o valor do pagamento.' }).check()

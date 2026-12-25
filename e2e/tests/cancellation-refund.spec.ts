@@ -116,6 +116,8 @@ test('owner cancels, registers again, and staff completes the old refund', async
     await owner.getByRole('button', { name: 'Enviar comprovante' }).click()
     await expect(owner.getByRole('region', { name: 'Sua inscrição' }).getByText('Aguardando confirmação do pagamento')).toBeVisible()
     await staff.goto('/staff/payment-reviews')
+    await staff.getByLabel('Buscar inscrição exata').fill(newNumber)
+    await staff.getByRole('button', { name: 'Buscar', exact: true }).click()
     await staff.getByRole('row').filter({ hasText: newNumber }).getByRole('button', { name: `Revisar ${newNumber}` }).click()
     await staff.getByLabel('Valor recebido (BRL)').fill('100,00')
     await staff.getByRole('checkbox', { name: 'Conferi o recebimento e o valor do pagamento.' }).check()

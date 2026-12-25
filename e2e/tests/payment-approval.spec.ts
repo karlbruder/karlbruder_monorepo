@@ -46,6 +46,8 @@ test.describe('Payment review', () => {
 
       await signIn(staff, 'staff@example.test')
       await staff.goto('http://localhost:5174/staff/payment-reviews')
+      await staff.getByLabel('Buscar inscrição exata').fill(data.payment_registration_number)
+      await staff.getByRole('button', { name: 'Buscar', exact: true }).click()
       const row = staff.getByRole('row').filter({ hasText: data.payment_registration_number })
       await expect(row).toContainText('E2E Payment')
       await row.getByRole('button', { name: `Revisar ${data.payment_registration_number}` }).click()
@@ -84,10 +86,10 @@ test.describe('Payment review', () => {
       await expect(capacityCount).toHaveText('1')
       const subject = `Inscrição ${data.payment_registration_number}: confirmada`
       await expect.poll(async () => {
-        const inbox = await (await request.get('http://localhost:8026/api/v1/messages')).json()
+        const inbox = await (await request.get('http://localhost:8026/api/v1/messages?limit=1000')).json()
         return inbox.messages.filter((message: { Subject: string }) => message.Subject === subject).length
       }).toBe(1)
-      const inbox = await (await request.get('http://localhost:8026/api/v1/messages')).json()
+      const inbox = await (await request.get('http://localhost:8026/api/v1/messages?limit=1000')).json()
       const captured = inbox.messages.find((message: { Subject: string }) => message.Subject === subject)
       const mail = await (await request.get(`http://localhost:8026/api/v1/message/${captured.ID}`)).json()
       expect(mail.To.map((recipient: { Address: string }) => recipient.Address)).toEqual(['owner@example.test'])

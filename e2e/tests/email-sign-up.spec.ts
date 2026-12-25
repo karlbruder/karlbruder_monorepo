@@ -28,7 +28,7 @@ test('A new account resends its code and continues registration signed in with t
   await capture(page, testInfo, '01-sign-up-code-screen')
 
   async function findMessageId(excludeId?: string) {
-    const inbox = await (await request.get(`${mailpit}/api/v1/messages`)).json()
+    const inbox = await (await request.get(`${mailpit}/api/v1/messages?limit=1000`)).json()
     const found = inbox.messages.find(
       (message: { ID: string; Subject: string; To: { Address: string }[] }) =>
         message.ID !== excludeId && message.Subject === subject && message.To.some(to => to.Address === email),

@@ -22,7 +22,7 @@ type MailpitMessage = {
 }
 
 async function messagesWithSubject(request: APIRequestContext, subject: string) {
-  const response = await request.get(`${inboxUrl}/messages`)
+  const response = await request.get(`${inboxUrl}/messages?limit=1000`)
   expect(response.ok()).toBe(true)
   const inbox: { messages: MailpitSummary[] } = await response.json()
   return inbox.messages.filter(message => message.Subject === subject)
