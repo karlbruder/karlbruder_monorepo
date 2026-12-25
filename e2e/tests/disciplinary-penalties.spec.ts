@@ -86,7 +86,7 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   await signIn(page)
   await page.goto(`/staff/tournaments/${id}/competition`)
   await page.getByRole('button', { name: new RegExp(athleteA) }).first().click()
-  await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
   await page.getByRole('button', { name: 'Iniciar luta' }).click()
   await expect(page.locator('.bc-detail').getByText('Em andamento', { exact: true })).toBeVisible()
   await expect(page.getByRole('spinbutton', { name: `Desconto do cartão de amarelo · ${athleteA} (atleta A)` })).toHaveValue('-1')

@@ -545,3 +545,19 @@
   flex-direction: column;
   overflow: hidden;
 }
+
+.application-utilities { grid-column: -2; justify-self: end; }
+.application-header-compact { position: fixed; top: 40px; right: 12px; z-index: 20; border: 1px solid var(--line); }
+.application-header-compact .application-header-inner { display: block; min-height: 0; padding: 0; }
+.application-header-compact summary { display: flex; height: 44px; cursor: pointer; list-style: none; font-size: 24px; }
+.application-header-compact summary::-webkit-details-marker { display: none; }
+.application-header-compact summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.application-header-compact .application-tools { width: max-content; min-width: max-content; flex-wrap: nowrap; padding: 8px; border: 1px solid var(--line); position: absolute; right: 0; top: 48px; background: var(--shell); }
+.application-header-compact .preference-popover { z-index: 1; }
+
+.application-header-compact .language-trigger { flex-shrink: 0; white-space: nowrap; }
+.application-header-compact .language-trigger > span { white-space: nowrap; word-break: normal; overflow-wrap: normal; }
+
+.application-utilities > summary[hidden] { display: none; }
+
+@media(max-width:960px) { .application-header-compact { top: 12px; } }

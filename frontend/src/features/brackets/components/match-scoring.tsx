@@ -8,7 +8,7 @@ import { interruptingCompetitorIds, netMatchScore, yellowDeduction } from "@/fea
 import { exchangeKinds, clubLabel, phaseLabel, isScorelessExchangeKind, scorelessExchangeKinds, type Act } from "@/features/brackets/utils/competition-view";
 import { MatchClock } from "@/features/brackets/components/match-clock";
 import { MatchTiming } from "@/features/brackets/components/match-timing";
-import { elapsedSeconds, hasReachedDuration } from "@/features/brackets/utils/match-clock";
+import { elapsedSeconds, formatSignedClock, hasReachedDuration } from "@/features/brackets/utils/match-clock";
 import { sameTimedActions } from "@/features/brackets/utils/exchange-time";
 import { MatchToast } from "@/features/brackets/components/match-toast";
 import type { MatchFeedback } from "@/features/brackets/types/match-feedback";
@@ -29,16 +29,17 @@ export type MatchScoringProps = {
   mutatePenalty?: (change: PenaltyChange) => Promise<unknown>;
   penaltyBusy?: boolean;
   unsavedRef?: RefObject<boolean>;
+  onBack?: () => void;
 };
 
 export function MatchScoring({
-  m, round, phase, names, clubs, admin, act, busy, points, timeLimit = 180, penalties = [], mutatePenalty, penaltyBusy = false, unsavedRef,
+  m, round, phase, names, clubs, admin, act, busy, points, timeLimit = 180, penalties = [], mutatePenalty, penaltyBusy = false, unsavedRef, onBack,
 }: MatchScoringProps) {
   const { t: tr } = useTranslation("competition");
   const { t: tErrors } = useTranslation("competitionErrors");
   const [exchanges, setExchanges] = useState<MatchExchange[]>(m.exchanges.map(({ side, kind, occurred_at }) => ({ side, kind, occurred_at })));
   const [video, setVideo] = useState(m.video);
-  const [consent, setConsent] = useState(!!m.video);
+  const [consent, setConsent] = useState(true);
   const [expired, setExpired] = useState(!!m.time_expired);
   const [outcome, setOutcome] = useState(m.outcome);
   const [feedback, setFeedback] = useState<MatchFeedback | null>(null);
@@ -47,7 +48,7 @@ export function MatchScoring({
   const [showConfirmationHelp, setShowConfirmationHelp] = useState(false);
   const [saveFailure, setSaveFailure] = useState<{ cause: unknown; confirmed: boolean } | null>(null);
   const dismissSaveFailure = useCallback(() => setSaveFailure(null), []);
-  const saveErrorFeedback = useMemo(() => saveFailure ? { error: true, text: tr("scoreSaveFailedHelp") } : null, [saveFailure, tr]);
+  const saveErrorFeedback = useMemo(() => saveFailure ? { error: true, text: tr("scoreSaveFailedHelp"), cause: saveFailure.cause } : null, [saveFailure, tr]);
   const [expiryTouched, setExpiryTouched] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const videoSaveInFlight = useRef(false);
@@ -191,6 +192,25 @@ export function MatchScoring({
     }
   };
   return (
+    <>
+      <header className="bc-match-header">
+        <div className="bc-match-heading"><h2 aria-label={`${names[m.a] ?? tr("athleteARed")} × ${names[m.b] ?? tr("athleteBGreen")}`}><span>{names[m.a] ?? tr("athleteARed")}</span><span className="bc-match-header-score" role="status" aria-label={tr("matchScore")}><span className="bc-text-a">{editable ? score("a") : m.score_a}</span><span aria-hidden="true">:</span><span className="bc-text-b">{editable ? score("b") : m.score_b}</span></span><span>{names[m.b] ?? tr("athleteBGreen")}</span></h2>
+          <p className="bc-muted">
+            {tr(phaseLabel(phase))} · {tr("round")} {round.number}
+            {arena && ` · Arena ${arena.number}`}
+            {admin && arena?.judge_name && ` · ${tr("judge")}: ${arena.judge_name}`}
+          </p>
+          <div className="bc-row"><span className="bc-chip">{m.confirmed ? tr("resultConfirmed") : editable ? (started ? tr("inProgress") : tr("editingScore")) : m.exchanges.length ? tr("provisionalScore") : started ? tr("inProgress") : tr("awaitingMatch")}</span>
+          </div>
+        </div>
+        <div className="bc-match-header-clock">
+          {m.started_at && (admin
+            ? <MatchClock startedAt={m.started_at} finishedAt={m.finished_at} durationSeconds={durationSeconds} now={now} adjustable={editable && running} disabled={pending} />
+            : <MatchTiming startedAt={m.started_at} finishedAt={m.finished_at} now={now} />)}
+          {!started && <div className="bc-match-clock"><strong>{formatSignedClock(durationSeconds)}</strong>{admin && editable && <button type="button" className="bc-primary" disabled={pending || finished} onClick={() => void start()}>{tr("startMatch")}</button>}</div>}
+        </div>
+        <button className="bc-match-back" type="button" aria-label={tr("backToCompetition")} title={tr("backToCompetition")} disabled={pending} onClick={onBack}><span aria-hidden="true">← </span>{tr("back")}</button>
+      </header>
     <section className="bc-detail" aria-label={tr("matchInformation")}>
       {saveFailure && saveErrorFeedback ? <MatchToast feedback={saveErrorFeedback} title={tr("scoreSaveFailed")} onDismiss={dismissSaveFailure}
         action={{ label: pending ? tr("saving") : tr("retryScoreSave"), disabled: pending, onClick: () => void save(saveFailure.confirmed) }} />
@@ -227,27 +247,6 @@ export function MatchScoring({
               </div>
             </div>
           )}
-          <p className="bc-muted">
-            {tr(phaseLabel(phase))} · {tr("round")} {round.number}
-            {arena && ` · Arena ${arena.number}`}
-            {admin && arena?.judge_name && ` · ${tr("judge")}: ${arena.judge_name}`}
-          </p>
-          <div className="bc-row"><span className="bc-chip">{m.confirmed ? tr("resultConfirmed") : editable ? (started ? tr("inProgress") : tr("editingScore")) : m.exchanges.length ? tr("provisionalScore") : started ? tr("inProgress") : tr("awaitingMatch")}</span>
-          </div>
-          {admin && editable && !started && <div className="bc-row"><button type="button" className="bc-primary" disabled={pending || finished} onClick={() => void start()}>{tr("startMatch")}</button></div>}
-          {editable && !canScore && <p className="bc-muted">{tr("startMatchFirst")}</p>}
-          <div className="bc-video">
-            {admin ? <>
-              <label className="bc-video-link">{tr("youtubeLink")}<input type="url" disabled={pending} value={video} placeholder="https://www.youtube.com/watch?v=..." onChange={e => { setVideo(e.target.value); setConsent(!!m.video && e.target.value === m.video); }} onBlur={() => void saveVideo()} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); void saveVideo(); } }} /></label>
-              <div className="bc-video-actions">
-                {m.video && <a href={m.video} target="_blank" rel="noreferrer">{tr("watchOnYoutube")}</a>}
-                <label className="bc-check"><input type="checkbox" checked={consent} disabled={pending} onChange={e => { setConsent(e.target.checked); if (e.target.checked) void saveVideo(true); }} /> {tr("publicationOfTheVideoIsAuthorized")}</label>
-              </div>
-            </> : m.video ? <a href={m.video} target="_blank" rel="noreferrer">{tr("watchOnYoutube")}</a> : null}
-          </div>
-          {m.started_at && (admin
-            ? <MatchClock startedAt={m.started_at} finishedAt={m.finished_at} durationSeconds={durationSeconds} now={now} adjustable={editable && running} disabled={pending} />
-            : <MatchTiming startedAt={m.started_at} finishedAt={m.finished_at} now={now} />)}
           <div className="bc-score bc-scoreboard" aria-live="polite">
             <div className="bc-score-side bc-side-a"><small>{tr("athleteARed")}</small><AthleteIdentity name={names[m.a]} club={clubs[m.a]} /><strong>{editable ? score("a") : m.score_a}</strong></div>
             <span className="bc-versus">×</span>
@@ -306,6 +305,18 @@ export function MatchScoring({
               )}
             </div>
           </fieldset>}
+          {(admin || m.video) && <details className="bc-match-video">
+            <summary>{tr("matchVideo")}</summary>
+          <div className="bc-video">
+            {admin ? <>
+              <label className="bc-video-link">{tr("youtubeLink")}<input type="url" disabled={pending} value={video} placeholder="https://www.youtube.com/watch?v=..." onChange={e => { setVideo(e.target.value); }} onBlur={() => void saveVideo()} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); void saveVideo(); } }} /></label>
+              <div className="bc-video-actions">
+                {m.video && <a href={m.video} target="_blank" rel="noreferrer">{tr("watchOnYoutube")}</a>}
+                <label className="bc-check"><input type="checkbox" checked={consent} disabled={pending} onChange={e => { setConsent(e.target.checked); if (e.target.checked) void saveVideo(true); }} /> {tr("publicationOfTheVideoIsAuthorized")}</label>
+              </div>
+            </> : m.video ? <a href={m.video} target="_blank" rel="noreferrer">{tr("watchOnYoutube")}</a> : null}
+          </div>
+          </details>}
           </div>
         </div>
         <div className="bc-detail-logs" role="region" aria-label={tr("matchActionLog")} tabIndex={0}>
@@ -347,5 +358,6 @@ export function MatchScoring({
         </div>
       </fieldset>}
     </section>
+    </>
   );
 }
