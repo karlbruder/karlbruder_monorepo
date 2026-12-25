@@ -15,13 +15,9 @@ from app.auth.models import User
 from app.core.files.models import StoredFile
 from app.karlmart.payments.models import Payment
 from app.karlmart.orders.models import OrderItem
-from app.tournaments.models import (
-    PaymentProofReview,
-    Tournament,
-    TournamentPaymentSettings,
-    TournamentRegistration,
-    TournamentRegistrationDocument,
-)
+from app.tournaments.models import Tournament
+from app.tournaments.payments.models import PaymentProofReview, TournamentPaymentSettings
+from app.tournaments.registrations.models import TournamentRegistration, TournamentRegistrationDocument
 from app.tournaments.registrations.registration_documents import (
     create_payment_proof_download_url,
     create_payment_proof_upload_url,

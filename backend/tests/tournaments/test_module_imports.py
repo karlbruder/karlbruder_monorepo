@@ -1,3 +1,4 @@
+from importlib import import_module
 import subprocess
 import sys
 
@@ -82,6 +83,8 @@ def test_tournament_module_imports_without_a_circular_dependency(module_name):
         "app.tournaments.models",
         "app.tournaments.brackets.models",
         "app.tournaments.configuration.models",
+        "app.tournaments.offerings.models",
+        "app.tournaments.payments.models",
         "app.tournaments.registrations.models",
     ],
 )
@@ -103,6 +106,15 @@ def test_configuration_models_are_available_from_the_tournament_registry():
 
     for model_name in configuration_models.__all__:
         assert getattr(models, model_name) is getattr(configuration_models, model_name)
+
+
+@pytest.mark.parametrize("owner", ["offerings", "payments", "registrations"])
+def test_domain_models_are_available_from_the_tournament_registry(owner):
+    from app.tournaments import models
+
+    owner_models = import_module(f"app.tournaments.{owner}.models")
+    for model_name in owner_models.__all__:
+        assert getattr(models, model_name) is getattr(owner_models, model_name)
 
 
 def test_bracket_models_are_available_from_the_tournament_registry():

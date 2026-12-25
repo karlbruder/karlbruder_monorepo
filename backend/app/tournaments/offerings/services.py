@@ -12,7 +12,8 @@ from app.tournaments.offerings.discipline_configuration import configure_offerin
 from app.tournaments.registrations.capacity import discipline_capacities
 from app.tournaments.configuration.catalog import can_view_internal_tournaments
 from app.karlmart.catalog.models import Price, Product
-from app.tournaments.models import RegistrationUpgradeEvent, Tournament, TournamentRegistration
+from app.tournaments.models import Tournament
+from app.tournaments.registrations.models import RegistrationUpgradeEvent, TournamentRegistration
 from app.tournaments.offerings.models import TournamentProduct, TournamentProductDiscipline
 from app.tournaments.offerings.schemas import OfferingInput, StaffProductRead, TournamentProductRead
 

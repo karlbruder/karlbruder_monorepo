@@ -13,7 +13,11 @@ from app.karlmart.catalog.models import Price, Product
 from app.karlmart.orders.models import OrderItem
 from app.karlmart.payments.models import Payment, Refund
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
-from app.tournaments.models import RegistrationUpgradeEvent, TournamentDisciplineEntry, Tournament, TournamentProduct, TournamentRegistration
+from app.tournaments.models import Tournament
+from app.tournaments.offerings.models import TournamentProduct
+from app.tournaments.registrations.models import (
+    RegistrationUpgradeEvent, TournamentDisciplineEntry, TournamentRegistration,
+)
 
 
 def read_tournament_registration_summary(

@@ -12,8 +12,11 @@ from app.karlmart.catalog import services as catalog
 from app.karlmart.catalog.models import Price, Product
 from app.karlmart.payments.models import Payment
 from app.tournaments.exceptions import RegistrationConflictError, RegistrationResourceNotFoundError
-from app.tournaments.models import (RegistrationUpgradeEvent,
-    RegistrationUpgradeRequest, Tournament, TournamentProduct, TournamentRegistration)
+from app.tournaments.models import Tournament
+from app.tournaments.offerings.models import TournamentProduct
+from app.tournaments.registrations.models import (
+    RegistrationUpgradeEvent, RegistrationUpgradeRequest, TournamentRegistration,
+)
 from app.tournaments.configuration.catalog import load_visible_tournament
 from app.tournaments.registrations.tournament_registrations import require_registration_eligibility
 
@@ -105,7 +108,7 @@ def execute_upgrade(session: Session, actor: User, tournament_id: int, number: s
         source = session.get(TournamentProduct, registration.tournament_product_id)
         from app.tournaments.offerings.discipline_configuration import offering_disciplines
         from app.tournaments.registrations.discipline_entries import select_entries, allocate_entries
-        from app.tournaments.models import TournamentDisciplineEntry
+        from app.tournaments.registrations.models import TournamentDisciplineEntry
         if not source.consumes_capacity:
             select_entries(session, registration, target)
             session.flush()

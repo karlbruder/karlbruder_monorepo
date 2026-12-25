@@ -19,10 +19,9 @@ from app.karlmart.payments.services.records import add_refund_record
 from app.tournaments.notifications import get_notification_delivery_result_for_error
 from app.tournaments.templates.email_notifications import render_tournament_email
 from app.tournaments.exceptions import RegistrationConflictError, RegistrationResourceNotFoundError
-from app.tournaments.models import (
-    PaymentProofPayment, PaymentProofReview, Tournament, TournamentRegistration,
-    TournamentRegistrationDocument,
-)
+from app.tournaments.models import Tournament
+from app.tournaments.payments.models import PaymentProofPayment, PaymentProofReview
+from app.tournaments.registrations.models import TournamentRegistration, TournamentRegistrationDocument
 from app.tournaments.payments.schemas import StaffRegistrationRefundQueue, StaffRegistrationRefundRead
 from app.tournaments.configuration.tournament_local_dates import refund_due_date
 from app.tournaments.configuration.catalog import load_visible_tournament
@@ -165,7 +164,7 @@ def cancel_tournament_registration(session: Session, tournament_id: int, number:
             )
             if approved_proof is None:
                 raise RegistrationConflictError("Payment requires approved registration proof before cancellation")
-        from app.tournaments.models import TournamentDisciplineEntry
+        from app.tournaments.registrations.models import TournamentDisciplineEntry
         for entry in session.scalars(select(TournamentDisciplineEntry).where(TournamentDisciplineEntry.registration_id == registration.id)):
             entry.status = "cancelled"
         registration.registration_status = "cancelled"

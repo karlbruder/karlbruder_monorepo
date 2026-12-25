@@ -10,12 +10,9 @@ from app.tournaments.exceptions import (
     RegistrationNotAllowedError,
     RegistrationResourceNotFoundError,
 )
-from app.tournaments.models import (
-    RegistrationTag,
-    TieBreak,
-    TournamentRegistration,
-    TournamentTag,
-)
+from app.tournaments.brackets.models import TieBreak
+from app.tournaments.configuration.models import TournamentTag
+from app.tournaments.registrations.models import RegistrationTag, TournamentRegistration
 from app.tournaments.configuration import tournament_local_dates
 from app.tournaments.configuration.catalog import load_visible_tournament
 

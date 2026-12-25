@@ -4,18 +4,17 @@ from sqlalchemy import delete, select, func
 from sqlalchemy.orm import Session
 
 from app.tournaments.exceptions import RegistrationConflictError
-from app.tournaments.models import (
-    Bracket,
-    Competitor,
+from app.tournaments.brackets.models import Bracket, Competitor
+from app.tournaments.configuration.models import (
     Discipline,
-    TournamentDisciplineEntry,
-    TournamentProductDiscipline,
-    Tournament,
     TournamentArena,
     TournamentBracketSettings,
     TournamentDisciplineRules,
     TournamentDiscipline,
 )
+from app.tournaments.models import Tournament
+from app.tournaments.offerings.models import TournamentProductDiscipline
+from app.tournaments.registrations.models import TournamentDisciplineEntry
 from app.tournaments.configuration.schemas import BracketSettings
 
 DISCIPLINE_SLUGS = (

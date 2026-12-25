@@ -545,6 +545,14 @@ results stay locked.
 
 ## Code and persistence boundaries
 
+`configuration/` owns event settings and documents. `offerings/` owns event product
+options. `registrations/` owns participant registrations and discipline entries.
+`payments/` owns tournament payment review. `brackets/` owns bracket workflows and
+records. The shared `Tournament` model remains at the module root.
+
+Each area exports its own models. `models/__init__.py` also collects them so
+Alembic can load all tournament tables.
+
 `routers/__init__.py` assembles the routes. `routers/anonymous.py` owns catalog
 and policy-document reads available to guests, including public document
 discovery and download routes. `routers/authenticated.py` owns

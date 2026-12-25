@@ -268,7 +268,7 @@ def invalidate_manual_orders(
 ):
     """Clear decisions whose inputs changed while retaining all matches."""
     from sqlalchemy import delete, select
-    from app.tournaments.models import TieBreak, TieBreakPlacement
+    from app.tournaments.brackets.models import TieBreak, TieBreakPlacement
 
     phases = {
         "qualification": {"final_ties", "tag_ties"},

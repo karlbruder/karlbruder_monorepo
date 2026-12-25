@@ -2,7 +2,7 @@
 
 from sqlalchemy import delete, select
 
-from app.tournaments.models import Penalty
+from app.tournaments.brackets.models import Penalty
 
 PHASES = ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties")
 LATER_PHASES = {

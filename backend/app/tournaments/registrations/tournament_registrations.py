@@ -27,18 +27,19 @@ from app.core.files.models import StoredFile
 from app.karlmart.catalog import services as catalog
 from app.karlmart.orders.models import Order, OrderItem
 from app.karlmart.payments.models import Payment, Refund
-from app.tournaments.models import (
+from app.tournaments.configuration.models import (
     Discipline,
     TournamentDiscipline,
+    TournamentTag,
+)
+from app.tournaments.models import Tournament
+from app.tournaments.offerings.models import TournamentProduct
+from app.tournaments.payments.models import PaymentProofReview, PaymentProofPayment
+from app.tournaments.registrations.models import (
     TournamentDisciplineEntry,
-    PaymentProofReview,
-    PaymentProofPayment,
     RegistrationTag,
-    Tournament,
-    TournamentProduct,
     TournamentRegistration,
     TournamentRegistrationDocument,
-    TournamentTag,
 )
 from app.tournaments.registrations.registration_acceptances import CHOICE_FIELDS, create_registration_acceptance
 from app.tournaments.configuration.catalog import load_visible_tournament
@@ -326,7 +327,7 @@ def create_tournament_registration(
         session.flush()
         from app.tournaments.registrations.discipline_entries import select_entries
         select_entries(session, tournament_registration, tournament_product, payload.disciplines)
-        from app.tournaments.models import RegistrationTag
+        from app.tournaments.registrations.models import RegistrationTag
         session.add_all(RegistrationTag(registration_id=tournament_registration.id, tournament_id=tournament.id, tag_id=tag_id) for tag_id in payload.tag_ids)
         if has_staged_parental_consent_form:
             final_storage_key, content_type, size_bytes = (

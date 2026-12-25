@@ -22,7 +22,8 @@ from app.tournaments.exceptions import (
     UploadEmptyError,
     UploadTooLargeError,
 )
-from app.tournaments.models import Tournament, TournamentDocument, TournamentDocumentVersion
+from app.tournaments.models import Tournament
+from app.tournaments.configuration.models import TournamentDocument, TournamentDocumentVersion
 from app.tournaments.configuration.tournament_schemas import PublicDocumentList, PublicDocumentRead
 from app.tournaments.registrations.registration_documents import delete_storage_object_quietly
 from app.tournaments.document_uploads import (

@@ -12,15 +12,12 @@ from app.tournaments.exceptions import (
     RegistrationResourceNotFoundError,
 )
 from app.core.files.models import ArchivedFile
-from app.tournaments.models import (
-    Bracket,
-    TournamentDiscipline,
-    Tournament,
-    TournamentPaymentSettings,
-    TournamentProduct,
-    TournamentRegistration,
-    TournamentTag,
-)
+from app.tournaments.brackets.models import Bracket
+from app.tournaments.configuration.models import TournamentDiscipline, TournamentTag
+from app.tournaments.models import Tournament
+from app.tournaments.offerings.models import TournamentProduct
+from app.tournaments.payments.models import TournamentPaymentSettings
+from app.tournaments.registrations.models import TournamentRegistration
 from app.tournaments.configuration.bracket_settings import load_bracket_settings, replace_bracket_settings
 from app.tournaments.brackets.competition_store import tournament_is_finished
 from app.tournaments.offerings.schemas import OfferingInput

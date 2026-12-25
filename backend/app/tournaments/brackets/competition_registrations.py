@@ -3,11 +3,8 @@
 from sqlalchemy import select
 
 from app.karlmart.catalog.models.product import Product
-from app.tournaments.models import (
-    TournamentDisciplineEntry,
-    TournamentDiscipline,
-    Discipline,
-)
+from app.tournaments.configuration.models import TournamentDiscipline, Discipline
+from app.tournaments.registrations.models import TournamentDisciplineEntry
 from app.tournaments.offerings.models.tournament_product import TournamentProduct
 from app.tournaments.registrations.models.tournament_registration import TournamentRegistration
 from app.tournaments.brackets.competition_participants import practice_years_from_start

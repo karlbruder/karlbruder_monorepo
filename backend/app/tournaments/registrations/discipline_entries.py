@@ -4,12 +4,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.tournaments.exceptions import RegistrationConflictError
-from app.tournaments.models import (
-    TournamentDiscipline,
-    TournamentDisciplineEntry,
-    TournamentProduct,
-    TournamentRegistration,
-)
+from app.tournaments.configuration.models import TournamentDiscipline
+from app.tournaments.offerings.models import TournamentProduct
+from app.tournaments.registrations.models import TournamentDisciplineEntry, TournamentRegistration
 from app.tournaments.offerings.discipline_configuration import offering_disciplines
 
 

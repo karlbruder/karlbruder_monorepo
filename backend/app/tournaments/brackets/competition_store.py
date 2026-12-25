@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.tournaments.models import (
+from app.tournaments.brackets.models import (
     Bracket,
     Round,
     Competitor,
@@ -16,15 +16,16 @@ from app.tournaments.models import (
     Phase,
     RoundArena,
     SwissPlanPairing,
-    Tournament,
-    TournamentDiscipline,
-    TournamentRegistration,
-    TournamentDisciplineEntry,
-    RegistrationTag,
-    TournamentTag,
     TieBreak,
     TieBreakMatch,
     TieBreakPlacement,
+)
+from app.tournaments.configuration.models import TournamentDiscipline, TournamentTag
+from app.tournaments.models import Tournament
+from app.tournaments.registrations.models import (
+    TournamentRegistration,
+    TournamentDisciplineEntry,
+    RegistrationTag,
 )
 from app.tournaments.brackets.competition_eligibility import (
     apply_disqualification_flags,

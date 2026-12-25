@@ -26,13 +26,9 @@ from app.tournaments.exceptions import (
     RegistrationConflictError,
     TournamentError,
 )
-from app.tournaments.models import (
-    PaymentProofReview,
-    PaymentProofPayment,
-    Tournament,
-    TournamentRegistration,
-    TournamentRegistrationDocument,
-)
+from app.tournaments.models import Tournament
+from app.tournaments.payments.models import PaymentProofReview, PaymentProofPayment
+from app.tournaments.registrations.models import TournamentRegistration, TournamentRegistrationDocument
 from app.tournaments.payments.schemas import (
     PaymentReviewDecisionCreate,
     PaymentReviewDecisionRead,

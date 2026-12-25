@@ -3,13 +3,9 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.tournaments.models import (
-    Discipline,
-    TournamentDiscipline,
-    TournamentDisciplineEntry,
-    TournamentProduct,
-    TournamentRegistration,
-)
+from app.tournaments.configuration.models import Discipline, TournamentDiscipline
+from app.tournaments.offerings.models import TournamentProduct
+from app.tournaments.registrations.models import TournamentDisciplineEntry, TournamentRegistration
 
 
 def registration_consumes_capacity(

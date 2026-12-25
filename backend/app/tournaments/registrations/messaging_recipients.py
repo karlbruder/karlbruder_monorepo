@@ -7,7 +7,8 @@ from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
-from app.tournaments.models import Tournament, TournamentRegistration
+from app.tournaments.models import Tournament
+from app.tournaments.registrations.models import TournamentRegistration
 
 
 def list_messaging_recipients(session: Session, actor: User, tournament_id: int) -> list[dict]:
