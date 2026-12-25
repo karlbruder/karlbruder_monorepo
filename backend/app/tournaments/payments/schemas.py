@@ -9,8 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
-from app.tournaments.registrations.schemas import StaffRegistrationRead
-from app.tournaments.schemas import DisciplineCapacity
+from app.tournaments.registrations.schemas import DisciplineCapacity, StaffRegistrationRead
 
 
 class PaymentProofUploadUrlCreate(BaseModel):

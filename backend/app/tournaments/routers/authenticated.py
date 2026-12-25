@@ -18,8 +18,6 @@ from app.tournaments.payments.schemas import (
     RegistrationRefundRead,
 )
 from app.tournaments.schemas import (
-    UpgradeRequestCreate, UpgradeRequestRead, UpgradeTargetRead,
-    PersonalRegistrationSummary,
     TagRead,
     TagSelection,
     PaymentProofDownloadUrlRead,
@@ -29,10 +27,14 @@ from app.tournaments.registrations.schemas import (
     ParentalConsentFormDownloadUrlRead,
     ParentalConsentFormUploadUrlRead,
     ParentalConsentFormSubmitCreate,
+    PersonalRegistrationSummary,
     RegistrationCreate,
     RegistrationDetails,
     RegistrationRead,
     StaffRegistrationRead,
+    UpgradeRequestCreate,
+    UpgradeRequestRead,
+    UpgradeTargetRead,
 )
 from app.tournaments.payments.registration_payments import (
     create_registration_payment_proof_upload_url,

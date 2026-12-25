@@ -10,6 +10,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
 from app.tournaments.configuration.schemas import DisciplineSlug
+from app.tournaments.schemas import TagRead
 
 
 class RegistrationDetails(BaseModel):
@@ -226,3 +227,155 @@ class StaffRegistrationRead(RegistrationRead):
     identity_document_number_normalized: str
     accepted_from_ip: str
     staff_safety_note: str | None
+
+
+class DisciplineCapacity(BaseModel):
+    id: int
+    discipline: str
+    capacity: int | None
+    occupied: int
+
+
+class StaffRegistrationTotals(BaseModel):
+    total: int
+    confirmed_count: int
+
+
+class StaffRegistrationSummaryRead(BaseModel):
+    consumes_capacity: bool
+    product_name: str | None
+    parental_consent_required: bool
+    registration_number: str
+    full_name: str
+    social_name: str | None
+    registration_status: str
+    tags: list[TagRead]
+
+
+class StaffAthleteSummaryRead(StaffRegistrationSummaryRead):
+    payment_status: Literal["awaiting_payment", "awaiting_payment_confirmation", "proof_rejected", "confirmed", "awaiting_refund", "refunded"]
+
+
+class StaffWaitlistRead(BaseModel):
+    disciplines: list[DisciplineCapacity]
+    registrations: list[StaffRegistrationSummaryRead]
+
+
+class WaitlistConfirmationRead(BaseModel):
+    registration_status: str
+
+
+class PersonalRegistrationSummary(BaseModel):
+    tournament_id: int
+    tournament_name: str
+    registration_number: str
+    registration_status: str
+
+
+class SummaryCounts(BaseModel):
+    total: int
+    confirmed: int
+    cancelled: int
+    occupied_seats: int
+
+
+class SummaryMetric(BaseModel):
+    amount: str
+    complete: bool
+    missing_registration_count: int
+
+
+class SummaryMoney(BaseModel):
+    currency: Literal["BRL"]
+    registration_prices: SummaryMetric
+    discounts: SummaryMetric
+    after_discounts: SummaryMetric
+    received: SummaryMetric
+
+
+class SummaryProduct(BaseModel):
+    consumes_capacity: bool
+    tournament_product_id: int | None
+    name: str | None
+    available_for_registration: bool
+    counts: SummaryCounts
+    money: SummaryMoney
+
+
+class RegistrationSummaryRead(BaseModel):
+    disciplines: list[DisciplineCapacity]
+    tournament_id: int
+    generated_at: datetime
+    counts: SummaryCounts
+    money: SummaryMoney
+    products: list[SummaryProduct]
+
+
+class UpgradeRequestCreate(BaseModel):
+    target_offering_id: int = Field(gt=0)
+    expected_version: int = Field(ge=0)
+
+
+class UpgradeRequestRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    source_version: int
+    source_offering_id: int
+    target_offering_id: int
+    price_id: int
+    quoted_amount: Decimal
+    product_name: str
+    product_description: str
+    status: str
+    created_at: datetime
+
+
+class UpgradeExecuteCreate(BaseModel):
+    target_offering_id: int = Field(gt=0)
+    mode: Literal["paid", "complimentary"]
+    request_id: int | None = Field(default=None, gt=0)
+    requirements_checked: bool
+    expected_version: int = Field(ge=0)
+    expected_price_amount: Decimal | None = Field(default=None, ge=0)
+    expected_received: Decimal | None = Field(default=None, ge=0)
+
+
+class UpgradeExecuteRead(BaseModel):
+    version: int
+    price_amount: Decimal
+    received: Decimal
+    previous_discount: Decimal
+    discount_increment: Decimal
+    total_discount: Decimal
+
+
+class UpgradeTargetRead(BaseModel):
+    offering_id: int
+    name: str
+    description: str
+    price_id: int
+    amount: Decimal
+
+
+class StaffUpgradeRequestRead(BaseModel):
+    id: int
+    tournament_id: int
+    tournament_name: str
+    registration_number: str
+    full_name: str
+    product_name: str
+    quoted_amount: Decimal
+    created_at: datetime
+
+
+class StaffUpgradeRequestQueue(BaseModel):
+    items: list[StaffUpgradeRequestRead]
+    total: int
+    offset: int
+    limit: int
+
+
+class StaffMessageRecipient(BaseModel):
+    user_id: UUID
+    name: str
+    email: str | None

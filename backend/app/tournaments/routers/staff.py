@@ -32,19 +32,25 @@ from app.tournaments.payments.schemas import (
 )
 from app.tournaments.registrations import registration_cancellations, registration_upgrades, tournament_registrations, waitlist
 from app.tournaments.registrations.registration_summary import read_tournament_registration_summary
+from app.tournaments.registrations.schemas import (
+    RegistrationSummaryRead,
+    StaffAthleteSummaryRead,
+    StaffMessageRecipient,
+    StaffRegistrationTotals,
+    StaffUpgradeRequestQueue,
+    StaffWaitlistRead,
+    UpgradeExecuteCreate,
+    UpgradeExecuteRead,
+    WaitlistConfirmationRead,
+)
 from app.tournaments.configuration import tournament_documents
 from app.tournaments.configuration import tournament_cover
 from app.tournaments.services.messaging_recipients import list_messaging_recipients
 from app.tournaments.schemas import PolicyDocumentPublish, PolicyDocumentRead, policy_document_read, PaymentProofUploadUrlRead
 from app.tournaments.schemas import (
-    StaffMessageRecipient,
-    UpgradeExecuteCreate, UpgradeExecuteRead, StaffUpgradeRequestQueue,
     DocumentUpdate,
     AdditionalDocumentPublish,
     AdditionalDocumentRead,
-    StaffAthleteSummaryRead,
-    StaffWaitlistRead,
-    WaitlistConfirmationRead,
     TagInput,
     TagRead,
     TagSelection,
@@ -53,8 +59,6 @@ from app.tournaments.schemas import (
     StaffTournamentRead,
     TournamentCreate,
     StaffTournamentCreate,
-    RegistrationSummaryRead,
-    StaffRegistrationTotals,
     TournamentRead,
     additional_document_read,
 )
