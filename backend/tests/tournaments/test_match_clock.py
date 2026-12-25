@@ -562,3 +562,52 @@ def test_match_can_be_started_again_after_a_restart_under_published_results(setu
     again = _act(client, path, headers, restarted.json()["revision"], **_round_action(match["id"], "start_match"))
     assert again.status_code == 200, again.text
     assert _match(again.json())["started_at"] is not None
+
+
+def test_card_cannot_be_created_on_a_reopened_absence(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    confirmed = _act(client, path, headers, body["revision"], **_round_action(
+        match["id"], "save_match", exchanges=[], outcome="a_absent", confirmed=True,
+    ))
+    on_confirmed = _warning_card(client, path, headers, confirmed.json()["revision"], match)
+    assert on_confirmed.status_code == 409
+    assert on_confirmed.json()["detail"] == "The result is confirmed. Reopen the match before changing a penalty."
+    reopened = _act(client, path, headers, confirmed.json()["revision"], **_round_action(match["id"], "reopen_match"))
+    rejected = _warning_card(client, path, headers, reopened.json()["revision"], match)
+    assert rejected.status_code == 409
+    assert rejected.json()["detail"] == "Start the match before recording a penalty."
+
+
+def test_clearing_a_card_time_is_rejected_and_keeps_the_time(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    carded = _warning_card(client, path, headers, started.json()["revision"], match, issued_at=_time(2, 10))
+    penalty = carded.json()["state"]["penalties"][0]
+    cleared = client.patch(f"{path}/penalties/{penalty['id']}", headers=headers, json={
+        "revision": carded.json()["revision"], "competitor_id": match["a"], "color": "warning", "match_id": match["id"],
+        "issued_at": None,
+    })
+    assert cleared.status_code == 409
+    assert cleared.json()["detail"] == "The penalty time cannot be cleared."
+    current = client.get(path, headers=headers).json()["state"]["penalties"][0]
+    assert datetime.fromisoformat(current["issued_at"]) == datetime(2027, 3, 1, 10, 2, 10, tzinfo=UTC)
+
+
+def test_outside_match_card_time_can_be_corrected(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    created = client.post(path + "/penalties", headers=headers, json={
+        "revision": body["revision"], "competitor_id": match["a"], "color": "red", "deduction": 1,
+        "phase": "qualification", "issued_at": _time(2),
+    })
+    assert created.status_code == 200, created.text
+    penalty = created.json()["state"]["penalties"][0]
+    edited = client.patch(f"{path}/penalties/{penalty['id']}", headers=headers, json={
+        "revision": created.json()["revision"], "competitor_id": match["a"], "color": "red", "deduction": 1,
+        "phase": "qualification", "issued_at": _time(5),
+    })
+    assert edited.status_code == 200, edited.text
+    updated = edited.json()["state"]["penalties"][0]
+    assert datetime.fromisoformat(updated["issued_at"]) == datetime(2027, 3, 1, 10, 5, tzinfo=UTC)

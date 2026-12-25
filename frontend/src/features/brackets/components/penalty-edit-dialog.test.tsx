@@ -52,3 +52,28 @@ it("ignores an offset too large to form a valid instant", () => {
     body: expect.not.objectContaining({ issued_at: expect.anything() }),
   }));
 });
+
+it("keeps the committed card time when the time field is emptied", async () => {
+  const mutatePenalty = vi.fn(async () => {});
+  renderDialog({ startedAt: started, locked: false }, mutatePenalty);
+  fireEvent.change(screen.getByRole("textbox", { name: "Tempo do cartão de Felipe, segundos desde o início" }), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar penalidade" }));
+  await waitFor(() => expect(mutatePenalty).toHaveBeenCalled());
+  const body = (mutatePenalty.mock.calls[0] as unknown as [{ body: Record<string, unknown> }])[0].body;
+  expect(body).not.toHaveProperty("issued_at");
+});
+
+it("sends a corrected outside-match card time as an absolute instant", async () => {
+  const mutatePenalty = vi.fn(async () => {});
+  const outside: Penalty = { ...penalty, match_id: null, color: "red", deduction: 1 };
+  render(
+    <LanguageProvider>
+      <PenaltyEditDialog penalty={outside} athlete="Felipe" busy={false} mutatePenalty={mutatePenalty} onClose={() => {}} />
+    </LanguageProvider>,
+  );
+  fireEvent.change(screen.getByLabelText("Tempo"), { target: { value: "2027-03-01T12:30:15" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar penalidade" }));
+  await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith(expect.objectContaining({
+    body: expect.objectContaining({ issued_at: new Date("2027-03-01T12:30:15").toISOString() }),
+  })));
+});

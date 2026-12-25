@@ -129,15 +129,17 @@ def _mutate_penalty(
             if (
                 penalty_id is None
                 and match is not None
-                and not _match_has_clock_or_result(state, match.id)
-            ):
-                fail("Start the match before recording a penalty.")
-            if (
-                penalty_id is None
-                and match is not None
                 and _match_is_confirmed(state, match.id)
             ):
                 fail("The result is confirmed. Reopen the match before changing a penalty.")
+            if (
+                penalty_id is None
+                and match is not None
+                and not _match_has_clock_or_result(state, match.id)
+            ):
+                fail("Start the match before recording a penalty.")
+            if penalty_id is not None and "issued_at" in payload.model_fields_set and payload.issued_at is None:
+                fail("The penalty time cannot be cleared.")
             if (
                 penalty_id is None
                 and match is None
@@ -170,7 +172,7 @@ def _mutate_penalty(
             penalty.reason = payload.reason
             if penalty_id is None:
                 penalty.issued_at = payload.issued_at or datetime.now(UTC)
-            elif "issued_at" in payload.model_fields_set and payload.issued_at is not None:
+            elif "issued_at" in payload.model_fields_set:
                 penalty.issued_at = payload.issued_at
             session.flush()
             match_id = penalty.match_id
@@ -217,9 +219,7 @@ def _match_has_clock_or_result(state, match_id: int) -> bool:
     match = _state_match(state, match_id)
     return match is not None and bool(
         match.get("started_at") is not None
-        or match.get("finished_at") is not None
         or match["exchanges"]
-        or match["confirmed"]
     )
 
 

@@ -77,6 +77,7 @@ export const competitionErrorKeys: Readonly<Record<string, keyof typeof competit
   "Start the match before recording a penalty.": "startMatchBeforeCard",
   "This match has already finished.": "matchAlreadyFinished",
   "The result is confirmed. Reopen the match before changing a penalty time.": "cardTimeLockedByConfirmation",
+  "The penalty time cannot be cleared.": "cardTimeCannotBeCleared",
   "The result is confirmed. Reopen the match before changing a penalty.": "cardLockedByConfirmation",
   "This result is confirmed. Reopen the match before editing.": "confirmedResultRequiresReopen",
   "A deciding match continues until the scores differ.": "decidingMatchMustSeparate",
