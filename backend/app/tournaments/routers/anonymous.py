@@ -9,7 +9,7 @@ from app.auth.models import AnonymousUser, User
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
 from app.tournaments.offerings.schemas import TournamentProductRead
-from app.tournaments.services import tournament_documents
+from app.tournaments.configuration import tournament_documents
 from app.tournaments.schemas import PolicyDocumentRead, policy_document_read, PaymentProofDownloadUrlRead
 from app.tournaments.schemas import (
     AdditionalDocumentRead,

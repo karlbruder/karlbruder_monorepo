@@ -206,7 +206,7 @@ Tests live under `backend/tests/`, mirroring source ownership:
 
 | Source | Test location |
 | --- | --- |
-| `app/tournaments/services/tournament_local_dates.py` | `tests/tournaments/services/test_tournament_local_dates.py` |
+| `app/tournaments/configuration/tournament_local_dates.py` | `tests/tournaments/configuration/test_tournament_local_dates.py` |
 | `app/tournaments/registrations/models/tournament_registration_document.py` | `tests/tournaments/registrations/models/test_tournament_registration_document.py` |
 | `app/tournaments/routers/staff.py` | `tests/tournaments/test_payment_proof_reviews.py` |
 | `config/aws.py` | `tests/config/test_aws_settings.py` |

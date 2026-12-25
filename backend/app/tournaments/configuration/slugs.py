@@ -4,7 +4,7 @@ import re
 import unicodedata
 from datetime import datetime
 
-from app.tournaments.services.tournament_local_dates import TOURNAMENT_LOCAL_TIMEZONE
+from app.tournaments.configuration.tournament_local_dates import TOURNAMENT_LOCAL_TIMEZONE
 
 TOURNAMENT_SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
 _SLUG_MAX_LENGTH = 100

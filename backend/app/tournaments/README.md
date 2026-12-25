@@ -213,7 +213,7 @@ contact details, payment data, and safety notes.
 
 ## Documents and storage
 
-[The tournament document service](services/tournament_documents.py) manages policy
+[The tournament document service](configuration/tournament_documents.py) manages policy
 and additional files, staff publication and anonymous downloads. Public searches
 and guest downloads share the same current-version and visibility checks.
 Registration uploads and the tournament cover have separate access rules.

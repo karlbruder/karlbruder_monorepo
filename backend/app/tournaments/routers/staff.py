@@ -32,8 +32,8 @@ from app.tournaments.payments.schemas import (
 )
 from app.tournaments.registrations import registration_cancellations, registration_upgrades, tournament_registrations, waitlist
 from app.tournaments.registrations.registration_summary import read_tournament_registration_summary
-from app.tournaments.services import tournament_documents
-from app.tournaments.services import tournament_cover
+from app.tournaments.configuration import tournament_documents
+from app.tournaments.configuration import tournament_cover
 from app.tournaments.services.messaging_recipients import list_messaging_recipients
 from app.tournaments.schemas import PolicyDocumentPublish, PolicyDocumentRead, policy_document_read, PaymentProofUploadUrlRead
 from app.tournaments.schemas import (
@@ -58,8 +58,8 @@ from app.tournaments.schemas import (
     TournamentRead,
     additional_document_read,
 )
-from app.tournaments.services import tournament_administration, tournament_tags
-from app.tournaments.services.tournament_administration import (
+from app.tournaments.configuration import tournament_administration, tournament_tags
+from app.tournaments.configuration.tournament_administration import (
     create_tournament_configuration,
 )
 from config import settings

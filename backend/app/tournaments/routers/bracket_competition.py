@@ -18,7 +18,7 @@ from app.tournaments.competition_schemas import Action
 from app.tournaments.brackets.competition_registrations import (
     competition_registration_rows,
 )
-from app.tournaments.services.bracket_settings import load_bracket_settings
+from app.tournaments.configuration.bracket_settings import load_bracket_settings
 from app.tournaments.brackets.competition_store import (
     load_competition_state,
 )
@@ -52,7 +52,7 @@ def competition_cover(
     user: Viewer,
     storage: Annotated[FileStorage, Depends(get_file_storage)],
 ):
-    from app.tournaments.services import tournament_cover
+    from app.tournaments.configuration import tournament_cover
 
     return {"url": tournament_cover.cover_url(session, storage, tournament_id, user)}
 

@@ -41,7 +41,7 @@ from app.tournaments.payments.registration_payments import (
     submit_registration_payment_proof,
 )
 from app.tournaments.registrations import registration_cancellations, registration_upgrades
-from app.tournaments.services import tournament_tags
+from app.tournaments.configuration import tournament_tags
 from app.tournaments.registrations.tournament_registrations import build_tournament_registration_read
 from app.tournaments.registrations.tournament_registrations import (
     create_tournament_registration,

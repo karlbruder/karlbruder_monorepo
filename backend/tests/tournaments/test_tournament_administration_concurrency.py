@@ -36,7 +36,7 @@ from app.tournaments.registrations.registration_acceptances import (
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
 )
-from app.tournaments.services.tournament_administration import (
+from app.tournaments.configuration.tournament_administration import (
     delete_tournament,
     update_tournament,
 )
@@ -73,7 +73,7 @@ def _event_and_payload(engine):
             TournamentProduct(tournament_id=tournament.id, product_id=product.id),
             Price(product_id=product.id, amount=Decimal("100.00")),
         ])
-        from app.tournaments.services.bracket_settings import replace_bracket_settings
+        from app.tournaments.configuration.bracket_settings import replace_bracket_settings
         from app.tournaments.offerings.discipline_configuration import configure_offering
         replace_bracket_settings(session,tournament,{"disciplines":[{"discipline":"longsword"}]})
         configure_offering(session,session.scalar(select(TournamentProduct).where(TournamentProduct.tournament_id == tournament.id)))
@@ -418,7 +418,7 @@ def committed_policy_tournament(migrated_database):
 def test_policy_publications_serialize_on_tournament(committed_policy_tournament):
     """Concurrent replacements archive in the order they acquire the tournament lock."""
     from app.tournaments.models import TournamentDocument, TournamentDocumentVersion
-    from app.tournaments.services.tournament_documents import publish
+    from app.tournaments.configuration.tournament_documents import publish
 
     engine, tournament_id = committed_policy_tournament
     actor = User(id=uuid4(), app_metadata={"karlbruder_role": "admin"})
@@ -460,7 +460,7 @@ def test_policy_publications_serialize_on_tournament(committed_policy_tournament
 
 def test_policy_archive_survives_lost_commit_acknowledgment(committed_policy_tournament):
     """A durable replacement remains readable when its caller receives a commit error."""
-    from app.tournaments.services.tournament_documents import (
+    from app.tournaments.configuration.tournament_documents import (
         current_documents,
         download,
         publish,

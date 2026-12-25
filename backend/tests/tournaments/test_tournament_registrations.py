@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 from decimal import Decimal
 
-import app.tournaments.services.tournament_local_dates as tournament_local_dates
+import app.tournaments.configuration.tournament_local_dates as tournament_local_dates
 from app.auth.supabase import tokens
 from app.core.files import FileStorageError, get_file_storage
 from app.core.files.models import StoredFile
@@ -1210,7 +1210,7 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
         )
         session.add(event)
         session.flush()
-        from app.tournaments.services.bracket_settings import replace_bracket_settings
+        from app.tournaments.configuration.bracket_settings import replace_bracket_settings
         from app.tournaments.offerings.discipline_configuration import configure_offering
         replace_bracket_settings(session,event,{"disciplines":[{"discipline":"longsword","competitor_capacity":0}]})
         product = Product(name="Concurrent entry", description="Tournament entry")
@@ -2105,7 +2105,7 @@ def test_policy_migration_preserves_earlier_acceptances_and_uploads(setup):
 
     owner = _headers(key)
     # Existing master tournaments receive their discipline through manual setup.
-    from app.tournaments.services.bracket_settings import replace_bracket_settings
+    from app.tournaments.configuration.bracket_settings import replace_bracket_settings
     replace_bracket_settings(session,session.get(Tournament,event),{"disciplines":[{"discipline":"longsword"}]})
     with_documents = _post_registration(client, event, owner)
     assert with_documents.status_code == 201, with_documents.text

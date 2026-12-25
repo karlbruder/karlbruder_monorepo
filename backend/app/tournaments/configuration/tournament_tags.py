@@ -16,7 +16,7 @@ from app.tournaments.models import (
     TournamentRegistration,
     TournamentTag,
 )
-from app.tournaments.services import tournament_local_dates
+from app.tournaments.configuration import tournament_local_dates
 from app.tournaments.configuration.catalog import load_visible_tournament
 
 

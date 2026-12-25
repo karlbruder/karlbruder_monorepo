@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from app.tournaments.models import TournamentDisciplineEntry, Competitor, Tournament, TournamentRegistration
-from app.tournaments.services.bracket_settings import replace_bracket_settings
+from app.tournaments.configuration.bracket_settings import replace_bracket_settings
 from tests.tournaments.test_tournament_registrations import (
     _create_event, _headers, _post_registration, _registration, setup as registration_setup,
 )

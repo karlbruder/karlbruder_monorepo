@@ -40,8 +40,8 @@ from app.tournaments.models import (
 )
 from app.tournaments.registrations.registration_acceptances import CHOICE_FIELDS, create_registration_acceptance
 from app.tournaments.configuration.catalog import load_visible_tournament
-from app.tournaments.services import tournament_local_dates
-from app.tournaments.services.tournament_local_dates import is_minor_at_tournament_start
+from app.tournaments.configuration import tournament_local_dates
+from app.tournaments.configuration.tournament_local_dates import is_minor_at_tournament_start
 from .registration_numbers import (
     MAX_TOURNAMENT_REGISTRATION_NUMBER,
     format_tournament_registration_number,
@@ -230,7 +230,7 @@ def create_tournament_registration(
         raise RegistrationNotAllowedError("Registration email must match account email")
 
     tournament = load_visible_tournament(session, tournament_id, user, lock=True)
-    from app.tournaments.services.tournament_tags import validate_tags
+    from app.tournaments.configuration.tournament_tags import validate_tags
     validate_tags(session, tournament_id, payload.tag_ids)
     offering = session.scalar(select(TournamentProduct).where(
         TournamentProduct.id == payload.tournament_product_id,

@@ -11,7 +11,7 @@ from app.auth.account_email import AccountEmailReader
 from app.core.mail import MailSender
 from app.karlmart.payments.services.records import add_payment_record, add_refund_record
 from app.karlmart.orders.models import Order, OrderItem
-from app.tournaments.services.tournament_local_dates import refund_due_date
+from app.tournaments.configuration.tournament_local_dates import refund_due_date
 from app.tournaments.payments.payment_review_notifications import (
     PaymentReviewNotice,
     send_payment_review_notice,

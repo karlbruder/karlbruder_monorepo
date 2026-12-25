@@ -16,7 +16,7 @@ from app.tournaments.brackets.competition_registrations import (
     registration_entries,
 )
 from app.tournaments.brackets.arena_allocation import refresh_draft_arenas, select_arenas
-from app.tournaments.services.bracket_settings import load_bracket_settings
+from app.tournaments.configuration.bracket_settings import load_bracket_settings
 from app.tournaments.brackets.competition_store import (
     ensure_bracket,
     freeze_published_round_settings,

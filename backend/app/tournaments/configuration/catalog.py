@@ -18,7 +18,7 @@ from app.tournaments.registrations.registration_acceptances import (
     calculate_registration_acceptance_digest,
     current_policy_versions,
 )
-from app.tournaments.services.tournament_local_dates import TOURNAMENT_LOCAL_TIMEZONE
+from app.tournaments.configuration.tournament_local_dates import TOURNAMENT_LOCAL_TIMEZONE
 
 if TYPE_CHECKING:
     from app.tournaments.schemas import TournamentList, TournamentRead

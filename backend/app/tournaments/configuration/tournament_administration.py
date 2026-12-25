@@ -21,7 +21,7 @@ from app.tournaments.models import (
     TournamentRegistration,
     TournamentTag,
 )
-from app.tournaments.services.bracket_settings import load_bracket_settings, replace_bracket_settings
+from app.tournaments.configuration.bracket_settings import load_bracket_settings, replace_bracket_settings
 from app.tournaments.brackets.competition_store import tournament_is_finished
 from app.tournaments.offerings.schemas import OfferingInput
 from app.tournaments.schemas import (

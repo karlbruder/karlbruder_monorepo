@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from app.tournaments.services.tournament_local_dates import (
+from app.tournaments.configuration.tournament_local_dates import (
     current_local_calendar_date,
     eighteenth_birthday,
     is_minor_at_tournament_start,
@@ -45,7 +45,7 @@ def test_local_calendar_date_maps_tournament_start_instant_to_local_day():
 
 def test_refund_deadline_counts_ten_weekdays_after_local_cancellation_and_ignores_holidays():
     from datetime import datetime, timezone
-    from app.tournaments.services.tournament_local_dates import refund_due_date
+    from app.tournaments.configuration.tournament_local_dates import refund_due_date
 
     assert refund_due_date(datetime(2026, 12, 21, 12, tzinfo=timezone.utc)).isoformat() == "2027-01-04"
     assert refund_due_date(datetime(2026, 12, 22, 1, tzinfo=timezone.utc)).isoformat() == "2027-01-04"

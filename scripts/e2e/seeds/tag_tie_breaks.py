@@ -11,7 +11,7 @@ from app.tournaments.models import (
     TournamentTag,
 )
 from app.tournaments.registrations.schemas import RegistrationCreate
-from app.tournaments.services.bracket_settings import replace_bracket_settings
+from app.tournaments.configuration.bracket_settings import replace_bracket_settings
 from app.tournaments.registrations.discipline_entries import allocate_entries
 from app.tournaments.registrations.registration_acceptances import (
     build_registration_acceptance_content,

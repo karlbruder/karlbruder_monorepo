@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.tournaments.models import Bracket, Competitor, Tournament
-from app.tournaments.services.bracket_settings import replace_bracket_settings
+from app.tournaments.configuration.bracket_settings import replace_bracket_settings
 from tests.tournaments.match_start_helpers import start_match_through_action
 from tests.tournaments.test_tournament_registrations import (
     _create_event,
