@@ -186,7 +186,7 @@ export function MatchScoring({
     <section className="bc-detail" aria-label={tr("matchInformation")}>
       <div className="bc-detail-workstation">
         <div className="bc-detail-commands">
-          <div className="bc-detail-commands-body">
+          <div className="bc-detail-commands-body" role="region" aria-label={tr("matchInformation")} tabIndex={0}>
           <div className="bc-detail-section">
           {result && (
             <div className={`bc-match-result bc-match-result-${result.kind}`} role="status">
@@ -298,7 +298,7 @@ export function MatchScoring({
           </fieldset>}
           </div>
         </div>
-        <div className="bc-detail-logs">
+        <div className="bc-detail-logs" role="region" aria-label={tr("exchangeHistory")} tabIndex={0}>
           <section className="bc-log-pane">
             {editable ? <>
               <h3>{tr("exchangeLog")}</h3>

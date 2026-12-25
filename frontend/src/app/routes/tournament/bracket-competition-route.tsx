@@ -13,7 +13,7 @@ export default function BracketCompetitionRoute() {
   const viewerKey = `${session?.user.id ?? "guest"}:${role ?? "guest"}`;
 
   return (
-    <div className="application-page">
+    <div className={`application-page${matchId !== undefined ? " match-workspace" : ""}`}>
       {!authReady ? (
         <p role="status">{t("loading")}</p>
       ) : Number.isSafeInteger(id) && id > 0 && (matchId === undefined || (Number.isSafeInteger(Number(matchId)) && Number(matchId) > 0)) ? (
@@ -28,7 +28,7 @@ export default function BracketCompetitionRoute() {
       ) : (
         <p role="alert">{t("invalidTournament")}</p>
       )}
-      <ApplicationFooter />
+      {matchId === undefined && <ApplicationFooter />}
     </div>
   );
 }

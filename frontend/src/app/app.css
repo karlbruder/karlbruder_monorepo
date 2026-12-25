@@ -527,3 +527,21 @@
 .operational-empty p:last-child {
   margin-bottom: 0;
 }
+
+.application-shell:has(.match-workspace) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.application-shell:has(.match-workspace) > .application-header {
+  flex-shrink: 0;
+}
+.match-workspace,
+.match-workspace-body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}

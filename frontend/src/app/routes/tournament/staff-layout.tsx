@@ -6,31 +6,31 @@ import { ApplicationFooter } from "@/components/application-footer";
 import "@/features/tournament/components/payment-reviews.css";
 import { routes } from "@/routes";
 
-export function StaffLayout() {
+export function StaffLayout({ matchWorkspace = false }: { matchWorkspace?: boolean }) {
   const { session } = useAuthSession();
   const { locale } = useLanguage();
   const { t } = useTranslation(["staffNavigation", "common"]);
   return (
-    <div className="application-page" lang={locale}>
-      <main className="application-body payment-reviews">
-        <p className="eyebrow">{t("guild")}</p>
+    <div className={`application-page${matchWorkspace ? " match-workspace" : ""}`} lang={locale}>
+      <main className={matchWorkspace ? "match-workspace-body" : "application-body payment-reviews"}>
+        {!matchWorkspace && <p className="eyebrow">{t("guild")}</p>}
         {session?.user.app_metadata?.karlbruder_role !== "admin" ? (
           <p role="alert">{t("accessDenied")}</p>
         ) : (
           <>
-            <nav className="staff-nav" aria-label={t("panel")}>
+            {!matchWorkspace && <nav className="staff-nav" aria-label={t("panel")}>
               <NavLink to={routes.staffTournaments}>{t("tournaments")}</NavLink>
               <NavLink to={routes.staffProducts}>{t("products")}</NavLink>
               <NavLink to={routes.staffPaymentReviews}>{t("payments")}</NavLink>
               <NavLink to={routes.staffUpgradeRequests}>{t("registrationChanges")}</NavLink>
               <NavLink to={routes.staffRefunds}>{t("refunds", { ns: "common" })}</NavLink>
               <NavLink to={routes.staffUsers}>{t("userAccounts")}</NavLink>
-            </nav>
+            </nav>}
             <Outlet />
           </>
         )}
       </main>
-      <ApplicationFooter />
+      {!matchWorkspace && <ApplicationFooter />}
     </div>
   );
 }

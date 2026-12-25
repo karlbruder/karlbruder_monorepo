@@ -121,6 +121,10 @@ export default function AppRouter() {
 
           {/* Staff routes */}
 
+          <Route element={<StaffLayout matchWorkspace />}>
+            <Route path={routes.staffTournamentMatch} element={<StaffBracketCompetitionRoute />} />
+          </Route>
+
           <Route element={<StaffLayout />}>
 
             {/* Create competition */}
@@ -129,8 +133,6 @@ export default function AppRouter() {
               path={routes.staffTournamentAdd}
               element={<BracketsCreateRoute />}
             />
-
-            <Route path={routes.staffTournamentMatch} element={<StaffBracketCompetitionRoute />} />
 
             {/* Tournament administration */}
 

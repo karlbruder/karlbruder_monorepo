@@ -270,7 +270,8 @@ export function BracketCompetition({
   const selected = params.get("modality");
   const current = tournament.modalities.find(modality => modality.modality === selected)?.modality ?? tournament.modalities[0]?.modality;
   return (
-    <Container className={`bc-page${admin ? " bc-staff-page" : ""}`}>
+    <Container className={`bc-page${admin ? " bc-staff-page" : ""}${matchId !== undefined ? " bc-match-screen" : ""}`}>
+      {matchId === undefined && <>
       <Link className="bc-back-link" to={backPath}>
         ← {admin ? tr("manageTournament") : tr("backToTournaments")}
       </Link>
@@ -283,6 +284,7 @@ export function BracketCompetition({
         </div>
         <div className="bc-hero-emblem" aria-hidden="true">⚔</div>
       </header>
+      </>}
       {matchId !== undefined ? (
         current ? <CompetitionPanel key={`${id}-${current}-${viewerKey}-${matchId}`} id={id} modality={current} admin={admin} viewerKey={viewerKey} tab={tab ?? "qualification"} matchId={matchId} /> : <p role="alert">{tr("matchUnavailable")}</p>
       ) : !tab ? (
