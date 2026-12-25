@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { apiFetch } from "@/lib/api-client";
-import { CompetitionRequestError, getCompetition, isPairingAuthorizationRequired, mutateCompetition } from "@/features/brackets/api/competition";
+import { CompetitionRequestError, createPenalty, deletePenalty, getCompetition, isPairingAuthorizationRequired, mutateCompetition, updatePenalty } from "@/features/brackets/api/competition";
 import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
 import { i18n } from "@/lib/i18n";
 
@@ -23,6 +23,16 @@ it("preserves pairing authorization without showing the backend message", async 
   expect(competitionErrorKey(error)).toBe("pairingAuthorizationRequired");
   expect(i18n.t(competitionErrorKey(error), { ns: "competitionErrors", lng: "en" })).toContain("authorize");
   expect(i18n.t(competitionErrorKey(error), { ns: "competitionErrors", lng: "en" })).not.toContain("private detail");
+});
+
+it("sends penalty create, edit and delete with the current revision", async () => {
+  vi.mocked(apiFetch).mockImplementation(async () => new Response(JSON.stringify({ revision: 4 }), { status: 200 }));
+  await createPenalty(1, "longsword", "staff", { revision: 3, competitor_id: 9, color: "yellow", deduction: 2, match_id: 5 });
+  expect(apiFetch).toHaveBeenCalledWith("/staff/tournaments/1/competition/longsword/penalties", expect.objectContaining({ method: "POST" }), expect.objectContaining({ expectedAccountId: "staff" }));
+  await updatePenalty(1, "longsword", "staff", 8, { revision: 4, competitor_id: 9, color: "red", deduction: 1, match_id: 5 });
+  expect(apiFetch).toHaveBeenLastCalledWith("/staff/tournaments/1/competition/longsword/penalties/8", expect.objectContaining({ method: "PATCH" }), expect.objectContaining({ expectedAccountId: "staff" }));
+  await deletePenalty(1, "longsword", "staff", 8, 5);
+  expect(apiFetch).toHaveBeenLastCalledWith("/staff/tournaments/1/competition/longsword/penalties/8", expect.objectContaining({ method: "DELETE", body: JSON.stringify({ revision: 5 }) }), expect.objectContaining({ expectedAccountId: "staff" }));
 });
 
 it("uses a safe fallback for validation error arrays", async () => {

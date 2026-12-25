@@ -13,7 +13,8 @@ class Match(BaseModel):
             "competitor_a_id <> competitor_b_id", name="ck_match_distinct_competitors"
         ),
         CheckConstraint(
-            "outcome IN ('normal', 'a_absent', 'b_absent', 'both_absent')",
+            "outcome IN ('normal', 'a_absent', 'b_absent', 'both_absent', "
+            "'a_walkover', 'b_walkover')",
             name="ck_match_outcome",
         ),
         {"schema": "public"},
@@ -38,13 +39,6 @@ class Match(BaseModel):
     )
     video: Mapped[str] = mapped_column(Text, nullable=False, default="")
     outcome: Mapped[str] = mapped_column(String(16), nullable=False, default="normal")
-    first_blood_competitor_id: Mapped[int | None] = mapped_column(
-        ForeignKey("public.competitors.id", ondelete="RESTRICT")
-    )
-    yellow_a: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    yellow_b: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    red_a: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    red_b: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     time_expired: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )

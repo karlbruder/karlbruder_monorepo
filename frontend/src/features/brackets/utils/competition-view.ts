@@ -37,6 +37,7 @@ export function phaseLabel(phase: Phase) {
     finals: "final",
     qualification_ties: "qualificationTieBreak",
     final_ties: "finalTieBreak",
+    tag_ties: "tagTieBreak",
   }[phase];
 }
 

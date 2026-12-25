@@ -8,7 +8,7 @@ afterEach(() => { cleanup(); window.localStorage.clear(); });
 
 it("shows the pairing exception in English without the server message", async () => {
   window.localStorage.setItem("registrationLanguage", "en");
-  const match: Match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", yellow_a: 0, yellow_b: 0, red_a: 0, red_b: 0 };
+  const match: Match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" };
   const round: Round = { number: 1, matches: [match], bye: null, published: false, closed: false };
   const participants = [1, 2].map(id => ({ id, name: String(id), club: String(id), active: true }));
   const act = vi.fn().mockRejectedValue(new CompetitionRequestError("PAIRING_AUTHORIZATION_REQUIRED", 409));

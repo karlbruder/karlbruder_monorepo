@@ -11,7 +11,7 @@ class Phase(BaseModel):
     __table_args__ = (
         UniqueConstraint("bracket_id", "kind", name="uq_phase_bracket_kind"),
         CheckConstraint(
-            "kind IN ('qualification', 'finals', 'qualification_ties', 'final_ties')",
+            "kind IN ('qualification', 'finals', 'qualification_ties', 'final_ties', 'tag_ties')",
             name="ck_phase_kind",
         ),
         {"schema": "public"},

@@ -27,11 +27,36 @@ export type Participant = {
   name: string;
   club: string;
   active: boolean;
+  disqualified?: boolean;
+  tags?: string[];
   experience?: number | null;
   experience_known?: boolean;
   registration_id?: number | string | null;
 };
+export type Phase = "qualification" | "finals" | "qualification_ties" | "final_ties" | "tag_ties";
+export type PenaltyColor = "warning" | "yellow" | "red" | "black";
+export type Penalty = {
+  id: number;
+  competitor_id: number;
+  match_id: number | null;
+  phase_id: number | null;
+  color: PenaltyColor;
+  deduction: number | null;
+  context?: string | null;
+  issued_by_user_id?: string | null;
+};
+export type PenaltyWrite = {
+  revision: number;
+  competitor_id: number;
+  color: PenaltyColor;
+  deduction?: number | null;
+  match_id?: number | null;
+  phase?: Phase | null;
+  context?: string | null;
+};
 export type Standing = Participant & {
+  display_rank?: number | null;
+  tie_needs_review?: boolean;
   for: number;
   against: number;
   wins: number;
@@ -61,10 +86,6 @@ export type Match = {
   confirmed: boolean;
   video: string;
   outcome: string;
-  yellow_a: number;
-  yellow_b: number;
-  red_a: number;
-  red_b: number;
   time_expired?: boolean;
   arena_number?: number;
   judge_club_conflict_count?: number;
@@ -95,7 +116,6 @@ export type Round = {
   points?: Modality["points"];
   match_time_limit_seconds?: number;
 };
-export type Phase = "qualification" | "finals" | "qualification_ties" | "final_ties";
 export type Competition = {
   revision: number;
   modality?: string;
@@ -106,10 +126,13 @@ export type Competition = {
   state: {
     points: Modality["points"];
     participants: Participant[];
+    penalties?: Penalty[];
+    phase_ids?: Partial<Record<Phase, number>>;
     qualification: Round[];
     finals: Round[];
     qualification_ties: Round[];
     final_ties: Round[];
+    tag_ties?: Round[];
     qualification_round_count: number | null;
     qualification_planned_round_count?: number | null;
     configured_round_count?: number | null;
@@ -120,6 +143,10 @@ export type Competition = {
   standings: Standing[];
   final_standings: Standing[];
   round_standings: Record<string, Standing[]>;
+  tag_standings?: Record<string, Standing[]>;
+  manual_tie_options?: { id: number; phase: "final_ties" | "tag_ties"; tag: string | null; competitor_ids: number[] }[];
+  promotion_tied_ids?: number[];
+  tie_break_can_generate?: Partial<Record<"final_ties" | "tag_ties", boolean>>;
 };
 export type Registration = {
   id: number;
@@ -147,12 +174,24 @@ export class CompetitionRequestError extends Error {
 export const isPairingAuthorizationRequired = (error: unknown): boolean =>
   error instanceof CompetitionRequestError && error.code === "PAIRING_AUTHORIZATION_REQUIRED";
 
-async function request<T>(path: string, signal?: AbortSignal, account?: string, body?: object): Promise<T> {
+async function request<T>(
+  path: string,
+  signal?: AbortSignal,
+  account?: string,
+  body?: object,
+  method?: "POST" | "PATCH" | "DELETE",
+): Promise<T> {
   const res = await apiFetch(
     path,
     {
       signal,
-      ...(body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
+      ...(body
+        ? {
+            method: method ?? "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }
+        : {}),
     },
     { authentication: account ? "required" : "optional", expectedAccountId: account },
   );
@@ -179,6 +218,32 @@ export const getRegistrations = (id: number, account: string, signal?: AbortSign
 
 export const mutateCompetition = (id: number, modality: string, account: string, body: object) =>
   request<Competition>(`${path(id, modality, true)}/actions`, undefined, account, body);
+
+export const createPenalty = (id: number, modality: string, account: string, body: PenaltyWrite) =>
+  request<Competition>(`${path(id, modality, true)}/penalties`, undefined, account, body);
+
+export const updatePenalty = (
+  id: number,
+  modality: string,
+  account: string,
+  penaltyId: number,
+  body: PenaltyWrite,
+) => request<Competition>(`${path(id, modality, true)}/penalties/${penaltyId}`, undefined, account, body, "PATCH");
+
+export const deletePenalty = (
+  id: number,
+  modality: string,
+  account: string,
+  penaltyId: number,
+  revision: number,
+) =>
+  request<Competition>(
+    `${path(id, modality, true)}/penalties/${penaltyId}`,
+    undefined,
+    account,
+    { revision },
+    "DELETE",
+  );
 
 export const getPolicyDocuments = (id: number, signal?: AbortSignal) =>
   request<Record<string, TournamentDocument>>(`/tournaments/${id}/policy-documents`, signal);

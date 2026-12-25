@@ -1,9 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  createPenalty,
+  deletePenalty,
   getCompetition,
   getOverview,
   mutateCompetition,
+  updatePenalty,
   type Competition,
+  type PenaltyWrite,
 } from "@/features/brackets/api/competition";
 
 export const PUBLIC_COMPETITION_REFRESH_INTERVAL_MS = 10_000;
@@ -46,6 +50,45 @@ export function useCompetitionMutation(id: number, modality: string, viewerKey: 
         queryKey: ["competition", id, modality],
         predicate: (query) => query.queryKey[3] !== viewerKey || query.queryKey[4] !== "staff",
       });
+    },
+    onError: () => {
+      void client.invalidateQueries({ queryKey: key, exact: true });
+    },
+  });
+}
+
+type PenaltyMutation =
+  | { action: "create"; body: Omit<PenaltyWrite, "revision"> }
+  | { action: "update"; penaltyId: number; body: Omit<PenaltyWrite, "revision"> }
+  | { action: "delete"; penaltyId: number };
+
+export function usePenaltyMutation(id: number, modality: string, viewerKey: string, admin?: string) {
+  const client = useQueryClient();
+  const key = competitionQueryKey(id, modality, viewerKey, !!admin);
+  return useMutation({
+    onMutate: async () => {
+      await client.cancelQueries({ queryKey: key, exact: true });
+    },
+    mutationFn: (change: PenaltyMutation) => {
+      const current = client.getQueryData<Competition>(key);
+      if (!admin || !current) throw new Error("unauthorizedOrUnavailable");
+      if (change.action === "create") {
+        return createPenalty(id, modality, admin, { ...change.body, revision: current.revision });
+      }
+      if (change.action === "update") {
+        return updatePenalty(id, modality, admin, change.penaltyId, { ...change.body, revision: current.revision });
+      }
+      return deletePenalty(id, modality, admin, change.penaltyId, current.revision);
+    },
+    onSuccess: (data) => {
+      client.setQueryData(key, data);
+      void client.invalidateQueries({
+        queryKey: ["competition", id, modality],
+        predicate: (query) => query.queryKey[3] !== viewerKey || query.queryKey[4] !== "staff",
+      });
+    },
+    onError: () => {
+      void client.invalidateQueries({ queryKey: key, exact: true });
     },
   });
 }

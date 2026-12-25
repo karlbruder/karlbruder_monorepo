@@ -36,6 +36,8 @@ def seed_accounts() -> dict:
             ('cancellation-owner', 'regular_user'), ('cancellation-staff-owner', 'regular_user'),
             ('cancellation-admin', 'admin'),
             ('staff-role-manager', 'admin'), ('staff-role-target', 'regular_user'),
+            ('tag-tie-a', 'regular_user'), ('tag-tie-b', 'regular_user'),
+            ('tag-tie-c', 'regular_user'), ('tag-tie-d', 'regular_user'),
         ]:
             email = f'{name}@karlbruder.com' if name == 'messaging-owned' else f'{name}@example.test'
             metadata = {'karlbruder_role': role}

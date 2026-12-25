@@ -49,7 +49,7 @@ export function CompetitionRoster({
           </p>}
           {people.map(p => (
             <div className="bc-person" key={p.id}>
-              <div><strong>{p.name}</strong><small>{p.club || tr("clubNotSpecified")}</small></div>
+              <div><strong>{p.name}</strong><small>{p.club || tr("clubNotSpecified")}{p.disqualified ? ` · ${tr("disqualified")}` : ""}</small></div>
               <button disabled={busy || state.completed || !!state.finals.length || !!last && !last.closed}
                 onClick={() => run({ action: "active", participant_id: p.id, active: !p.active })}>
                 {p.active ? tr("deactivate") : tr("reactivate")}

@@ -33,11 +33,14 @@ class Action(StrictModel):
         "edit_pairing",
         "generate_finals",
         "generate_ties",
+        "resolve_tie",
         "publish_round",
         "close_round",
         "save_match",
         "video",
         "publish_results",
+        "reopen_match",
+        "invalidate_phase",
     ]
     qualification_round_count: int | None = Field(default=None, gt=0, strict=True)
     confirm_early_finish: bool = Field(default=False, strict=True)
@@ -58,17 +61,41 @@ class Action(StrictModel):
     pairing_seed: str | None = Field(default=None, min_length=1, max_length=128)
     pairs: list[tuple[int, int]] = Field(default_factory=list)
     bye: int | None = None
-    phase: Literal["qualification", "finals", "qualification_ties", "final_ties"] = (
-        "qualification"
-    )
+    phase: Literal[
+        "qualification", "finals", "qualification_ties", "final_ties", "tag_ties"
+    ] = "qualification"
     round_number: int = Field(default=1, ge=1)
     match_id: int | None = Field(default=None, gt=0, strict=True)
+    tie_break_id: int | None = Field(default=None, gt=0, strict=True)
+    confirm_resolution: bool = Field(default=False, strict=True)
     exchanges: list[MatchExchangeInput] = Field(default_factory=list)
     time_expired: bool = False
     confirmed: bool = False
-    outcome: Literal["normal", "a_absent", "b_absent", "both_absent"] = "normal"
-    yellow_a: int = Field(default=0, ge=0, le=3)
-    yellow_b: int = Field(default=0, ge=0, le=3)
-    red_a: int = Field(default=0, ge=0, le=3)
-    red_b: int = Field(default=0, ge=0, le=3)
+    outcome: Literal[
+        "normal",
+        "a_absent",
+        "b_absent",
+        "both_absent",
+        "a_walkover",
+        "b_walkover",
+    ] = "normal"
     video: str = Field(default="", max_length=1000)
+    neither_can_continue: bool = False
+    tag: str | None = Field(default=None, max_length=200)
+    resolved_ids: list[Annotated[int, Field(gt=0, strict=True)]] = Field(default_factory=list)
+
+
+class PenaltyWrite(StrictModel):
+    revision: int = Field(ge=0)
+    competitor_id: int = Field(gt=0, strict=True)
+    color: Literal["warning", "yellow", "red", "black"]
+    deduction: int | None = Field(default=None, strict=True)
+    match_id: int | None = Field(default=None, gt=0, strict=True)
+    phase: Literal[
+        "qualification", "finals", "qualification_ties", "final_ties", "tag_ties"
+    ] | None = None
+    context: str | None = Field(default=None, max_length=2000)
+
+
+class PenaltyDelete(StrictModel):
+    revision: int = Field(ge=0)

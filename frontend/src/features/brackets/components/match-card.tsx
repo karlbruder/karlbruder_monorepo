@@ -1,17 +1,18 @@
 import { useTranslation } from "react-i18next";
-import type { Match, Round } from "@/features/brackets/api/competition";
+import type { Match, Penalty, Round } from "@/features/brackets/api/competition";
 import { AthleteIdentity } from "@/features/brackets/components/athlete-identity";
 import { matchResult } from "@/features/brackets/utils/match-result";
 
-export function MatchCard({ match, names, clubs, onClick }: {
+export function MatchCard({ match, names, clubs, penalties, onClick }: {
   match: Match;
   names: Record<string, string>;
   clubs: Record<string, string>;
+  penalties?: Penalty[];
   onClick: () => void;
 }) {
   const { t: tr } = useTranslation("competition");
   const status = match.confirmed ? "done" : match.exchanges.length ? "live" : "waiting";
-  const result = matchResult(match);
+  const result = matchResult(match, penalties);
   const winner = result?.kind === "win" ? result.side : null;
   return <button type="button" className={`bc-match bc-match-${status}`} onClick={onClick}>
     <small className={`bc-match-status bc-status-${status}`}>{match.confirmed ? tr("resultConfirmed") : match.exchanges.length ? tr("provisionalScore") : tr("awaitingMatch")}</small>

@@ -14,8 +14,8 @@ const arenas = [
 function match(id: number, arena: number, conflicts = 0): Match {
   return {
     id, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0,
-    confirmed: false, video: "", outcome: "normal", yellow_a: 0,
-    yellow_b: 0, red_a: 0, red_b: 0, arena_number: arena, judge_club_conflict_count: conflicts,
+    confirmed: false, video: "", outcome: "normal",
+    arena_number: arena, judge_club_conflict_count: conflicts,
   };
 }
 
