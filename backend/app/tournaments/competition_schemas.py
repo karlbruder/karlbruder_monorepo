@@ -41,6 +41,7 @@ class Action(StrictModel):
         "video",
         "publish_results",
         "reopen_match",
+        "restart_match",
         "invalidate_phase",
     ]
     qualification_round_count: int | None = Field(default=None, gt=0, strict=True)

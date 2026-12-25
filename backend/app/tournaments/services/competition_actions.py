@@ -36,6 +36,7 @@ from app.tournaments.services.competition_eligibility import (
     disqualified_ids,
     invalidate_later_phase,
     LATER_PHASES,
+    restart_match,
 )
 
 
@@ -293,7 +294,7 @@ def apply_competition_action(
                 engine.fail("Round not found.")
             if (
                 p.phase != "qualification"
-                and action in ("publish_round", "close_round", "start_match", "save_match")
+                and action in ("publish_round", "close_round", "start_match", "save_match", "restart_match")
                 and any(
                     not prior["closed"]
                     for prior in state[p.phase]
@@ -400,6 +401,12 @@ def apply_competition_action(
                         m["finished_at"] = datetime.now(timezone.utc)
                     if state.get("completed") and p.phase != "tag_ties":
                         clear_publication(state)
+                elif action == "restart_match":
+                    if not r["published"] or r["closed"]:
+                        engine.fail("The round must be published and open.")
+                    if m["confirmed"]:
+                        engine.fail("The result is confirmed. Reopen the match before restarting it.")
+                    restart_match(session, state, m)
         if row is None:
             row = ensure_bracket(session, t, modality)
         save_competition_state(session, row, state)

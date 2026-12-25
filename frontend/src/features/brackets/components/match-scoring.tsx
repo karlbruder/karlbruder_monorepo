@@ -151,6 +151,20 @@ export function MatchScoring({
       setFeedback({ error: false, text: tr("matchReopened") });
     } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
   };
+  const hasFightRecord = started || m.exchanges.length > 0 || penalties.some(penalty => penalty.match_id === m.id);
+  const restart = async () => {
+    if (!admin || m.confirmed || pending) return;
+    if (!window.confirm(tr("confirmRestartMatch"))) return;
+    setFeedback(null);
+    try {
+      await act({ ...base, action: "restart_match" });
+      setExchanges([]);
+      setOutcome("normal");
+      setExpired(false);
+      setExpiryTouched(false);
+      setFeedback({ error: false, text: tr("matchRestarted") });
+    } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
+  };
   const runPenalty = async (change: PenaltyChange) => {
     if (!mutatePenalty || pending) return;
     if (change.action === "create") {
@@ -244,6 +258,9 @@ export function MatchScoring({
           {m.confirmed && <p className="bc-locked" role="status">{tr("confirmedResultLockedNotice")}</p>}
           {admin && m.confirmed && (
             <button type="button" disabled={pending} onClick={() => void reopen()}>{tr("reopenMatch")}</button>
+          )}
+          {admin && !m.confirmed && hasFightRecord && (
+            <button type="button" disabled={pending || !round.published || round.closed} onClick={() => void restart()}>{tr("restartMatch")}</button>
           )}
           </div>
           {editable && <fieldset className="bc-edit bc-editor bc-detail-section" disabled={pending || !canScore}>

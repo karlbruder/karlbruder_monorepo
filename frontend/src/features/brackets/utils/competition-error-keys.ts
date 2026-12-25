@@ -84,6 +84,7 @@ export const competitionErrorKeys: Readonly<Record<string, keyof typeof competit
   "Qualification-cut ties are decided without extra matches.": "qualificationCutHasNoExtraMatches",
   "The configured final format does not allow extra matches.": "finalFormatForbidsExtraMatches",
   "Only a confirmed match can be reopened.": "onlyConfirmedMatchCanReopen",
+  "The result is confirmed. Reopen the match before restarting it.": "restartRequiresReopen",
   "Only a later phase can be invalidated.": "onlyLaterPhaseCanBeInvalidated",
   "That later phase has not been generated.": "laterPhaseNotGenerated",
   "A black card still disqualifies this athlete.": "blackCardStillDisqualifies",

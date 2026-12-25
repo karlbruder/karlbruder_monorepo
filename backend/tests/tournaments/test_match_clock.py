@@ -319,3 +319,130 @@ def test_public_competition_shows_card_time_without_private_context(setup):
     assert "context" not in penalty
     assert "issued_by_user_id" not in penalty
     assert "private note" not in public.text
+
+
+def _restart(client, path, headers, revision, match_id):
+    return _act(client, path, headers, revision, **_round_action(match_id, "restart_match"))
+
+
+def test_restart_clears_exchanges_cards_and_both_times(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    carded = _warning_card(client, path, headers, started.json()["revision"], match)
+    assert carded.status_code == 200, carded.text
+    confirmed = _act(client, path, headers, carded.json()["revision"], **_round_action(
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+    ))
+    assert confirmed.status_code == 200, confirmed.text
+    reopened = _act(client, path, headers, confirmed.json()["revision"], **_round_action(match["id"], "reopen_match"))
+    assert reopened.status_code == 200, reopened.text
+    restarted = _restart(client, path, headers, reopened.json()["revision"], match["id"])
+    assert restarted.status_code == 200, restarted.text
+    stored = client.get(path, headers=headers).json()
+    cleared = _match(stored)
+    assert cleared["exchanges"] == []
+    assert (cleared["score_a"], cleared["score_b"]) == (0, 0)
+    assert cleared["confirmed"] is False
+    assert cleared["outcome"] == "normal"
+    assert cleared["started_at"] is None
+    assert cleared["finished_at"] is None
+    assert not cleared.get("time_expired")
+    assert stored["state"]["penalties"] == []
+
+
+def test_restart_removes_this_matches_black_card_without_a_walkover(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    carded = client.post(path + "/penalties", headers=headers, json={
+        "revision": started.json()["revision"], "competitor_id": match["a"], "color": "black", "match_id": match["id"],
+    })
+    assert carded.status_code == 200, carded.text
+    restarted = _restart(client, path, headers, carded.json()["revision"], match["id"])
+    assert restarted.status_code == 200, restarted.text
+    restored = _match(restarted.json())
+    assert restored["outcome"] == "normal"
+    assert restored["confirmed"] is False
+    assert restarted.json()["state"]["penalties"] == []
+
+
+def test_restart_keeps_cards_in_other_matches(setup):
+    client, path, headers, body = _generated_round(setup)
+    first, second = body["state"]["qualification"][0]["matches"][:2]
+    started = _act(client, path, headers, body["revision"], **_round_action(first["id"], "start_match"))
+    started = _act(client, path, headers, started.json()["revision"], **_round_action(second["id"], "start_match"))
+    carded = _warning_card(client, path, headers, started.json()["revision"], first)
+    carded = _warning_card(client, path, headers, carded.json()["revision"], second)
+    assert carded.status_code == 200, carded.text
+    restarted = _restart(client, path, headers, carded.json()["revision"], first["id"])
+    assert restarted.status_code == 200, restarted.text
+    assert [penalty["match_id"] for penalty in restarted.json()["state"]["penalties"]] == [second["id"]]
+
+
+def test_restart_is_rejected_for_a_confirmed_match_until_reopened(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    confirmed = _act(client, path, headers, started.json()["revision"], **_round_action(
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+    ))
+    assert confirmed.status_code == 200, confirmed.text
+    rejected = _restart(client, path, headers, confirmed.json()["revision"], match["id"])
+    assert rejected.status_code == 409
+    assert rejected.json()["detail"] == "The result is confirmed. Reopen the match before restarting it."
+    stored = _match(client.get(path, headers=headers).json())
+    assert stored["confirmed"] is True
+    assert stored["finished_at"] is not None
+
+
+def test_restart_is_rejected_after_the_round_closes(setup):
+    client, path, headers, body = _generated_round(setup)
+    matches = body["state"]["qualification"][0]["matches"]
+    revision = body["revision"]
+    for item in matches:
+        started = _act(client, path, headers, revision, **_round_action(item["id"], "start_match"))
+        confirmed = _act(client, path, headers, started.json()["revision"], **_round_action(
+            item["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+        ))
+        assert confirmed.status_code == 200, confirmed.text
+        revision = confirmed.json()["revision"]
+    closed = _act(client, path, headers, revision, **_round_action(None, "close_round"))
+    assert closed.status_code == 200, closed.text
+    rejected = _restart(client, path, headers, closed.json()["revision"], matches[0]["id"])
+    assert rejected.status_code == 409
+    assert rejected.json()["detail"] == "The round must be published and open."
+
+
+def test_restart_is_rejected_for_a_stale_revision(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    stale = _restart(client, path, headers, started.json()["revision"] - 1, match["id"])
+    assert stale.status_code == 409
+    assert stale.json()["detail"] == "The data changed. Refresh the page before trying again."
+    assert _match(client.get(path, headers=headers).json())["started_at"] is not None
+
+
+def test_restart_by_a_non_admin_is_rejected_without_a_write(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    _, key, _, _ = setup
+    regular = _headers(key, role="regular_user")
+    rejected = _restart(client, path, regular, started.json()["revision"], match["id"])
+    assert rejected.status_code == 403
+    assert _match(client.get(path, headers=headers).json())["started_at"] is not None
+
+
+def test_scoring_after_a_restart_needs_a_new_start(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    restarted = _restart(client, path, headers, started.json()["revision"], match["id"])
+    assert restarted.status_code == 200, restarted.text
+    rejected = _act(client, path, headers, restarted.json()["revision"], **_round_action(
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}],
+    ))
+    assert rejected.status_code == 409
+    assert rejected.json()["detail"] == "Start the match before scoring it."

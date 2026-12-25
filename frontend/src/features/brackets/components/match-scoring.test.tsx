@@ -174,3 +174,35 @@ it("shows the audience an unknown marker for an exchange without a time", () => 
   audienceView({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: null, points: 3, number: 1 }], score_a: 3 });
   expect(screen.getByTitle("Horário desconhecido")).toBeInTheDocument();
 });
+
+it("restarts a started match after the staff confirmation", async () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  const act = vi.fn(async () => {});
+  scoring({ ...unstarted, started_at: started }, act);
+  await reactAct(async () => { fireEvent.click(screen.getByRole("button", { name: "Reiniciar luta" })); });
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("trocas, cartões e horários"));
+  expect(act).toHaveBeenCalledWith(expect.objectContaining({ action: "restart_match", match_id: 1 }));
+});
+
+it("does not restart when the staff decline the confirmation", () => {
+  vi.spyOn(window, "confirm").mockReturnValue(false);
+  const act = vi.fn(async () => {});
+  scoring({ ...unstarted, started_at: started }, act);
+  fireEvent.click(screen.getByRole("button", { name: "Reiniciar luta" }));
+  expect(act).not.toHaveBeenCalled();
+});
+
+it("clears the scored exchanges on screen after a restart", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  const { container } = scoring({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: started, points: 3, number: 1 }], score_a: 3 });
+  expect(container.querySelector(".bc-side-a strong")).toHaveTextContent("3");
+  await reactAct(async () => { fireEvent.click(screen.getByRole("button", { name: "Reiniciar luta" })); });
+  expect(container.querySelector(".bc-side-a strong")).toHaveTextContent("0");
+  expect(screen.getByText("Luta reiniciada. Inicie-a novamente antes de pontuar.")).toBeInTheDocument();
+});
+
+it("hides the restart for a confirmed match until it is reopened", () => {
+  scoring({ ...unstarted, confirmed: true, started_at: started, finished_at: "2027-03-01T10:01:30.000Z" });
+  expect(screen.queryByRole("button", { name: "Reiniciar luta" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Reabrir luta" })).toBeInTheDocument();
+});
