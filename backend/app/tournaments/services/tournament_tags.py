@@ -17,7 +17,7 @@ from app.tournaments.models import (
     TournamentTag,
 )
 from app.tournaments.services import tournament_local_dates
-from app.tournaments.services.tournament_catalog import load_visible_tournament
+from app.tournaments.configuration.catalog import load_visible_tournament
 
 
 def _admin(actor: User) -> None:

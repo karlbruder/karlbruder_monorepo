@@ -33,9 +33,9 @@ from app.tournaments.schemas import (
 )
 from app.tournaments.services.registration_acceptances import PolicyVersions, current_policy_versions
 from app.tournaments.services.tournament_products import add_offerings
-from app.tournaments.services.tournament_catalog import build_tournament_read
+from app.tournaments.configuration.catalog import build_tournament_read
 from app.tournaments.services.tournament_payment_settings import create_tournament_payment_settings
-from app.tournaments.services.tournament_slugs import resolve_tournament_slug
+from app.tournaments.configuration.slugs import resolve_tournament_slug
 
 
 def _require_admin(actor: User) -> None:

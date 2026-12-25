@@ -12,13 +12,13 @@ from app.auth.models import AnonymousUser, User
 from app.auth.supabase.roles import get_application_role
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
 from app.tournaments.models import Tournament
-from .registration_acceptances import (
+from app.tournaments.services.registration_acceptances import (
     PolicyVersions,
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
     current_policy_versions,
 )
-from .tournament_local_dates import TOURNAMENT_LOCAL_TIMEZONE
+from app.tournaments.services.tournament_local_dates import TOURNAMENT_LOCAL_TIMEZONE
 
 if TYPE_CHECKING:
     from app.tournaments.schemas import TournamentList, TournamentRead

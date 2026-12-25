@@ -29,7 +29,7 @@ from app.tournaments.services.competition_views import (
 from app.tournaments.services.match_scoring import rescore_saved_match
 from app.tournaments.services.sporting_errors import CompetitionError, fail
 from app.tournaments.services.tie_break_sets import invalidate_manual_orders
-from app.tournaments.services.tournament_catalog import load_visible_tournament
+from app.tournaments.configuration.catalog import load_visible_tournament
 
 
 def create_penalty(

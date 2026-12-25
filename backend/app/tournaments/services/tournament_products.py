@@ -11,7 +11,7 @@ from app.tournaments.exceptions import RegistrationConflictError, RegistrationRe
 from app.tournaments.services.discipline_entries import configure_offering
 from app.tournaments.services.capacity import discipline_capacities
 from app.tournaments.models import TournamentProductDiscipline
-from app.tournaments.services.tournament_catalog import can_view_internal_tournaments
+from app.tournaments.configuration.catalog import can_view_internal_tournaments
 from app.karlmart.catalog.models import Price, Product
 from app.tournaments.models import RegistrationUpgradeEvent, Tournament, TournamentProduct, TournamentRegistration
 from app.tournaments.schemas import OfferingInput, StaffProductRead, TournamentProductRead

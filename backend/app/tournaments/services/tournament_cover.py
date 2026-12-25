@@ -26,7 +26,7 @@ from app.tournaments.services.registration_uploads import (
     MAX_REGISTRATION_DOCUMENT_BYTES,
     validate_stored_object_size_and_type,
 )
-from app.tournaments.services.tournament_catalog import load_visible_tournament
+from app.tournaments.configuration.catalog import load_visible_tournament
 
 COVER_CONTENT_TYPES = ("image/png", "image/jpeg")
 URL_EXPIRY = 900

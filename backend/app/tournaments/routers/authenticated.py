@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import AuthenticatedUser, require_authenticated_user
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
+from app.tournaments.configuration.catalog import load_visible_tournament
 from app.tournaments.schemas import (
     UpgradeRequestCreate, UpgradeRequestRead, UpgradeTargetRead,
     PersonalRegistrationSummary,
@@ -29,21 +30,20 @@ from app.tournaments.schemas import (
     RegistrationRefundCollectionRead,
     StaffRegistrationRead,
 )
-from app.tournaments.services import (
+from app.tournaments.services.registration_payments import (
     create_registration_payment_proof_upload_url,
-    create_tournament_registration,
     read_registration_payment_instructions,
     read_registration_payment_proof_download,
-    read_tournament_registration_parental_consent_form_download,
     submit_registration_payment_proof,
-    load_visible_tournament,
 )
 from app.tournaments.services import registration_cancellations, registration_upgrades, tournament_tags
 from app.tournaments.services.tournament_registrations import build_tournament_registration_read
 from app.tournaments.services.tournament_registrations import (
+    create_tournament_registration,
     list_personal_registrations,
     list_tournament_registrations,
     read_tournament_registration,
+    read_tournament_registration_parental_consent_form_download,
     submit_registration_parental_consent_form,
     update_tournament_registration,
 )

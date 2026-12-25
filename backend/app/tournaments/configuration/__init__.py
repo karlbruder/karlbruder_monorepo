@@ -1,0 +1,1 @@
+"""Tournament configuration and visibility."""

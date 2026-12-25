@@ -25,7 +25,7 @@ from app.tournaments.models import (
 )
 from app.tournaments.schemas import StaffRegistrationRefundQueue, StaffRegistrationRefundRead
 from app.tournaments.services.tournament_local_dates import refund_due_date
-from app.tournaments.services.tournament_catalog import load_visible_tournament
+from app.tournaments.configuration.catalog import load_visible_tournament
 
 
 logger = logging.getLogger(__name__)

@@ -39,7 +39,7 @@ from app.tournaments.models import (
     TournamentTag,
 )
 from .registration_acceptances import CHOICE_FIELDS, create_registration_acceptance
-from .tournament_catalog import load_visible_tournament
+from app.tournaments.configuration.catalog import load_visible_tournament
 from . import tournament_local_dates
 from .tournament_local_dates import is_minor_at_tournament_start
 from .registration_numbers import (

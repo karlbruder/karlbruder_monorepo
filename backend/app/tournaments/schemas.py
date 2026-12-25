@@ -22,7 +22,7 @@ from pydantic import (
 )
 
 from app.karlmart.catalog.schemas import ProductDraft
-from app.tournaments.services import TOURNAMENT_SLUG_PATTERN
+from app.tournaments.configuration.slugs import TOURNAMENT_SLUG_PATTERN
 
 
 Modality = Literal[

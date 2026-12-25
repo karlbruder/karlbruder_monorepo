@@ -22,7 +22,7 @@ from app.tournaments.services.bracket_settings import load_bracket_settings
 from app.tournaments.services.competition_store import (
     load_competition_state,
 )
-from app.tournaments.services.tournament_catalog import load_visible_tournament
+from app.tournaments.configuration.catalog import load_visible_tournament
 from app.tournaments.services import bracket_competition as engine
 
 router = APIRouter()

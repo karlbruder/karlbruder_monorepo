@@ -24,7 +24,7 @@ from app.tournaments.services.competition_store import (
     save_competition_state,
     tournament_is_finished,
 )
-from app.tournaments.services.tournament_catalog import load_visible_tournament
+from app.tournaments.configuration.catalog import load_visible_tournament
 from app.tournaments.services import bracket_competition as engine
 from app.tournaments.services import tie_break_sets
 from app.tournaments.services.competition_eligibility import (

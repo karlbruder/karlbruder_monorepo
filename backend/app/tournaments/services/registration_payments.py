@@ -30,7 +30,7 @@ from app.tournaments.services.registration_documents import (
     promote_staged_payment_proof_to_registration,
     validate_staged_payment_proof_storage_key,
 )
-from app.tournaments.services.tournament_catalog import load_visible_tournament
+from app.tournaments.configuration.catalog import load_visible_tournament
 
 _PAYMENT_PROOF_UPLOAD_STATUSES = frozenset({"awaiting_payment", "awaiting_payment_confirmation"})
 

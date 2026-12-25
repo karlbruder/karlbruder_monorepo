@@ -14,7 +14,7 @@ from app.karlmart.payments.models import Payment
 from app.tournaments.exceptions import RegistrationConflictError, RegistrationResourceNotFoundError
 from app.tournaments.models import (RegistrationUpgradeEvent,
     RegistrationUpgradeRequest, Tournament, TournamentProduct, TournamentRegistration)
-from app.tournaments.services.tournament_catalog import load_visible_tournament
+from app.tournaments.configuration.catalog import load_visible_tournament
 from app.tournaments.services.tournament_registrations import require_registration_eligibility
 
 
