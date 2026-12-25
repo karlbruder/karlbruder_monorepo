@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.tournaments.pairing_audit_schema import PairingAudit, validate_pairing_audit
+from app.tournaments.brackets.pairing_audit_schema import PairingAudit, validate_pairing_audit
 from app.tournaments.brackets import bracket_competition as engine
 from app.tournaments.brackets import swiss_pairing as swiss
 

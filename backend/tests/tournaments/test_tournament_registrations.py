@@ -1469,7 +1469,7 @@ def test_paid_cancellation_allows_replacement_while_refund_remains_independent(
 
 
 def _staff_update_payload(client, event_id, key, **changes):
-    from app.tournaments.schemas import TournamentCreate
+    from app.tournaments.configuration.tournament_schemas import TournamentCreate
 
     response = client.get(
         f"/api/staff/tournaments/{event_id}", headers=_headers(key, role="admin")

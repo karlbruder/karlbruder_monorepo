@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
-from app.tournaments.competition_schemas import PenaltyDelete, PenaltyWrite
+from app.tournaments.brackets.schemas import PenaltyDelete, PenaltyWrite
 from app.tournaments.models import Competitor, Match, Penalty, Phase, Round
 from app.tournaments.configuration.bracket_settings import load_bracket_settings
 from app.tournaments.brackets.competition_eligibility import (

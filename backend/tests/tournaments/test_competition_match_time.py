@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.tournaments.models import Tournament
-from app.tournaments.schemas import TournamentDisciplineSettings
+from app.tournaments.configuration.schemas import TournamentDisciplineSettings
 from app.tournaments.brackets import bracket_competition as engine
 from app.tournaments.configuration.bracket_settings import replace_bracket_settings
 from app.tournaments.brackets.competition_store import ensure_bracket, save_competition_state

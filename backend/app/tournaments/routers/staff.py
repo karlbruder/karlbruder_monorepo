@@ -46,15 +46,17 @@ from app.tournaments.registrations.schemas import (
 from app.tournaments.configuration import tournament_documents
 from app.tournaments.configuration import tournament_cover
 from app.tournaments.services.messaging_recipients import list_messaging_recipients
-from app.tournaments.schemas import PolicyDocumentPublish, PolicyDocumentRead, policy_document_read, PaymentProofUploadUrlRead
-from app.tournaments.schemas import (
+from app.tournaments.schemas import PaymentProofDownloadUrlRead, PaymentProofUploadUrlRead
+from app.tournaments.configuration.tournament_schemas import (
+    PolicyDocumentPublish,
+    PolicyDocumentRead,
+    policy_document_read,
     DocumentUpdate,
     AdditionalDocumentPublish,
     AdditionalDocumentRead,
     TagInput,
     TagRead,
     TagSelection,
-    PaymentProofDownloadUrlRead,
     StaffTournamentList,
     StaffTournamentRead,
     TournamentCreate,

@@ -10,8 +10,10 @@ from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
 from app.tournaments.offerings.schemas import TournamentProductRead
 from app.tournaments.configuration import tournament_documents
-from app.tournaments.schemas import PolicyDocumentRead, policy_document_read, PaymentProofDownloadUrlRead
-from app.tournaments.schemas import (
+from app.tournaments.schemas import PaymentProofDownloadUrlRead
+from app.tournaments.configuration.tournament_schemas import (
+    PolicyDocumentRead,
+    policy_document_read,
     AdditionalDocumentRead,
     PublicDocumentList,
     TournamentList,

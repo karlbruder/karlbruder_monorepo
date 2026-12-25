@@ -17,12 +17,8 @@ from app.tournaments.payments.schemas import (
     RegistrationRefundObligationRead,
     RegistrationRefundRead,
 )
-from app.tournaments.schemas import (
-    TagRead,
-    TagSelection,
-    PaymentProofDownloadUrlRead,
-    PaymentProofUploadUrlRead,
-)
+from app.tournaments.configuration.tournament_schemas import TagRead, TagSelection
+from app.tournaments.schemas import PaymentProofDownloadUrlRead, PaymentProofUploadUrlRead
 from app.tournaments.registrations.schemas import (
     ParentalConsentFormDownloadUrlRead,
     ParentalConsentFormUploadUrlRead,

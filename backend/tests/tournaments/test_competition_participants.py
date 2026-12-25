@@ -59,7 +59,7 @@ def test_manual_and_csv_experience_saved_with_missing_information():
 
 @pytest.mark.parametrize("years", [None, 0, 3, 100])
 def test_csv_payload_accepts_quantity_of_practice_years(years):
-    from app.tournaments.competition_schemas import ManualParticipant
+    from app.tournaments.brackets.schemas import ManualParticipant
 
     person = ManualParticipant(name="Ana", club="Clube", experience=years)
     assert person.experience == years
@@ -68,7 +68,7 @@ def test_csv_payload_accepts_quantity_of_practice_years(years):
 @pytest.mark.parametrize("years", [-1, 101, 2020, 2.5, "3"])
 def test_csv_payload_rejects_invalid_quantity_of_practice_years(years):
     from pydantic import ValidationError
-    from app.tournaments.competition_schemas import ManualParticipant
+    from app.tournaments.brackets.schemas import ManualParticipant
 
     with pytest.raises(ValidationError):
         ManualParticipant(name="Ana", club="Clube", experience=years)

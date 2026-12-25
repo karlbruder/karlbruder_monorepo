@@ -29,7 +29,7 @@ from app.tournaments.models import (
 from app.tournaments.brackets.competition_eligibility import (
     apply_disqualification_flags,
 )
-from app.tournaments.pairing_audit_schema import validate_pairing_audit
+from app.tournaments.brackets.pairing_audit_schema import validate_pairing_audit
 from app.tournaments.configuration.bracket_settings import tournament_discipline_for_slug
 from app.tournaments.brackets import bracket_competition as engine
 from app.tournaments.brackets.match_scoring import first_blood_competitor

@@ -10,7 +10,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
 from app.tournaments.configuration.schemas import DisciplineSlug
-from app.tournaments.schemas import TagRead
+from app.tournaments.configuration.tournament_schemas import TagRead
 
 
 class RegistrationDetails(BaseModel):

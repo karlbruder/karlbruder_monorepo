@@ -14,7 +14,7 @@ from app.tournaments.brackets.competition_views import (
     competition_options,
     points_for,
 )
-from app.tournaments.competition_schemas import Action
+from app.tournaments.brackets.schemas import Action
 from app.tournaments.brackets.competition_registrations import (
     competition_registration_rows,
 )

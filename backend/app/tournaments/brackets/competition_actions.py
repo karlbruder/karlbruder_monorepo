@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.auth.models import User
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.supabase.roles import get_application_role
-from app.tournaments.competition_schemas import Action
+from app.tournaments.brackets.schemas import Action
 from app.tournaments.models import Phase, TieBreak, TieBreakMatch, TieBreakPlacement, TournamentTag
 from .competition_views import get_discipline_settings, projection
 from app.tournaments.brackets.competition_participants import prepare_participants

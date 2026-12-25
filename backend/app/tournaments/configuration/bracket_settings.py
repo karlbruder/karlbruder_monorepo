@@ -16,7 +16,7 @@ from app.tournaments.models import (
     TournamentDisciplineRules,
     TournamentDiscipline,
 )
-from app.tournaments.schemas import BracketSettings
+from app.tournaments.configuration.schemas import BracketSettings
 
 DISCIPLINE_SLUGS = (
     "longsword",

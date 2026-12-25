@@ -532,7 +532,7 @@ effective target in both `qualification_planned_round_count` and
 `qualification_round_count`. Later edits change only `qualification_round_count`.
 Closed qualification rounds determine the completed count. The published ranking is
 `competitors.final_position`. The pairing audit remains JSON on the
-qualification round and is checked against `pairing_audit_schema` before save.
+qualification round and is checked against `brackets/pairing_audit_schema.py` before save.
 Standings are calculated from confirmed results.
 
 Sporting configuration and competitor entry stay editable until the tournament

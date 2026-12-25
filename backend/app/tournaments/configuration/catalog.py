@@ -21,7 +21,7 @@ from app.tournaments.registrations.registration_acceptances import (
 from app.tournaments.configuration.tournament_local_dates import TOURNAMENT_LOCAL_TIMEZONE
 
 if TYPE_CHECKING:
-    from app.tournaments.schemas import TournamentList, TournamentRead
+    from app.tournaments.configuration.tournament_schemas import TournamentList, TournamentRead
 
 
 def can_view_internal_tournaments(user: User | AnonymousUser) -> bool:
@@ -54,7 +54,7 @@ def load_visible_tournament(
 def build_tournament_read(
     tournament: Tournament, versions: PolicyVersions | None = None
 ) -> TournamentRead:
-    from app.tournaments.schemas import TournamentRead
+    from app.tournaments.configuration.tournament_schemas import TournamentRead
 
     values = {
         name: getattr(tournament, name)
@@ -87,7 +87,7 @@ def list_visible_tournaments(
     limit: int,
     offset: int,
 ) -> TournamentList:
-    from app.tournaments.schemas import TournamentList
+    from app.tournaments.configuration.tournament_schemas import TournamentList
 
     query = select(Tournament)
     if not can_view_internal_tournaments(user):
