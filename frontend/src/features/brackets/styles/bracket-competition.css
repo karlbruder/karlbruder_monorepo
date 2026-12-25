@@ -601,3 +601,6 @@
 .bc-page .bc-confirm-action:focus-visible{outline:2px solid #c48a53;outline-offset:3px}
 .bc-page .bc-confirm-action > button:disabled{pointer-events:none}
 .bc-page .bc-confirm-tooltip{position:absolute;bottom:calc(100% + 8px);right:0;z-index:6;width:max-content;max-width:min(24rem,calc(100vw - 48px));padding:10px 12px;border:1px solid var(--bc-line);background:var(--bc-ink);color:var(--bc-surface);font-size:.85rem;line-height:1.4;white-space:normal}
+
+.bc-page .bc-match-page .bc-detail-commands-body{padding:0 12px 12px}
+.bc-page .bc-match-page .bc-detail > .bc-match-finish{padding:12px}
