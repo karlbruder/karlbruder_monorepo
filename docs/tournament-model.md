@@ -33,7 +33,7 @@ In this example, four athletes fight two matches in qualification round one. A a
 
 One discipline has at most one bracket. Staff can choose Swiss qualification alone, round-robin finals alone, or both in that order. The current engine uses four finalists. It has no configurable third regular phase such as semifinals.
 
-A bracket can have up to five [phase records](../backend/app/tournaments/models/phase.py): qualification, finals, qualification ties, final ties and tag ties. A phase appears when staff generate its first round. Monomachia does not generate qualification tie-break matches. See the [shared vocabulary](../specs/taxonomy.md#application-vocabulary).
+A bracket can have up to five [phase records](../backend/app/tournaments/brackets/models/phase.py): qualification, finals, qualification ties, final ties and tag ties. A phase appears when staff generate its first round. Monomachia does not generate qualification tie-break matches. See the [shared vocabulary](../specs/taxonomy.md#application-vocabulary).
 
 Only Swiss qualification uses the configurable round target. Suppose staff start with seven rounds, revise the target to six and end qualification after five.
 
@@ -47,7 +47,7 @@ Before the first draw the planned count is empty. The current target is also emp
 
 ## Current model
 
-The graphs cover the tournament models. They live in [tournaments](../backend/app/tournaments/models), [offerings](../backend/app/tournaments/offerings/models), [payments](../backend/app/tournaments/payments/models), and [registrations](../backend/app/tournaments/registrations/models). Solid arrows point from a referenced record to a record that references it. Repeated nodes connect the graphs. Dotted arrows show application relationships without a foreign key. Karlmart owns commerce records and core owns stored and archived files.
+The graphs cover the tournament models. They live in [tournaments](../backend/app/tournaments/models), [configuration](../backend/app/tournaments/configuration/models), [brackets](../backend/app/tournaments/brackets/models), [offerings](../backend/app/tournaments/offerings/models), [payments](../backend/app/tournaments/payments/models), and [registrations](../backend/app/tournaments/registrations/models). Solid arrows point from a referenced record to a record that references it. Repeated nodes connect the graphs. Dotted arrows show application relationships without a foreign key. Karlmart owns commerce records and core owns stored and archived files.
 
 ### Event, registration and evidence
 

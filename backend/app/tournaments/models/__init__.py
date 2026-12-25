@@ -27,18 +27,21 @@ from app.tournaments.registrations.models import (
 )
 
 from .tournament import Tournament
-from .competitor import Competitor
-from .bracket import Bracket
-from .swiss_plan_pairing import SwissPlanPairing
-from .phase import Phase
-from .tie_break import TieBreak
-from .tie_break_match import TieBreakMatch
-from .tie_break_placement import TieBreakPlacement
-from .round import Round
-from .round_arena import RoundArena
-from .match import Match
-from .match_exchange import MatchExchange
-from .penalty import Penalty
+
+from app.tournaments.brackets.models import (
+    Bracket,
+    Competitor,
+    Match,
+    MatchExchange,
+    Penalty,
+    Phase,
+    Round,
+    RoundArena,
+    SwissPlanPairing,
+    TieBreak,
+    TieBreakMatch,
+    TieBreakPlacement,
+)
 
 __all__ = [
     "Tournament",

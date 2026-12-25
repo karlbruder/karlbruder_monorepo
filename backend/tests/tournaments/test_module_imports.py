@@ -7,6 +7,7 @@ import pytest
 @pytest.mark.parametrize(
     "module_name",
     [
+        "app.tournaments.brackets.models",
         "app.tournaments.configuration.catalog",
         "app.tournaments.configuration.models",
         "app.tournaments.configuration.slugs",
@@ -50,6 +51,7 @@ def test_tournament_module_imports_without_a_circular_dependency(module_name):
     "first_module",
     [
         "app.tournaments.models",
+        "app.tournaments.brackets.models",
         "app.tournaments.configuration.models",
         "app.tournaments.registrations.models",
     ],
@@ -72,6 +74,28 @@ def test_configuration_models_are_available_from_the_tournament_registry():
 
     for model_name in configuration_models.__all__:
         assert getattr(models, model_name) is getattr(configuration_models, model_name)
+
+
+def test_bracket_models_are_available_from_the_tournament_registry():
+    from app.tournaments import models
+    from app.tournaments.brackets import models as bracket_models
+
+    assert set(bracket_models.__all__) == {
+        "Bracket",
+        "Competitor",
+        "Match",
+        "MatchExchange",
+        "Penalty",
+        "Phase",
+        "Round",
+        "RoundArena",
+        "SwissPlanPairing",
+        "TieBreak",
+        "TieBreakMatch",
+        "TieBreakPlacement",
+    }
+    for model_name in bracket_models.__all__:
+        assert getattr(models, model_name) is getattr(bracket_models, model_name)
 
 
 def test_bracket_engine_and_penalties_share_competition_error():
