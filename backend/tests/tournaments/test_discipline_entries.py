@@ -137,7 +137,7 @@ def test_selected_entries_confirm_independently_and_do_not_duplicate_price(
     setup, initial_places
 ):
     from app.tournaments.models import Discipline, TournamentRegistration
-    from app.tournaments.services.discipline_entries import allocate_entries
+    from app.tournaments.registrations.discipline_entries import allocate_entries
 
     client, key, session, _ = setup
     event = _create_event(

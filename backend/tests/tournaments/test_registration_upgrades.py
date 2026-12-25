@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 import pytest
-from app.tournaments.services.discipline_entries import configure_offering
+from app.tournaments.offerings.discipline_configuration import configure_offering
 from sqlalchemy import select
 
 from app.karlmart.catalog.models import Price, Product

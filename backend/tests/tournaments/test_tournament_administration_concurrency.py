@@ -74,7 +74,7 @@ def _event_and_payload(engine):
             Price(product_id=product.id, amount=Decimal("100.00")),
         ])
         from app.tournaments.services.bracket_settings import replace_bracket_settings
-        from app.tournaments.services.discipline_entries import configure_offering
+        from app.tournaments.offerings.discipline_configuration import configure_offering
         replace_bracket_settings(session,tournament,{"disciplines":[{"discipline":"longsword"}]})
         configure_offering(session,session.scalar(select(TournamentProduct).where(TournamentProduct.tournament_id == tournament.id)))
         session.commit()

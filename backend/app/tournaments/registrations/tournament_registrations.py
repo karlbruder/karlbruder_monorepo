@@ -322,7 +322,7 @@ def create_tournament_registration(
     final_storage_key: str | None = None
     try:
         session.flush()
-        from app.tournaments.services.discipline_entries import select_entries
+        from app.tournaments.registrations.discipline_entries import select_entries
         select_entries(session, tournament_registration, tournament_product, payload.disciplines)
         from app.tournaments.models import RegistrationTag
         session.add_all(RegistrationTag(registration_id=tournament_registration.id, tournament_id=tournament.id, tag_id=tag_id) for tag_id in payload.tag_ids)

@@ -103,7 +103,7 @@ def _post_registration(
             session.flush()
             offering = TournamentProduct(tournament_id=tournament_id, product_id=product.id)
             session.add(offering)
-            from app.tournaments.services.discipline_entries import configure_offering
+            from app.tournaments.offerings.discipline_configuration import configure_offering
             configure_offering(session, offering)
             session.add(Price(product_id=product.id, amount=Decimal("100.00")))
             session.flush()
@@ -1211,7 +1211,7 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
         session.add(event)
         session.flush()
         from app.tournaments.services.bracket_settings import replace_bracket_settings
-        from app.tournaments.services.discipline_entries import configure_offering
+        from app.tournaments.offerings.discipline_configuration import configure_offering
         replace_bracket_settings(session,event,{"disciplines":[{"discipline":"longsword","competitor_capacity":0}]})
         product = Product(name="Concurrent entry", description="Tournament entry")
         session.add(product)
@@ -1545,7 +1545,7 @@ def test_staff_capacity_and_deletion_preserve_closed_registered_tournament(setup
     event_id = _create_event(client, key)
     assert _post_registration(client, event_id, _headers(key)).status_code == 201
     registration = session.scalar(select(TournamentRegistration))
-    from app.tournaments.services.discipline_entries import allocate_entries
+    from app.tournaments.registrations.discipline_entries import allocate_entries
     allocate_entries(session, registration)
     session.commit()
     admin = _headers(key, role="admin")

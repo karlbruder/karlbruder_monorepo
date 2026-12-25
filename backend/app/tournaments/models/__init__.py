@@ -11,6 +11,7 @@ from app.tournaments.registrations.models import (
     RegistrationTag,
     RegistrationUpgradeEvent,
     RegistrationUpgradeRequest,
+    TournamentDisciplineEntry,
     TournamentRegistration,
     TournamentRegistrationDocument,
 )
@@ -24,7 +25,6 @@ from .tournament_bracket_settings import TournamentBracketSettings
 from .tournament_arena import TournamentArena
 from .tournament_discipline import TournamentDiscipline
 from .tournament_discipline_rules import TournamentDisciplineRules
-from .tournament_discipline_entry import TournamentDisciplineEntry
 from .competitor import Competitor
 from .bracket import Bracket
 from .swiss_plan_pairing import SwissPlanPairing

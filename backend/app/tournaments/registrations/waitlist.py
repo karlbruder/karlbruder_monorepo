@@ -10,8 +10,8 @@ from app.tournaments.exceptions import (
     RegistrationConflictError,
 )
 from app.tournaments.models import Tournament, TournamentRegistration
-from app.tournaments.services.discipline_entries import allocate_entries
-from app.tournaments.services.capacity import discipline_capacities, registration_consumes_capacity
+from app.tournaments.registrations.discipline_entries import allocate_entries
+from app.tournaments.registrations.capacity import discipline_capacities, registration_consumes_capacity
 from app.tournaments.registrations.tournament_registrations import list_tournament_registrations_for_staff, require_registration_eligibility
 
 

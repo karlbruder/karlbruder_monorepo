@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
-from app.tournaments.services.discipline_entries import configure_offering
+from app.tournaments.offerings.discipline_configuration import configure_offering
 from sqlalchemy import select
 
 from app.karlmart.catalog.models import Product
@@ -199,7 +199,7 @@ def test_summary_aggregates_upgrade_values_discounts_and_receipts_once(setup):
     social = create(1)
     concession = create(2)
     for registration in (social, concession):
-        from app.tournaments.services.discipline_entries import allocate_entries
+        from app.tournaments.registrations.discipline_entries import allocate_entries
         allocate_entries(session,registration)
         session.add(Payment(order_id=registration.order_item.order_id, amount_received=Decimal("50.00"),
                             verified_by_user_id=uuid4(), verified_at=datetime.now(UTC)))

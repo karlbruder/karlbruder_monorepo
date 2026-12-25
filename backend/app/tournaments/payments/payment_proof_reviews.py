@@ -20,7 +20,7 @@ from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
 from app.core.files import FileStorage
-from app.tournaments.services.capacity import discipline_capacities, registration_consumes_capacity
+from app.tournaments.registrations.capacity import discipline_capacities, registration_consumes_capacity
 from app.tournaments.exceptions import (
     RegistrationResourceNotFoundError,
     RegistrationConflictError,
@@ -315,7 +315,7 @@ def _approve_registration_payment(
     if not initial:
         return
     if registration_consumes_capacity(session, registration):
-        from app.tournaments.services.discipline_entries import allocate_entries
+        from app.tournaments.registrations.discipline_entries import allocate_entries
         allocate_entries(session, registration)
     else:
         registration.registration_status = "confirmed"

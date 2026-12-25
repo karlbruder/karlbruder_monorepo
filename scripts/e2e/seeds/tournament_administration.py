@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
-from app.tournaments.services.discipline_entries import allocate_entries
+from app.tournaments.registrations.discipline_entries import allocate_entries
 from sqlalchemy.orm import Session
 from seeds.disciplines import seed_tournament, seed_offering
 

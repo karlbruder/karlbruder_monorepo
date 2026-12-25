@@ -8,8 +8,8 @@ from app.auth.models import AnonymousUser, User
 from app.auth.supabase.roles import get_application_role
 from app.karlmart.catalog import services as catalog
 from app.tournaments.exceptions import RegistrationConflictError, RegistrationResourceNotFoundError
-from app.tournaments.services.discipline_entries import configure_offering
-from app.tournaments.services.capacity import discipline_capacities
+from app.tournaments.offerings.discipline_configuration import configure_offering
+from app.tournaments.registrations.capacity import discipline_capacities
 from app.tournaments.configuration.catalog import can_view_internal_tournaments
 from app.karlmart.catalog.models import Price, Product
 from app.tournaments.models import RegistrationUpgradeEvent, Tournament, TournamentRegistration
