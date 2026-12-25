@@ -8,7 +8,7 @@ from uuid import UUID
 
 from app.auth.account_email import AccountEmailReader, AccountEmailReadError
 from app.core.mail import MailSender, MailDeliveryError, MailUnavailableError
-from app.tournaments.exceptions import DeliveryResult, get_notification_delivery_result_for_error
+from app.tournaments.notifications import DeliveryResult, get_notification_delivery_result_for_error
 from app.tournaments.templates.email_notifications import render_tournament_email
 
 logger = logging.getLogger(__name__)

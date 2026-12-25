@@ -361,7 +361,7 @@ Its types are `parental_consent_form` and `payment_proof`. A registration can
 have one parental consent form and multiple retained payment proofs. Each
 submission uses a separate stored file.
 
-The upload policy in `services/registration_uploads.py` accepts PDF, JPEG, and
+The upload policy in `document_uploads.py` accepts PDF, JPEG, and
 PNG up to 10 MiB. The service validates the permanent copy before attaching it.
 Registration changes, file metadata, and the document association commit
 together. On database failure, the service removes the newly promoted object.

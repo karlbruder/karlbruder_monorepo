@@ -14,12 +14,14 @@ from app.core.files import FileStorage, FileStorageError
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.tournaments.exceptions import (
-    ParentalConsentFormNotAllowedError,
-    ParentalConsentFormRequiredError,
     RegistrationConflictError,
     RegistrationDocumentInvalidError,
     RegistrationNotAllowedError,
     RegistrationResourceNotFoundError,
+)
+from app.tournaments.registrations.exceptions import (
+    ParentalConsentFormNotAllowedError,
+    ParentalConsentFormRequiredError,
 )
 from app.core.files.models import StoredFile
 from app.karlmart.catalog import services as catalog

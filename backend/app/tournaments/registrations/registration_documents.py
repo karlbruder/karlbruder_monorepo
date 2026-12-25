@@ -14,7 +14,7 @@ from app.tournaments.exceptions import (
     UploadEmptyError,
     UploadTooLargeError,
 )
-from app.tournaments.services.registration_uploads import (
+from app.tournaments.document_uploads import (
     MAGIC_BYTE_READ_LENGTH,
     validate_stored_object_size_and_type,
 )

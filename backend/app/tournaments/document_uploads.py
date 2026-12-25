@@ -1,4 +1,4 @@
-"""Tournament registration document types and upload-size policy."""
+"""Tournament document types and upload-size policy."""
 
 from typing import BinaryIO
 

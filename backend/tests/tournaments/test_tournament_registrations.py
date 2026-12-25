@@ -671,7 +671,7 @@ def test_parental_consent_form_on_create_and_read(setup):
         == 415
     )
 
-    from app.tournaments.services.registration_uploads import (
+    from app.tournaments.document_uploads import (
         MAX_REGISTRATION_DOCUMENT_BYTES,
     )
 
@@ -1006,7 +1006,7 @@ def test_minor_registration_rejects_a_staging_object_replaced_before_copy(setup)
     assert upload.status_code == 200
     staged_key = upload.json()["storage_key"]
     storage.objects[staged_key] = (_pdf_bytes(), "application/octet-stream")
-    from app.tournaments.services.registration_uploads import (
+    from app.tournaments.document_uploads import (
         MAX_REGISTRATION_DOCUMENT_BYTES,
     )
 
@@ -1048,7 +1048,7 @@ def test_payment_proof_rejects_a_staging_object_replaced_before_copy(setup):
     upload = client.post(f"{proof_base}/upload-url", headers=owner)
     staged_key = upload.json()["storage_key"]
     storage.objects[staged_key] = (_pdf_bytes(), "application/octet-stream")
-    from app.tournaments.services.registration_uploads import (
+    from app.tournaments.document_uploads import (
         MAX_REGISTRATION_DOCUMENT_BYTES,
     )
 

@@ -30,8 +30,6 @@ from app.messaging.exceptions import (
     MessagingFileTypeError,
 )
 from app.tournaments.exceptions import (
-    ParentalConsentFormNotAllowedError,
-    ParentalConsentFormRequiredError,
     RegistrationConflictError,
     RegistrationDocumentInvalidError,
     RegistrationDocumentTooLargeError,
@@ -39,6 +37,10 @@ from app.tournaments.exceptions import (
     RegistrationNotAllowedError,
     RegistrationResourceNotFoundError,
     TournamentError,
+)
+from app.tournaments.registrations.exceptions import (
+    ParentalConsentFormNotAllowedError,
+    ParentalConsentFormRequiredError,
 )
 
 logger = logging.getLogger(__name__)

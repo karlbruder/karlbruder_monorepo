@@ -16,7 +16,7 @@ from app.core.mail import MailDeliveryError, MailSender, MailUnavailableError
 from app.karlmart.orders.models import OrderItem
 from app.karlmart.payments.models import Payment, Refund
 from app.karlmart.payments.services.records import add_refund_record
-from app.tournaments.exceptions import get_notification_delivery_result_for_error
+from app.tournaments.notifications import get_notification_delivery_result_for_error
 from app.tournaments.templates.email_notifications import render_tournament_email
 from app.tournaments.exceptions import RegistrationConflictError, RegistrationResourceNotFoundError
 from app.tournaments.models import (
