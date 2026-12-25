@@ -103,14 +103,18 @@ it("stamps an exchange with its click time even when the save is still pending",
 it("sends an offset correction as the matching instant and an empty field as unknown", () => {
   const act = vi.fn(async () => {});
   scoring({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T10:00:50.000Z" }] }, act);
+  fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
   const time = screen.getByRole("textbox", { name: "Tempo do assalto 1, segundos desde o início" });
   expect(time).toHaveValue("50");
   fireEvent.change(time, { target: { value: "65" } });
+  fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" }));
   fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
   expect(act).toHaveBeenLastCalledWith(expect.objectContaining({
     exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T10:01:05.000Z" }],
   }));
-  fireEvent.change(time, { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Tempo do assalto 1, segundos desde o início" }), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" }));
   fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
   expect(act).toHaveBeenLastCalledWith(expect.objectContaining({
     exchanges: [{ side: "a", kind: "head", occurred_at: null }],
@@ -120,8 +124,10 @@ it("sends an offset correction as the matching instant and an empty field as unk
 it("accepts a negative offset before the start", () => {
   const act = vi.fn(async () => {});
   scoring({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T10:00:50.000Z" }] }, act);
+  fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
   const time = screen.getByRole("textbox", { name: "Tempo do assalto 1, segundos desde o início" });
   fireEvent.change(time, { target: { value: "-5" } });
+  fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" }));
   fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
   expect(act).toHaveBeenLastCalledWith(expect.objectContaining({
     exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T09:59:55.000Z" }],
@@ -212,4 +218,37 @@ it("hides the restart for a confirmed match until it is reopened", () => {
   scoring({ ...unstarted, confirmed: true, started_at: started, finished_at: "2027-03-01T10:01:30.000Z" });
   expect(screen.queryByRole("button", { name: "Reiniciar luta" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Reabrir luta" })).toBeInTheDocument();
+});
+
+it("edits the athlete and target in a dialog and saves the recalculated exchange", () => {
+  const act = vi.fn(async () => {});
+  scoring({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: started }] }, act);
+  expect(screen.getByRole("columnheader", { name: "Alvo" })).toBeInTheDocument();
+  expect(screen.getAllByRole("columnheader", { name: "Ações" })).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Alvo" }), { target: { value: "limbs" } });
+  fireEvent.change(screen.getByRole("combobox", { name: "Atleta" }), { target: { value: "b" } });
+  expect(screen.getByRole("spinbutton", { name: "Pontos" })).toHaveValue(1);
+  expect(screen.getByRole("spinbutton", { name: "Pontos" })).toHaveAttribute("readonly");
+  expect(act).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  expect(act).toHaveBeenCalledWith(expect.objectContaining({ exchanges: [{ side: "b", kind: "limbs", occurred_at: started }] }));
+});
+
+it("discards cancelled exchange edits and assigns no athlete to a non-scoring exchange", () => {
+  const act = vi.fn(async () => {});
+  scoring({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: started }] }, act);
+  fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Alvo" }), { target: { value: "none" } });
+  expect(screen.getByRole("combobox", { name: "Atleta" })).toHaveValue("none");
+  expect(screen.getByRole("spinbutton", { name: "Pontos" })).toHaveValue(0);
+  fireEvent.click(screen.getAllByRole("button", { name: "Cancelar edição" })[0]);
+  fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
+  expect(screen.getByRole("combobox", { name: "Alvo" })).toHaveValue("head");
+  fireEvent.change(screen.getByRole("combobox", { name: "Alvo" }), { target: { value: "inconclusive" } });
+  fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" }));
+  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  expect(act).toHaveBeenCalledWith(expect.objectContaining({ exchanges: [{ side: "none", kind: "inconclusive", occurred_at: started }] }));
 });

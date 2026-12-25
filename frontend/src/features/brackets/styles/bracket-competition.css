@@ -550,3 +550,23 @@
   .bc-page .bc-match-page .bc-detail > .bc-match-finish{position:static}
   .bc-page .bc-match-page .bc-table-wrap{overflow-x:auto}
 }
+
+.bc-page .bc-operation-log{width:100%;border-collapse:collapse}
+.bc-page .bc-operation-log th{font-size:.85rem;text-align:left;white-space:nowrap}
+.bc-page .bc-operation-log td{vertical-align:middle}
+.bc-page .bc-operation-log .bc-actions{flex-wrap:nowrap;gap:2px}
+.bc-page .bc-operation-log .bc-icon-button{flex:none;width:30px;min-width:30px;padding:5px}
+.bc-page .bc-operation-log .bc-card-icon{display:block}
+.bc-page .bc-operation-log .bc-log-note{display:block;overflow-wrap:anywhere;white-space:normal}
+.bc-page .bc-match-page .bc-table-wrap.bc-exchange-log,
+.bc-page .bc-match-page .bc-table-wrap.bc-penalty-log{overflow-x:auto}
+
+.bc-page .bc-exchange-edit{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.bc-page .bc-exchange-edit .bc-time-field{grid-column:auto;display:grid;font-size:.9rem}
+.bc-page .bc-exchange-edit .bc-time-field input{padding:9px}
+.bc-page .bc-exchange-edit > p,
+.bc-page .bc-exchange-edit > .bc-actions{grid-column:1/-1}
+.bc-page .bc-operation-log td{text-align:left}
+.bc-page .bc-operation-log .bc-actions{justify-content:flex-start}
+@media(max-width:600px){.bc-page .bc-exchange-edit{grid-template-columns:minmax(0,1fr)}}
+.bc-page .bc-operation-log .edit-dialog{white-space:normal;text-align:left}

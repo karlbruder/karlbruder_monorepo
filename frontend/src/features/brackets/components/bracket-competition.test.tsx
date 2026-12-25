@@ -180,7 +180,9 @@ it("uses the configured match duration for regular and tie-break rounds", () => 
   const props = { m: match, round, names: { 1: "Ana", 2: "Bia" }, clubs: {}, admin: true, act: vi.fn(async () => {}), busy: false, close: () => {}, points: { limbs: 1, torso: 3, head: 3 }, timeLimit: 240 };
   const { rerender } = render(<MatchDetail {...props} phase="qualification" />);
   expect(screen.getByRole("timer")).toHaveTextContent("4:00");
+  fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
   expect(screen.getByLabelText("Tempo do assalto 1, segundos desde o início")).toHaveValue("150");
+  fireEvent.click(screen.getAllByRole("button", { name: "Cancelar edição" })[0]);
   rerender(<MatchDetail {...props} phase="qualification_ties" />);
   expect(screen.getByRole("timer")).toHaveTextContent("4:00");
 });
@@ -360,7 +362,9 @@ it("shows localized match errors instead of backend details", async () => {
   expect(screen.getByRole("heading", { name: "Match details" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Exchanges" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Restart exchange" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit exchange 1" }));
   expect(screen.getByLabelText("Exchange 1 time, seconds from start")).toBeInTheDocument();
+  fireEvent.click(screen.getAllByRole("button", { name: "Cancel edit" })[0]);
   expect(screen.getByRole("button", { name: "Remove exchange 1" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Save provisional score" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Match not found.");

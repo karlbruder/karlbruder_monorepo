@@ -12,7 +12,7 @@ import { MatchTiming } from "@/features/brackets/components/match-timing";
 import { elapsedSeconds, hasReachedDuration } from "@/features/brackets/utils/match-clock";
 import { sameTimedActions } from "@/features/brackets/utils/exchange-time";
 import { ActionTime } from "@/features/brackets/components/action-time";
-import { OffsetTimeInput } from "@/features/brackets/components/offset-time-input";
+import { ExchangeLog } from "@/features/brackets/components/exchange-log";
 
 export type MatchScoringProps = {
   m: Match;
@@ -116,6 +116,7 @@ export function MatchScoring({
     const saveWithKeyboardShortcut = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s") return;
       event.preventDefault();
+      if (document.querySelector(".edit-dialog[open]")) return;
       void saveProvisionalScore.current(false);
     };
     window.addEventListener("keydown", saveWithKeyboardShortcut);
@@ -300,18 +301,7 @@ export function MatchScoring({
         </div>
         <div className="bc-detail-logs" role="region" aria-label={tr("exchangeHistory")} tabIndex={0}>
           <section className="bc-log-pane">
-            {editable ? <>
-              <h3>{tr("exchangeLog")}</h3>
-              <div className="bc-exchange-log">{exchanges.map((exchange, i) => (<div className="bc-log-row" key={i}>
-                <span className="bc-log-number">{i + 1}</span>
-                <span className={`bc-log-side bc-log-${exchange.side}`}>{exchange.side === "none" ? tr("noOne") : names[m[exchange.side]]}</span>
-                <span>{tr(exchangeKinds[exchange.kind])}</span><strong className={`bc-points-${exchange.side}`}>+{pts(exchange)}</strong>
-                <OffsetTimeInput label={tr("exchangeTimeAria", { number: i + 1 })} startedAt={m.started_at} occurredAt={exchange.occurred_at} disabled={pending} onChange={occurredAt => update(i, { occurred_at: occurredAt })} />
-                <button type="button" className="bc-icon-button bc-remove" disabled={pending} aria-label={tr("removeExchangeAria", { number: i + 1 })} onClick={() => { setFeedback(null); setExchanges(old => old.filter((_, j) => j !== i)); }}>
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V3h4v1m-5 2v6m3-6v6m3-6v6M4 4l.6 9h6.8L12 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                </button>
-              </div>))}{!exchanges.length && <p className="bc-muted">{tr("noExchangesRecorded")}</p>}</div>
-            </> : <><h3>{tr("exchangeHistory")}</h3><div className="bc-table-wrap bc-exchange-log"><table className="bc-history"><thead><tr><th>{tr("exchange")}</th><th className="bc-text-a"><AthleteIdentity name={names[m.a]} club={clubs[m.a]} /></th><th className="bc-text-b"><AthleteIdentity name={names[m.b]} club={clubs[m.b]} /></th><th>{tr("action")}</th><th>{tr("time")}</th></tr></thead><tbody>{m.exchanges.map((exchange, i) => <tr key={i}><td>{i + 1}</td><td className={exchange.side === "a" ? "bc-text-a" : ""}>{exchange.side === "a" ? exchange.points ?? pts(exchange) : 0}</td><td className={exchange.side === "b" ? "bc-text-b" : ""}>{exchange.side === "b" ? exchange.points ?? pts(exchange) : 0}</td><td>{tr(exchangeKinds[exchange.kind])}</td><td><ActionTime startedAt={m.started_at} occurredAt={exchange.occurred_at} /></td></tr>)}</tbody></table>{!m.exchanges.length && <p className="bc-muted">{tr("noExchangesRecorded")}</p>}</div></>}
+            {editable ? <ExchangeLog exchanges={exchanges} names={{ a: names[m.a], b: names[m.b] }} startedAt={m.started_at} busy={pending} pointsFor={pts} onUpdate={update} onRemove={index => { setFeedback(null); setExchanges(current => current.filter((_, i) => i !== index)); }} /> : <><h3>{tr("exchangeHistory")}</h3><div className="bc-table-wrap bc-exchange-log"><table className="bc-history"><thead><tr><th>{tr("exchange")}</th><th className="bc-text-a"><AthleteIdentity name={names[m.a]} club={clubs[m.a]} /></th><th className="bc-text-b"><AthleteIdentity name={names[m.b]} club={clubs[m.b]} /></th><th>{tr("action")}</th><th>{tr("time")}</th></tr></thead><tbody>{m.exchanges.map((exchange, i) => <tr key={i}><td>{i + 1}</td><td className={exchange.side === "a" ? "bc-text-a" : ""}>{exchange.side === "a" ? exchange.points ?? pts(exchange) : 0}</td><td className={exchange.side === "b" ? "bc-text-b" : ""}>{exchange.side === "b" ? exchange.points ?? pts(exchange) : 0}</td><td>{tr(exchangeKinds[exchange.kind])}</td><td><ActionTime startedAt={m.started_at} occurredAt={exchange.occurred_at} /></td></tr>)}</tbody></table>{!m.exchanges.length && <p className="bc-muted">{tr("noExchangesRecorded")}</p>}</div></>}
           </section>
           <MatchPenaltyList
             match={m}
