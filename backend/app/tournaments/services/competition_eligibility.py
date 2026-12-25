@@ -46,7 +46,7 @@ def apply_published_walkovers(state):
             for match in round_data.get("matches") or []:
                 if match.get("confirmed"):
                     continue
-                if match.get("exchanges"):
+                if match.get("exchanges") or match.get("started_at") is not None:
                     continue
                 a_blocked = match["a"] in blocked
                 b_blocked = match["b"] in blocked

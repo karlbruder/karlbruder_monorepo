@@ -7,6 +7,8 @@ import { MatchPenaltyList, type PenaltyChange } from "@/features/brackets/compon
 import { matchResult } from "@/features/brackets/utils/match-result";
 import { interruptingCompetitorIds, netMatchScore, yellowDeduction } from "@/features/brackets/utils/penalty-effects";
 import { exchangeKinds, clubLabel, phaseLabel, type Act } from "@/features/brackets/utils/competition-view";
+import { MatchClock } from "@/features/brackets/components/match-clock";
+import { elapsedSeconds, hasReachedDuration } from "@/features/brackets/utils/match-clock";
 
 export type MatchScoringProps = {
   m: Match;
@@ -37,11 +39,18 @@ export function MatchScoring({
   const [outcome, setOutcome] = useState(m.outcome);
   const [feedback, setFeedback] = useState<{ error: boolean; text: string; cause?: unknown } | null>(null);
   const [videoFeedback, setVideoFeedback] = useState<{ error: boolean; text: string; cause?: unknown } | null>(null);
+  const [expiryTouched, setExpiryTouched] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const videoSaveInFlight = useRef(false);
   const base = { phase, round_number: round.number, match_id: m.id };
   const arena = round.arenas?.find(item => item.number === m.arena_number);
   const result = matchResult(m, penalties);
   const editable = admin && !m.confirmed && round.published && !round.closed;
+  const durationSeconds = round.match_time_limit_seconds ?? timeLimit;
+  const started = Boolean(m.started_at);
+  const finished = Boolean(m.finished_at);
+  const running = started && !finished;
+  const canScore = started || finished || m.exchanges.length > 0 || m.confirmed;
   const limit = round.max_exchanges_per_match ?? 7;
   const control = round.control_points ?? 3;
   const pts = (exchange: MatchExchange) => (exchange.kind === "none" || exchange.kind === "inconclusive") ? 0 : exchange.kind === "control" ? control : points[exchange.kind];
@@ -52,6 +61,7 @@ export function MatchScoring({
   const deciding = phase === "final_ties" || phase === "tag_ties";
   const canConfirm = outcome !== "normal" || interrupted.size === 1 || expired || counted === limit
     || (deciding && counted > limit && score("a") !== score("b"));
+  const resultReady = canConfirm && (outcome !== "normal" || canScore);
   const add = (side: MatchExchange["side"], kind: MatchExchange["kind"]) => { setFeedback(null); setExchanges(old => [...old, { side, kind, seconds: null }]); };
   const pending = busy || penaltyBusy;
   const scoreRequest = (confirmed: boolean) => ({
@@ -64,9 +74,17 @@ export function MatchScoring({
     video: m.video,
     publication_authorized: false,
   });
+  const start = async () => {
+    if (!editable || started || pending) return;
+    setFeedback(null);
+    try {
+      await act({ ...base, action: "start_match" });
+    } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
+  };
   const save = async (confirmed: boolean) => {
     if (!editable || pending) return;
     setFeedback(null);
+    if (confirmed && outcome === "normal" && !canScore) { setFeedback({ error: true, text: tr("startMatchFirst") }); return; }
     if (confirmed && !canConfirm) { setFeedback({ error: true, text: tr("reachExchangeLimitOrSelectTimeExpired") }); return; }
     if (confirmed && !window.confirm(tr("confirmResultWarning"))) return;
     try {
@@ -74,6 +92,15 @@ export function MatchScoring({
       setFeedback({ error: false, text: confirmed ? tr("resultConfirmedNotice") : tr("provisionalScoreSaved") });
     } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
   };
+  useEffect(() => {
+    if (!running) return;
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(tick);
+  }, [running]);
+  useEffect(() => {
+    if (!editable || !m.started_at || finished || expiryTouched || expired) return;
+    if (hasReachedDuration(elapsedSeconds(m.started_at, now), durationSeconds)) setExpired(true);
+  }, [editable, finished, expiryTouched, expired, now, durationSeconds, m.started_at]);
   const saveProvisionalScore = useRef(save);
   saveProvisionalScore.current = save;
   useEffect(() => {
@@ -86,7 +113,7 @@ export function MatchScoring({
     window.addEventListener("keydown", saveWithKeyboardShortcut);
     return () => window.removeEventListener("keydown", saveWithKeyboardShortcut);
   }, [editable]);
-  const dirty = JSON.stringify({ exchanges, expired, outcome }) !== JSON.stringify({ exchanges: m.exchanges.map(({ side, kind, seconds }) => ({ side, kind, seconds })), expired: !!m.time_expired, outcome: m.outcome });
+  const dirty = JSON.stringify({ exchanges, outcome }) !== JSON.stringify({ exchanges: m.exchanges.map(({ side, kind, seconds }) => ({ side, kind, seconds })), outcome: m.outcome }) || (expiryTouched && expired !== !!m.time_expired);
   const unsaved = (editable && dirty) || (admin && video !== m.video);
   if (unsavedRef) unsavedRef.current = unsaved;
   const saveVideo = async (authorized = consent) => {
@@ -124,7 +151,7 @@ export function MatchScoring({
     }
     setFeedback(null);
     try {
-      // Save first. The server treats a match with no saved exchanges as not started.
+      // Save first so the card sees the current exchanges.
       if (change.action === "create" && editable && dirty) await act(scoreRequest(false));
       await mutatePenalty(change);
       setFeedback({ error: false, text: tr("penaltySaved") });
@@ -172,8 +199,10 @@ export function MatchScoring({
             {arena && ` · Arena ${arena.number}`}
             {admin && arena?.judge_name && ` · ${tr("judge")}: ${arena.judge_name}`}
           </p>
-          <div className="bc-row"><span className="bc-chip">{m.confirmed ? tr("resultConfirmed") : editable ? tr("editingScore") : m.exchanges.length ? tr("provisionalScore") : tr("awaitingMatch")}</span>
+          <div className="bc-row"><span className="bc-chip">{m.confirmed ? tr("resultConfirmed") : started && editable ? tr("inProgress") : editable ? tr("editingScore") : m.exchanges.length ? tr("provisionalScore") : tr("awaitingMatch")}</span>
           </div>
+          {admin && editable && !started && <div className="bc-row"><button type="button" className="bc-primary" disabled={pending} onClick={() => void start()}>{tr("startMatch")}</button></div>}
+          {editable && !canScore && <p className="bc-muted">{tr("startMatchFirst")}</p>}
           <div className="bc-video">
             {admin ? <>
               <label className="bc-video-link">{tr("youtubeLink")}<input type="url" disabled={pending} value={video} placeholder="https://www.youtube.com/watch?v=..." onChange={e => { setVideo(e.target.value); setConsent(!!m.video && e.target.value === m.video); }} onBlur={() => void saveVideo()} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); void saveVideo(); } }} /></label>
@@ -184,6 +213,7 @@ export function MatchScoring({
               {videoFeedback && <p role={videoFeedback.error ? "alert" : "status"} className={videoFeedback.error ? "bc-error" : "bc-success"}>{videoFeedback.cause ? tErrors(competitionErrorKey(videoFeedback.cause)) : videoFeedback.text}</p>}
             </> : m.video ? <a href={m.video} target="_blank" rel="noreferrer">{tr("watchOnYoutube")}</a> : null}
           </div>
+          {m.started_at && <MatchClock startedAt={m.started_at} finishedAt={m.finished_at} durationSeconds={durationSeconds} now={now} adjustable={editable && running} disabled={pending} />}
           <div className="bc-score bc-scoreboard" aria-live="polite">
             <div className="bc-score-side bc-side-a"><small>{tr("athleteARed")}</small><AthleteIdentity name={names[m.a]} club={clubs[m.a]} /><strong>{editable ? score("a") : m.score_a}</strong></div>
             <span className="bc-versus">×</span>
@@ -197,7 +227,7 @@ export function MatchScoring({
             <button type="button" disabled={pending} onClick={() => void reopen()}>{tr("reopenMatch")}</button>
           )}
           </div>
-          {editable && <fieldset className="bc-edit bc-editor bc-detail-section" disabled={pending}>
+          {editable && <fieldset className="bc-edit bc-editor bc-detail-section" disabled={pending || !canScore}>
             <div className="bc-row"><h3>{tr("exchangesHeading")}</h3><span className="bc-chip">{tr("exchangesCounted", { counted, limit })}</span></div>
             <div className="bc-quick-grid">
               {(["a", "b"] as const).map(side => <div className={`bc-quick-side bc-quick-${side}`} key={side}><AthleteIdentity name={names[m[side]]} club={clubs[m[side]]} /><div className="bc-quick-buttons">{(["limbs", "torso", "head", "control"] as const).map(kind => <button key={kind} type="button" className={`bc-add-${side}`} disabled={counted >= limit && !deciding} onClick={() => add(side, kind)}>{tr(exchangeKinds[kind])} <b>+{kind === "control" ? control : points[kind]}</b></button>)}</div></div>)}
@@ -210,7 +240,7 @@ export function MatchScoring({
             names={names}
             penalties={penalties}
             staff={admin}
-            busy={pending}
+            busy={pending || !canScore}
             mutatePenalty={admin ? runPenalty : undefined}
             part="issue"
           />
@@ -261,7 +291,7 @@ export function MatchScoring({
             names={names}
             penalties={penalties}
             staff={admin}
-            busy={pending}
+            busy={pending || !canScore}
             mutatePenalty={admin ? runPenalty : undefined}
             part="log"
           />
@@ -269,7 +299,7 @@ export function MatchScoring({
       </div>
       {editable && <fieldset className="bc-edit bc-editor bc-match-finish" disabled={pending}>
         {feedback && <p role={feedback.error ? "alert" : "status"} className={feedback.error ? "bc-error" : "bc-success"}>{feedback.cause ? tErrors(competitionErrorKey(feedback.cause)) : feedback.text}</p>}
-        <label className="bc-check"><input type="checkbox" checked={expired} onChange={e => { setFeedback(null); setExpired(e.target.checked); }} /> {tr("timeExpired")}</label>
+        <label className="bc-check"><input type="checkbox" checked={expired} onChange={e => { setFeedback(null); setExpiryTouched(true); setExpired(e.target.checked); }} /> {tr("timeExpired")}</label>
         {!canConfirm && <p className="bc-muted">{tr("resultConfirmationRequirements")}</p>}
         <p className="bc-muted">{tr("lastSavedScore")}: {m.score_a} × {m.score_b}</p>
         <div className="bc-actions">
@@ -277,7 +307,7 @@ export function MatchScoring({
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h8.2L13.5 5v8.5H3zM5 2.5v4h6v-4M5 13.5v-4h6v4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /></svg>
             {pending ? tr("saving") : tr("saveProvisionalScore")}
           </button>
-          <button type="button" className="bc-primary" disabled={pending || !canConfirm} onClick={() => void save(true)}>
+          <button type="button" className="bc-primary" disabled={pending || !resultReady} onClick={() => void save(true)}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.2 6.4 11l6.1-6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             {tr("confirmResult")}
           </button>

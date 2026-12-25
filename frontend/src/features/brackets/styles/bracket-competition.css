@@ -528,3 +528,7 @@
   .bc-page .bc-match-result { padding: 12px; gap: 10px; }
   .bc-page .bc-match-result-icon { flex-basis: 40px; height: 40px; }
 }
+.bc-page .bc-match-clock{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--bc-line);border-radius:8px;background:var(--bc-surface)}
+.bc-page .bc-match-clock strong{font-size:1.8rem;font-variant-numeric:tabular-nums}
+.bc-page .bc-clock-over{color:#b45342}
+.bc-page .bc-clock-extensions{display:flex;gap:8px;flex-wrap:wrap}

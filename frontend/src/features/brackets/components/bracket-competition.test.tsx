@@ -271,7 +271,7 @@ it("gives a disqualified athlete no numbered placement", () => {
 });
 
 it.each([["Preto", "black"], ["Vermelho −1", "red"]])("asks before a %s card and saves unsaved exchanges first", async (label, color) => {
-  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", started_at: "2027-03-01T10:00:00.000Z" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const calls: string[] = [];
   const save = vi.fn(async () => { calls.push("save"); });
@@ -302,7 +302,7 @@ it("saves the provisional score with the keyboard shortcut", async () => {
 });
 
 it("lets staff edit a black card's private context without a deduction", () => {
-  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", started_at: "2027-03-01T10:00:00.000Z" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const penalties = [{ id: 21, competitor_id: 2, match_id: 1, phase_id: null, color: "black" as const, deduction: null }];
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} penalties={penalties} mutatePenalty={vi.fn(async () => {})} />);

@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 
 from app.tournaments.models import Bracket, Competitor, Tournament
 from app.tournaments.services.bracket_settings import replace_bracket_settings
+from tests.tournaments.match_start_helpers import start_match_through_action
 from tests.tournaments.test_tournament_registrations import (
     _create_event,
     _event,
@@ -142,6 +143,7 @@ def test_published_round_keeps_scoring_and_duration_after_settings_change(setup)
     })
     assert published.status_code == 200, published.text
     match = published.json()["state"]["qualification"][0]["matches"][0]
+    started = start_match_through_action(client, path, headers, published.json()["revision"], match["id"])
     _configure(session, tournament_id, modalities=[{
         "modality": "longsword",
         "points": {"limbs": 1, "torso": 2, "head": 1},
@@ -150,7 +152,7 @@ def test_published_round_keeps_scoring_and_duration_after_settings_change(setup)
     session.commit()
     saved = client.post(path + "/actions", headers=headers, json={
         "action": "save_match",
-        "revision": published.json()["revision"],
+        "revision": started["revision"],
         "phase": "qualification",
         "round_number": 1,
         "match_id": match["id"],
@@ -181,9 +183,10 @@ def test_qualification_only_results_use_qualification_standings(setup):
     })
     assert published.status_code == 200, published.text
     match = published.json()["state"]["qualification"][0]["matches"][0]
+    started = start_match_through_action(client, path, headers, published.json()["revision"], match["id"])
     scored = client.post(path + "/actions", headers=headers, json={
         "action": "save_match",
-        "revision": published.json()["revision"],
+        "revision": started["revision"],
         "phase": "qualification",
         "round_number": 1,
         "match_id": match["id"],
@@ -228,9 +231,10 @@ def test_qualification_only_publication_keeps_withdrawn_competitors_readable(set
     })
     assert published.status_code == 200, published.text
     match = published.json()["state"]["qualification"][0]["matches"][0]
+    started = start_match_through_action(client, path, headers, published.json()["revision"], match["id"])
     scored = client.post(path + "/actions", headers=headers, json={
         "action": "save_match",
-        "revision": published.json()["revision"],
+        "revision": started["revision"],
         "phase": "qualification",
         "round_number": 1,
         "match_id": match["id"],

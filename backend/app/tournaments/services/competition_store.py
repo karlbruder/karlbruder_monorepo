@@ -513,6 +513,8 @@ def _match_from_row(
         "confirmed": match.confirmed,
         "video": match.video,
         "outcome": match.outcome,
+        "started_at": match.started_at,
+        "finished_at": match.finished_at,
     }
     data["first_blood"] = first_blood_competitor(data)
     if match.time_expired:
@@ -790,6 +792,8 @@ def _save_phases(session: Session, bracket: Bracket, state: dict) -> None:
                 match.time_expired = bool(item.get("time_expired"))
                 match.outcome = item.get("outcome", "normal")
                 match.video = item.get("video", "")
+                match.started_at = item.get("started_at")
+                match.finished_at = item.get("finished_at")
                 session.add(match)
                 if match.id is None and item.get("exchanges"):
                     session.flush()

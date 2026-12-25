@@ -36,6 +36,7 @@ class Action(StrictModel):
         "resolve_tie",
         "publish_round",
         "close_round",
+        "start_match",
         "save_match",
         "video",
         "publish_results",

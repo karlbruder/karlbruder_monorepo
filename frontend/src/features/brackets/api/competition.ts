@@ -87,6 +87,8 @@ export type Match = {
   video: string;
   outcome: string;
   time_expired?: boolean;
+  started_at?: string | null;
+  finished_at?: string | null;
   arena_number?: number;
   judge_club_conflict_count?: number;
   judge_or_competitor_club_missing?: boolean;

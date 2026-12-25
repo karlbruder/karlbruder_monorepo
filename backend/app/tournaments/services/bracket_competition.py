@@ -45,6 +45,8 @@ def match(a, b):
         "video": "",
         "outcome": "normal",
         "first_blood": None,
+        "started_at": None,
+        "finished_at": None,
     }
 
 

@@ -87,6 +87,8 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   await page.goto(`/staff/tournaments/${id}/competition`)
   await page.getByRole('button', { name: new RegExp(athleteA) }).first().click()
   await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
+  await page.getByRole('button', { name: 'Iniciar luta' }).click()
+  await expect(page.locator('.bc-detail').getByText('Em andamento', { exact: true })).toBeVisible()
   await expect(page.getByRole('spinbutton', { name: `Desconto do cartão de amarelo · ${athleteA} (atleta A)` })).toHaveValue('-1')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('spinbutton', { name: `Desconto do cartão de amarelo · ${athleteA} (atleta A)` }).scrollIntoViewIfNeeded()
@@ -205,6 +207,7 @@ test('staff invalidate a later phase after a correction and publish again', asyn
     action: 'publish_round', revision: current.revision, phase: 'qualification', round_number: 1, publication_authorized: true,
   })
   for (const match of current.state.qualification[0].matches) {
+    current = await act(request, token, path, { action: 'start_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: match.id })
     current = await act(request, token, path, {
       action: 'save_match',
       revision: current.revision,
@@ -243,6 +246,7 @@ for (const resolution of ['repeat', 'manual'] as const) {
     current = await act(request, token, path, { action: 'generate_round', revision: current.revision, pairing_seed: `final-tie-${resolution}` })
     current = await act(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'qualification', round_number: 1, publication_authorized: true })
     for (const fight of current.state.qualification[0].matches) {
+      current = await act(request, token, path, { action: 'start_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id })
       current = await act(request, token, path, { action: 'save_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id, exchanges: [{ side: 'a', kind: 'head', seconds: 10 }], time_expired: true, confirmed: true, outcome: 'normal' })
     }
     current = await act(request, token, path, { action: 'close_round', revision: current.revision, phase: 'qualification', round_number: 1 })
@@ -259,6 +263,7 @@ for (const resolution of ['repeat', 'manual'] as const) {
         current = await act(request, token, path, { action: 'publish_round', revision: current.revision, phase, round_number: roundNumber, publication_authorized: true })
         const fights = current.state[phase].find((round: { number: number }) => round.number === roundNumber).matches
         for (const fight of fights) {
+          current = await act(request, token, path, { action: 'start_match', revision: current.revision, phase, round_number: roundNumber, match_id: fight.id })
           current = await act(request, token, path, { action: 'save_match', revision: current.revision, phase, round_number: roundNumber, match_id: fight.id, exchanges: [{ side: fight.a === winner(fight.a, fight.b) ? 'a' : 'b', kind: 'head', seconds: 10 }], time_expired: true, confirmed: true, outcome: 'normal' })
         }
         current = await act(request, token, path, { action: 'close_round', revision: current.revision, phase, round_number: roundNumber })
@@ -338,6 +343,7 @@ for (const resolution of ['repeat', 'manual'] as const) {
     current = await act(request, token, path, { action: 'generate_round', revision: current.revision, pairing_seed: `tag-tie-${resolution}` })
     current = await act(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'qualification', round_number: 1, publication_authorized: true })
     for (const fight of current.state.qualification[0].matches) {
+      current = await act(request, token, path, { action: 'start_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id })
       current = await act(request, token, path, { action: 'save_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id, exchanges: [{ side: 'a', kind: 'head', seconds: 10 }, { side: 'b', kind: 'head', seconds: 20 }], time_expired: true, confirmed: true, outcome: 'normal' })
     }
     current = await act(request, token, path, { action: 'close_round', revision: current.revision, phase: 'qualification', round_number: 1 })
@@ -352,6 +358,7 @@ for (const resolution of ['repeat', 'manual'] as const) {
         current = await act(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'tag_ties', round_number: roundNumber, publication_authorized: true })
         const fights = current.state.tag_ties.find((round: { number: number }) => round.number === roundNumber).matches
         for (const fight of fights) {
+          current = await act(request, token, path, { action: 'start_match', revision: current.revision, phase: 'tag_ties', round_number: roundNumber, match_id: fight.id })
           current = await act(request, token, path, { action: 'save_match', revision: current.revision, phase: 'tag_ties', round_number: roundNumber, match_id: fight.id, exchanges: [{ side: fight.a === winner(fight.a, fight.b) ? 'a' : 'b', kind: 'head', seconds: 10 }], time_expired: true, confirmed: true, outcome: 'normal' })
         }
         current = await act(request, token, path, { action: 'close_round', revision: current.revision, phase: 'tag_ties', round_number: roundNumber })
@@ -428,6 +435,7 @@ test('staff publish a final with a disqualified finalist and order the tied repl
   // Different margins decide the fourth finalist. The other two losers stay level on ranking points.
   for (const [index, fight] of fights.entries()) {
     const exchanges = Array.from({ length: index + 1 }, (_, number) => ({ side: 'a', kind: 'head', seconds: number + 1 }))
+    current = await act(request, token, path, { action: 'start_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id })
     current = await act(request, token, path, { action: 'save_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id, exchanges, time_expired: true, confirmed: true, outcome: 'normal' })
   }
   current = await act(request, token, path, { action: 'close_round', revision: current.revision, phase: 'qualification', round_number: 1 })
@@ -437,6 +445,7 @@ test('staff publish a final with a disqualified finalist and order the tied repl
     current = await act(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'finals', round_number: roundNumber, publication_authorized: true })
     for (const fight of current.state.finals[roundNumber - 1].matches) {
       const side = seeds.indexOf(fight.a) < seeds.indexOf(fight.b) ? 'a' : 'b'
+      current = await act(request, token, path, { action: 'start_match', revision: current.revision, phase: 'finals', round_number: roundNumber, match_id: fight.id })
       current = await act(request, token, path, { action: 'save_match', revision: current.revision, phase: 'finals', round_number: roundNumber, match_id: fight.id, exchanges: [{ side, kind: 'head', seconds: 10 }], time_expired: true, confirmed: true, outcome: 'normal' })
     }
     current = await act(request, token, path, { action: 'close_round', revision: current.revision, phase: 'finals', round_number: roundNumber })
@@ -488,6 +497,7 @@ for (const card of [
     await signIn(page)
     await page.goto(`/staff/tournaments/${id}/competition`)
     await page.getByRole('button', { name: new RegExp(athlete) }).first().click()
+    await page.getByRole('button', { name: 'Iniciar luta' }).click()
     await page.getByRole('button', { name: 'Cabeça +3' }).first().click()
     const give = page.getByRole('button', { name: `${card.button} para ${athlete} (atleta A)` })
 

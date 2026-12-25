@@ -1,7 +1,7 @@
 # Tournament competition
 
 **Created**: 2026-11-19
-**Last updated**: 2026-12-24
+**Last updated**: 2026-12-25
 
 ## Goal
 
@@ -57,9 +57,9 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 - **TC-014:** Staff configure match duration and points for limb, torso, head and control hits by discipline. Defaults are 180 seconds, seven valid exchanges and three points for a control hit. Staff can change the exchange limit for a discipline and override it for a phase. Use the phase override when present, otherwise the discipline limit. Show the effective settings before publication and retain them for each published round, including tie-breaks.
 - **TC-015:** Staff enter exchanges in order and may save several together as a provisional score or directly confirm a completed match. Each entry records the outcome and the scoring athlete, if any. Staff may enter elapsed seconds manually and remove entries before confirmation. Times must be nondecreasing. Allow timestamps beyond the published duration only when event rules extend a tied deciding match. No separate approval of individual entries is required.
 - **TC-016:** Show the score and valid exchange count as staff edit. Before confirming the match, staff can remove mistakes and enter replacements. Recalculate the score, count and first blood from the remaining entries. Keep inconclusive exchanges visible without consuming the limit. Deductions cannot create a scoring attack or first blood.
-- **TC-017:** Staff can confirm a normal result when the valid exchange limit is reached or they mark time expired. Stop at the first limit reached unless the event requires a tied deciding match to continue beyond the time or exchange limit. In that case keep the same score and exchange history and require a decisive outcome before normal confirmation. Card timing is not recorded, so a later yellow card does not invalidate exchanges already fought in a continued match. Exceptional outcomes require an explicit decision under event rules. Ask for confirmation before making the result official. Lock the confirmed score against ordinary edits. Repeated confirmation cannot duplicate ranking credit.
+- **TC-017:** Staff can confirm a normal result when the valid exchange limit is reached or they mark time expired. Stop at the first limit reached unless the event requires a tied deciding match to continue beyond the time or exchange limit. In that case keep the same score and exchange history and require a decisive outcome before normal confirmation. Card timing is not recorded, so a later yellow card does not invalidate exchanges already fought in a continued match. Exceptional outcomes require an explicit decision under event rules. Ask for confirmation before making the result official. Lock the confirmed score against ordinary edits. Repeated confirmation cannot duplicate ranking credit. Expiry checks automatically at the original duration, but staff still confirm the result.
 - **TC-018:** Only a successful save shares provisional exchanges and scores with the permitted audience. Unsaved edits remain private. Only confirmed results, confirmed byes and applicable disciplinary adjustments count toward official standings.
-- **TC-019:** Staff can correct current sporting records, including confirmed scores and penalties. This is separate from editing an unconfirmed score. An action that occurred within fight time can be completed during review without awarding extra fight time. Reopening retains the same match. This does not require an immutable correction log.
+- **TC-019:** Staff can correct current sporting records, including confirmed scores and penalties. This is separate from editing an unconfirmed score. An action that occurred within fight time can be completed during review without awarding extra fight time. Reopening retains the same match. This does not require an immutable correction log. Reopening and reconfirming keep the match's start and first finish.
 - **TC-020:** Recalculate standings from the current matches, byes and penalties after a correction. Do not silently replace published or started later-phase matches. If a later phase no longer matches the current ranking, staff invalidate that later phase and generate it again. A previously published podium stays unpublished until staff publish it again. Removing a black card does not undo a confirmed walkover. Staff reopen the match to correct that decision. Reopening returns the walkover to an ordinary outcome when its black card no longer exists.
 
 ### Penalties and interrupted matches
@@ -124,9 +124,9 @@ Only staff can make these changes. A later phase that no longer matches the curr
 | Reopen an official result for correction | Follow TC-019 and TC-020. Recalculate standings. Keep later-phase matches until staff invalidate them. |
 | Cancel a match before an official result | Retain history without awarding a win, draw or ranking points. |
 
-### Future match clock
+### Match clock
 
-- **TC-032:** The integrated clock is deferred. Staff can use an external timer and record expiry manually. With the future clock, starting a match starts its timer. Pause and resume preserve elapsed time. Entering an exchange stamps it with the elapsed match time at entry, even if staff save several entries later. Recording points does not pause the clock. Reloading restores the running or paused state. Stop the clock for result review at the first limit reached unless the match continues under TC-017. In that case keep timing until the deciding exchange ends. Staff still confirm the outcome.
+- **TC-032:** Staff start a match explicitly. Starting records the server time once, and a repeated start keeps the original time. Before a start, staff cannot record exchanges, cards or a normal result. Absences and walkovers can still be confirmed without a start. The staff clock counts down from the published round duration minus the time elapsed since the start. It keeps counting below zero. At the original duration, expiry is checked automatically without confirming the result, and staff can check or uncheck it. Staff can add ten seconds, thirty seconds or one minute to the local display. Additions do not change expiry, recorded times or sporting rules, and reloading discards them. The first explicit result confirmation records the finish. Expiry, cards and provisional saves do not. Reloading rebuilds the running or frozen display from the saved times. The clock has no pause, resume or automatic confirmation.
 
 ### Arena allocation example
 

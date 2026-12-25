@@ -8,6 +8,7 @@ from app.tournaments.schemas import TournamentModality
 from app.tournaments.services import bracket_competition as engine
 from app.tournaments.services.bracket_settings import replace_bracket_settings
 from app.tournaments.services.competition_store import ensure_bracket, save_competition_state
+from tests.tournaments.match_start_helpers import start_matches
 from tests.tournaments.test_tournament_registrations import _create_event, _headers, setup as registration_setup
 
 
@@ -45,6 +46,7 @@ def test_recorded_time_respects_modality_limit_for_regular_matches(setup, limit,
     bracket = ensure_bracket(session, tournament, "longsword")
     save_competition_state(session, bracket, state)
     session.commit()
+    start_matches(session, [match["id"]])
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
     headers = _headers(key, role="admin")
     response = client.post(path + "/actions", headers=headers, json={

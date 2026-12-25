@@ -63,6 +63,7 @@ def _publish(act, body):
 
 
 def _save(act, body, match, **extra):
+    started = act(action="start_match", **_round_args(body, match_id=match["id"]))
     payload = {
         "match_id": match["id"],
         "exchanges": [{"side": "b", "kind": "head", "seconds": 10}],
@@ -70,7 +71,7 @@ def _save(act, body, match, **extra):
         "confirmed": True,
         **extra,
     }
-    return act(action="save_match", **_round_args(body, **payload))
+    return act(action="save_match", **_round_args(started, **payload))
 
 
 def _matches(body):

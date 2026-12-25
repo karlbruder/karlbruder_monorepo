@@ -1,0 +1,89 @@
+import { act as reactAct, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { LanguageProvider } from "@/components/language-provider";
+import type { Match, Round } from "@/features/brackets/api/competition";
+import { MatchDetail } from "@/features/brackets/components/match-detail";
+
+const started = "2027-03-01T10:00:00.000Z";
+const points = { limbs: 1, torso: 2, head: 3 };
+
+const unstarted = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+const roundOf = (match: Match) => ({ number: 1, matches: [match], bye: null, closed: false, published: true, match_time_limit_seconds: 180 } as Round);
+
+const renderScoring = (ui: ReactElement) => render(<LanguageProvider>{ui}</LanguageProvider>);
+
+const scoring = (match: Match, act = vi.fn(async () => {})) => renderScoring(
+  <MatchDetail m={match} round={roundOf(match)} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={act} busy={false} close={() => {}} points={points} />,
+);
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+  vi.setSystemTime(new Date("2027-03-01T10:00:30.000Z"));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+it("disables exchanges and confirmation until Start is recorded", async () => {
+  const act = vi.fn(async () => {});
+  scoring(unstarted, act);
+  expect(screen.getAllByRole("button", { name: /^Cabeça/ })[0]).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Confirmar resultado" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Iniciar luta" }));
+  expect(act).toHaveBeenCalledWith(expect.objectContaining({ action: "start_match", match_id: 1 }));
+});
+
+it("keeps the match unstarted when the Start request fails", async () => {
+  const act = vi.fn(async () => { throw new Error("network"); });
+  scoring(unstarted, act);
+  fireEvent.click(screen.getByRole("button", { name: "Iniciar luta" }));
+  await reactAct(async () => {});
+  expect(screen.getAllByRole("button", { name: /^Cabeça/ })[0]).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Iniciar luta" })).toBeEnabled();
+  expect(screen.queryByText("Em andamento")).not.toBeInTheDocument();
+});
+
+it("shows a started match as in progress with a countdown from the start", () => {
+  scoring({ ...unstarted, started_at: started });
+  expect(screen.getByRole("timer")).toHaveTextContent("2:30");
+  expect(screen.getByText("Em andamento")).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: /^Cabeça/ })[0]).toBeEnabled();
+});
+
+it("shows a negative countdown after the original duration and keeps additions local", () => {
+  vi.setSystemTime(new Date("2027-03-01T10:03:12.000Z"));
+  scoring({ ...unstarted, started_at: started });
+  expect(screen.getByRole("timer")).toHaveTextContent("-0:12");
+  fireEvent.click(screen.getByRole("button", { name: "+1 min" }));
+  expect(screen.getByRole("timer")).toHaveTextContent("0:48");
+});
+
+it("auto-checks expiry at the original duration and keeps a manual uncheck", () => {
+  vi.setSystemTime(new Date("2027-03-01T10:03:00.000Z"));
+  scoring({ ...unstarted, started_at: started });
+  const expiry = screen.getByRole("checkbox", { name: "Encerramento por tempo" });
+  expect(expiry).toBeChecked();
+  fireEvent.click(expiry);
+  expect(expiry).not.toBeChecked();
+  reactAct(() => { vi.advanceTimersByTime(5000); });
+  expect(expiry).not.toBeChecked();
+});
+
+it("does not auto-check expiry before the original duration", () => {
+  scoring({ ...unstarted, started_at: started });
+  expect(screen.getByRole("checkbox", { name: "Encerramento por tempo" })).not.toBeChecked();
+});
+
+it("freezes the countdown at the saved finish", () => {
+  vi.setSystemTime(new Date("2027-03-01T10:20:00.000Z"));
+  scoring({
+    ...unstarted, exchanges: [{ side: "a", kind: "head", seconds: null, points: 3, number: 1 }], score_a: 3,
+    confirmed: true, started_at: started, finished_at: "2027-03-01T10:01:30.000Z",
+  });
+  expect(screen.getByRole("timer")).toHaveTextContent("1:30");
+  expect(screen.queryByRole("button", { name: "+10s" })).not.toBeInTheDocument();
+});

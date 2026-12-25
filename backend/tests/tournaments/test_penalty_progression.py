@@ -8,6 +8,7 @@ from tests.tournaments.test_competition_persistence import (
     competition_setup as persistence_setup,
 )
 from tests.tournaments.test_tournament_registrations import _create_event, _headers
+from tests.tournaments.match_start_helpers import start_match_through_action
 
 
 @pytest.fixture(name="setup")
@@ -89,6 +90,19 @@ def _finish_round(client, path, headers, body, phase, round_number, winner_side=
     for match in round_data["matches"]:
         if match["confirmed"]:
             continue
+        started = _post(
+            client,
+            path,
+            headers,
+            {
+                "action": "start_match",
+                "revision": revision,
+                "phase": phase,
+                "round_number": round_number,
+                "match_id": match["id"],
+            },
+        )
+        revision = started["revision"]
         scored = _post(
             client,
             path,
@@ -143,11 +157,23 @@ def test_black_card_excludes_athlete_from_later_pairing_and_activation(setup):
         },
     )
     match = published["state"]["qualification"][0]["matches"][0]
+    started = _post(
+        client,
+        path,
+        headers,
+        {
+            "action": "start_match",
+            "revision": published["revision"],
+            "phase": "qualification",
+            "round_number": 1,
+            "match_id": match["id"],
+        },
+    )
     black = client.post(
         path + "/penalties",
         headers=headers,
         json={
-            "revision": published["revision"],
+            "revision": started["revision"],
             "competitor_id": match["a"],
             "color": "black",
             "match_id": match["id"],
@@ -268,13 +294,14 @@ def test_black_card_keeps_a_started_match_instead_of_converting_it_to_a_walkover
         },
     )
     match = published["state"]["qualification"][0]["matches"][0]
+    started = start_match_through_action(client, path, headers, published["revision"], match["id"])
     saved = _post(
         client,
         path,
         headers,
         {
             "action": "save_match",
-            "revision": published["revision"],
+            "revision": started["revision"],
             "phase": "qualification",
             "round_number": 1,
             "match_id": match["id"],

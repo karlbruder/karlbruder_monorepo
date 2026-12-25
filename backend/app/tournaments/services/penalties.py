@@ -124,6 +124,12 @@ def _mutate_penalty(
                 fail("Publish the round before recording a match card.")
             if (
                 penalty_id is None
+                and match is not None
+                and not _match_has_clock_or_result(state, match.id)
+            ):
+                fail("Start the match before recording a card.")
+            if (
+                penalty_id is None
                 and match is None
                 and payload.color == "black"
                 and _has_match_in_progress(state, competitor.id)
@@ -180,15 +186,34 @@ def _mutate_penalty(
 
 
 def _has_match_in_progress(state, competitor_id: int) -> bool:
-    """A card outside the match would not interrupt saved, unconfirmed exchanges."""
+    """A card outside the match would not interrupt a started or scored, unconfirmed match."""
     return any(
-        match["exchanges"] and not match["confirmed"]
+        (match["exchanges"] or match.get("started_at") is not None) and not match["confirmed"]
         for phase in PHASE_KINDS
         for round_data in state.get(phase) or []
         if round_data["published"]
         for match in round_data["matches"]
         if competitor_id in (match["a"], match["b"])
     )
+
+
+def _match_has_clock_or_result(state, match_id: int) -> bool:
+    match = _state_match(state, match_id)
+    return match is not None and bool(
+        match.get("started_at") is not None
+        or match.get("finished_at") is not None
+        or match["exchanges"]
+        or match["confirmed"]
+    )
+
+
+def _state_match(state, match_id: int):
+    for phase in PHASE_KINDS:
+        for round_data in state.get(phase) or []:
+            for match in round_data["matches"]:
+                if match["id"] == match_id:
+                    return match
+    return None
 
 
 def _scoped_penalty(session: Session, bracket_id: int, penalty_id: int | None):

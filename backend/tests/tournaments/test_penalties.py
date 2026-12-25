@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.tournaments.models import Bracket, Match, Penalty
+from tests.tournaments.match_start_helpers import start_all_matches
 from tests.tournaments.test_competition_persistence import (
     _add_competitors,
     _configure,
@@ -48,6 +49,7 @@ def _published_match(setup, exchanges=None):
         },
     )
     assert published.status_code == 200, published.text
+    start_all_matches(session)
     match = published.json()["state"]["qualification"][0]["matches"][0]
     saved = client.post(
         path + "/actions",
