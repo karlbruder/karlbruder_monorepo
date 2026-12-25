@@ -22,7 +22,7 @@ from app.tournaments.models import (
     TournamentRegistration,
     TournamentRegistrationDocument,
 )
-from app.tournaments.services.registration_documents import (
+from app.tournaments.registrations.registration_documents import (
     create_payment_proof_download_url,
     create_payment_proof_upload_url,
     delete_storage_object_quietly,

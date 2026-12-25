@@ -23,6 +23,8 @@ import pytest
         "app.tournaments.registrations.models",
         "app.tournaments.registrations.models.tournament_registration",
         "app.tournaments.models",
+        "app.tournaments.registrations.registration_acceptances",
+        "app.tournaments.registrations.registration_documents",
         "app.tournaments.registrations.registration_numbers",
         "app.tournaments.registrations.tournament_registrations",
         "app.tournaments.services.bracket_errors",

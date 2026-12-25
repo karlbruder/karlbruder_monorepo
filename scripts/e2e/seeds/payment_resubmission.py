@@ -10,7 +10,7 @@ from app.auth.models import User
 from app.karlmart.catalog.models import Price, Product
 from app.tournaments.models import TournamentPaymentSettings
 from app.tournaments.schemas import RegistrationCreate
-from app.tournaments.services.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest
+from app.tournaments.registrations.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest
 from app.tournaments.registrations.tournament_registrations import create_tournament_registration
 
 

@@ -13,7 +13,7 @@ from app.core.files.models import ArchivedFile, StoredFile
 from app.karlmart.catalog.models import Price, Product
 from app.tournaments.models import Tournament, TournamentDocument, TournamentDocumentVersion, TournamentPaymentSettings
 from app.tournaments.schemas import RegistrationCreate
-from app.tournaments.services.registration_acceptances import (
+from app.tournaments.registrations.registration_acceptances import (
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
 )

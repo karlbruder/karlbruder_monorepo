@@ -49,7 +49,7 @@ from app.tournaments.registrations.tournament_registrations import (
     submit_registration_parental_consent_form,
     update_tournament_registration,
 )
-from app.tournaments.services.registration_documents import (
+from app.tournaments.registrations.registration_documents import (
     create_parental_consent_form_upload_url,
 )
 

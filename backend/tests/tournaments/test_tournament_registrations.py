@@ -1206,7 +1206,7 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
         offering_id, price_id = offering.id, price.id
         session.commit()
         event_id = event.id
-        from app.tournaments.services.registration_acceptances import (
+        from app.tournaments.registrations.registration_acceptances import (
             build_registration_acceptance_content,
             calculate_registration_acceptance_digest,
         )
@@ -1934,7 +1934,7 @@ def test_registration_records_displayed_policies_and_rejects_replacement(
 ):
     """REG-AC-007: acceptances retain the displayed versions and their files."""
     from app.tournaments.models import RegistrationAcceptance
-    from app.tournaments.services.registration_acceptances import CHOICE_FIELDS
+    from app.tournaments.registrations.registration_acceptances import CHOICE_FIELDS
 
     client, key, session, storage = setup
     event_id = _create_event(client, key)

@@ -16,7 +16,7 @@ from app.tournaments.models import TournamentDocument, TournamentDocumentVersion
 from app.tournaments.payments.schemas import PaymentReviewDecisionCreate
 from app.tournaments.schemas import RegistrationCreate
 from app.tournaments.payments.payment_proof_reviews import record_payment_review_decision
-from app.tournaments.services.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest, current_policy_versions
+from app.tournaments.registrations.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest, current_policy_versions
 from app.tournaments.registrations.tournament_registrations import create_tournament_registration
 from config import settings
 

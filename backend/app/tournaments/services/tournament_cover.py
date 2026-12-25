@@ -21,7 +21,7 @@ from app.tournaments.exceptions import (
     UploadTooLargeError,
 )
 from app.tournaments.models import Tournament
-from app.tournaments.services.registration_documents import delete_storage_object_quietly
+from app.tournaments.registrations.registration_documents import delete_storage_object_quietly
 from app.tournaments.services.registration_uploads import (
     MAX_REGISTRATION_DOCUMENT_BYTES,
     validate_stored_object_size_and_type,

@@ -18,7 +18,7 @@ from app.tournaments.schemas import (
     TournamentRead,
     additional_document_read,
 )
-from app.tournaments.services.registration_acceptances import current_policy_versions
+from app.tournaments.registrations.registration_acceptances import current_policy_versions
 from app.tournaments.configuration.catalog import (
     list_visible_tournaments,
     build_tournament_read,

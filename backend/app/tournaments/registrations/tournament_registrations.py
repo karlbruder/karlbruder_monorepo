@@ -38,7 +38,7 @@ from app.tournaments.models import (
     TournamentRegistrationDocument,
     TournamentTag,
 )
-from app.tournaments.services.registration_acceptances import CHOICE_FIELDS, create_registration_acceptance
+from app.tournaments.registrations.registration_acceptances import CHOICE_FIELDS, create_registration_acceptance
 from app.tournaments.configuration.catalog import load_visible_tournament
 from app.tournaments.services import tournament_local_dates
 from app.tournaments.services.tournament_local_dates import is_minor_at_tournament_start
@@ -46,7 +46,7 @@ from .registration_numbers import (
     MAX_TOURNAMENT_REGISTRATION_NUMBER,
     format_tournament_registration_number,
 )
-from app.tournaments.services.registration_documents import (
+from app.tournaments.registrations.registration_documents import (
     create_parental_consent_form_download_url,
     inspect_staged_parental_consent_form_upload,
     promote_staged_parental_consent_form_to_registration,

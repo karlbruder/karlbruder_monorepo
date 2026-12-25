@@ -12,7 +12,7 @@ from app.auth.models import AnonymousUser, User
 from app.auth.supabase.roles import get_application_role
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
 from app.tournaments.models import Tournament
-from app.tournaments.services.registration_acceptances import (
+from app.tournaments.registrations.registration_acceptances import (
     PolicyVersions,
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,

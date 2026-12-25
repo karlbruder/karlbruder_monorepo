@@ -34,7 +34,7 @@ from app.tournaments.payments.payment_proof_reviews import (
 from app.tournaments.payments.registration_payments import (
     read_registration_payment_instructions,
 )
-from app.tournaments.services.registration_acceptances import (
+from app.tournaments.registrations.registration_acceptances import (
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
 )
