@@ -1,5 +1,6 @@
 export const competitionTranslations = {
   "pt": {
+    "dismissMatchNotice": "Fechar aviso",
     "scoreSaveFailed": "Placar não salvo",
     "scoreSaveFailedHelp": "Não foi possível salvar no servidor. Suas alterações continuam nesta tela. Tente novamente antes de sair.",
     "retryScoreSave": "Tentar salvar novamente",
@@ -576,6 +577,7 @@ export const competitionTranslations = {
     "signInToViewDocument": "Entre na sua conta para consultar este documento."
   },
   "en": {
+    "dismissMatchNotice": "Dismiss notification",
     "scoreSaveFailed": "Score not saved",
     "scoreSaveFailedHelp": "Could not save to the server. Your changes are still on this screen. Try again before leaving.",
     "retryScoreSave": "Retry saving score",

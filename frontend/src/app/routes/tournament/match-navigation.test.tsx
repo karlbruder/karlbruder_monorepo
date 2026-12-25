@@ -128,6 +128,8 @@ it("retains the mixed-action draft after a failed provisional save and uses the 
   expect(payload.confirmed).toBe(false);
   expect(payload.exchanges.map(entry => entry.kind)).toEqual(savedKinds);
   expect(screen.getByText("Last saved score: 3 × 0")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss notification" }));
+  expect(screen.queryByText("Provisional score saved.")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Save provisional score" }));
   await waitFor(() => expect(mutate.mock.calls[2][3]).toEqual(expect.objectContaining({ revision: 2, confirmed: false })));
 });

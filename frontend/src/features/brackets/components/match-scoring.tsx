@@ -1,6 +1,5 @@
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
 import type { MatchExchange, Competition, Match, Penalty, Phase, Round } from "@/features/brackets/api/competition";
 import { AthleteIdentity } from "@/features/brackets/components/athlete-identity";
 import { MatchPenaltyList, type PenaltyChange } from "@/features/brackets/components/match-penalty-list";
@@ -11,6 +10,8 @@ import { MatchClock } from "@/features/brackets/components/match-clock";
 import { MatchTiming } from "@/features/brackets/components/match-timing";
 import { elapsedSeconds, hasReachedDuration } from "@/features/brackets/utils/match-clock";
 import { sameTimedActions } from "@/features/brackets/utils/exchange-time";
+import { MatchToast } from "@/features/brackets/components/match-toast";
+import type { MatchFeedback } from "@/features/brackets/types/match-feedback";
 import { MatchActionLog } from "@/features/brackets/components/match-action-log";
 
 export type MatchScoringProps = {
@@ -40,11 +41,13 @@ export function MatchScoring({
   const [consent, setConsent] = useState(!!m.video);
   const [expired, setExpired] = useState(!!m.time_expired);
   const [outcome, setOutcome] = useState(m.outcome);
-  const [feedback, setFeedback] = useState<{ error: boolean; text: string; cause?: unknown } | null>(null);
+  const [feedback, setFeedback] = useState<MatchFeedback | null>(null);
+  const dismissFeedback = useCallback(() => setFeedback(null), []);
   const confirmationHelpId = useId();
   const [showConfirmationHelp, setShowConfirmationHelp] = useState(false);
   const [saveFailure, setSaveFailure] = useState<{ cause: unknown; confirmed: boolean } | null>(null);
-  const [videoFeedback, setVideoFeedback] = useState<{ error: boolean; text: string; cause?: unknown } | null>(null);
+  const dismissSaveFailure = useCallback(() => setSaveFailure(null), []);
+  const saveErrorFeedback = useMemo(() => saveFailure ? { error: true, text: tr("scoreSaveFailedHelp") } : null, [saveFailure, tr]);
   const [expiryTouched, setExpiryTouched] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const videoSaveInFlight = useRef(false);
@@ -131,16 +134,16 @@ export function MatchScoring({
   const saveVideo = async (authorized = consent) => {
     if (!admin || pending || videoSaveInFlight.current || video === m.video) return;
     if (video && !authorized) {
-      setVideoFeedback({ error: true, text: tErrors("videoAuthorizationRequired") });
+      setFeedback({ error: true, text: tErrors("videoAuthorizationRequired") });
       return;
     }
     videoSaveInFlight.current = true;
-    setVideoFeedback(null);
+    setFeedback(null);
     try {
       await act({ ...base, action: "video", video, publication_authorized: authorized || !video });
-      setVideoFeedback({ error: false, text: tr("videoLinkSaved") });
+      setFeedback({ error: false, text: tr("videoLinkSaved") });
     } catch (err) {
-      setVideoFeedback({ error: true, text: "", cause: err });
+      setFeedback({ error: true, text: "", cause: err });
     } finally {
       videoSaveInFlight.current = false;
     }
@@ -188,12 +191,10 @@ export function MatchScoring({
     }
   };
   return (
-    <section className={`bc-detail${saveFailure ? " bc-detail-save-failed" : ""}`} aria-label={tr("matchInformation")}>
-      {saveFailure && <div className="bc-save-failure" role="alert" aria-atomic="true">
-        <span className="bc-save-failure-icon" aria-hidden="true">⚠</span>
-        <div><strong>{tr("scoreSaveFailed")}</strong><p>{tr("scoreSaveFailedHelp")}</p><p className="bc-save-failure-reason">{tErrors(competitionErrorKey(saveFailure.cause))}</p></div>
-        <button type="button" disabled={pending} onClick={() => void save(saveFailure.confirmed)}>{pending ? tr("saving") : tr("retryScoreSave")}</button>
-      </div>}
+    <section className="bc-detail" aria-label={tr("matchInformation")}>
+      {saveFailure && saveErrorFeedback ? <MatchToast feedback={saveErrorFeedback} title={tr("scoreSaveFailed")} onDismiss={dismissSaveFailure}
+        action={{ label: pending ? tr("saving") : tr("retryScoreSave"), disabled: pending, onClick: () => void save(saveFailure.confirmed) }} />
+        : feedback && <MatchToast feedback={feedback} onDismiss={dismissFeedback} />}
       <div className="bc-detail-workstation">
         <div className="bc-detail-commands">
           <div className="bc-detail-commands-body" role="region" aria-label={tr("matchInformation")} tabIndex={0}>
@@ -242,7 +243,6 @@ export function MatchScoring({
                 {m.video && <a href={m.video} target="_blank" rel="noreferrer">{tr("watchOnYoutube")}</a>}
                 <label className="bc-check"><input type="checkbox" checked={consent} disabled={pending} onChange={e => { setConsent(e.target.checked); if (e.target.checked) void saveVideo(true); }} /> {tr("publicationOfTheVideoIsAuthorized")}</label>
               </div>
-              {videoFeedback && <p role={videoFeedback.error ? "alert" : "status"} className={videoFeedback.error ? "bc-error" : "bc-success"}>{videoFeedback.cause ? tErrors(competitionErrorKey(videoFeedback.cause)) : videoFeedback.text}</p>}
             </> : m.video ? <a href={m.video} target="_blank" rel="noreferrer">{tr("watchOnYoutube")}</a> : null}
           </div>
           {m.started_at && (admin
@@ -325,7 +325,6 @@ export function MatchScoring({
         </div>
       </div>
       {editable && <fieldset className="bc-edit bc-editor bc-match-finish" disabled={pending}>
-        {feedback && <p role={feedback.error ? "alert" : "status"} className={feedback.error ? "bc-error" : "bc-success"}>{feedback.cause ? tErrors(competitionErrorKey(feedback.cause)) : feedback.text}</p>}
         <div className="bc-match-save-summary">
           <label className="bc-check"><input type="checkbox" checked={expired} onChange={e => { setFeedback(null); setExpiryTouched(true); setExpired(e.target.checked); }} /> {tr("timeExpired")}</label>
           <p className="bc-muted">{tr("lastSavedScore")}: {m.score_a} × {m.score_b}</p>
