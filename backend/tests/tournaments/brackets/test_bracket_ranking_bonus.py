@@ -1,6 +1,6 @@
 import pytest
 
-from app.tournaments.services import bracket_competition
+from app.tournaments.brackets import bracket_competition
 
 
 @pytest.mark.parametrize(

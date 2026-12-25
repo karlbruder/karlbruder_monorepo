@@ -10,14 +10,14 @@ from app.auth.supabase.roles import get_application_role
 from app.tournaments.competition_schemas import Action
 from app.tournaments.models import Phase, TieBreak, TieBreakMatch, TieBreakPlacement, TournamentTag
 from .competition_views import get_discipline_settings, projection
-from app.tournaments.services.competition_participants import prepare_participants
-from app.tournaments.services.competition_registrations import (
+from app.tournaments.brackets.competition_participants import prepare_participants
+from app.tournaments.brackets.competition_registrations import (
     competition_registration_rows,
     registration_entries,
 )
-from app.tournaments.services.arena_allocation import refresh_draft_arenas, select_arenas
+from app.tournaments.brackets.arena_allocation import refresh_draft_arenas, select_arenas
 from app.tournaments.services.bracket_settings import load_bracket_settings
-from app.tournaments.services.competition_store import (
+from app.tournaments.brackets.competition_store import (
     ensure_bracket,
     freeze_published_round_settings,
     load_competition_state,
@@ -25,9 +25,9 @@ from app.tournaments.services.competition_store import (
     tournament_is_finished,
 )
 from app.tournaments.configuration.catalog import load_visible_tournament
-from app.tournaments.services import bracket_competition as engine
-from app.tournaments.services import tie_break_sets
-from app.tournaments.services.competition_eligibility import (
+from app.tournaments.brackets import bracket_competition as engine
+from app.tournaments.brackets import tie_break_sets
+from app.tournaments.brackets.competition_eligibility import (
     apply_disqualification_flags,
     apply_published_walkovers,
     clear_publication,

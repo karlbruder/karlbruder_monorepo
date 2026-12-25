@@ -172,7 +172,7 @@ A guild can price one, two and three disciplines at R$ 50, R$ 200 and R$ 500 by 
 
 ### Sporting responsibilities
 
-[Staff actions](../backend/app/tournaments/services/competition_actions.py) coordinate changes. [Viewer projections](../backend/app/tournaments/services/competition_views.py) control what each audience sees. [Scoring](../backend/app/tournaments/services/match_scoring.py) and [standings](../backend/app/tournaments/services/standings.py) apply sporting rules. The [store](../backend/app/tournaments/services/competition_store.py) reuses existing phases, rounds, matches and exchange positions. Editing a video preserves their identifiers.
+[Staff actions](../backend/app/tournaments/brackets/competition_actions.py) coordinate changes. [Viewer projections](../backend/app/tournaments/brackets/competition_views.py) control what each audience sees. [Scoring](../backend/app/tournaments/brackets/match_scoring.py) and [standings](../backend/app/tournaments/brackets/standings.py) apply sporting rules. The [store](../backend/app/tournaments/brackets/competition_store.py) reuses existing phases, rounds, matches and exchange positions. Editing a video preserves their identifiers.
 
 | Owner | Responsibility |
 | --- | --- |

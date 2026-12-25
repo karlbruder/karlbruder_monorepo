@@ -7,7 +7,24 @@ import pytest
 @pytest.mark.parametrize(
     "module_name",
     [
+        "app.tournaments.brackets.arena_allocation",
+        "app.tournaments.brackets.bracket_competition",
+        "app.tournaments.brackets.bracket_errors",
+        "app.tournaments.brackets.club_names",
+        "app.tournaments.brackets.competition_actions",
+        "app.tournaments.brackets.competition_eligibility",
+        "app.tournaments.brackets.competition_participants",
+        "app.tournaments.brackets.competition_registrations",
+        "app.tournaments.brackets.competition_store",
+        "app.tournaments.brackets.competition_views",
+        "app.tournaments.brackets.match_scoring",
         "app.tournaments.brackets.models",
+        "app.tournaments.brackets.monomachia",
+        "app.tournaments.brackets.penalties",
+        "app.tournaments.brackets.penalty_effects",
+        "app.tournaments.brackets.standings",
+        "app.tournaments.brackets.swiss_pairing",
+        "app.tournaments.brackets.tie_break_sets",
         "app.tournaments.configuration.catalog",
         "app.tournaments.configuration.models",
         "app.tournaments.configuration.slugs",
@@ -37,7 +54,6 @@ import pytest
         "app.tournaments.registrations.schemas",
         "app.tournaments.registrations.tournament_registrations",
         "app.tournaments.registrations.waitlist",
-        "app.tournaments.services.bracket_errors",
     ],
 )
 def test_tournament_module_imports_without_a_circular_dependency(module_name):
@@ -99,7 +115,7 @@ def test_bracket_models_are_available_from_the_tournament_registry():
 
 
 def test_bracket_engine_and_penalties_share_competition_error():
-    from app.tournaments.services import bracket_competition, bracket_errors, penalties
+    from app.tournaments.brackets import bracket_competition, bracket_errors, penalties
 
     assert bracket_competition.CompetitionError is bracket_errors.CompetitionError
     assert penalties.CompetitionError is bracket_errors.CompetitionError

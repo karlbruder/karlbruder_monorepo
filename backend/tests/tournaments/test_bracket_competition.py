@@ -1,7 +1,7 @@
 """Check regulation calculations and safe progression without a database."""
 
 import pytest
-from app.tournaments.services import bracket_competition as e
+from app.tournaments.brackets import bracket_competition as e
 
 
 def state(n):
@@ -243,7 +243,7 @@ def test_first_blood_comes_from_the_first_positive_exchange():
             {"side": "b", "kind": "head", "points": 3, "number": 2},
         ],
     }
-    from app.tournaments.services.match_scoring import first_blood_competitor
+    from app.tournaments.brackets.match_scoring import first_blood_competitor
 
     assert first_blood_competitor(match) == 5
 

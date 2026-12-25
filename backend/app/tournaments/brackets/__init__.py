@@ -1,1 +1,1 @@
-"""Tournament bracket persistence."""
+"""Tournament bracket workflows and records."""

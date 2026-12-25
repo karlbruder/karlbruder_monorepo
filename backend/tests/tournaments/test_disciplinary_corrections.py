@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.tournaments.services import bracket_competition as e
+from app.tournaments.brackets import bracket_competition as e
 from tests.tournaments.test_competition_persistence import (
     competition_setup as persistence_setup,
 )

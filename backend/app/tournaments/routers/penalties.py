@@ -9,12 +9,12 @@ from app.auth.dependencies import require_admin
 from app.auth.models import User
 from app.core.db.session import get_session
 from app.tournaments.competition_schemas import PenaltyDelete, PenaltyWrite
-from app.tournaments.services.penalties import (
+from app.tournaments.brackets.penalties import (
     create_penalty,
     delete_penalty,
     update_penalty,
 )
-from app.tournaments.services.bracket_errors import CompetitionError
+from app.tournaments.brackets.bracket_errors import CompetitionError
 
 router = APIRouter()
 DB = Annotated[Session, Depends(get_session)]

@@ -8,22 +8,22 @@ from app.auth.dependencies import get_current_user, require_admin
 from app.auth.models import AnonymousUser, User
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
-from app.tournaments.services.competition_actions import apply_competition_action
-from app.tournaments.services.competition_views import (
+from app.tournaments.brackets.competition_actions import apply_competition_action
+from app.tournaments.brackets.competition_views import (
     projection,
     competition_options,
     points_for,
 )
 from app.tournaments.competition_schemas import Action
-from app.tournaments.services.competition_registrations import (
+from app.tournaments.brackets.competition_registrations import (
     competition_registration_rows,
 )
 from app.tournaments.services.bracket_settings import load_bracket_settings
-from app.tournaments.services.competition_store import (
+from app.tournaments.brackets.competition_store import (
     load_competition_state,
 )
 from app.tournaments.configuration.catalog import load_visible_tournament
-from app.tournaments.services import bracket_competition as engine
+from app.tournaments.brackets import bracket_competition as engine
 
 router = APIRouter()
 DB = Annotated[Session, Depends(get_session)]

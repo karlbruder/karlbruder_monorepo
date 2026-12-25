@@ -1,7 +1,7 @@
 """Independent scoring checks for yellow deductions and interrupting cards."""
 
-from app.tournaments.services import bracket_competition as engine
-from app.tournaments.services.standings import standings
+from app.tournaments.brackets import bracket_competition as engine
+from app.tournaments.brackets.standings import standings
 
 
 def _state():

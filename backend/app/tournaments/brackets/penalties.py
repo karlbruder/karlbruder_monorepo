@@ -11,24 +11,24 @@ from app.auth.supabase.roles import get_application_role
 from app.tournaments.competition_schemas import PenaltyDelete, PenaltyWrite
 from app.tournaments.models import Competitor, Match, Penalty, Phase, Round
 from app.tournaments.services.bracket_settings import load_bracket_settings
-from app.tournaments.services.competition_eligibility import (
+from app.tournaments.brackets.competition_eligibility import (
     apply_published_walkovers,
     clear_publication,
 )
-from app.tournaments.services.competition_store import (
+from app.tournaments.brackets.competition_store import (
     PHASE_KINDS,
     load_bracket,
     load_competition_state,
     save_competition_state,
 )
-from app.tournaments.services.competition_views import (
+from app.tournaments.brackets.competition_views import (
     get_discipline_settings,
     points_for,
     projection,
 )
-from app.tournaments.services.match_scoring import rescore_saved_match
-from app.tournaments.services.bracket_errors import CompetitionError, fail
-from app.tournaments.services.tie_break_sets import invalidate_manual_orders
+from app.tournaments.brackets.match_scoring import rescore_saved_match
+from app.tournaments.brackets.bracket_errors import CompetitionError, fail
+from app.tournaments.brackets.tie_break_sets import invalidate_manual_orders
 from app.tournaments.configuration.catalog import load_visible_tournament
 
 

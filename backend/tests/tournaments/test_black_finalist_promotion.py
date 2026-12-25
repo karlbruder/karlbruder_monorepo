@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.tournaments.services import bracket_competition as e
-from app.tournaments.services.competition_views import projection
+from app.tournaments.brackets import bracket_competition as e
+from app.tournaments.brackets.competition_views import projection
 from tests.tournaments.test_penalty_review_regressions import match, round_
 
 POINTS = {"head": 3, "torso": 2, "limbs": 1}

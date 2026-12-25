@@ -1,6 +1,6 @@
 """Unit tests for atomic competitor roster preparation."""
 import pytest
-from app.tournaments.services.competition_participants import prepare_participants
+from app.tournaments.brackets.competition_participants import prepare_participants
 
 
 def test_manual_and_csv_entries():

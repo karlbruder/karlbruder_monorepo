@@ -13,7 +13,7 @@ from app.tournaments.models import (
     Tournament,
     TournamentTag,
 )
-from app.tournaments.services.competition_store import load_competition_state
+from app.tournaments.brackets.competition_store import load_competition_state
 from tests.tournaments.test_competition_persistence import (
     competition_setup as persistence_setup,
 )

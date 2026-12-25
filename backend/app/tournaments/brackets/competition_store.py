@@ -26,13 +26,13 @@ from app.tournaments.models import (
     TieBreakMatch,
     TieBreakPlacement,
 )
-from app.tournaments.services.competition_eligibility import (
+from app.tournaments.brackets.competition_eligibility import (
     apply_disqualification_flags,
 )
 from app.tournaments.pairing_audit_schema import validate_pairing_audit
 from app.tournaments.services.bracket_settings import tournament_discipline_for_slug
-from app.tournaments.services import bracket_competition as engine
-from app.tournaments.services.match_scoring import first_blood_competitor
+from app.tournaments.brackets import bracket_competition as engine
+from app.tournaments.brackets.match_scoring import first_blood_competitor
 
 PHASE_KINDS = ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties")
 

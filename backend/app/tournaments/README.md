@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-23
+**Last updated**: 2026-12-25
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -499,7 +499,7 @@ default to false and apply across disciplines. Each discipline carries its
 own `competitor_capacity`. Its `TournamentDisciplineRules` stores scoring
 and match limits. Payment review, the waitlist and registration summaries
 report capacity and occupancy in `disciplines`.
-Monomachia-only rules such as the top-four cut live in `services/monomachia.py`.
+Monomachia-only rules such as the top-four cut live in `brackets/monomachia.py`.
 The competition routes use `/competition/{discipline}` and the nested JSON
 projection used by the frontend.
 

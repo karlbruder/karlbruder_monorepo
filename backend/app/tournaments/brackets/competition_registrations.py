@@ -10,7 +10,7 @@ from app.tournaments.models import (
 )
 from app.tournaments.offerings.models.tournament_product import TournamentProduct
 from app.tournaments.registrations.models.tournament_registration import TournamentRegistration
-from app.tournaments.services.competition_participants import practice_years_from_start
+from app.tournaments.brackets.competition_participants import practice_years_from_start
 
 
 def competition_registration_rows(

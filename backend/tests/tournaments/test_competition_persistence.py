@@ -10,9 +10,9 @@ from app.tournaments.models import (
     SwissPlanPairing,
     Tournament,
 )
-from app.tournaments.services import bracket_competition as engine
+from app.tournaments.brackets import bracket_competition as engine
 from app.tournaments.services.bracket_settings import replace_bracket_settings
-from app.tournaments.services.competition_store import (
+from app.tournaments.brackets.competition_store import (
     ensure_bracket,
     load_competition_state,
     save_competition_state,
