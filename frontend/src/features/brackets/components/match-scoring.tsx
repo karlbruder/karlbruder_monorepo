@@ -11,8 +11,7 @@ import { MatchClock } from "@/features/brackets/components/match-clock";
 import { MatchTiming } from "@/features/brackets/components/match-timing";
 import { elapsedSeconds, hasReachedDuration } from "@/features/brackets/utils/match-clock";
 import { sameTimedActions } from "@/features/brackets/utils/exchange-time";
-import { ActionTime } from "@/features/brackets/components/action-time";
-import { ExchangeLog } from "@/features/brackets/components/exchange-log";
+import { MatchActionLog } from "@/features/brackets/components/match-action-log";
 
 export type MatchScoringProps = {
   m: Match;
@@ -299,18 +298,19 @@ export function MatchScoring({
           </fieldset>}
           </div>
         </div>
-        <div className="bc-detail-logs" role="region" aria-label={tr("exchangeHistory")} tabIndex={0}>
-          <section className="bc-log-pane">
-            {editable ? <ExchangeLog exchanges={exchanges} names={{ a: names[m.a], b: names[m.b] }} startedAt={m.started_at} busy={pending} pointsFor={pts} onUpdate={update} onRemove={index => { setFeedback(null); setExchanges(current => current.filter((_, i) => i !== index)); }} /> : <><h3>{tr("exchangeHistory")}</h3><div className="bc-table-wrap bc-exchange-log"><table className="bc-history"><thead><tr><th>{tr("exchange")}</th><th className="bc-text-a"><AthleteIdentity name={names[m.a]} club={clubs[m.a]} /></th><th className="bc-text-b"><AthleteIdentity name={names[m.b]} club={clubs[m.b]} /></th><th>{tr("action")}</th><th>{tr("time")}</th></tr></thead><tbody>{m.exchanges.map((exchange, i) => <tr key={i}><td>{i + 1}</td><td className={exchange.side === "a" ? "bc-text-a" : ""}>{exchange.side === "a" ? exchange.points ?? pts(exchange) : 0}</td><td className={exchange.side === "b" ? "bc-text-b" : ""}>{exchange.side === "b" ? exchange.points ?? pts(exchange) : 0}</td><td>{tr(exchangeKinds[exchange.kind])}</td><td><ActionTime startedAt={m.started_at} occurredAt={exchange.occurred_at} /></td></tr>)}</tbody></table>{!m.exchanges.length && <p className="bc-muted">{tr("noExchangesRecorded")}</p>}</div></>}
-          </section>
-          <MatchPenaltyList
+        <div className="bc-detail-logs" role="region" aria-label={tr("matchActionLog")} tabIndex={0}>
+          <MatchActionLog
             match={m}
+            exchanges={editable ? exchanges : m.exchanges}
             names={names}
             penalties={penalties}
             staff={admin}
+            editable={editable}
             busy={pending || !canScore}
+            pointsFor={exchange => editable ? pts(exchange) : exchange.points ?? pts(exchange)}
+            onUpdate={update}
+            onRemove={index => { setFeedback(null); setExchanges(current => current.filter((_, i) => i !== index)); }}
             mutatePenalty={admin ? runPenalty : undefined}
-            part="log"
           />
         </div>
       </div>

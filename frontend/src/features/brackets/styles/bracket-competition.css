@@ -537,7 +537,7 @@
 .bc-page.bc-match-screen{max-width:none;min-height:0;padding:12px 20px;overflow:hidden}
 .bc-page .bc-match-page{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow:hidden}
 .bc-page .bc-match-page > header{flex-shrink:0;padding-bottom:10px;border-bottom:1px solid var(--bc-line)}
-.bc-page .bc-match-page .bc-detail-logs{overflow:auto;grid-template-rows:auto auto;align-content:start;scrollbar-gutter:stable}
+.bc-page .bc-match-page .bc-detail-logs{display:block;overflow:auto;scrollbar-gutter:stable}
 .bc-page .bc-match-page .bc-detail-commands-body{scrollbar-gutter:stable}
 .bc-page .bc-match-page .bc-log-pane,
 .bc-page .bc-match-page .bc-penalties-log{overflow:visible}
@@ -570,3 +570,11 @@
 .bc-page .bc-operation-log .bc-actions{justify-content:flex-start}
 @media(max-width:600px){.bc-page .bc-exchange-edit{grid-template-columns:minmax(0,1fr)}}
 .bc-page .bc-operation-log .edit-dialog{white-space:normal;text-align:left}
+
+.bc-page .bc-action-log{display:flex;flex-direction:column;gap:10px;min-width:0}
+.bc-page .bc-action-log-table{flex:none;overflow:auto;border:1px solid var(--bc-line)}
+.bc-page .bc-action-log .bc-operation-log td{white-space:normal;overflow-wrap:anywhere}
+.bc-page .bc-action-log .bc-operation-log td:nth-child(4),
+.bc-page .bc-action-log .bc-operation-log td:nth-child(5){white-space:nowrap}
+.bc-page .bc-log-card{display:flex;align-items:center;gap:6px}
+.bc-page .bc-log-card .bc-card-icon{flex-shrink:0}

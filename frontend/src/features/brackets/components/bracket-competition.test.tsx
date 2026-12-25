@@ -68,7 +68,7 @@ it("applies, adjusts and removes a fighter's card deductions before saving", asy
     action: "create",
     body: expect.objectContaining({ competitor_id: 1, match_id: 1, color: "yellow", deduction: 2, reason: null, issued_at: expect.any(String) }),
   }));
-  const recordedCards = screen.getByRole("heading", { name: "Cartões registrados" }).closest(".bc-penalties-log") as HTMLElement;
+  const recordedCards = screen.getByRole("heading", { name: "Registro da luta" }).closest(".bc-action-log") as HTMLElement;
   fireEvent.click(within(recordedCards).getAllByRole("button", { name: "Editar penalidade" })[0]);
   expect(within(recordedCards).queryByRole("button", { name: "Preto para Felipe (atleta A)" })).not.toBeInTheDocument();
   expect(within(recordedCards).queryByRole("button", { name: "Aviso para Felipe (atleta A)" })).not.toBeInTheDocument();

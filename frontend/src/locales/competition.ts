@@ -1,5 +1,9 @@
 export const competitionTranslations = {
   "pt": {
+    "matchActionLog": "Registro da luta",
+    "logEntry": "Registro",
+    "logExchangeNumber": "Assalto {{number}}",
+    "noMatchActions": "Nenhum assalto ou cartão registrado.",
     "editExchangeTitle": "Editar assalto {{number}}",
     "cancelExchangeEdit": "Cancelar edição",
     "applyExchangeEdit": "Aplicar alteração",
@@ -567,6 +571,10 @@ export const competitionTranslations = {
     "signInToViewDocument": "Entre na sua conta para consultar este documento."
   },
   "en": {
+    "matchActionLog": "Match log",
+    "logEntry": "Entry",
+    "logExchangeNumber": "Exchange {{number}}",
+    "noMatchActions": "No exchanges or cards recorded.",
     "editExchangeTitle": "Edit exchange {{number}}",
     "cancelExchangeEdit": "Cancel edit",
     "applyExchangeEdit": "Apply change",

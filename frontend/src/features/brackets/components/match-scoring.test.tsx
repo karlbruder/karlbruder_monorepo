@@ -1,4 +1,4 @@
-import { act as reactAct, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act as reactAct, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
@@ -223,8 +223,8 @@ it("hides the restart for a confirmed match until it is reopened", () => {
 it("edits the athlete and target in a dialog and saves the recalculated exchange", () => {
   const act = vi.fn(async () => {});
   scoring({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: started }] }, act);
-  expect(screen.getByRole("columnheader", { name: "Alvo" })).toBeInTheDocument();
-  expect(screen.getAllByRole("columnheader", { name: "Ações" })).toHaveLength(2);
+  expect(screen.getByRole("columnheader", { name: "Ação" })).toBeInTheDocument();
+  expect(screen.getAllByRole("columnheader", { name: "Ações" })).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
   fireEvent.change(screen.getByRole("combobox", { name: "Alvo" }), { target: { value: "limbs" } });
   fireEvent.change(screen.getByRole("combobox", { name: "Atleta" }), { target: { value: "b" } });
@@ -251,4 +251,37 @@ it("discards cancelled exchange edits and assigns no athlete to a non-scoring ex
   fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" }));
   fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
   expect(act).toHaveBeenCalledWith(expect.objectContaining({ exchanges: [{ side: "none", kind: "inconclusive", occurred_at: started }] }));
+});
+
+it("combines exchanges and cards by time while editing the original exchange number", () => {
+  const act = vi.fn(async () => {});
+  const match = { ...unstarted, started_at: started, exchanges: [
+    { side: "a" as const, kind: "head" as const, occurred_at: "2027-03-01T10:00:50.000Z" },
+    { side: "b" as const, kind: "limbs" as const, occurred_at: "2027-03-01T10:00:10.000Z" },
+  ] };
+  renderScoring(<MatchDetail m={match} round={roundOf(match)} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={act} busy={false} close={() => {}} points={points}
+    penalties={[{ id: 1, competitor_id: 1, match_id: 1, phase_id: null, color: "yellow", deduction: 1, issued_at: "2027-03-01T10:00:20.000Z" }]}
+    mutatePenalty={vi.fn(async () => {})} />);
+  const table = screen.getByRole("table", { name: "Registro da luta" });
+  expect(screen.getAllByRole("table")).toHaveLength(1);
+  const rows = within(table).getAllByRole("row").slice(1);
+  expect(rows[0]).toHaveTextContent("Assalto 2");
+  expect(rows[1]).toHaveTextContent("Cartão amarelo");
+  expect(rows[2]).toHaveTextContent("Assalto 1");
+  fireEvent.click(within(rows[0]).getByRole("button", { name: "Editar assalto 2" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Alvo" }), { target: { value: "torso" } });
+  fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" }));
+  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  expect(act).toHaveBeenCalledWith(expect.objectContaining({ exchanges: [match.exchanges[0], { ...match.exchanges[1], kind: "torso" }] }));
+});
+
+it("keeps private card reasons and editing controls out of the audience's combined log", () => {
+  const match = { ...unstarted, started_at: started, exchanges: [{ side: "a" as const, kind: "head" as const, occurred_at: started }] };
+  renderScoring(<MatchDetail m={match} round={roundOf(match)} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin={false} act={vi.fn(async () => {})} busy={false} close={() => {}} points={points}
+    penalties={[{ id: 1, competitor_id: 1, match_id: 1, phase_id: null, color: "yellow", deduction: 1, reason: "private staff note" }]} />);
+  const table = screen.getByRole("table", { name: "Registro da luta" });
+  expect(within(table).getAllByRole("row")).toHaveLength(3);
+  expect(screen.queryByText("private staff note")).not.toBeInTheDocument();
+  expect(within(table).queryByRole("button")).not.toBeInTheDocument();
+  expect(within(table).getAllByRole("row")[2]).toHaveTextContent("Cartão amarelo");
 });
