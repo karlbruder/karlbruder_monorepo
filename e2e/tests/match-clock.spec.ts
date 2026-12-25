@@ -245,3 +245,69 @@ test('pre-fight absence confirms without a clock and records its finish', async 
   expect(current.match.started_at).toBeNull()
   expect(current.match.finished_at).not.toBeNull()
 })
+
+const audienceDuration = async (guest: Page) => {
+  const text = await guest.locator('.bc-match-timing dd').nth(2).innerText()
+  const [minutes, seconds] = text.split(':').map(Number)
+  return minutes * 60 + seconds
+}
+
+test('audience sees the match duration run, freeze after confirmation and refresh, without the staff countdown', async ({ page, request, browser }, testInfo) => {
+  test.setTimeout(180000)
+  const token = await staffToken(request)
+  const { id, path, body } = await createDiscipline(request, token, 'E2E Match Clock Audience', 'e2e-match-clock-audience')
+  const opened = await openPublishedMatch(request, token, path, body.revision)
+  const match = opened.match
+  const athleteA = opened.names[match.a]
+
+  const audience = await browser.newContext({ baseURL: 'http://localhost:5174', viewport: { width: 1280, height: 720 } })
+  const guest = await audience.newPage()
+  const openAudienceMatch = async (target: Page, round = /Rodada 1/) => {
+    await target.goto(`/tournaments/${id}?view=qualification&modality=longsword`)
+    await target.getByRole('button', { name: round }).click()
+    await target.getByRole('button', { name: new RegExp(athleteA) }).first().click()
+  }
+
+  await openAudienceMatch(guest)
+  await expect(guest.getByRole('dialog')).toBeVisible()
+  await expect(guest.locator('.bc-match-timing')).toHaveCount(0)
+
+  await signIn(page)
+  await page.goto(`/staff/tournaments/${id}/competition`)
+  await openMatch(page, athleteA)
+  await page.getByRole('button', { name: 'Iniciar luta' }).click()
+  await expect(page.locator('.bc-detail').getByText('Em andamento', { exact: true })).toBeVisible()
+
+  await openAudienceMatch(guest)
+  await expect(guest.locator('.bc-match-timing')).toBeVisible()
+  await expect(guest.getByRole('timer')).toHaveCount(0)
+  await expect(guest.getByRole('button', { name: '+10s' })).toHaveCount(0)
+  const running = await audienceDuration(guest)
+  await expect.poll(() => audienceDuration(guest)).toBeGreaterThan(running)
+  await expect(guest.locator('.bc-match-duration').first()).toBeVisible()
+
+  await page.getByRole('button', { name: 'Cabeça +3' }).first().click()
+  await page.getByLabel('Encerramento por tempo').check()
+  page.once('dialog', dialog => dialog.accept())
+  await page.getByRole('button', { name: 'Confirmar resultado' }).click()
+  await expect(page.getByRole('button', { name: 'Reabrir luta' })).toBeVisible()
+
+  await openAudienceMatch(guest)
+  await expect(guest.locator('.bc-match-timing dd').nth(1)).not.toHaveText('Não encerrada')
+  const frozen = await audienceDuration(guest)
+  await guest.waitForTimeout(3000)
+  await guest.reload()
+  await openAudienceMatch(guest)
+  expect(await audienceDuration(guest)).toBe(frozen)
+  await capture(guest, testInfo, '04-audience-timing-frozen-desktop')
+
+  const phone = await browser.newContext({ baseURL: 'http://localhost:5174', viewport: { width: 390, height: 844 } })
+  await phone.addInitScript(() => window.localStorage.setItem('registrationLanguage', 'en'))
+  const phoneGuest = await phone.newPage()
+  await openAudienceMatch(phoneGuest, /Round 1/)
+  await expect(phoneGuest.getByText('Duration', { exact: true })).toBeVisible()
+  expect(await phoneGuest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
+  await capture(phoneGuest, testInfo, '05-audience-timing-phone-english')
+  await phone.close()
+  await audience.close()
+})

@@ -8,6 +8,7 @@ import { matchResult } from "@/features/brackets/utils/match-result";
 import { interruptingCompetitorIds, netMatchScore, yellowDeduction } from "@/features/brackets/utils/penalty-effects";
 import { exchangeKinds, clubLabel, phaseLabel, type Act } from "@/features/brackets/utils/competition-view";
 import { MatchClock } from "@/features/brackets/components/match-clock";
+import { MatchTiming } from "@/features/brackets/components/match-timing";
 import { elapsedSeconds, hasReachedDuration } from "@/features/brackets/utils/match-clock";
 import { sameTimedActions } from "@/features/brackets/utils/exchange-time";
 import { ActionTime } from "@/features/brackets/components/action-time";
@@ -215,7 +216,7 @@ export function MatchScoring({
             {arena && ` · Arena ${arena.number}`}
             {admin && arena?.judge_name && ` · ${tr("judge")}: ${arena.judge_name}`}
           </p>
-          <div className="bc-row"><span className="bc-chip">{m.confirmed ? tr("resultConfirmed") : started && editable ? tr("inProgress") : editable ? tr("editingScore") : m.exchanges.length ? tr("provisionalScore") : tr("awaitingMatch")}</span>
+          <div className="bc-row"><span className="bc-chip">{m.confirmed ? tr("resultConfirmed") : editable ? (started ? tr("inProgress") : tr("editingScore")) : m.exchanges.length ? tr("provisionalScore") : started ? tr("inProgress") : tr("awaitingMatch")}</span>
           </div>
           {admin && editable && !started && <div className="bc-row"><button type="button" className="bc-primary" disabled={pending} onClick={() => void start()}>{tr("startMatch")}</button></div>}
           {editable && !canScore && <p className="bc-muted">{tr("startMatchFirst")}</p>}
@@ -229,7 +230,9 @@ export function MatchScoring({
               {videoFeedback && <p role={videoFeedback.error ? "alert" : "status"} className={videoFeedback.error ? "bc-error" : "bc-success"}>{videoFeedback.cause ? tErrors(competitionErrorKey(videoFeedback.cause)) : videoFeedback.text}</p>}
             </> : m.video ? <a href={m.video} target="_blank" rel="noreferrer">{tr("watchOnYoutube")}</a> : null}
           </div>
-          {m.started_at && <MatchClock startedAt={m.started_at} finishedAt={m.finished_at} durationSeconds={durationSeconds} now={now} adjustable={editable && running} disabled={pending} />}
+          {m.started_at && (admin
+            ? <MatchClock startedAt={m.started_at} finishedAt={m.finished_at} durationSeconds={durationSeconds} now={now} adjustable={editable && running} disabled={pending} />
+            : <MatchTiming startedAt={m.started_at} finishedAt={m.finished_at} now={now} />)}
           <div className="bc-score bc-scoreboard" aria-live="polite">
             <div className="bc-score-side bc-side-a"><small>{tr("athleteARed")}</small><AthleteIdentity name={names[m.a]} club={clubs[m.a]} /><strong>{editable ? score("a") : m.score_a}</strong></div>
             <span className="bc-versus">×</span>

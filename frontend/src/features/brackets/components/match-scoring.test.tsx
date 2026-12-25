@@ -152,3 +152,25 @@ it("keeps a card's first click time when its retry follows a failed save", async
   expect(mutatePenalty.mock.calls[0][0].body.occurred_at).toBe("2027-03-01T10:00:30.000Z");
   expect(mutatePenalty.mock.calls[1][0].body.occurred_at).toBe("2027-03-01T10:00:30.000Z");
 });
+
+const audienceView = (match: Match) => renderScoring(
+  <MatchDetail m={match} round={roundOf(match)} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin={false} act={vi.fn(async () => {})} busy={false} close={() => {}} points={points} />,
+);
+
+it("gives the audience the match timing without the staff countdown", () => {
+  audienceView({ ...unstarted, started_at: started });
+  expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "+10s" })).not.toBeInTheDocument();
+  expect(screen.getByText("Duração", { selector: "dt" })).toBeInTheDocument();
+  expect(screen.getByText("0:30", { selector: "dd" })).toBeInTheDocument();
+});
+
+it("shows the audience no duration before the match starts", () => {
+  audienceView(unstarted);
+  expect(screen.queryByText("Duração", { selector: "dt" })).not.toBeInTheDocument();
+});
+
+it("shows the audience an unknown marker for an exchange without a time", () => {
+  audienceView({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: null, points: 3, number: 1 }], score_a: 3 });
+  expect(screen.getByTitle("Horário desconhecido")).toBeInTheDocument();
+});
