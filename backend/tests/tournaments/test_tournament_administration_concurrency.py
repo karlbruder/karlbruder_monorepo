@@ -23,15 +23,15 @@ from app.tournaments.models import (
     TournamentRegistrationDocument,
     TournamentProduct,
 )
+from app.tournaments.payments.schemas import PaymentReviewDecisionCreate
 from app.tournaments.schemas import (
-    PaymentReviewDecisionCreate,
     RegistrationCreate,
     TournamentCreate,
 )
-from app.tournaments.services.payment_proof_reviews import (
+from app.tournaments.payments.payment_proof_reviews import (
     record_payment_review_decision,
 )
-from app.tournaments.services.registration_payments import (
+from app.tournaments.payments.registration_payments import (
     read_registration_payment_instructions,
 )
 from app.tournaments.services.registration_acceptances import (

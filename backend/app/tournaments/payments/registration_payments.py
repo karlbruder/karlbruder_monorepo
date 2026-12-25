@@ -177,7 +177,7 @@ def read_registration_payment_instructions(
 ):
     """Return payment instructions for the tournament registration owner only."""
 
-    from app.tournaments.schemas import (
+    from app.tournaments.payments.schemas import (
         PixPaymentOptionRead,
         RegistrationPaymentInstructions,
         RegistrationPaymentOptions,

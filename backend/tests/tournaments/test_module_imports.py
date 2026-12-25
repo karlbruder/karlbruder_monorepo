@@ -14,6 +14,12 @@ import pytest
         "app.tournaments.offerings.models",
         "app.tournaments.offerings.schemas",
         "app.tournaments.offerings.services",
+        "app.tournaments.payments.models",
+        "app.tournaments.payments.schemas",
+        "app.tournaments.payments.registration_payments",
+        "app.tournaments.payments.payment_proof_reviews",
+        "app.tournaments.payments.payment_review_notifications",
+        "app.tournaments.payments.tournament_payment_settings",
         "app.tournaments.services.bracket_errors",
     ],
 )

@@ -1,7 +1,7 @@
 # 0009: Shared financial records and domain associations
 
 **Created**: 2026-11-04
-**Last updated**: 2026-11-14
+**Last updated**: 2026-12-25
 
 | Field | Value |
 | --- | --- |
@@ -96,5 +96,5 @@ extension rather than assuming the records already model every kind of payment.
 [shared payment models](../../backend/app/karlmart/payments/models/payment.py),
 [shared refund model](../../backend/app/karlmart/payments/models/refund.py),
 [persistence helpers](../../backend/app/karlmart/payments/services/records.py),
-[tournament payment association](../../backend/app/tournaments/models/payment_proof_payment.py),
+[tournament payment association](../../backend/app/tournaments/payments/models/payment_proof_payment.py),
 [refund model](../../backend/app/karlmart/payments/models/refund.py).

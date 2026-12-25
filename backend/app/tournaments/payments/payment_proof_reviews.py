@@ -12,7 +12,7 @@ from app.core.mail import MailSender
 from app.karlmart.payments.services.records import add_payment_record, add_refund_record
 from app.karlmart.orders.models import Order, OrderItem
 from app.tournaments.services.tournament_local_dates import refund_due_date
-from app.tournaments.services.payment_review_notifications import (
+from app.tournaments.payments.payment_review_notifications import (
     PaymentReviewNotice,
     send_payment_review_notice,
 )
@@ -33,16 +33,16 @@ from app.tournaments.models import (
     TournamentRegistration,
     TournamentRegistrationDocument,
 )
-from app.tournaments.schemas import (
+from app.tournaments.payments.schemas import (
     PaymentReviewDecisionCreate,
     PaymentReviewDecisionRead,
-    PaymentProofDownloadUrlRead,
     PaymentProofReviewRead,
     StaffPaymentReviewDetail,
     StaffPaymentReviewQueue,
     StaffPaymentReviewQueueItem,
     StaffReviewDocumentRead,
 )
+from app.tournaments.schemas import PaymentProofDownloadUrlRead
 from app.tournaments.services.tournament_registrations import build_tournament_registration_read, require_registration_eligibility
 from app.tournaments.services.registration_documents import (
     create_parental_consent_form_download_url,
@@ -315,7 +315,7 @@ def _approve_registration_payment(
     if not initial:
         return
     if registration_consumes_capacity(session, registration):
-        from .discipline_entries import allocate_entries
+        from app.tournaments.services.discipline_entries import allocate_entries
         allocate_entries(session, registration)
     else:
         registration.registration_status = "confirmed"

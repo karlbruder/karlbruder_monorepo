@@ -9,7 +9,7 @@ import pytest
 
 from app.auth.account_email import AccountEmailReadError
 from app.core.mail import MailDeliveryError, MailUnavailableError
-from app.tournaments.services.payment_review_notifications import PaymentReviewNotice, send_payment_review_notice
+from app.tournaments.payments.payment_review_notifications import PaymentReviewNotice, send_payment_review_notice
 
 
 @pytest.mark.parametrize("outcome", ["confirmed", "waitlist", "rejected"])

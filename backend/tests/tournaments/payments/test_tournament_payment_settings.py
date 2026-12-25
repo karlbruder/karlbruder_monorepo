@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.tournaments.models import TournamentPaymentSettings
-from app.tournaments.services.tournament_payment_settings import (
+from app.tournaments.payments.tournament_payment_settings import (
     create_tournament_payment_settings,
     read_registration_pix_key_for_tournament,
 )

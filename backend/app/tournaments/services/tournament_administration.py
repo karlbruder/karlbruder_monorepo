@@ -34,7 +34,7 @@ from app.tournaments.schemas import (
 from app.tournaments.services.registration_acceptances import PolicyVersions, current_policy_versions
 from app.tournaments.offerings.services import add_offerings
 from app.tournaments.configuration.catalog import build_tournament_read
-from app.tournaments.services.tournament_payment_settings import create_tournament_payment_settings
+from app.tournaments.payments.tournament_payment_settings import create_tournament_payment_settings
 from app.tournaments.configuration.slugs import resolve_tournament_slug
 
 

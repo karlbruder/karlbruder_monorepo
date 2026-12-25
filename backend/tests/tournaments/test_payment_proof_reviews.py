@@ -14,7 +14,7 @@ from app.tournaments.models import (
     TournamentRegistration,
     TournamentRegistrationDocument,
 )
-from app.tournaments.services.payment_proof_reviews import (
+from app.tournaments.payments.payment_proof_reviews import (
     list_pending_payment_proofs,
     read_payment_review,
     read_payment_review_document,

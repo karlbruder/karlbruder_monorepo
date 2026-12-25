@@ -21,8 +21,8 @@ from app.tournaments.models import (
     TournamentRegistration,
     TournamentRegistrationDocument,
 )
-from app.tournaments.schemas import PaymentReviewDecisionCreate
-from app.tournaments.services.payment_proof_reviews import (
+from app.tournaments.payments.schemas import PaymentReviewDecisionCreate
+from app.tournaments.payments.payment_proof_reviews import (
     record_payment_review_decision,
 )
 from tests.tournaments.test_payment_proof_reviews import _pending
@@ -351,7 +351,7 @@ def test_non_admin_service_and_http_calls_are_forbidden(setup):
 def test_database_failure_after_receipt_flush_rolls_back_all_review_changes(
     setup, monkeypatch, failed_stage
 ):
-    from app.tournaments.services import payment_proof_reviews as service
+    from app.tournaments.payments import payment_proof_reviews as service
 
     registration, documents = _pending(setup)
     session = setup[2]

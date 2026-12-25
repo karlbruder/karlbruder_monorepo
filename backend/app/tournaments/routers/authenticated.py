@@ -9,6 +9,14 @@ from app.auth.dependencies import AuthenticatedUser, require_authenticated_user
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
 from app.tournaments.configuration.catalog import load_visible_tournament
+from app.tournaments.payments.schemas import (
+    PaymentProofSubmitCreate,
+    PaymentProofUploadUrlCreate,
+    RegistrationPaymentInstructions,
+    RegistrationRefundCollectionRead,
+    RegistrationRefundObligationRead,
+    RegistrationRefundRead,
+)
 from app.tournaments.schemas import (
     UpgradeRequestCreate, UpgradeRequestRead, UpgradeTargetRead,
     PersonalRegistrationSummary,
@@ -18,19 +26,13 @@ from app.tournaments.schemas import (
     ParentalConsentFormUploadUrlRead,
     ParentalConsentFormSubmitCreate,
     PaymentProofDownloadUrlRead,
-    PaymentProofSubmitCreate,
     PaymentProofUploadUrlRead,
-    PaymentProofUploadUrlCreate,
     RegistrationCreate,
     RegistrationDetails,
-    RegistrationPaymentInstructions,
     RegistrationRead,
-    RegistrationRefundRead,
-    RegistrationRefundObligationRead,
-    RegistrationRefundCollectionRead,
     StaffRegistrationRead,
 )
-from app.tournaments.services.registration_payments import (
+from app.tournaments.payments.registration_payments import (
     create_registration_payment_proof_upload_url,
     read_registration_payment_instructions,
     read_registration_payment_proof_download,

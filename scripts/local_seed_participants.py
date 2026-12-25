@@ -15,8 +15,9 @@ from app.core.db import create_sync_engine
 from app.core.files.models import StoredFile
 from app.karlmart.catalog.models import Price, Product
 from app.tournaments.models import Tournament, TournamentProduct, TournamentRegistration, TournamentTag, TournamentRegistrationDocument, PaymentProofReview, RegistrationUpgradeEvent
-from app.tournaments.schemas import RegistrationCreate, PaymentReviewDecisionCreate
-from app.tournaments.services.payment_proof_reviews import record_payment_review_decision
+from app.tournaments.payments.schemas import PaymentReviewDecisionCreate
+from app.tournaments.schemas import RegistrationCreate
+from app.tournaments.payments.payment_proof_reviews import record_payment_review_decision
 from app.tournaments.services.registration_cancellations import cancel_tournament_registration
 from app.tournaments.services.registration_upgrades import create_request, execute_upgrade
 from app.tournaments.services.registration_acceptances import (

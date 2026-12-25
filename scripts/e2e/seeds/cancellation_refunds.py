@@ -13,8 +13,9 @@ from app.auth.models import User
 from app.core.files.models import ArchivedFile, StoredFile
 from app.karlmart.catalog.models import Price, Product
 from app.tournaments.models import TournamentDocument, TournamentDocumentVersion, TournamentPaymentSettings, TournamentRegistrationDocument
-from app.tournaments.schemas import PaymentReviewDecisionCreate, RegistrationCreate
-from app.tournaments.services.payment_proof_reviews import record_payment_review_decision
+from app.tournaments.payments.schemas import PaymentReviewDecisionCreate
+from app.tournaments.schemas import RegistrationCreate
+from app.tournaments.payments.payment_proof_reviews import record_payment_review_decision
 from app.tournaments.services.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest, current_policy_versions
 from app.tournaments.services.tournament_registrations import create_tournament_registration
 from config import settings
@@ -60,7 +61,7 @@ def seed_cancellation_refunds(session: Session, accounts: dict) -> dict:
         registration.registration_status = 'awaiting_payment_confirmation'
         session.commit()
         # The unavailable-mail log otherwise contaminates the JSON fixture output.
-        logger = logging.getLogger('app.tournaments.services.payment_review_notifications')
+        logger = logging.getLogger('app.tournaments.payments.payment_review_notifications')
         was_disabled = logger.disabled
         logger.disabled = True
         try:

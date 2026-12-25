@@ -1,6 +1,11 @@
 """Tournament-owned records and associations in PostgreSQL public."""
 
 from app.tournaments.offerings.models import TournamentProduct, TournamentProductDiscipline
+from app.tournaments.payments.models import (
+    PaymentProofPayment,
+    PaymentProofReview,
+    TournamentPaymentSettings,
+)
 
 from .tournament import Tournament
 from .tournament_document import TournamentDocument
@@ -10,9 +15,6 @@ from .registration_tag import RegistrationTag
 from .tournament_registration import TournamentRegistration
 from .tournament_registration_document import TournamentRegistrationDocument
 from .registration_acceptance import RegistrationAcceptance
-from .tournament_payment_settings import TournamentPaymentSettings
-from .payment_proof_review import PaymentProofReview
-from .payment_proof_payment import PaymentProofPayment
 from .registration_upgrade_request import RegistrationUpgradeRequest
 from .registration_upgrade_event import RegistrationUpgradeEvent
 from .discipline import Discipline
