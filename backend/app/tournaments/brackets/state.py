@@ -1,7 +1,7 @@
-"""Factories for competition and match state."""
+"""Factories for bracket and match state."""
 
 
-def create_competition_state(points):
+def create_bracket_state(points):
     return {
         "points": points,
         "participants": [],

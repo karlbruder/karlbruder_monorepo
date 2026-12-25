@@ -1,7 +1,7 @@
 """Rank and schedule separate sets of deciding matches."""
 
-from ..bracket_errors import CompetitionError, fail
-from ..competition_eligibility import disqualified_ids
+from ..errors import BracketError, fail
+from app.tournaments.brackets.roster.eligibility import disqualified_ids
 from ..standings import standings
 from .qualification import qualification_complete
 from .tie_break_calculations import (
@@ -181,7 +181,7 @@ def pending_groups(state, phase):
             if members != set(ids):
                 continue
             pending.extend(_pending_existing(state, phase, tag_sets))
-        except CompetitionError:
+        except BracketError:
             # A stale tag decision must not block an independent tag.
             continue
     return pending

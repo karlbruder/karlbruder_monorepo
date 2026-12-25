@@ -14,7 +14,7 @@ from app.tournaments.brackets.matches.penalties import (
     delete_penalty,
     update_penalty,
 )
-from app.tournaments.brackets.bracket_errors import CompetitionError
+from app.tournaments.brackets.errors import BracketError
 
 router = APIRouter()
 DB = Annotated[Session, Depends(get_session)]
@@ -31,7 +31,7 @@ def create(
 ):
     try:
         return create_penalty(session, tournament_id, discipline, payload, admin)
-    except CompetitionError as error:
+    except BracketError as error:
         raise HTTPException(409, str(error)) from error
 
 
@@ -50,7 +50,7 @@ def update(
         return update_penalty(
             session, tournament_id, discipline, penalty_id, payload, admin
         )
-    except CompetitionError as error:
+    except BracketError as error:
         raise HTTPException(409, str(error)) from error
 
 
@@ -69,5 +69,5 @@ def delete(
         return delete_penalty(
             session, tournament_id, discipline, penalty_id, payload, admin
         )
-    except CompetitionError as error:
+    except BracketError as error:
         raise HTTPException(409, str(error)) from error

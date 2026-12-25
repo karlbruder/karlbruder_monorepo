@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.tournaments.models import Bracket, Match, Penalty
 from tests.tournaments.match_start_helpers import start_all_matches
-from tests.tournaments.test_competition_persistence import (
+from tests.tournaments.test_bracket_persistence import (
     _add_competitors,
     _configure,
     competition_setup as persistence_setup,

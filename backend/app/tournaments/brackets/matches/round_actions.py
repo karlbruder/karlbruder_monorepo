@@ -1,9 +1,12 @@
-"""Apply round and match actions to the current competition state."""
+"""Apply round and match actions to the current bracket state."""
 
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
-from app.tournaments.brackets.bracket_errors import fail
+from sqlalchemy import delete
+
+from app.tournaments.brackets.errors import fail
+from app.tournaments.brackets.models import Penalty
 from app.tournaments.brackets.matches import scoring as match_scoring
 from app.tournaments.brackets.phases import (
     qualification,
@@ -11,13 +14,10 @@ from app.tournaments.brackets.phases import (
     tie_break_sets,
 )
 from app.tournaments.brackets.arena_allocation import refresh_draft_arenas
-from app.tournaments.brackets.competition_eligibility import (
-    apply_published_walkovers,
-    clear_publication,
-    disqualified_ids,
-    restart_match,
-)
-from app.tournaments.brackets.competition_store import freeze_published_round_settings
+from app.tournaments.brackets.matches.walkovers import apply_published_walkovers
+from app.tournaments.brackets.publication import clear_publication
+from app.tournaments.brackets.roster.eligibility import disqualified_ids
+from app.tournaments.brackets.store import freeze_published_round_settings
 
 
 def video_url(value):
@@ -60,6 +60,28 @@ def reopen_match(session, state, payload):
     round_data["closed"] = False
     if payload.phase != "tag_ties":
         clear_publication(state)
+
+
+def restart_match(session, state, match):
+    """Clear one fight's exchanges, cards and times. Other matches keep their cards."""
+    session.execute(delete(Penalty).where(Penalty.match_id == match["id"]))
+    session.flush()
+    state["penalties"] = [
+        penalty
+        for penalty in state.get("penalties") or []
+        if penalty.get("match_id") != match["id"]
+    ]
+    match.update(
+        exchanges=[],
+        score_a=0,
+        score_b=0,
+        first_blood=None,
+        outcome="normal",
+        started_at=None,
+        finished_at=None,
+    )
+    match.pop("time_expired", None)
+    apply_published_walkovers(state)
 
 
 def apply_round_or_match_action(session, state, payload, settings, option, points):

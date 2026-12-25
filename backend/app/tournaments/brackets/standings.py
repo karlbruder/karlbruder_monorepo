@@ -1,6 +1,6 @@
 """Derive phase rankings from confirmed results and closed byes."""
 
-from .competition_eligibility import apply_disqualification_flags
+from app.tournaments.brackets.roster.eligibility import apply_disqualification_flags
 from .matches.scoring import first_blood_competitor
 from .matches.penalty_effects import (
     interrupting_competitors,

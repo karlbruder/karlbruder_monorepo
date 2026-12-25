@@ -5,12 +5,12 @@ from pydantic import ValidationError
 
 from app.tournaments.brackets.pairing.audit_schema import PairingAudit, validate_pairing_audit
 from app.tournaments.brackets.phases import qualification_pairings
-from app.tournaments.brackets.state import create_competition_state
+from app.tournaments.brackets.state import create_bracket_state
 from app.tournaments.brackets.pairing import swiss
 
 
 def make_state(count):
-    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_bracket_state({"limbs": 1, "torso": 3, "head": 3})
     state["capacity"] = count
     state["participants"] = [
         {

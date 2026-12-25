@@ -1,4 +1,4 @@
-"""Sporting projection and admin-only competition operations."""
+"""Sporting projection and admin-only bracket operations."""
 
 from typing import Annotated
 
@@ -8,22 +8,22 @@ from app.auth.dependencies import get_current_user, require_admin
 from app.auth.models import AnonymousUser, User
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
-from app.tournaments.brackets.competition_actions import apply_competition_action
-from app.tournaments.brackets.competition_views import (
+from app.tournaments.brackets.actions import apply_bracket_action
+from app.tournaments.brackets.views import (
     projection,
-    competition_options,
+    bracket_options,
     points_for,
 )
 from app.tournaments.brackets.schemas import Action
 from app.tournaments.brackets.roster.registrations import (
-    competition_registration_rows,
+    competitor_registration_rows,
 )
 from app.tournaments.configuration.bracket_settings import load_bracket_settings
-from app.tournaments.brackets.competition_store import (
-    load_competition_state,
+from app.tournaments.brackets.store import (
+    load_bracket_state,
 )
 from app.tournaments.configuration.catalog import load_visible_tournament
-from app.tournaments.brackets.bracket_errors import CompetitionError
+from app.tournaments.brackets.errors import BracketError
 from app.tournaments.brackets.phases.qualification_pairings import (
     PairingAuthorizationRequired,
 )
@@ -44,7 +44,7 @@ def overview(tournament_id: int, session: DB, user: Viewer):
         "description": t.description,
         "location": t.location,
         "starts_at": t.starts_at,
-        "disciplines": competition_options(settings),
+        "disciplines": bracket_options(settings),
     }
 
 
@@ -64,7 +64,7 @@ def competition_cover(
 def public_competition(tournament_id: int, discipline: str, session: DB, user: Viewer):
     t = load_visible_tournament(session, tournament_id, user)
     settings = load_bracket_settings(session, t)
-    row, state = load_competition_state(
+    row, state = load_bracket_state(
         session, t, discipline, points_for(settings, discipline)
     )
     return projection(t, settings, row, state)
@@ -74,7 +74,7 @@ def public_competition(tournament_id: int, discipline: str, session: DB, user: V
 def staff_competition(tournament_id: int, discipline: str, session: DB, admin: Admin):
     t = load_visible_tournament(session, tournament_id, admin)
     settings = load_bracket_settings(session, t)
-    row, state = load_competition_state(
+    row, state = load_bracket_state(
         session, t, discipline, points_for(settings, discipline)
     )
     return projection(t, settings, row, state, True)
@@ -105,7 +105,7 @@ def eligible_registrations(
                 "source_tournament_name",
             )
         }
-        for row in competition_registration_rows(session, tournament, discipline=discipline)
+        for row in competitor_registration_rows(session, tournament, discipline=discipline)
     ]
 
 
@@ -114,7 +114,7 @@ def mutate(
     tournament_id: int, discipline: str, payload: Action, session: DB, admin: Admin
 ):
     try:
-        return apply_competition_action(
+        return apply_bracket_action(
             tournament_id, discipline, payload, session, admin
         )
     except PairingAuthorizationRequired as error:
@@ -125,5 +125,5 @@ def mutate(
                 "message": "Pairing authorization required",
             },
         ) from error
-    except CompetitionError as error:
+    except BracketError as error:
         raise HTTPException(409, str(error)) from error

@@ -1,15 +1,15 @@
 """Apply participant import and attendance actions."""
 
-from app.tournaments.brackets.bracket_errors import fail
-from app.tournaments.brackets.competition_eligibility import apply_disqualification_flags
-from app.tournaments.brackets.roster.participants import prepare_participants
+from app.tournaments.brackets.errors import fail
+from app.tournaments.brackets.roster.eligibility import apply_disqualification_flags
+from app.tournaments.brackets.roster.competitors import prepare_competitors
 from app.tournaments.brackets.roster.registrations import (
-    competition_registration_rows,
+    competitor_registration_rows,
     registration_entries,
 )
 
 
-def add_competition_participants(session, tournament, discipline, state, payload, option):
+def add_competitors(session, tournament, discipline, state, payload, option):
     if payload.action == "add":
         entries = [(None, payload.name, payload.club, payload.experience)]
     elif payload.action == "import_csv":
@@ -20,7 +20,7 @@ def add_competition_participants(session, tournament, discipline, state, payload
     else:
         if not payload.pass_ids or not payload.registration_ids:
             fail("Select the passes and registrations to import.")
-        registrations = competition_registration_rows(
+        registrations = competitor_registration_rows(
             session, tournament, payload.registration_ids, payload.pass_ids, discipline
         )
         if {registration["id"] for registration in registrations} != set(
@@ -32,13 +32,13 @@ def add_competition_participants(session, tournament, discipline, state, payload
         entries = registration_entries(registrations)
     capacity = option["competitor_capacity"]
     try:
-        additions = prepare_participants(state["participants"], entries, capacity)
+        additions = prepare_competitors(state["participants"], entries, capacity)
     except ValueError as error:
         fail(str(error))
     state["participants"].extend(additions)
 
 
-def change_competition_attendance(state, payload, option):
+def change_attendance(state, payload, option):
     if state["finals"] or state["qualification_ties"]:
         fail("Attendance cannot change after tie-breaks have been generated.")
     if state["qualification"] and not state["qualification"][-1]["closed"]:

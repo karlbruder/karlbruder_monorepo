@@ -1,6 +1,6 @@
 """Generate tie-break rounds and resolve phase rankings."""
 
-from ..bracket_errors import fail
+from ..errors import fail
 from ..standings import standings
 from .tie_break_sets import resolved_group_order, validate_source_groups
 from .qualification import qualification_complete, qualification_cut_order

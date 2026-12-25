@@ -5,12 +5,12 @@ from copy import deepcopy
 import pytest
 
 from app.tournaments.models import Tournament
-from app.tournaments.brackets.state import create_competition_state, create_match_state
+from app.tournaments.brackets.state import create_bracket_state, create_match_state
 from app.tournaments.configuration.bracket_settings import replace_bracket_settings
-from app.tournaments.brackets.competition_store import (
+from app.tournaments.brackets.store import (
     ensure_bracket,
-    load_competition_state,
-    save_competition_state,
+    load_bracket_state,
+    save_bracket_state,
 )
 from tests.tournaments.test_tournament_registrations import (
     _create_event, _headers, setup as registration_setup,
@@ -31,7 +31,7 @@ def test_final_generation_uses_only_the_selected_arena(setup):
         "qualification_format": "swiss", "finals_format": "round_robin", "arenas": arenas,
         "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
     })
-    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_bracket_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [{"id": str(n), "name": f"Athlete {n}", "club": f"Club {n}", "active": True} for n in range(4)]
     first = create_match_state("0", "1")
     second = create_match_state("2", "3")
@@ -39,7 +39,7 @@ def test_final_generation_uses_only_the_selected_arena(setup):
     second.update(confirmed=True, score_a=1, score_b=0)
     state.update(qualification_round_count=1, qualification=[{"number": 1, "closed": True, "published": True, "bye": None, "matches": [first, second]}])
     bracket = ensure_bracket(session, tournament, "longsword")
-    save_competition_state(session, bracket, state)
+    save_bracket_state(session, bracket, state)
     session.commit()
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword/actions"
     admin = _headers(key, role="admin")
@@ -86,7 +86,7 @@ def test_staff_can_configure_reset_and_lock_round_count(setup):
         assert response.status_code == 200, response.text
         assert response.json()["state"]["qualification_round_count"] == expected
         assert response.json()["state"].get("configured_round_count") == value
-        bracket, _ = load_competition_state(
+        bracket, _ = load_bracket_state(
             session, session.get(Tournament, tournament_id), "longsword", {}
         )
         assert bracket.qualification_round_count == value
@@ -105,12 +105,12 @@ def test_staff_can_configure_reset_and_lock_round_count(setup):
     assert open_round.status_code == 409
 
     tournament = session.get(Tournament, tournament_id)
-    bracket, state = load_competition_state(session, tournament, "longsword", {"limbs": 1, "torso": 3, "head": 3})
+    bracket, state = load_bracket_state(session, tournament, "longsword", {"limbs": 1, "torso": 3, "head": 3})
     state = deepcopy(state)
     state["qualification"][0]["closed"] = True
     for match in state["qualification"][0]["matches"]:
         match.update(confirmed=True, score_a=3, score_b=0)
-    save_competition_state(session, bracket, state)
+    save_bracket_state(session, bracket, state)
     session.commit()
     for invalid in (1, None):
         rejected = client.post(path + "/actions", headers=admin, json={

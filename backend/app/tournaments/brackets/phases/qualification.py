@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from ..bracket_errors import fail
+from ..errors import fail
 from ..matches.scoring import first_blood_competitor
 from ..pairing.monomachia import FINALIST_COUNT
 from ..standings import standings

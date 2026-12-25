@@ -13,8 +13,8 @@ from app.tournaments.models import (
     Tournament,
     TournamentTag,
 )
-from app.tournaments.brackets.competition_store import load_competition_state
-from tests.tournaments.test_competition_persistence import (
+from app.tournaments.brackets.store import load_bracket_state
+from tests.tournaments.test_bracket_persistence import (
     competition_setup as persistence_setup,
 )
 from tests.tournaments.test_penalties import _published_match
@@ -74,7 +74,7 @@ def test_tie_breaks_can_reference_qualification_and_link_existing_matches(setup)
     assert stored_match.score_a == 8
     first.manual_resolution_confirmed = True
     session.flush()
-    _, state = load_competition_state(
+    _, state = load_bracket_state(
         session,
         session.get(Tournament, tournament_id),
         "longsword",

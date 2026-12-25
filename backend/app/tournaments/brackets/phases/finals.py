@@ -3,8 +3,8 @@
 from itertools import combinations, groupby
 
 from ..arena_allocation import allocate_round
-from ..bracket_errors import CompetitionError, fail
-from ..competition_eligibility import disqualified_ids
+from ..errors import BracketError, fail
+from app.tournaments.brackets.roster.eligibility import disqualified_ids
 from ..pairing.monomachia import FINALIST_COUNT, build_four_finalist_round_robin_pairings
 from ..state import create_match_state
 from ..standings import standings
@@ -101,7 +101,7 @@ def _finalists_match_cut(state):
     try:
         decided = qualification_cut_order(state, keep_ids=finalists)
         return {row["id"] for row in decided[: len(finalists)]} == finalists
-    except CompetitionError:
+    except BracketError:
         # The cut needs a staff order. Accept any choice among the tied athletes.
         rows = [
             row

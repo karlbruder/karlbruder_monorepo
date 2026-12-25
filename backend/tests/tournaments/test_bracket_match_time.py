@@ -7,9 +7,9 @@ from pydantic import ValidationError
 
 from app.tournaments.models import Tournament
 from app.tournaments.configuration.schemas import TournamentDisciplineSettings
-from app.tournaments.brackets.state import create_competition_state, create_match_state
+from app.tournaments.brackets.state import create_bracket_state, create_match_state
 from app.tournaments.configuration.bracket_settings import replace_bracket_settings
-from app.tournaments.brackets.competition_store import ensure_bracket, save_competition_state
+from app.tournaments.brackets.store import ensure_bracket, save_bracket_state
 from tests.tournaments.match_start_helpers import start_matches
 from tests.tournaments.test_tournament_registrations import _create_event, _headers, setup as registration_setup
 
@@ -34,13 +34,13 @@ def test_exchange_time_beyond_the_discipline_limit_is_kept(setup, phase):
         "qualification_format": "swiss", "finals_format": "round_robin",
         "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}, "match_time_limit_seconds": 180}],
     })
-    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_bracket_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [{"id": name, "name": name, "club": name, "active": True} for name in ("a", "b")]
     match = create_match_state("a", "b")
     state[phase] = [{"number": 1, "matches": [match], "bye": None, "closed": False, "published": True}]
     state["published"] = True
     bracket = ensure_bracket(session, tournament, "longsword")
-    save_competition_state(session, bracket, state)
+    save_bracket_state(session, bracket, state)
     session.commit()
     start_matches(session, [match["id"]])
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"

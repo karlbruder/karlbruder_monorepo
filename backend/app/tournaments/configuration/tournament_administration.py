@@ -19,7 +19,7 @@ from app.tournaments.offerings.models import TournamentProduct
 from app.tournaments.payments.models import TournamentPaymentSettings
 from app.tournaments.registrations.models import TournamentRegistration
 from app.tournaments.configuration.bracket_settings import load_bracket_settings, replace_bracket_settings
-from app.tournaments.brackets.competition_store import tournament_is_finished
+from app.tournaments.brackets.store import tournament_is_finished
 from app.tournaments.offerings.schemas import OfferingInput
 from app.tournaments.configuration.tournament_schemas import (
     StaffTournamentList,

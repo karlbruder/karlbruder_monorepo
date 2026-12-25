@@ -11,7 +11,7 @@ from app.tournaments.models import (
     RoundArena,
     TournamentDiscipline,
 )
-from app.tournaments.brackets.roster.participants import prepare_participants
+from app.tournaments.brackets.roster.competitors import prepare_competitors
 from tests.tournaments.test_tournament_registrations import (
     _create_event,
     _event,
@@ -20,7 +20,7 @@ from tests.tournaments.test_tournament_registrations import (
     _registration,
     setup as registration_setup,
 )
-from tests.tournaments.test_competition_lifecycle import (
+from tests.tournaments.test_bracket_lifecycle import (
     _add_competitors,
     _generate_round,
 )
@@ -235,10 +235,10 @@ def test_selected_entries_confirm_independently_and_do_not_duplicate_price(
 def test_only_selected_competitors_use_roster_capacity():
     existing = [{"registration_id": i, "active": i < 40} for i in range(55)]
     external = [(None, f"External {i}", "Club", None) for i in range(21)]
-    assert len(prepare_participants(existing, external[:20], 60)) == 20
+    assert len(prepare_competitors(existing, external[:20], 60)) == 20
     with pytest.raises(ValueError, match="Capacity reached"):
-        prepare_participants(existing, external, 60)
-    assert len(prepare_participants(existing, external * 4, None)) == 84
+        prepare_competitors(existing, external, 60)
+    assert len(prepare_competitors(existing, external * 4, None)) == 84
 
 
 def test_publication_freezes_phase_limit_and_control_and_video_preserves_row_ids(setup):

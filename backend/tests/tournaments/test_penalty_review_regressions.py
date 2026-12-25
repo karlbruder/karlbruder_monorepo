@@ -1,12 +1,12 @@
 """Regression checks for final publication and penalty corrections."""
 
 import pytest
-from app.tournaments.brackets.bracket_errors import CompetitionError
+from app.tournaments.brackets.errors import BracketError
 from app.tournaments.brackets.matches import scoring as match_scoring
 from app.tournaments.brackets.phases import finals, tie_break_calculations
 from app.tournaments.brackets.standings import standings
-from app.tournaments.brackets.state import create_competition_state, create_match_state
-from tests.tournaments.test_competition_persistence import (
+from app.tournaments.brackets.state import create_bracket_state, create_match_state
+from tests.tournaments.test_bracket_persistence import (
     competition_setup as persistence_setup,
 )
 
@@ -17,7 +17,7 @@ def setup_fixture(monkeypatch, db_session):
 
 
 def state():
-    s = create_competition_state({"head": 3, "torso": 2, "limbs": 1})
+    s = create_bracket_state({"head": 3, "torso": 2, "limbs": 1})
     s["participants"] = [
         {
             "id": i,
@@ -150,7 +150,7 @@ def test_deciding_match_cannot_confirm_before_time_or_exchange_limit():
         "exchanges": [{"side": "a", "kind": "head"}],
     }
     # Target uses aggregates. They are required by its score_match API.
-    with pytest.raises(CompetitionError):
+    with pytest.raises(BracketError):
         match_scoring.score_match(s, m, payload)
 
 
@@ -250,9 +250,7 @@ def test_deciding_tied_score_can_end_with_red_defeat():
 
 def test_deleting_black_does_not_unconfirm_closed_walkover():
     # R7: correcting the card restores eligibility, but decided fixtures need explicit action.
-    from app.tournaments.brackets.competition_eligibility import (
-        apply_published_walkovers,
-    )
+    from app.tournaments.brackets.matches.walkovers import apply_published_walkovers
 
     s = state()
     m = match(1, 1, 2, 0, 0)
@@ -290,7 +288,7 @@ def test_completed_tag_tie_changes_projected_tag_order():
     assert standings(s, "qualification") == qualification_before
     assert standings(s, "finals") == finals_before
     from types import SimpleNamespace
-    from app.tournaments.brackets.competition_views import projection
+    from app.tournaments.brackets.views import projection
 
     projected = projection(
         SimpleNamespace(id=1, name="Synthetic", description="", location=""),
@@ -316,11 +314,11 @@ def test_tie_break_set_ranking_separates_the_winner():
 
 def test_tie_break_set_rejects_missing_or_unconfirmed_matches():
     s = state()
-    with pytest.raises(CompetitionError):
+    with pytest.raises(BracketError):
         tie_break_calculations.tie_set_groups(s, "final_ties", [1, 2, 3], [match(21, 1, 2)])
     unconfirmed = match(22, 1, 2)
     unconfirmed["confirmed"] = False
-    with pytest.raises(CompetitionError):
+    with pytest.raises(BracketError):
         tie_break_calculations.tie_set_groups(s, "final_ties", [1, 2], [unconfirmed])
 
 
@@ -374,7 +372,7 @@ def test_unresolved_final_tie_can_generate_a_second_round_robin():
 
 def test_invalidating_tag_tie_preserves_published_final_and_fixtures():
     from copy import deepcopy
-    from app.tournaments.brackets.competition_eligibility import invalidate_later_phase
+    from app.tournaments.brackets.phases.invalidation import invalidate_later_phase
 
     s = final_state()
     s["completed"] = True
@@ -388,7 +386,7 @@ def test_invalidating_tag_tie_preserves_published_final_and_fixtures():
 
 
 def test_changed_tag_tie_is_marked_for_review_instead_of_awarding_a_winner():
-    from app.tournaments.brackets.competition_views import tag_standings
+    from app.tournaments.brackets.views import tag_standings
 
     s = state()
     s["participants"][0]["tags"] = ["Veteran"]
@@ -490,7 +488,7 @@ def test_manual_tie_order_cannot_override_a_decided_score_group():
         "match_ids": [item["id"] for item in matches],
         "manual_order": [2, 1, 3, 4],
     }
-    with pytest.raises(CompetitionError):
+    with pytest.raises(BracketError):
         groups_for_set(s, tie_set)
 
 
@@ -521,7 +519,7 @@ def test_changed_earlier_tie_set_cannot_silently_ignore_later_matches():
             "manual_order": None,
         },
     ]
-    with pytest.raises(CompetitionError, match="Current ties no longer match"):
+    with pytest.raises(BracketError, match="Current ties no longer match"):
         resolved_group_order(s, "final_ties", None, [1, 2, 3])
 
 

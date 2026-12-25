@@ -267,7 +267,7 @@ A guild can price one, two and three disciplines at R$ 50, R$ 200 and R$ 500 by 
 
 ### Sporting responsibilities
 
-[Staff actions](../backend/app/tournaments/brackets/competition_actions.py) coordinate changes. [Roster](../backend/app/tournaments/brackets/roster), [pairing](../backend/app/tournaments/brackets/pairing), [phases](../backend/app/tournaments/brackets/phases), and [matches](../backend/app/tournaments/brackets/matches) own their respective workflows. [Viewer projections](../backend/app/tournaments/brackets/competition_views.py) control what each audience sees. [Scoring](../backend/app/tournaments/brackets/matches/scoring.py) and [standings](../backend/app/tournaments/brackets/standings.py) apply sporting rules. The [store](../backend/app/tournaments/brackets/competition_store.py) reuses existing phases, rounds, matches and exchange positions. Editing a video preserves their identifiers.
+[Staff actions](../backend/app/tournaments/brackets/actions.py) coordinate changes. [Roster](../backend/app/tournaments/brackets/roster), [pairing](../backend/app/tournaments/brackets/pairing), [phases](../backend/app/tournaments/brackets/phases), and [matches](../backend/app/tournaments/brackets/matches) own their respective workflows. [Viewer projections](../backend/app/tournaments/brackets/views.py) control what each audience sees. [Scoring](../backend/app/tournaments/brackets/matches/scoring.py) and [standings](../backend/app/tournaments/brackets/standings.py) apply sporting rules. The [store](../backend/app/tournaments/brackets/store.py) reuses existing phases, rounds, matches and exchange positions. Editing a video preserves their identifiers.
 
 | Owner | Responsibility |
 | --- | --- |

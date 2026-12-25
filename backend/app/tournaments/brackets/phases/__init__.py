@@ -1,1 +1,1 @@
-"""Competition phase workflows and calculations."""
+"""Bracket phase workflows and calculations."""

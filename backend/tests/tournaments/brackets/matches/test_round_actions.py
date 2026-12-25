@@ -5,19 +5,19 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.tournaments.brackets.bracket_errors import CompetitionError
+from app.tournaments.brackets.errors import BracketError
 from app.tournaments.brackets.matches.round_actions import (
     apply_round_or_match_action,
     reopen_match,
 )
 from app.tournaments.brackets.state import (
-    create_competition_state,
+    create_bracket_state,
     create_match_state,
 )
 
 
 def make_state(phase="qualification", **round_values):
-    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_bracket_state({"limbs": 1, "torso": 3, "head": 3})
     state[phase] = [
         {
             "number": 1,
@@ -46,7 +46,7 @@ def make_payload(action, **values):
 
 def assert_rejected(state, payload, message):
     before = deepcopy(state)
-    with pytest.raises(CompetitionError, match=message):
+    with pytest.raises(BracketError, match=message):
         apply_round_or_match_action(None, state, payload, {}, {}, {})
     assert state == before
 
@@ -110,5 +110,5 @@ def test_final_round_waits_for_the_previous_round():
 
 
 def test_unconfirmed_match_cannot_be_reopened():
-    with pytest.raises(CompetitionError, match="Only a confirmed match"):
+    with pytest.raises(BracketError, match="Only a confirmed match"):
         reopen_match(None, make_state(), make_payload("reopen_match"))

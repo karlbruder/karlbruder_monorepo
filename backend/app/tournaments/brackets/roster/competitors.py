@@ -1,4 +1,4 @@
-"""Validate a complete roster import before changing the competition state."""
+"""Validate a complete roster import before changing the bracket state."""
 
 from datetime import date
 from uuid import uuid4
@@ -16,7 +16,7 @@ def practice_years_from_start(year: int | None) -> int | None:
     return None
 
 
-def prepare_participants(existing, entries, capacity: int | None):
+def prepare_competitors(existing, entries, capacity: int | None):
     """Return additions atomically, deduplicating only known registration IDs."""
     if not entries:
         raise ValueError("No competitors selected.")

@@ -10,12 +10,15 @@ import pytest
     [
         "app.tournaments.brackets",
         "app.tournaments.brackets.arena_allocation",
-        "app.tournaments.brackets.bracket_errors",
+        "app.tournaments.brackets.errors",
         "app.tournaments.brackets.club_names",
-        "app.tournaments.brackets.competition_actions",
-        "app.tournaments.brackets.competition_eligibility",
-        "app.tournaments.brackets.competition_store",
-        "app.tournaments.brackets.competition_views",
+        "app.tournaments.brackets.actions",
+        "app.tournaments.brackets.publication",
+        "app.tournaments.brackets.roster.eligibility",
+        "app.tournaments.brackets.matches.walkovers",
+        "app.tournaments.brackets.phases.invalidation",
+        "app.tournaments.brackets.store",
+        "app.tournaments.brackets.views",
         "app.tournaments.brackets.matches",
         "app.tournaments.brackets.matches.penalties",
         "app.tournaments.brackets.matches.penalty_effects",
@@ -35,7 +38,7 @@ import pytest
         "app.tournaments.brackets.phases.tie_breaks",
         "app.tournaments.brackets.roster",
         "app.tournaments.brackets.roster.actions",
-        "app.tournaments.brackets.roster.participants",
+        "app.tournaments.brackets.roster.competitors",
         "app.tournaments.brackets.roster.registrations",
         "app.tournaments.brackets.schemas",
         "app.tournaments.brackets.standings",
@@ -151,18 +154,18 @@ def test_bracket_models_are_available_from_the_tournament_registry():
         assert getattr(models, model_name) is getattr(bracket_models, model_name)
 
 
-def test_bracket_engine_and_penalties_share_competition_error():
-    from app.tournaments.brackets import bracket_errors
+def test_bracket_engine_and_penalties_share_bracket_error():
+    from app.tournaments.brackets import errors
     from app.tournaments.brackets.matches import penalties
     from app.tournaments.brackets.phases import qualification_pairings
-    from app.tournaments.routers import bracket_competition
+    from app.tournaments.routers import brackets
 
     assert issubclass(
-        qualification_pairings.PairingAuthorizationRequired, bracket_errors.CompetitionError
+        qualification_pairings.PairingAuthorizationRequired, errors.BracketError
     )
     assert (
-        bracket_competition.PairingAuthorizationRequired
+        brackets.PairingAuthorizationRequired
         is qualification_pairings.PairingAuthorizationRequired
     )
-    assert bracket_competition.CompetitionError is bracket_errors.CompetitionError
-    assert penalties.CompetitionError is bracket_errors.CompetitionError
+    assert brackets.BracketError is errors.BracketError
+    assert penalties.BracketError is errors.BracketError

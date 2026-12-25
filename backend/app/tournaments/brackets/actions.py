@@ -8,33 +8,33 @@ from app.auth.supabase.roles import get_application_role
 from app.tournaments.brackets.schemas import Action
 from app.tournaments.brackets.models import Phase, TieBreak, TieBreakMatch, TieBreakPlacement
 from app.tournaments.brackets.roster.actions import (
-    add_competition_participants,
-    change_competition_attendance,
+    add_competitors,
+    change_attendance,
 )
 from app.tournaments.brackets.matches.round_actions import (
     apply_round_or_match_action,
     reopen_match,
 )
 from app.tournaments.configuration.models import TournamentTag
-from .competition_views import get_discipline_settings, projection
+from .views import get_discipline_settings, projection
 from app.tournaments.brackets.arena_allocation import select_arenas
 from app.tournaments.configuration.bracket_settings import load_bracket_settings
-from app.tournaments.brackets.competition_store import (
+from app.tournaments.brackets.store import (
     ensure_bracket,
-    load_competition_state,
-    save_competition_state,
+    load_bracket_state,
+    save_bracket_state,
     tournament_is_finished,
 )
 from app.tournaments.configuration.catalog import load_visible_tournament
-from app.tournaments.brackets.bracket_errors import CompetitionError, fail
+from app.tournaments.brackets.errors import BracketError, fail
 from app.tournaments.brackets.phases import (
     finals,
     qualification,
     qualification_pairings,
     tie_break_sets,
 )
-from app.tournaments.brackets.competition_eligibility import (
-    clear_publication,
+from app.tournaments.brackets.publication import clear_publication
+from app.tournaments.brackets.phases.invalidation import (
     detach_discarded_penalties,
     discarded_match_ids,
     invalidate_later_phase,
@@ -42,7 +42,7 @@ from app.tournaments.brackets.competition_eligibility import (
 )
 
 
-def apply_competition_action(
+def apply_bracket_action(
     tournament_id: int, discipline: str, payload: Action, session: Session, admin: User
 ):
     if get_application_role(admin) != "admin":
@@ -58,11 +58,11 @@ def apply_competition_action(
         "none",
         "round_robin",
     ):
-        raise CompetitionError(
+        raise BracketError(
             "Configure Swiss qualification and round-robin finals."
         )
     if qualification_format == "none" and finals_format == "none":
-        raise CompetitionError("Configure at least one competition phase.")
+        raise BracketError("Configure at least one competition phase.")
     correction_actions = {
         "video",
         "reopen_match",
@@ -81,10 +81,10 @@ def apply_competition_action(
         tournament_is_finished(session, tournament_id)
         and payload.action not in correction_actions
     ):
-        raise CompetitionError("Tournament is finished and cannot be edited")
-    row, state = load_competition_state(session, t, discipline, points)
+        raise BracketError("Tournament is finished and cannot be edited")
+    row, state = load_bracket_state(session, t, discipline, points)
     if payload.revision != (row.revision if row else 0):
-        raise CompetitionError(
+        raise BracketError(
             "The data changed. Refresh the page before trying again."
         )
     for phase in ("qualification_ties", "final_ties", "tag_ties"):
@@ -130,9 +130,9 @@ def apply_competition_action(
                 state, confirmed=p.confirm_early_finish, actor=str(admin.id)
             )
         elif action in ("add", "import", "import_csv"):
-            add_competition_participants(session, t, discipline, state, p, option)
+            add_competitors(session, t, discipline, state, p, option)
         elif action == "active":
-            change_competition_attendance(state, p, option)
+            change_attendance(state, p, option)
         elif action == "generate_round":
             if qualification_format == "none":
                 fail("The qualification phase is not configured.")
@@ -219,7 +219,7 @@ def apply_competition_action(
             apply_round_or_match_action(session, state, p, settings, option, points)
         if row is None:
             row = ensure_bracket(session, t, discipline)
-        save_competition_state(session, row, state)
+        save_bracket_state(session, row, state)
         if new_tie_sets:
             phase_kind = "tag_ties" if p.phase == "tag_ties" else "final_ties"
             tie_phase = session.scalar(select(Phase).where(Phase.bracket_id == row.id, Phase.kind == phase_kind))
@@ -241,7 +241,7 @@ def apply_competition_action(
             session.add_all(TieBreakPlacement(tie_break_id=tie_id, competitor_id=competitor_id, position=position) for position, competitor_id in enumerate(order, 1))
         row.revision += 1
         session.flush()
-        state = load_competition_state(session, t, discipline, points)[1]
+        state = load_bracket_state(session, t, discipline, points)[1]
         response = projection(t, settings, row, state, True)
         session.commit()
         return response

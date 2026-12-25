@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from app.tournaments.models import Bracket
 
-from tests.tournaments.test_competition_persistence import (
+from tests.tournaments.test_bracket_persistence import (
     _add_competitors,
     _configure,
     competition_setup as persistence_setup,

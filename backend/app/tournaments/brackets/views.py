@@ -3,9 +3,9 @@
 from copy import deepcopy
 from itertools import combinations
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
-from .competition_store import PHASE_KINDS
+from .store import PHASE_KINDS
 from .arena_allocation import refresh_draft_arenas
-from .bracket_errors import CompetitionError
+from .errors import BracketError
 from .phases import finals, qualification, tie_break_calculations
 from .phases.tie_break_sets import (
     groups_for_set,
@@ -29,7 +29,7 @@ FIGHT_FIGURES = (
 )
 
 
-def competition_options(settings):
+def bracket_options(settings):
     settings = settings or {}
     return [
         {
@@ -65,7 +65,7 @@ def tag_standings(state, tag):
     if any(item.get("phase") == "tag_ties" and item.get("tag") == tag for item in state.get("tie_break_sets", [])):
         try:
             resolved = resolved_group_order(state, "tag_ties", tag, ids)
-        except CompetitionError as error:
+        except BracketError as error:
             resolved = None
             if str(error).startswith("Current ties no longer match"):
                 for row in rows:
@@ -222,7 +222,7 @@ def projection(tournament, settings, row, state, staff=False):
             "description": tournament.description,
             "location": tournament.location,
         },
-        "disciplines": competition_options(settings),
+        "disciplines": bracket_options(settings),
         "qualification_format": (settings or {}).get("qualification_format"),
         "finals_format": (settings or {}).get("finals_format"),
         "discipline": state.get("discipline"),
@@ -254,7 +254,7 @@ def projection(tournament, settings, row, state, staff=False):
         for phase in ("final_ties", "tag_ties"):
             try:
                 pending = pending_groups(safe, phase)
-            except CompetitionError:
+            except BracketError:
                 continue
             can_generate[phase] = bool(pending)
             pending_ids = {previous_id for _, _, previous_id, _ in pending if previous_id is not None}
@@ -287,7 +287,7 @@ def projection(tournament, settings, row, state, staff=False):
 
 
 def get_discipline_settings(settings, discipline):
-    for option in competition_options(settings):
+    for option in bracket_options(settings):
         if option["discipline"] == discipline:
             return option
     raise RegistrationResourceNotFoundError(

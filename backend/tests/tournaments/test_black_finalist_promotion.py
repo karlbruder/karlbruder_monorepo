@@ -4,10 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.tournaments.brackets.bracket_errors import CompetitionError
-from app.tournaments.brackets.competition_views import projection
+from app.tournaments.brackets.errors import BracketError
+from app.tournaments.brackets.views import projection
 from app.tournaments.brackets.phases import finals
-from app.tournaments.brackets.state import create_competition_state
+from app.tournaments.brackets.state import create_bracket_state
 from tests.tournaments.test_penalty_review_regressions import match, round_
 
 POINTS = {"head": 3, "torso": 2, "limbs": 1}
@@ -42,7 +42,7 @@ def black(*competitor_ids):
 
 def finals_state(margins=(12, 11, 10, 9, 6, 3)):
     """Athlete i beats athlete 10+i by margins[i-1]. Athletes 1 to 4 reach the final."""
-    s = create_competition_state(POINTS)
+    s = create_bracket_state(POINTS)
     winners = range(1, len(margins) + 1)
     s["participants"] = [person(i) for i in [*winners, *(10 + i for i in winners)]]
     s["qualification_round_count"] = 1
@@ -75,7 +75,7 @@ def test_vacated_places_go_to_the_next_qualification_athletes(disqualified, expe
 def test_tied_promotion_candidates_need_a_staff_order():
     s = finals_state(margins=(12, 11, 10, 9, 6, 6))
     s["penalties"] = black(4)
-    with pytest.raises(CompetitionError, match="Promoted places are tied"):
+    with pytest.raises(BracketError, match="Promoted places are tied"):
         finals.publish_results(s)
     finals.publish_results(s, resolved_ids=[1, 2, 3, 6, 5])
     assert s["final_order"] == [1, 2, 3, 6]
@@ -115,7 +115,7 @@ def test_qualification_correction_still_blocks_publication():
     s = finals_state()
     s["penalties"] = black(1)
     s["qualification"][0]["matches"][4] = match(5, 5, 15, 20, 0)
-    with pytest.raises(CompetitionError, match="no longer match"):
+    with pytest.raises(BracketError, match="no longer match"):
         finals.publish_results(s)
 
 

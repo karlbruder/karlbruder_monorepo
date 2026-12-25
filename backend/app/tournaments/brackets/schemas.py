@@ -1,4 +1,4 @@
-"""Inputs to staff competition actions."""
+"""Inputs to staff bracket actions."""
 
 from typing import Annotated, Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field

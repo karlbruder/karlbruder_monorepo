@@ -11,23 +11,21 @@ from app.auth.supabase.roles import get_application_role
 from app.tournaments.brackets.schemas import PenaltyDelete, PenaltyWrite
 from app.tournaments.brackets.models import Competitor, Match, Penalty, Phase, Round
 from app.tournaments.configuration.bracket_settings import load_bracket_settings
-from app.tournaments.brackets.competition_eligibility import (
-    apply_published_walkovers,
-    clear_publication,
-)
-from app.tournaments.brackets.competition_store import (
+from app.tournaments.brackets.matches.walkovers import apply_published_walkovers
+from app.tournaments.brackets.publication import clear_publication
+from app.tournaments.brackets.store import (
     PHASE_KINDS,
     load_bracket,
-    load_competition_state,
-    save_competition_state,
+    load_bracket_state,
+    save_bracket_state,
 )
-from app.tournaments.brackets.competition_views import (
+from app.tournaments.brackets.views import (
     get_discipline_settings,
     points_for,
     projection,
 )
 from app.tournaments.brackets.matches.scoring import rescore_saved_match
-from app.tournaments.brackets.bracket_errors import CompetitionError, fail
+from app.tournaments.brackets.errors import BracketError, fail
 from app.tournaments.brackets.phases.tie_break_sets import invalidate_manual_orders
 from app.tournaments.configuration.catalog import load_visible_tournament
 
@@ -104,7 +102,7 @@ def _mutate_penalty(
         fail("This discipline has no competition yet.")
     if revision != bracket.revision:
         fail("The data changed. Refresh the page before trying again.")
-    _, state = load_competition_state(session, tournament, discipline, points)
+    _, state = load_bracket_state(session, tournament, discipline, points)
     try:
         sporting_change = True
         if deleting:
@@ -177,7 +175,7 @@ def _mutate_penalty(
             session.flush()
             match_id = penalty.match_id
             competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
-        _, state = load_competition_state(session, tournament, discipline, points)
+        _, state = load_bracket_state(session, tournament, discipline, points)
         # Warnings have no sporting effect.
         if sporting_change and color != "warning":
             source_phase = next((kind for kind, identifier in state.get("phase_ids", {}).items() if identifier == phase_id), None)
@@ -191,10 +189,10 @@ def _mutate_penalty(
             apply_published_walkovers(state)
             if state.get("completed") and source_phase != "tag_ties":
                 clear_publication(state)
-        save_competition_state(session, bracket, state)
+        save_bracket_state(session, bracket, state)
         bracket.revision += 1
         session.flush()
-        _, state = load_competition_state(session, tournament, discipline, points)
+        _, state = load_bracket_state(session, tournament, discipline, points)
         response = projection(tournament, settings, bracket, state, True)
         session.commit()
         return response
@@ -310,4 +308,4 @@ def _rescore_match_in_state(session, state, match_id, settings, discipline):
                     round_data.get("control_points") or option["control_points"],
                 )
                 return
-    raise CompetitionError("Match not found.")
+    raise BracketError("Match not found.")

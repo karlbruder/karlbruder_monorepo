@@ -10,14 +10,14 @@ from app.tournaments.models import (
     SwissPlanPairing,
     Tournament,
 )
-from app.tournaments.brackets.bracket_errors import CompetitionError
+from app.tournaments.brackets.errors import BracketError
 from app.tournaments.brackets.phases import qualification_pairings
-from app.tournaments.brackets.state import create_competition_state
+from app.tournaments.brackets.state import create_bracket_state
 from app.tournaments.configuration.bracket_settings import replace_bracket_settings
-from app.tournaments.brackets.competition_store import (
+from app.tournaments.brackets.store import (
     ensure_bracket,
-    load_competition_state,
-    save_competition_state,
+    load_bracket_state,
+    save_bracket_state,
 )
 from tests.tournaments.match_start_helpers import start_match_through_action
 from tests.tournaments.test_tournament_registrations import (
@@ -131,7 +131,7 @@ def test_invalid_pairing_audit_is_rejected_before_save(setup):
     _configure(session, tournament_id)
     tournament = session.get(Tournament, tournament_id)
     bracket = ensure_bracket(session, tournament, "longsword")
-    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_bracket_state({"limbs": 1, "torso": 3, "head": 3})
     state["capacity"] = 4
     state["participants"] = [
         {"id": index, "name": f"Athlete {index}", "club": f"Club {index}", "active": True}
@@ -139,8 +139,8 @@ def test_invalid_pairing_audit_is_rejected_before_save(setup):
     ]
     qualification_pairings.generate_round(state, actor="admin", seed="invalid-audit", require_finalists=False)
     state["qualification"][0]["pairing_audit"]["seed"] = ""
-    with pytest.raises(CompetitionError, match="pairing audit is invalid"):
-        save_competition_state(session, bracket, state)
+    with pytest.raises(BracketError, match="pairing audit is invalid"):
+        save_bracket_state(session, bracket, state)
 
 
 def test_early_finish_and_published_order_use_bracket_and_competitor_columns(setup):
@@ -208,7 +208,7 @@ def test_early_finish_and_published_order_use_bracket_and_competitor_columns(set
         select(Competitor).order_by(Competitor.final_position)
     ).all()
     assert [row.final_position for row in competitors] == [1, 2, 3, 4]
-    _, state = load_competition_state(
+    _, state = load_bracket_state(
         session,
         session.get(Tournament, tournament_id),
         "longsword",

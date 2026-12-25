@@ -5,8 +5,8 @@ from datetime import datetime, timezone
 from secrets import token_hex
 
 from ..arena_allocation import allocate_round
-from ..bracket_errors import CompetitionError, fail
-from ..competition_eligibility import eligible_participants
+from ..errors import BracketError, fail
+from app.tournaments.brackets.roster.eligibility import eligible_competitors
 from ..pairing import swiss
 from ..pairing.monomachia import FINALIST_COUNT
 from ..standings import standings
@@ -14,12 +14,12 @@ from ..state import create_match_state
 from .qualification import update_round_target
 
 
-class PairingAuthorizationRequired(CompetitionError):
+class PairingAuthorizationRequired(BracketError):
     pass
 
 
 def pairing_context(state, seed, *, require_finalists=True):
-    players = eligible_participants(state)
+    players = eligible_competitors(state)
     if len(players) < 2:
         fail("At least two active athletes are required.")
     if (
@@ -54,7 +54,7 @@ def choose_pairing(ctx, allow_rematches, actor, manual=None, reserve=None):
     except swiss.AuthorizationRequired as exc:
         raise PairingAuthorizationRequired(str(exc)) from exc
     except swiss.PairingError as exc:
-        raise CompetitionError(str(exc)) from exc
+        raise BracketError(str(exc)) from exc
     info = swiss.audit(ctx, current, method, strict, actor, allow_rematches)
     info["created_at"] = datetime.now(timezone.utc).isoformat()
     info["created_by"] = actor

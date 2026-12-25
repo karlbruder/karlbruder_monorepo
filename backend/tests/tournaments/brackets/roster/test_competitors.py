@@ -1,35 +1,35 @@
 """Unit tests for atomic competitor roster preparation."""
 import pytest
-from app.tournaments.brackets.roster.participants import prepare_participants
+from app.tournaments.brackets.roster.competitors import prepare_competitors
 
 
 def test_manual_and_csv_entries():
-    rows = prepare_participants([], [(None, " Ana ", " Escola ", 0), (None, "João", "Clube", 0)], 60)
+    rows = prepare_competitors([], [(None, " Ana ", " Escola ", 0), (None, "João", "Clube", 0)], 60)
     assert [(p["name"], p["club"]) for p in rows] == [("Ana", "Escola"), ("João", "Clube")]
     assert all(p["active"] and p["experience"] == 0 and p["registration_id"] is None for p in rows)
 
 
 def test_repeated_registration_is_skipped():
-    original = prepare_participants([], [(1, "Ana", "Clube", 4)], 60)
-    assert prepare_participants(original, [(1, "Ana", "Clube", 4)], 60) == []
+    original = prepare_competitors([], [(1, "Ana", "Clube", 4)], 60)
+    assert prepare_competitors(original, [(1, "Ana", "Clube", 4)], 60) == []
 
 
 def test_external_homonyms_have_distinct_identities():
-    rows = prepare_participants([], [(None, "Ana", "Clube", 0), (None, "Ana", "Clube", 3)], 60)
+    rows = prepare_competitors([], [(None, "Ana", "Clube", 0), (None, "Ana", "Clube", 3)], 60)
     assert len({row["id"] for row in rows}) == 2
     assert [row["experience"] for row in rows] == [0, 3]
 
 
 def test_manual_and_registered_homonyms_remain_separate():
-    original = prepare_participants([], [(None, "Ana", "Clube", 0)], 60)
-    additions = prepare_participants(original, [(1, "Ana", "Clube", 3)], 60)
+    original = prepare_competitors([], [(None, "Ana", "Clube", 0)], 60)
+    additions = prepare_competitors(original, [(1, "Ana", "Clube", 3)], 60)
     assert len(additions) == 1
     assert additions[0]["id"] != original[0]["id"]
     assert original[0]["registration_id"] is None
 
 
 def test_distinct_registration_ids_can_have_same_name():
-    rows = prepare_participants([], [(1, "Ana", "Clube", 3), (2, "Ana", "Clube", 5)], 60)
+    rows = prepare_competitors([], [(1, "Ana", "Clube", 3), (2, "Ana", "Clube", 5)], 60)
     assert len(rows) == 2
 
 
@@ -42,12 +42,12 @@ def test_distinct_registration_ids_can_have_same_name():
 def test_invalid_batch_does_not_modify_original(entries, capacity):
     original = []
     with pytest.raises(ValueError):
-        prepare_participants(original, entries, capacity)
+        prepare_competitors(original, entries, capacity)
     assert original == []
 
 
 def test_manual_and_csv_experience_saved_with_missing_information():
-    rows = prepare_participants([], [
+    rows = prepare_competitors([], [
         (None, "Ana", "Escola A", 5),
         (None, "Bia", "Escola B", 3),
         (None, "Caio", "Escola C", None),

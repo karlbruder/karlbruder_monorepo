@@ -1,7 +1,7 @@
 import pytest
 
 from app.tournaments.brackets.standings import standings
-from app.tournaments.brackets.state import create_competition_state, create_match_state
+from app.tournaments.brackets.state import create_bracket_state, create_match_state
 
 
 @pytest.mark.parametrize(
@@ -17,7 +17,7 @@ from app.tournaments.brackets.state import create_competition_state, create_matc
     ],
 )
 def test_victory_bonus_floors_negative_scores_and_is_capped(score_a, score_b, winner, winner_units):
-    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_bracket_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [
         {"id": player, "name": player, "club": "", "active": True}
         for player in ("a", "b")
@@ -39,7 +39,7 @@ def test_victory_bonus_floors_negative_scores_and_is_capped(score_a, score_b, wi
 @pytest.mark.parametrize("score,units", [(0, 0), (1, 21), (5, 21), (-1, 21)])
 def test_draw_credit_distinguishes_zero_from_other_equal_scores(score, units):
     """MONO-013 awards no ranking credit only for the scoreless draw."""
-    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_bracket_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [
         {"id": player, "name": player, "club": "", "active": True}
         for player in ("a", "b")

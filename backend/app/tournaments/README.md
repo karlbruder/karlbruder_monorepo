@@ -560,22 +560,24 @@ Alembic can load all tournament tables.
 
 Within `brackets/`:
 
-- `roster/` prepares competitors and applies import and attendance actions.
+- `roster/` prepares competitors, decides eligibility, and applies import and
+  attendance actions.
 - `pairing/` holds the Swiss and final pairing algorithms. They do not change
-  competition state.
-- `phases/` changes state for qualification rounds, finals, and tie-breaks.
-- `matches/` owns scoring, penalties, and round and match actions.
+  bracket state.
+- `phases/` changes state for qualification rounds, finals, and tie-breaks. It
+  also discards later phases.
+- `matches/` owns scoring, penalties, walkovers, and round and match actions.
 
-`competition_actions.py` keeps the tournament lock, revision check, and
-transaction around the selected workflow. Workflows do not commit. The store
-maps competition state to the bracket records.
+`actions.py` keeps the tournament lock, revision check, and transaction around
+the selected workflow. Workflows do not commit. `store.py` maps bracket state to
+the database records. `publication.py` withdraws published results.
 
 `routers/__init__.py` assembles the routes. `routers/anonymous.py` owns catalog
 and policy-document reads available to guests, including public document
 discovery and download routes. `routers/authenticated.py` owns
 signed-in registration and participant-document routes. `routers/staff.py` owns
 staff configuration, policy publication, and staff workflows. Each staff route
-requires admin access. The bracket and penalty routers expose competition workflows.
+requires admin access. The bracket and penalty routers expose bracket workflows.
 Services also enforce record-level rules.
 
 Tournament services own registration, proof review, and their associations.

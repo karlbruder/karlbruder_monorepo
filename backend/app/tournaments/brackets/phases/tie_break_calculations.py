@@ -3,7 +3,7 @@
 from itertools import combinations
 
 from ..arena_allocation import allocate_round
-from ..bracket_errors import fail
+from ..errors import fail
 from ..state import create_match_state
 from ..standings import standings
 

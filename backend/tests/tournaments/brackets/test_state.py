@@ -1,9 +1,9 @@
-from app.tournaments.brackets.state import create_competition_state, create_match_state
+from app.tournaments.brackets.state import create_bracket_state, create_match_state
 
 
-def test_create_competition_state_preserves_defaults_and_points_reference():
+def test_create_bracket_state_preserves_defaults_and_points_reference():
     points = {"head": 3, "torso": 2, "limbs": 1}
-    state = create_competition_state(points)
+    state = create_bracket_state(points)
 
     assert state == {
         "points": points,
@@ -20,7 +20,7 @@ def test_create_competition_state_preserves_defaults_and_points_reference():
         "phase_ids": {},
     }
     assert state["points"] is points
-    assert state["participants"] is not create_competition_state(points)["participants"]
+    assert state["participants"] is not create_bracket_state(points)["participants"]
 
 
 def test_create_match_state_preserves_defaults_and_separate_exchanges():

@@ -27,14 +27,12 @@ from app.tournaments.registrations.models import (
     TournamentDisciplineEntry,
     RegistrationTag,
 )
-from app.tournaments.brackets.competition_eligibility import (
-    apply_disqualification_flags,
-)
+from app.tournaments.brackets.roster.eligibility import apply_disqualification_flags
 from app.tournaments.brackets.pairing.audit_schema import validate_pairing_audit
 from app.tournaments.configuration.bracket_settings import tournament_discipline_for_slug
-from app.tournaments.brackets.bracket_errors import CompetitionError
+from app.tournaments.brackets.errors import BracketError
 from app.tournaments.brackets.matches.scoring import first_blood_competitor
-from app.tournaments.brackets.state import create_competition_state
+from app.tournaments.brackets.state import create_bracket_state
 
 PHASE_KINDS = ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties")
 
@@ -75,7 +73,7 @@ def ensure_bracket(session: Session, tournament: Tournament, discipline: str) ->
         session, tournament.id, discipline
     )
     if tournament_discipline is None:
-        raise CompetitionError(
+        raise BracketError(
             "This discipline is not configured for the tournament."
         )
     bracket = session.scalar(
@@ -90,12 +88,12 @@ def ensure_bracket(session: Session, tournament: Tournament, discipline: str) ->
     return bracket
 
 
-def load_competition_state(
+def load_bracket_state(
     session: Session, tournament: Tournament, discipline: str, points: dict
 ) -> tuple[Bracket | None, dict]:
     bracket = load_bracket(session, tournament.id, discipline)
     if bracket is None:
-        state = create_competition_state(points)
+        state = create_bracket_state(points)
     else:
         state = _state_from_bracket(session, bracket, points)
     tournament_discipline = tournament_discipline_for_slug(session, tournament.id, discipline)
@@ -128,7 +126,7 @@ def freeze_published_round_settings(
         round_data["match_time_limit_seconds"] = match_time_limit_seconds
 
 
-def save_competition_state(session: Session, bracket: Bracket, state: dict) -> None:
+def save_bracket_state(session: Session, bracket: Bracket, state: dict) -> None:
     discipline = session.get(TournamentDiscipline, bracket.tournament_discipline_id)
     rules = discipline.rules
     current_points = {
@@ -169,7 +167,7 @@ def _validated_pairing(payload: dict) -> dict:
     try:
         return validate_pairing_audit(payload)
     except ValidationError as error:
-        raise CompetitionError("The pairing audit is invalid.") from error
+        raise BracketError("The pairing audit is invalid.") from error
 
 
 def _save_early_finish(bracket: Bracket, early_finish: dict | None) -> None:
@@ -181,7 +179,7 @@ def _save_early_finish(bracket: Bracket, early_finish: dict | None) -> None:
     if isinstance(finished_at, str):
         finished_at = datetime.fromisoformat(finished_at)
     if not early_finish.get("actor") or finished_at is None:
-        raise CompetitionError(
+        raise BracketError(
             "The early qualification finish record is incomplete."
         )
     bracket.qualification_early_finish_actor = str(early_finish["actor"])
@@ -210,7 +208,7 @@ def _save_swiss_plan(
         bye_competitor_id = round_data.get("bye")
         if bye_competitor_id is not None:
             if bye_competitor_id not in roster:
-                raise CompetitionError(
+                raise BracketError(
                     "The Swiss plan refers to an unknown athlete."
                 )
             session.add(
@@ -223,7 +221,7 @@ def _save_swiss_plan(
             )
         for competitor_a_id, competitor_b_id in round_data.get("pairs") or []:
             if competitor_a_id not in roster or competitor_b_id not in roster:
-                raise CompetitionError(
+                raise BracketError(
                     "The Swiss plan refers to an unknown athlete."
                 )
             session.add(
@@ -258,7 +256,7 @@ def _save_final_positions(
     roster = {competitor.id: competitor for competitor in competitors}
     for position, competitor_id in enumerate(final_order, start=1):
         if competitor_id not in roster:
-            raise CompetitionError(
+            raise BracketError(
                 "The published ranking refers to an unknown athlete."
             )
         roster[competitor_id].final_position = position
@@ -266,7 +264,7 @@ def _save_final_positions(
 
 
 def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dict:
-    state = create_competition_state(points)
+    state = create_bracket_state(points)
     competitors = session.scalars(
         select(Competitor)
         .where(Competitor.bracket_id == bracket.id)
@@ -681,7 +679,7 @@ def _save_competitors(session: Session, bracket: Bracket, state: dict) -> dict:
             session.flush()
         source = person.get("registration_id")
         if source is not None and source not in sources:
-            raise CompetitionError("Missing discipline entry.")
+            raise BracketError("Missing discipline entry.")
         row.discipline_entry_id, row.user_id = sources.get(source, (None, None))
         row.display_name = person["name"]
         row.club = person.get("club") or ""

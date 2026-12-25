@@ -5,15 +5,15 @@ from itertools import combinations
 
 import pytest
 
-from app.tournaments.brackets.bracket_errors import CompetitionError
+from app.tournaments.brackets.errors import BracketError
 from app.tournaments.brackets.pairing import swiss
 from app.tournaments.brackets.phases import qualification, qualification_pairings
 from app.tournaments.brackets.standings import standings
-from app.tournaments.brackets.state import create_competition_state
+from app.tournaments.brackets.state import create_bracket_state
 
 
 def make_state(n):
-    state = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
+    state = create_bracket_state({"limbs": 1, "torso": 3, "head": 3})
     state["capacity"] = n
     state["avoid_club_opponents"] = True
     state["participants"] = [
@@ -212,7 +212,7 @@ def test_manual_edit_validates_and_preserves_audit():
     state = make_state(8)
     qualification_pairings.generate_round(state, actor="admin-1", seed="edit")
     original = state["qualification"][0]["pairing_audit"]["generated"]
-    with pytest.raises(CompetitionError, match="exactly once"):
+    with pytest.raises(BracketError, match="exactly once"):
         qualification_pairings.edit_pairing(state, 1, [[0, 1]]*4, None, actor="admin-2")
     assert state["qualification"][0]["pairing_audit"]["generated"] == original
     ctx = qualification_pairings.pairing_context({**state, "qualification": []}, "edit")
@@ -226,7 +226,7 @@ def test_manual_edit_validates_and_preserves_audit():
     assert audit["edits"][-1]["actor"] == "admin-2"
     assert audit["generated"]["pairs"] == [list(e) for e in proposal]
     close(state)
-    with pytest.raises(CompetitionError, match="draft"):
+    with pytest.raises(BracketError, match="draft"):
         qualification_pairings.edit_pairing(state, 1, proposal, None, actor="admin-2")
     qualification_pairings.generate_round(state, seed="round2")
     with pytest.raises(qualification_pairings.PairingAuthorizationRequired):
@@ -274,12 +274,12 @@ def test_legacy_draft_requires_revalidation_and_tampered_certificate_blocks_publ
     qualification_pairings.generate_round(state, seed="legacy")
     round_ = state["qualification"][0]
     round_.pop("pairing_audit")
-    with pytest.raises(CompetitionError, match="draft is outdated"):
+    with pytest.raises(BracketError, match="draft is outdated"):
         qualification_pairings.validate_pairing_publication(state,round_)
     qualification_pairings.edit_pairing(state,1,[(m["a"],m["b"]) for m in round_["matches"]],None,actor="admin")
     qualification_pairings.validate_pairing_publication(state,round_)
     state["swiss_plan"] = []
-    with pytest.raises(CompetitionError, match="future rounds"):
+    with pytest.raises(BracketError, match="future rounds"):
         qualification_pairings.validate_pairing_publication(state,round_)
 
 

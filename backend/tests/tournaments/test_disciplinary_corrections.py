@@ -2,9 +2,9 @@
 
 import pytest
 
-from app.tournaments.brackets.state import create_competition_state, create_match_state
+from app.tournaments.brackets.state import create_bracket_state, create_match_state
 from app.tournaments.brackets.matches import scoring as match_scoring
-from tests.tournaments.test_competition_persistence import (
+from tests.tournaments.test_bracket_persistence import (
     competition_setup as persistence_setup,
 )
 from tests.tournaments.test_penalty_progression import (
@@ -156,7 +156,7 @@ def test_reopened_walkover_follows_the_current_black_card(setup, card_removed):
 
 
 def test_yellow_after_a_continued_deciding_match_still_saves():
-    s = create_competition_state({"head": 3, "torso": 2, "limbs": 1})
+    s = create_bracket_state({"head": 3, "torso": 2, "limbs": 1})
     m = {**create_match_state(1, 2), "id": 1}
     exchanges = [
         {"side": side, "kind": "head"}

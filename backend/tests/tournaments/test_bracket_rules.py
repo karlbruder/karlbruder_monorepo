@@ -1,7 +1,7 @@
 """Check regulation calculations and safe progression without a database."""
 
 import pytest
-from app.tournaments.brackets.bracket_errors import CompetitionError
+from app.tournaments.brackets.errors import BracketError
 from app.tournaments.brackets.matches import scoring as match_scoring
 from app.tournaments.brackets.phases import (
     finals,
@@ -11,11 +11,11 @@ from app.tournaments.brackets.phases import (
 )
 from app.tournaments.brackets.phases import qualification_pairings
 from app.tournaments.brackets.standings import standings
-from app.tournaments.brackets.state import create_competition_state, create_match_state
+from app.tournaments.brackets.state import create_bracket_state, create_match_state
 
 
 def state(n):
-    s = create_competition_state({"limbs": 1, "torso": 3, "head": 3})
+    s = create_bracket_state({"limbs": 1, "torso": 3, "head": 3})
     s["capacity"] = n
     s["participants"] = [
         {
@@ -78,7 +78,7 @@ def test_swiss_round_count_follows_configured_capacity(n, qualification_round_co
         finish_round(s, r)
     qualification.update_round_target(s)
     assert s["qualification_round_count"] == qualification_round_count
-    with pytest.raises(CompetitionError):
+    with pytest.raises(BracketError):
         qualification_pairings.generate_round(s)
 
 
@@ -103,14 +103,14 @@ def test_final_is_round_robin_with_fresh_ranking():
     pairs = [frozenset((m["a"], m["b"])) for r in s["finals"] for m in r["matches"]]
     assert len(pairs) == len(set(pairs)) == 6
     assert all(row["units"] == 0 for row in standings(s, "finals"))
-    with pytest.raises(CompetitionError):
+    with pytest.raises(BracketError):
         finals.publish_results(s)
 
 
 def test_unclosed_round_blocks_next_round():
     s = state(4)
     generate(s)
-    with pytest.raises(CompetitionError):
+    with pytest.raises(BracketError):
         qualification_pairings.generate_round(s)
 
 
@@ -181,7 +181,7 @@ def test_qualification_cut_uses_score_difference_without_extra_matches():
     assert qualification.qualification_score_difference(s, 4) == 2
     ordered = [row["id"] for row in qualification.qualification_cut_order(s)]
     assert ordered.index(4) < ordered.index(3)
-    with pytest.raises(CompetitionError, match="without extra matches"):
+    with pytest.raises(BracketError, match="without extra matches"):
         tie_breaks.generate_ties(s, "qualification")
     finals.generate_finals(s)
     finalists = {
@@ -231,7 +231,7 @@ def test_qualification_cut_uses_older_age_then_staff_order():
     ordered = [row["id"] for row in qualification.qualification_cut_order(s)]
     assert ordered.index(3) < ordered.index(4)
     s["participants"][3]["birth_date"] = None
-    with pytest.raises(CompetitionError, match="Staff must record"):
+    with pytest.raises(BracketError, match="Staff must record"):
         qualification.qualification_cut_order(s)
     ordered = [row["id"] for row in qualification.qualification_cut_order(s, [4, 3])]
     assert ordered.index(4) < ordered.index(3)
@@ -282,12 +282,12 @@ def test_provisional_score_updates_and_confirmed_result_is_locked():
     match_scoring.score_match(s, m, deepcopy(draft))
     assert (m["score_a"], m["score_b"], m["confirmed"]) == (6, 1, False)
     assert all(r["units"] == 0 for r in standings(s))
-    with pytest.raises(CompetitionError, match="exchange limit"):
+    with pytest.raises(BracketError, match="exchange limit"):
         match_scoring.score_match(s, m, {**deepcopy(draft), "confirmed": True})
     assert not m["confirmed"]
     match_scoring.score_match(s, m, {**deepcopy(draft), "confirmed": True, "time_expired": True})
     snapshot = deepcopy(m)
-    with pytest.raises(CompetitionError, match="result is confirmed"):
+    with pytest.raises(BracketError, match="result is confirmed"):
         match_scoring.score_match(s, m, deepcopy(draft))
     assert m == snapshot
     assert m["confirmed"]
@@ -305,7 +305,7 @@ def test_absence_and_bye_do_not_count_for_absent_athlete():
     assert rows[m["a"]]["fights"] == 0
     assert rows[m["b"]]["fights"] == 1
     assert rows[r["bye"]]["fights"] == 0
-    with pytest.raises(CompetitionError, match="qualification rounds"):
+    with pytest.raises(BracketError, match="qualification rounds"):
         finals.generate_finals(s)
 
 
@@ -426,7 +426,7 @@ def test_tied_deciding_match_continues_past_the_ordinary_limit():
         {"side": "b", "kind": "limbs"},
         {"side": "none", "kind": "none"},
     ]
-    with pytest.raises(CompetitionError, match="scores differ"):
+    with pytest.raises(BracketError, match="scores differ"):
         match_scoring.score_match(
             {**s, "deciding_match": True},
             match,
@@ -478,7 +478,7 @@ def test_remaining_final_tie_needs_a_staff_order():
             ],
         }
     ]
-    with pytest.raises(CompetitionError, match="Staff must record"):
+    with pytest.raises(BracketError, match="Staff must record"):
         tie_breaks.resolved_order(s, "finals")
     ordered = [row["id"] for row in tie_breaks.resolved_order(s, "finals", [1, 0, 3, 2])]
     assert ordered[:2] == [1, 0]
@@ -496,7 +496,7 @@ def test_every_scoreless_outcome_counts_toward_the_limit_and_can_finish_a_match(
     }
     match_scoring.score_match(s, match, payload)
     assert (match["score_a"], match["score_b"], match["first_blood"]) == (0, 0, None)
-    with pytest.raises(CompetitionError, match="exchange limit"):
+    with pytest.raises(BracketError, match="exchange limit"):
         match_scoring.score_match(s, match, {**payload, "exchanges": [*payload["exchanges"], {"side": "none", "kind": kind}]})
     match_scoring.score_match(s, match, {**payload, "confirmed": True})
     assert match["confirmed"]
@@ -508,5 +508,5 @@ def test_a_scoreless_exchange_cannot_credit_an_athlete(kind):
     s = state(4)
     generate(s)
     match = s["qualification"][0]["matches"][0]
-    with pytest.raises(CompetitionError, match="non-scoring exchange"):
+    with pytest.raises(BracketError, match="non-scoring exchange"):
         match_scoring.score_match(s, match, {"exchanges": [{"side": "a", "kind": kind}], "confirmed": False})

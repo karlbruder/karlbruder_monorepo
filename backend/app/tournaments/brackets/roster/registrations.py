@@ -1,4 +1,4 @@
-"""Select confirmed registrations for a tournament's competition."""
+"""Select confirmed registrations for a tournament's brackets."""
 
 from sqlalchemy import select
 
@@ -7,10 +7,10 @@ from app.tournaments.configuration.models import TournamentDiscipline, Disciplin
 from app.tournaments.registrations.models import TournamentDisciplineEntry
 from app.tournaments.offerings.models.tournament_product import TournamentProduct
 from app.tournaments.registrations.models.tournament_registration import TournamentRegistration
-from app.tournaments.brackets.roster.participants import practice_years_from_start
+from app.tournaments.brackets.roster.competitors import practice_years_from_start
 
 
-def competition_registration_rows(
+def competitor_registration_rows(
     session, tournament, registration_ids=None, pass_ids=None, discipline=None
 ):
     query = (
