@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 
 from tests.tournaments.test_competition_persistence import (
@@ -96,7 +98,7 @@ def test_scoring_without_a_start_is_rejected(setup):
     client, path, headers, body = _generated_round(setup)
     match = _match(body)
     rejected = _act(client, path, headers, body["revision"], **_round_action(
-        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head", "seconds": 10}],
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}],
     ))
     assert rejected.status_code == 409
     assert rejected.json()["detail"] == "Start the match before scoring it."
@@ -130,7 +132,7 @@ def test_provisional_scores_and_expiry_do_not_set_a_finish(setup):
     match = _match(body)
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
     saved = _act(client, path, headers, started.json()["revision"], **_round_action(
-        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head", "seconds": 10}], time_expired=True,
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True,
     ))
     assert saved.status_code == 200, saved.text
     assert _match(saved.json())["finished_at"] is None
@@ -143,7 +145,7 @@ def test_confirmation_finishes_once_and_reopen_keeps_both_timestamps(setup):
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
     start_time = _match(started.json())["started_at"]
     confirmed = _act(client, path, headers, started.json()["revision"], **_round_action(
-        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head", "seconds": 10}],
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}],
         time_expired=True, confirmed=True,
     ))
     assert confirmed.status_code == 200, confirmed.text
@@ -154,7 +156,7 @@ def test_confirmation_finishes_once_and_reopen_keeps_both_timestamps(setup):
     assert _match(reopened.json())["started_at"] == start_time
     assert _match(reopened.json())["finished_at"] == finish_time
     reconfirmed = _act(client, path, headers, reopened.json()["revision"], **_round_action(
-        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head", "seconds": 10}],
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}],
         time_expired=True, confirmed=True,
     ))
     assert reconfirmed.status_code == 200, reconfirmed.text
@@ -214,3 +216,106 @@ def test_unrelated_saves_keep_both_clock_timestamps(setup):
     assert _match(saved.json())["started_at"] == start_time
     reloaded = client.get(path, headers=headers).json()
     assert _match(reloaded)["started_at"] == start_time
+
+
+def _time(minute, second=0):
+    return datetime(2027, 3, 1, 10, minute, second, tzinfo=UTC).isoformat()
+
+
+def test_exchange_times_survive_an_unrelated_save(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    saved = _act(client, path, headers, started.json()["revision"], **_round_action(
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head", "occurred_at": _time(1, 5)}],
+    ))
+    assert saved.status_code == 200, saved.text
+    unrelated = _act(client, path, headers, saved.json()["revision"], **_round_action(match["id"], "video", video=""))
+    assert unrelated.status_code == 200, unrelated.text
+    exchange = _match(client.get(path, headers=headers).json())["exchanges"][0]
+    assert datetime.fromisoformat(exchange["occurred_at"]) == datetime(2027, 3, 1, 10, 1, 5, tzinfo=UTC)
+
+
+def test_exchange_times_out_of_order_or_before_start_are_accepted(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    saved = _act(client, path, headers, started.json()["revision"], **_round_action(
+        match["id"], "save_match",
+        exchanges=[
+            {"side": "a", "kind": "head", "occurred_at": _time(5)},
+            {"side": "b", "kind": "limbs", "occurred_at": _time(0, 30)},
+            {"side": "a", "kind": "limbs", "occurred_at": None},
+        ],
+    ))
+    assert saved.status_code == 200, saved.text
+    exchanges = _match(saved.json())["exchanges"]
+    assert [item["number"] for item in exchanges] == [1, 2, 3]
+    assert exchanges[1]["side"] == "b"
+
+
+def test_naive_exchange_time_is_rejected(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    rejected = _act(client, path, headers, started.json()["revision"], **_round_action(
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head", "occurred_at": "2027-03-01T10:01:00"}],
+    ))
+    assert rejected.status_code == 422
+
+
+def _warning_card(client, path, headers, revision, match, **extra):
+    return client.post(path + "/penalties", headers=headers, json={
+        "revision": revision, "competitor_id": match["a"], "color": "warning", "match_id": match["id"], **extra,
+    })
+
+
+def test_card_keeps_its_time_when_an_edit_omits_the_field(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    carded = _warning_card(client, path, headers, started.json()["revision"], match, occurred_at=_time(2, 10))
+    assert carded.status_code == 200, carded.text
+    penalty = carded.json()["state"]["penalties"][0]
+    edited = client.patch(f"{path}/penalties/{penalty['id']}", headers=headers, json={
+        "revision": carded.json()["revision"], "competitor_id": match["a"], "color": "warning", "match_id": match["id"],
+        "context": "private note",
+    })
+    assert edited.status_code == 200, edited.text
+    kept = edited.json()["state"]["penalties"][0]
+    assert datetime.fromisoformat(kept["occurred_at"]) == datetime(2027, 3, 1, 10, 2, 10, tzinfo=UTC)
+
+
+def test_card_time_cannot_change_once_the_match_is_confirmed(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    carded = _warning_card(client, path, headers, started.json()["revision"], match, occurred_at=_time(1))
+    confirmed = _act(client, path, headers, carded.json()["revision"], **_round_action(
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+    ))
+    assert confirmed.status_code == 200, confirmed.text
+    penalty = confirmed.json()["state"]["penalties"][0]
+    changed = client.patch(f"{path}/penalties/{penalty['id']}", headers=headers, json={
+        "revision": confirmed.json()["revision"], "competitor_id": match["a"], "color": "warning", "match_id": match["id"],
+        "occurred_at": _time(3),
+    })
+    assert changed.status_code == 409
+    assert changed.json()["detail"] == "The result is confirmed. Reopen the match before changing a card time."
+
+
+def test_public_competition_shows_card_time_without_private_context(setup):
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    carded = _warning_card(
+        client, path, headers, started.json()["revision"], match, occurred_at=_time(2, 10), context="private note",
+    )
+    assert carded.status_code == 200, carded.text
+    public = client.get(path.replace("/api/staff", "/api"))
+    assert public.status_code == 200, public.text
+    penalty = public.json()["state"]["penalties"][0]
+    assert datetime.fromisoformat(penalty["occurred_at"]) == datetime(2027, 3, 1, 10, 2, 10, tzinfo=UTC)
+    assert "context" not in penalty
+    assert "issued_by_user_id" not in penalty
+    assert "private note" not in public.text

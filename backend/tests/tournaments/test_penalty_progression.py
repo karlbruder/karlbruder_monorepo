@@ -113,7 +113,7 @@ def _finish_round(client, path, headers, body, phase, round_number, winner_side=
                 "phase": phase,
                 "round_number": round_number,
                 "match_id": match["id"],
-                "exchanges": [{"side": winner_side, "kind": "head", "seconds": 10}],
+                "exchanges": [{"side": winner_side, "kind": "head"}],
                 "time_expired": True,
                 "confirmed": True,
             },
@@ -305,7 +305,7 @@ def test_black_card_keeps_a_started_match_instead_of_converting_it_to_a_walkover
             "phase": "qualification",
             "round_number": 1,
             "match_id": match["id"],
-            "exchanges": [{"side": "a", "kind": "head", "seconds": 10}],
+            "exchanges": [{"side": "a", "kind": "head"}],
         },
     )
     black = client.post(

@@ -156,7 +156,7 @@ def test_published_round_keeps_scoring_and_duration_after_settings_change(setup)
         "phase": "qualification",
         "round_number": 1,
         "match_id": match["id"],
-        "exchanges": [{"side": "a", "kind": "head", "seconds": 150}],
+        "exchanges": [{"side": "a", "kind": "head"}],
     })
     assert saved.status_code == 200, saved.text
     scored = saved.json()["state"]["qualification"][0]
@@ -190,7 +190,7 @@ def test_qualification_only_results_use_qualification_standings(setup):
         "phase": "qualification",
         "round_number": 1,
         "match_id": match["id"],
-        "exchanges": [{"side": "a", "kind": "head", "seconds": 10}],
+        "exchanges": [{"side": "a", "kind": "head"}],
         "time_expired": True,
         "confirmed": True,
     })
@@ -238,7 +238,7 @@ def test_qualification_only_publication_keeps_withdrawn_competitors_readable(set
         "phase": "qualification",
         "round_number": 1,
         "match_id": match["id"],
-        "exchanges": [{"side": "a", "kind": "head", "seconds": 10}],
+        "exchanges": [{"side": "a", "kind": "head"}],
         "time_expired": True,
         "confirmed": True,
     })

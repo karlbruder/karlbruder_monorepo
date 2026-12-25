@@ -172,7 +172,7 @@ def test_early_finish_and_published_order_use_bracket_and_competitor_columns(set
             "phase": "qualification",
             "round_number": 1,
             "match_id": match["id"],
-            "exchanges": [{"side": "a", "kind": "head", "seconds": 10}],
+            "exchanges": [{"side": "a", "kind": "head"}],
             "time_expired": True,
             "confirmed": True,
         })

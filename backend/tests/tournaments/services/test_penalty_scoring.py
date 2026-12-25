@@ -54,10 +54,10 @@ def test_three_yellow_cards_of_three_leave_a_gross_eight_at_minus_one():
     state = _state()
     match = state["qualification"][0]["matches"][0]
     match["exchanges"] = [
-        {"side": "a", "kind": "head", "seconds": 10},
-        {"side": "a", "kind": "head", "seconds": 20},
-        {"side": "a", "kind": "limbs", "seconds": 30},
-        {"side": "a", "kind": "limbs", "seconds": 40},
+        {"side": "a", "kind": "head"},
+        {"side": "a", "kind": "head"},
+        {"side": "a", "kind": "limbs"},
+        {"side": "a", "kind": "limbs"},
     ]
     state["penalties"] = [
         {"id": 1, "competitor_id": 1, "match_id": 10, "color": "yellow", "deduction": 3},

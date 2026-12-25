@@ -62,10 +62,10 @@ def _published_match(setup, exchanges=None):
             "match_id": match["id"],
             "exchanges": exchanges
             or [
-                {"side": "a", "kind": "head", "seconds": 10},
-                {"side": "a", "kind": "head", "seconds": 20},
-                {"side": "a", "kind": "limbs", "seconds": 30},
-                {"side": "a", "kind": "limbs", "seconds": 40},
+                {"side": "a", "kind": "head"},
+                {"side": "a", "kind": "head"},
+                {"side": "a", "kind": "limbs"},
+                {"side": "a", "kind": "limbs"},
             ],
             "time_expired": True,
         },
@@ -124,11 +124,11 @@ def test_editing_and_deleting_a_yellow_recalculates_the_match_score(setup):
         _published_match(
             setup,
             exchanges=[
-                {"side": "a", "kind": "head", "seconds": 10},
-                {"side": "a", "kind": "head", "seconds": 20},
-                {"side": "b", "kind": "head", "seconds": 30},
-                {"side": "b", "kind": "limbs", "seconds": 40},
-                {"side": "b", "kind": "limbs", "seconds": 50},
+                {"side": "a", "kind": "head"},
+                {"side": "a", "kind": "head"},
+                {"side": "b", "kind": "head"},
+                {"side": "b", "kind": "limbs"},
+                {"side": "b", "kind": "limbs"},
             ],
         )
     )
@@ -282,7 +282,7 @@ def test_confirmed_match_penalty_change_recalculates_the_score(setup):
             "round_number": 1,
             "match_id": match["id"],
             "exchanges": [
-                {"side": item["side"], "kind": item["kind"], "seconds": item["seconds"]}
+                {"side": item["side"], "kind": item["kind"]}
                 for item in match["exchanges"]
             ],
             "time_expired": True,

@@ -1,7 +1,7 @@
 # Competition scenarios
 
 **Created**: 2026-12-20
-**Last updated**: 2026-12-24
+**Last updated**: 2026-12-25
 
 These are test cases, not coverage claims. Use the [competition rules](../specs/tournaments/competition.md), [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules) and [implementation gaps](../docs/implementation-gaps.md#competition).
 
@@ -17,7 +17,7 @@ These are test cases, not coverage claims. Use the [competition rules](../specs/
 
 - For Monomachia with an odd field, give priority to an athlete without a prior bye over a lower scorer who has already rested. Among those without a bye, choose the lowest ranking points and draw lots among ties. If the choice blocks legal pairings, try the next eligible candidate. Closing the round awards one point without a match or bonus. MONO-AC-035.
 
-- If a deciding fight reaches 120 seconds tied after five exchanges, record another exchange in the same match. Allow a later timestamp. Confirm only once the net scores differ.
+- If a deciding fight is tied after five exchanges with time expired, record another exchange in the same match. Enter its time from the start, which may pass the duration. Confirm only once the net scores differ.
 - Third, fourth and fifth have equal ranking points for two places. Compare confirmed qualification net score difference, then first bloods, then older age. Generate no extra qualification matches. A wins 7–4 and loses 0–6, while B wins 4–1 and loses 2–3. Both earn 9/7 ranking points, but B has +2 score difference against A's −3. Test negative scores after yellows and recalculate after a penalty edit. MONO-AC-015.
 - At the qualification cut, equal score difference is separated by first bloods. Equal first bloods are separated by the earlier birth date. Equal or unavailable dates require staff selection without a match. Keep dates out of audience responses. MONO-AC-036.
 - In a permitted round-robin final, A beats B, B beats C and C beats A with equal tie-break points for an award. Staff choose the remaining order. The original match results and ordinary standings remain intact.

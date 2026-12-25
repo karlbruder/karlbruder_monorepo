@@ -9,6 +9,9 @@ import { interruptingCompetitorIds, netMatchScore, yellowDeduction } from "@/fea
 import { exchangeKinds, clubLabel, phaseLabel, type Act } from "@/features/brackets/utils/competition-view";
 import { MatchClock } from "@/features/brackets/components/match-clock";
 import { elapsedSeconds, hasReachedDuration } from "@/features/brackets/utils/match-clock";
+import { sameTimedActions } from "@/features/brackets/utils/exchange-time";
+import { ActionTime } from "@/features/brackets/components/action-time";
+import { OffsetTimeInput } from "@/features/brackets/components/offset-time-input";
 
 export type MatchScoringProps = {
   m: Match;
@@ -32,7 +35,7 @@ export function MatchScoring({
 }: MatchScoringProps) {
   const { t: tr } = useTranslation("competition");
   const { t: tErrors } = useTranslation("competitionErrors");
-  const [exchanges, setExchanges] = useState<MatchExchange[]>(m.exchanges.map(({ side, kind, seconds }) => ({ side, kind, seconds })));
+  const [exchanges, setExchanges] = useState<MatchExchange[]>(m.exchanges.map(({ side, kind, occurred_at }) => ({ side, kind, occurred_at })));
   const [video, setVideo] = useState(m.video);
   const [consent, setConsent] = useState(!!m.video);
   const [expired, setExpired] = useState(!!m.time_expired);
@@ -62,12 +65,17 @@ export function MatchScoring({
   const canConfirm = outcome !== "normal" || interrupted.size === 1 || expired || counted === limit
     || (deciding && counted > limit && score("a") !== score("b"));
   const resultReady = canConfirm && (outcome !== "normal" || canScore);
-  const add = (side: MatchExchange["side"], kind: MatchExchange["kind"]) => { setFeedback(null); setExchanges(old => [...old, { side, kind, seconds: null }]); };
+  const add = (side: MatchExchange["side"], kind: MatchExchange["kind"]) => {
+    const occurredAt = new Date().toISOString();
+    setFeedback(null);
+    setExchanges(old => [...old, { side, kind, occurred_at: occurredAt }]);
+  };
+  const cardAttempt = useRef<{ key: string; occurred_at: string } | null>(null);
   const pending = busy || penaltyBusy;
   const scoreRequest = (confirmed: boolean) => ({
     ...base,
     action: "save_match",
-    exchanges: exchanges.map(({ side, kind, seconds }) => ({ side, kind, seconds })),
+    exchanges: exchanges.map(({ side, kind, occurred_at }) => ({ side, kind, occurred_at })),
     time_expired: expired,
     outcome,
     confirmed,
@@ -113,7 +121,7 @@ export function MatchScoring({
     window.addEventListener("keydown", saveWithKeyboardShortcut);
     return () => window.removeEventListener("keydown", saveWithKeyboardShortcut);
   }, [editable]);
-  const dirty = JSON.stringify({ exchanges, outcome }) !== JSON.stringify({ exchanges: m.exchanges.map(({ side, kind, seconds }) => ({ side, kind, seconds })), outcome: m.outcome }) || (expiryTouched && expired !== !!m.time_expired);
+  const dirty = !sameTimedActions(exchanges, m.exchanges) || outcome !== m.outcome || (expiryTouched && expired !== !!m.time_expired);
   const unsaved = (editable && dirty) || (admin && video !== m.video);
   if (unsavedRef) unsavedRef.current = unsaved;
   const saveVideo = async (authorized = consent) => {
@@ -149,11 +157,19 @@ export function MatchScoring({
       if ((color === "red" || color === "black")
         && !window.confirm(tr(color === "red" ? "confirmRedCard" : "confirmBlackCard", { athlete: names[competitor_id] }))) return;
     }
+    let attempt = change;
+    if (change.action === "create") {
+      const { competitor_id, color, deduction, phase: cardPhase } = change.body;
+      const key = [competitor_id, color, deduction ?? "", cardPhase ?? ""].join("|");
+      if (cardAttempt.current?.key !== key) cardAttempt.current = { key, occurred_at: change.body.occurred_at ?? new Date().toISOString() };
+      attempt = { ...change, body: { ...change.body, occurred_at: cardAttempt.current.occurred_at } };
+    }
     setFeedback(null);
     try {
       // Save first so the card sees the current exchanges.
-      if (change.action === "create" && editable && dirty) await act(scoreRequest(false));
-      await mutatePenalty(change);
+      if (attempt.action === "create" && editable && dirty) await act(scoreRequest(false));
+      await mutatePenalty(attempt);
+      cardAttempt.current = null;
       setFeedback({ error: false, text: tr("penaltySaved") });
     } catch (err) {
       setFeedback({ error: true, text: "", cause: err });
@@ -279,12 +295,12 @@ export function MatchScoring({
                 <span className="bc-log-number">{i + 1}</span>
                 <span className={`bc-log-side bc-log-${exchange.side}`}>{exchange.side === "none" ? tr("noOne") : names[m[exchange.side]]}</span>
                 <span>{tr(exchangeKinds[exchange.kind])}</span><strong className={`bc-points-${exchange.side}`}>+{pts(exchange)}</strong>
-                <label className="bc-time-field"><span>{tr("timeS")}</span><input aria-label={tr("exchangeTimeAria", { number: i + 1 })} type="number" min={0} max={deciding ? undefined : timeLimit} step={1} placeholder="—" disabled={pending} value={exchange.seconds ?? ""} onChange={e => update(i, { seconds: e.target.value === "" ? null : Number(e.target.value) })} /></label>
+                <OffsetTimeInput label={tr("exchangeTimeAria", { number: i + 1 })} startedAt={m.started_at} occurredAt={exchange.occurred_at} disabled={pending} onChange={occurredAt => update(i, { occurred_at: occurredAt })} />
                 <button type="button" className="bc-icon-button bc-remove" disabled={pending} aria-label={tr("removeExchangeAria", { number: i + 1 })} onClick={() => { setFeedback(null); setExchanges(old => old.filter((_, j) => j !== i)); }}>
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V3h4v1m-5 2v6m3-6v6m3-6v6M4 4l.6 9h6.8L12 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </button>
               </div>))}{!exchanges.length && <p className="bc-muted">{tr("noExchangesRecorded")}</p>}</div>
-            </> : <><h3>{tr("exchangeHistory")}</h3><div className="bc-table-wrap bc-exchange-log"><table className="bc-history"><thead><tr><th>{tr("exchange")}</th><th className="bc-text-a"><AthleteIdentity name={names[m.a]} club={clubs[m.a]} /></th><th className="bc-text-b"><AthleteIdentity name={names[m.b]} club={clubs[m.b]} /></th><th>{tr("action")}</th><th>{tr("time")}</th></tr></thead><tbody>{m.exchanges.map((exchange, i) => <tr key={i}><td>{i + 1}</td><td className={exchange.side === "a" ? "bc-text-a" : ""}>{exchange.side === "a" ? exchange.points ?? pts(exchange) : 0}</td><td className={exchange.side === "b" ? "bc-text-b" : ""}>{exchange.side === "b" ? exchange.points ?? pts(exchange) : 0}</td><td>{tr(exchangeKinds[exchange.kind])}</td><td>{exchange.seconds == null ? "—" : `${exchange.seconds} s`}</td></tr>)}</tbody></table>{!m.exchanges.length && <p className="bc-muted">{tr("noExchangesRecorded")}</p>}</div></>}
+            </> : <><h3>{tr("exchangeHistory")}</h3><div className="bc-table-wrap bc-exchange-log"><table className="bc-history"><thead><tr><th>{tr("exchange")}</th><th className="bc-text-a"><AthleteIdentity name={names[m.a]} club={clubs[m.a]} /></th><th className="bc-text-b"><AthleteIdentity name={names[m.b]} club={clubs[m.b]} /></th><th>{tr("action")}</th><th>{tr("time")}</th></tr></thead><tbody>{m.exchanges.map((exchange, i) => <tr key={i}><td>{i + 1}</td><td className={exchange.side === "a" ? "bc-text-a" : ""}>{exchange.side === "a" ? exchange.points ?? pts(exchange) : 0}</td><td className={exchange.side === "b" ? "bc-text-b" : ""}>{exchange.side === "b" ? exchange.points ?? pts(exchange) : 0}</td><td>{tr(exchangeKinds[exchange.kind])}</td><td><ActionTime startedAt={m.started_at} occurredAt={exchange.occurred_at} /></td></tr>)}</tbody></table>{!m.exchanges.length && <p className="bc-muted">{tr("noExchangesRecorded")}</p>}</div></>}
           </section>
           <MatchPenaltyList
             match={m}

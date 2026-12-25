@@ -1,6 +1,8 @@
 """One recorded sporting action inside a match."""
 
-from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, UniqueConstraint
+from datetime import datetime
+
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db.base import BaseModel
@@ -25,5 +27,5 @@ class MatchExchange(BaseModel):
     number: Mapped[int] = mapped_column(Integer, nullable=False)
     side: Mapped[str] = mapped_column(String(8), nullable=False)
     kind: Mapped[str] = mapped_column(String(16), nullable=False)
-    seconds: Mapped[int | None] = mapped_column(Integer)
+    occurred_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     points: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

@@ -50,7 +50,7 @@ it("explains when earlier final rounds must close and shows publication errors b
 });
 
 it("applies, adjusts and removes a fighter's card deductions before saving", async () => {
-  const match = { id: 1, a: 1, b: 2, exchanges: [{ side: "a", kind: "head", seconds: 10 }, { side: "a", kind: "head", seconds: 20 }, { side: "a", kind: "torso", seconds: 30 }], score_a: -1, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const match = { id: 1, a: 1, b: 2, exchanges: [{ side: "a", kind: "head", occurred_at: null }, { side: "a", kind: "head", occurred_at: null }, { side: "a", kind: "torso", occurred_at: null }], score_a: -1, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const save = vi.fn(async () => {});
   const mutatePenalty = vi.fn(async () => {});
@@ -66,7 +66,7 @@ it("applies, adjusts and removes a fighter's card deductions before saving", asy
   fireEvent.click(screen.getByRole("button", { name: "Amarelo −2 para Felipe (atleta A)" }));
   await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
     action: "create",
-    body: { competitor_id: 1, match_id: 1, color: "yellow", deduction: 2, context: null },
+    body: expect.objectContaining({ competitor_id: 1, match_id: 1, color: "yellow", deduction: 2, context: null, occurred_at: expect.any(String) }),
   }));
   const recordedCards = screen.getByRole("heading", { name: "Cartões registrados" }).closest(".bc-penalties-log") as HTMLElement;
   fireEvent.click(within(recordedCards).getAllByRole("button", { name: "Editar penalidade" })[0]);
@@ -173,13 +173,16 @@ it("keeps the public results visible during a background refresh and displays ne
 });
 
 it("uses the configured match duration for regular and tie-break rounds", () => {
-  const match = { id: 1, a: 1, b: 2, exchanges: [{ side: "a", kind: "limbs", seconds: 150 }], score_a: 1, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+  const startedAt = new Date().toISOString();
+  const occurredAt = new Date(Date.parse(startedAt) + 150_000).toISOString();
+  const match = { id: 1, a: 1, b: 2, started_at: startedAt, exchanges: [{ side: "a", kind: "limbs", occurred_at: occurredAt }], score_a: 1, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const props = { m: match, round, names: { 1: "Ana", 2: "Bia" }, clubs: {}, admin: true, act: vi.fn(async () => {}), busy: false, close: () => {}, points: { limbs: 1, torso: 3, head: 3 }, timeLimit: 240 };
   const { rerender } = render(<MatchDetail {...props} phase="qualification" />);
-  expect(screen.getByLabelText("Tempo do assalto 1 em segundos")).toHaveAttribute("max", "240");
+  expect(screen.getByRole("timer")).toHaveTextContent("4:00");
+  expect(screen.getByLabelText("Tempo do assalto 1, segundos desde o início")).toHaveValue("150");
   rerender(<MatchDetail {...props} phase="qualification_ties" />);
-  expect(screen.getByLabelText("Tempo do assalto 1 em segundos")).toHaveAttribute("max", "240");
+  expect(screen.getByRole("timer")).toHaveTextContent("4:00");
 });
 
 it("reopens a confirmed match and keeps audience penalty context private", async () => {
@@ -246,8 +249,8 @@ it("requires new permission to replace an authorized link but none to remove it"
 
 it.each(["final_ties", "tag_ties"] as const)("confirms a %s match decided past the exchange limit without expired time", phase => {
   const exchanges = [
-    ...Array.from({ length: 7 }, () => ({ side: "none", kind: "none", seconds: null })),
-    { side: "a", kind: "head", seconds: null },
+    ...Array.from({ length: 7 }, () => ({ side: "none", kind: "none", occurred_at: null })),
+    { side: "a", kind: "head", occurred_at: null },
   ];
   const match = { id: 1, a: 1, b: 2, exchanges, score_a: 3, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true, max_exchanges_per_match: 7 } as Round;
@@ -350,14 +353,14 @@ it("shows localized match errors instead of backend details", async () => {
   const { LanguageProvider } = await import("@/components/language-provider");
   const { CompetitionRequestError } = await import("@/features/brackets/api/competition");
   window.localStorage.setItem("registrationLanguage", "en");
-  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" };
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", started_at: "2027-03-01T10:00:00.000Z" };
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true };
   const act = vi.fn().mockRejectedValue(new CompetitionRequestError("Match not found.", 409));
   render(<LanguageProvider><MemoryRouter><MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Ana", 2: "Bob" }} clubs={{ 1: "A", 2: "B" }} admin act={act} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} /></MemoryRouter></LanguageProvider>);
   expect(screen.getByRole("heading", { name: "Match details" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Exchanges" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Restart exchange" }));
-  expect(screen.getByLabelText("Exchange 1 time in seconds")).toBeInTheDocument();
+  expect(screen.getByLabelText("Exchange 1 time, seconds from start")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Remove exchange 1" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Save provisional score" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Match not found.");

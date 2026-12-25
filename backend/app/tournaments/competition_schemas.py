@@ -1,7 +1,7 @@
 """Inputs to staff competition actions."""
 
 from typing import Annotated, Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
 class StrictModel(BaseModel):
@@ -11,7 +11,7 @@ class StrictModel(BaseModel):
 class MatchExchangeInput(StrictModel):
     side: Literal["a", "b", "none"]
     kind: Literal["limbs", "torso", "head", "control", "none", "inconclusive"]
-    seconds: int | None = Field(default=None, ge=0)
+    occurred_at: AwareDatetime | None = None
 
 
 class ManualParticipant(StrictModel):
@@ -96,6 +96,7 @@ class PenaltyWrite(StrictModel):
         "qualification", "finals", "qualification_ties", "final_ties", "tag_ties"
     ] | None = None
     context: str | None = Field(default=None, max_length=2000)
+    occurred_at: AwareDatetime | None = None
 
 
 class PenaltyDelete(StrictModel):

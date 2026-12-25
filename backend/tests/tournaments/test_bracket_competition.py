@@ -36,7 +36,7 @@ def finish_round(s, r):
             s,
             m,
             {
-                "exchanges": [{"side": "a", "kind": "head", "seconds": 10}],
+                "exchanges": [{"side": "a", "kind": "head"}],
                 "confirmed": True,
                 "time_expired": True,
                 "outcome": "normal",
@@ -256,9 +256,9 @@ def test_provisional_score_updates_and_confirmed_result_is_locked():
     m = s["qualification"][0]["matches"][0]
     draft = {
         "exchanges": [
-            {"side": "a", "kind": "torso", "seconds": None},
-            {"side": "a", "kind": "torso", "seconds": None},
-            {"side": "b", "kind": "limbs", "seconds": None},
+            {"side": "a", "kind": "torso"},
+            {"side": "a", "kind": "torso"},
+            {"side": "b", "kind": "limbs"},
         ],
         "confirmed": False,
         "time_expired": False,
@@ -404,13 +404,13 @@ def test_tied_deciding_match_continues_past_the_ordinary_limit():
     match = e.match(0, 1)
     match["id"] = 1
     exchanges = [
-        {"side": "a", "kind": "limbs", "seconds": 1},
-        {"side": "b", "kind": "limbs", "seconds": 2},
-        {"side": "a", "kind": "limbs", "seconds": 3},
-        {"side": "b", "kind": "limbs", "seconds": 4},
-        {"side": "a", "kind": "limbs", "seconds": 5},
-        {"side": "b", "kind": "limbs", "seconds": 6},
-        {"side": "none", "kind": "none", "seconds": 7},
+        {"side": "a", "kind": "limbs"},
+        {"side": "b", "kind": "limbs"},
+        {"side": "a", "kind": "limbs"},
+        {"side": "b", "kind": "limbs"},
+        {"side": "a", "kind": "limbs"},
+        {"side": "b", "kind": "limbs"},
+        {"side": "none", "kind": "none"},
     ]
     with pytest.raises(e.CompetitionError, match="scores differ"):
         e.score_match(
@@ -424,7 +424,7 @@ def test_tied_deciding_match_continues_past_the_ordinary_limit():
                 "video": "",
             },
         )
-    exchanges.append({"side": "a", "kind": "limbs", "seconds": 8})
+    exchanges.append({"side": "a", "kind": "limbs"})
     e.score_match(
         {**s, "deciding_match": True},
         match,

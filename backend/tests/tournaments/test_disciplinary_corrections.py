@@ -66,7 +66,7 @@ def _save(act, body, match, **extra):
     started = act(action="start_match", **_round_args(body, match_id=match["id"]))
     payload = {
         "match_id": match["id"],
-        "exchanges": [{"side": "b", "kind": "head", "seconds": 10}],
+        "exchanges": [{"side": "b", "kind": "head"}],
         "time_expired": True,
         "confirmed": True,
         **extra,
@@ -149,10 +149,10 @@ def test_yellow_after_a_continued_deciding_match_still_saves():
     s = e.new_state({"head": 3, "torso": 2, "limbs": 1})
     m = {**e.match(1, 2), "id": 1}
     exchanges = [
-        {"side": side, "kind": "head", "seconds": n}
+        {"side": side, "kind": "head"}
         for n, side in enumerate("ababab", 1)
     ]
-    exchanges += [{"side": "none", "kind": "none", "seconds": n} for n in (7, 130)]
+    exchanges += [{"side": "none", "kind": "none"} for n in (7, 130)]
     s["penalties"] = [
         {
             "id": 1,

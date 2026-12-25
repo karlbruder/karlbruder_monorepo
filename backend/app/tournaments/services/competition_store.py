@@ -372,6 +372,7 @@ def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dic
             "color": penalty.color,
             "deduction": penalty.deduction,
             "context": penalty.context,
+            "occurred_at": penalty.occurred_at,
             "issued_by_user_id": (
                 str(penalty.issued_by_user_id) if penalty.issued_by_user_id else None
             ),
@@ -502,7 +503,7 @@ def _match_from_row(
             {
                 "side": exchange.side,
                 "kind": exchange.kind,
-                "seconds": exchange.seconds,
+                "occurred_at": exchange.occurred_at,
                 "points": exchange.points,
                 "number": exchange.number,
             }
@@ -802,7 +803,7 @@ def _save_phases(session: Session, bracket: Bracket, state: dict) -> None:
                         match_id=match.id, number=number
                     )
                     exchange.side, exchange.kind = action["side"], action["kind"]
-                    exchange.seconds = action.get("seconds")
+                    exchange.occurred_at = action.get("occurred_at")
                     exchange.points = action.get("points", 0)
                     session.add(exchange)
     if new_matches:

@@ -371,16 +371,7 @@ def apply_competition_action(
                     ):
                         engine.fail("Confirm authorization to publish the video.")
                     round_points = r.get("points") or points
-                    round_duration = (
-                        r.get("match_time_limit_seconds")
-                        or option["match_time_limit_seconds"]
-                    )
                     deciding = p.phase in ("final_ties", "tag_ties")
-                    if not deciding and any(
-                        exchange.seconds is not None and exchange.seconds > round_duration
-                        for exchange in p.exchanges
-                    ):
-                        engine.fail("The recorded time exceeds the match duration.")
                     outcome = p.outcome
                     if p.neither_can_continue:
                         outcome = "both_absent"

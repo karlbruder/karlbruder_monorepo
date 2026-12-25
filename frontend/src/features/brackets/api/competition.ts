@@ -44,6 +44,7 @@ export type Penalty = {
   deduction: number | null;
   context?: string | null;
   issued_by_user_id?: string | null;
+  occurred_at?: string | null;
 };
 export type PenaltyWrite = {
   revision: number;
@@ -53,6 +54,7 @@ export type PenaltyWrite = {
   match_id?: number | null;
   phase?: Phase | null;
   context?: string | null;
+  occurred_at?: string | null;
 };
 export type Standing = Participant & {
   display_rank?: number | null;
@@ -71,7 +73,7 @@ export type Standing = Participant & {
 export type MatchExchange = {
   side: "a" | "b" | "none";
   kind: "limbs" | "torso" | "head" | "control" | "none" | "inconclusive";
-  seconds: number | null;
+  occurred_at?: string | null;
   points?: number;
   number?: number;
 };

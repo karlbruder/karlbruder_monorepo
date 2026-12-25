@@ -81,9 +81,74 @@ it("does not auto-check expiry before the original duration", () => {
 it("freezes the countdown at the saved finish", () => {
   vi.setSystemTime(new Date("2027-03-01T10:20:00.000Z"));
   scoring({
-    ...unstarted, exchanges: [{ side: "a", kind: "head", seconds: null, points: 3, number: 1 }], score_a: 3,
+    ...unstarted, exchanges: [{ side: "a", kind: "head", occurred_at: null, points: 3, number: 1 }], score_a: 3,
     confirmed: true, started_at: started, finished_at: "2027-03-01T10:01:30.000Z",
   });
   expect(screen.getByRole("timer")).toHaveTextContent("1:30");
   expect(screen.queryByRole("button", { name: "+10s" })).not.toBeInTheDocument();
+});
+
+it("stamps an exchange with its click time even when the save is still pending", () => {
+  const act = vi.fn(() => new Promise<void>(() => {}));
+  scoring({ ...unstarted, started_at: started }, act);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Cabeça/ })[0]);
+  vi.setSystemTime(new Date("2027-03-01T10:05:00.000Z"));
+  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  expect(act).toHaveBeenCalledWith(expect.objectContaining({
+    action: "save_match",
+    exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T10:00:30.000Z" }],
+  }));
+});
+
+it("sends an offset correction as the matching instant and an empty field as unknown", () => {
+  const act = vi.fn(async () => {});
+  scoring({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T10:00:50.000Z" }] }, act);
+  const time = screen.getByRole("textbox", { name: "Tempo do assalto 1, segundos desde o início" });
+  expect(time).toHaveValue("50");
+  fireEvent.change(time, { target: { value: "65" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  expect(act).toHaveBeenLastCalledWith(expect.objectContaining({
+    exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T10:01:05.000Z" }],
+  }));
+  fireEvent.change(time, { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  expect(act).toHaveBeenLastCalledWith(expect.objectContaining({
+    exchanges: [{ side: "a", kind: "head", occurred_at: null }],
+  }));
+});
+
+it("accepts a negative offset before the start", () => {
+  const act = vi.fn(async () => {});
+  scoring({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T10:00:50.000Z" }] }, act);
+  const time = screen.getByRole("textbox", { name: "Tempo do assalto 1, segundos desde o início" });
+  fireEvent.change(time, { target: { value: "-5" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  expect(act).toHaveBeenLastCalledWith(expect.objectContaining({
+    exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T09:59:55.000Z" }],
+  }));
+});
+
+it("does not treat a server-formatted time with the same instant as an unsaved change", () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  const match = { ...unstarted, started_at: started, exchanges: [{ side: "a" as const, kind: "head" as const, occurred_at: "2027-03-01T10:00:50.000Z" }] };
+  const { rerender } = render(<LanguageProvider><MatchDetail m={match} round={roundOf(match)} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={() => {}} points={points} /></LanguageProvider>);
+  rerender(<LanguageProvider><MatchDetail m={{ ...match, exchanges: [{ ...match.exchanges[0], occurred_at: "2027-03-01T10:00:50+00:00" }] }} round={roundOf(match)} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={() => {}} points={points} /></LanguageProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes da luta" }));
+  expect(confirm).not.toHaveBeenCalled();
+});
+
+it("keeps a card's first click time when its retry follows a failed save", async () => {
+  vi.setSystemTime(new Date("2027-03-01T10:00:30.000Z"));
+  const mutatePenalty = vi.fn().mockRejectedValueOnce(new Error("network")).mockResolvedValue(undefined);
+  const match = { ...unstarted, started_at: started };
+  render(<LanguageProvider><MatchDetail m={match} round={roundOf(match)} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={() => {}} points={points} penalties={[]} mutatePenalty={mutatePenalty} /></LanguageProvider>);
+  const warning = screen.getByRole("button", { name: "Aviso para Felipe (atleta A)" });
+  fireEvent.click(warning);
+  await reactAct(async () => {});
+  vi.setSystemTime(new Date("2027-03-01T10:02:00.000Z"));
+  fireEvent.click(warning);
+  await reactAct(async () => {});
+  expect(mutatePenalty).toHaveBeenCalledTimes(2);
+  expect(mutatePenalty.mock.calls[0][0].body.occurred_at).toBe("2027-03-01T10:00:30.000Z");
+  expect(mutatePenalty.mock.calls[1][0].body.occurred_at).toBe("2027-03-01T10:00:30.000Z");
 });

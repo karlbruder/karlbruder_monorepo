@@ -3,14 +3,19 @@ import { useTranslation } from "react-i18next";
 import { EditDialog } from "@/components/edit-dialog";
 import type { Penalty, Phase } from "@/features/brackets/api/competition";
 import type { PenaltyChange } from "@/features/brackets/components/match-penalty-list";
+import { OffsetTimeInput } from "@/features/brackets/components/offset-time-input";
 
-export function PenaltyEditDialog({ penalty, athlete, phase, busy, onClose, mutatePenalty }: {
-  penalty: Penalty; athlete: string; phase?: Phase | null; busy: boolean;
+export type PenaltyTiming = { startedAt: string | null; locked: boolean };
+
+export function PenaltyEditDialog({ penalty, athlete, phase, timing, busy, onClose, mutatePenalty }: {
+  penalty: Penalty; athlete: string; phase?: Phase | null; timing?: PenaltyTiming; busy: boolean;
   onClose: () => void; mutatePenalty: (change: PenaltyChange) => Promise<unknown>;
 }) {
   const { t: tr } = useTranslation("competition");
   const [deduction, setDeduction] = useState(penalty.deduction ?? 1);
   const [context, setContext] = useState(penalty.context ?? "");
+  const [occurredAt, setOccurredAt] = useState(penalty.occurred_at ?? null);
+  const [timeChanged, setTimeChanged] = useState(false);
   const hasDeduction = penalty.color === "yellow" || penalty.color === "red";
   return <EditDialog title={tr("editPenalty")} closeLabel={tr("cancelPenaltyEdit")} busy={busy} onClose={onClose}>
     <form className="bc-fields bc-penalty-edit" onSubmit={event => {
@@ -18,6 +23,7 @@ export function PenaltyEditDialog({ penalty, athlete, phase, busy, onClose, muta
       void mutatePenalty({ action: "update", penaltyId: penalty.id, body: {
         competitor_id: penalty.competitor_id, match_id: penalty.match_id, phase: phase ?? null,
         color: penalty.color, deduction: hasDeduction ? deduction : null, context: context.trim() || null,
+        ...(timeChanged ? { occurred_at: occurredAt } : {}),
       } }).then(onClose).catch(() => {});
     }}>
       <p>{athlete}</p>
@@ -25,6 +31,16 @@ export function PenaltyEditDialog({ penalty, athlete, phase, busy, onClose, muta
         <input type="number" min={-3} max={-1} step={1} value={-deduction} disabled={busy}
           onChange={event => { const value = Number(event.target.value); if (value >= -3 && value <= -1) setDeduction(-value); }} />
       </label>}
+      {timing && <>
+        <OffsetTimeInput
+          label={tr("cardTimeAria", { athlete })}
+          startedAt={timing.startedAt}
+          occurredAt={occurredAt}
+          disabled={busy || timing.locked}
+          onChange={value => { setTimeChanged(true); setOccurredAt(value); }}
+        />
+        {timing.locked && <p className="bc-muted">{tr("penaltyTimeLockedHelp")}</p>}
+      </>}
       <label>{tr("privatePenaltyContext")}
         <textarea value={context} disabled={busy} maxLength={2000} onChange={event => setContext(event.target.value)} />
       </label>

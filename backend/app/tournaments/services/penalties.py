@@ -150,12 +150,21 @@ def _mutate_penalty(
                 ):
                     fail("Only the deduction and private context can be edited.")
                 sporting_change = penalty.deduction != payload.deduction
+                if (
+                    "occurred_at" in payload.model_fields_set
+                    and payload.occurred_at != penalty.occurred_at
+                    and match is not None
+                    and _match_is_confirmed(state, match.id)
+                ):
+                    fail("The result is confirmed. Reopen the match before changing a card time.")
             penalty.competitor_id = competitor.id
             penalty.match_id = match.id if match is not None else None
             penalty.phase_id = phase.id if phase is not None else None
             penalty.color = payload.color
             penalty.deduction = payload.deduction
             penalty.context = payload.context
+            if penalty_id is None or "occurred_at" in payload.model_fields_set:
+                penalty.occurred_at = payload.occurred_at
             session.flush()
             match_id = penalty.match_id
             competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
@@ -205,6 +214,11 @@ def _match_has_clock_or_result(state, match_id: int) -> bool:
         or match["exchanges"]
         or match["confirmed"]
     )
+
+
+def _match_is_confirmed(state, match_id: int) -> bool:
+    match = _state_match(state, match_id)
+    return match is not None and bool(match["confirmed"])
 
 
 def _state_match(state, match_id: int):

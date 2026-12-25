@@ -1,4 +1,6 @@
-"""Configured regular match durations govern recorded timestamps."""
+"""Configured regular match durations govern the displayed limit, not recorded card or exchange times."""
+
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -23,20 +25,14 @@ def test_match_duration_requires_a_positive_integer(value):
         TournamentModality(modality="longsword", points={"limbs": 1, "torso": 3, "head": 3}, match_time_limit_seconds=value)
 
 
-@pytest.mark.parametrize("limit,phase,seconds,expected", [
-    (180, "qualification", 120, 200), (180, "qualification", 150, 200),
-    (180, "qualification", 180, 200), (180, "qualification", 181, 409),
-    (240, "finals", 240, 200), (240, "finals", 241, 409),
-    (180, "qualification_ties", 180, 200), (180, "qualification_ties", 181, 409),
-    (180, "final_ties", 181, 200), (180, "tag_ties", 181, 200),
-])
-def test_recorded_time_respects_modality_limit_for_regular_matches(setup, limit, phase, seconds, expected):
+@pytest.mark.parametrize("phase", ["qualification", "finals", "qualification_ties", "final_ties", "tag_ties"])
+def test_exchange_time_beyond_the_modality_limit_is_kept(setup, phase):
     client, key, session, _ = setup
     tournament_id = _create_event(client, key, competitor_capacity=8)
     tournament = session.get(Tournament, tournament_id)
     replace_bracket_settings(session, tournament, {
         "qualification_format": "swiss", "finals_format": "round_robin",
-        "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}, "match_time_limit_seconds": limit}],
+        "modalities": [{"modality": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}, "match_time_limit_seconds": 180}],
     })
     state = engine.new_state({"limbs": 1, "torso": 3, "head": 3})
     state["participants"] = [{"id": name, "name": name, "club": name, "active": True} for name in ("a", "b")]
@@ -49,17 +45,17 @@ def test_recorded_time_respects_modality_limit_for_regular_matches(setup, limit,
     start_matches(session, [match["id"]])
     path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
     headers = _headers(key, role="admin")
+    occurred = datetime(2027, 3, 1, 10, 9, tzinfo=UTC)
     response = client.post(path + "/actions", headers=headers, json={
         "action": "save_match", "revision": 0, "phase": phase, "round_number": 1,
-        "match_id": match["id"], "exchanges": [{"side": "a", "kind": "limbs", "seconds": seconds}],
+        "match_id": match["id"], "exchanges": [{"side": "a", "kind": "limbs", "occurred_at": occurred.isoformat()}],
     })
-    assert response.status_code == expected, response.text
-    if expected == 409:
-        assert response.json()["detail"] == "The recorded time exceeds the match duration."
+    assert response.status_code == 200, response.text
     saved = client.get(path, headers=headers).json()
-    assert saved["modalities"][0]["match_time_limit_seconds"] == limit
-    assert saved["revision"] == (1 if expected == 200 else 0)
-    assert saved["state"][phase][0]["matches"][0]["exchanges"] == ([{"side": "a", "kind": "limbs", "seconds": seconds, "points": 1, "number": 1}] if expected == 200 else [])
+    assert saved["modalities"][0]["match_time_limit_seconds"] == 180
+    exchange = saved["state"][phase][0]["matches"][0]["exchanges"][0]
+    assert datetime.fromisoformat(exchange["occurred_at"]) == occurred
+    assert exchange["points"] == 1
 
 
 def test_existing_modality_defaults_to_180_seconds():
