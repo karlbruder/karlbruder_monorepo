@@ -325,7 +325,7 @@ it("asks before closing a match with unsaved scoring changes", () => {
   const close = vi.fn();
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={close} points={{ limbs: 1, torso: 2, head: 3 }} />);
-  fireEvent.click(screen.getByRole("button", { name: "Reiniciar assalto" }));
+  fireEvent.click(screen.getByRole("button", { name: "Inconclusivo" }));
   fireEvent.click(screen.getByRole("button", { name: /Voltar à competição/ }));
   expect(confirm).toHaveBeenCalled();
   expect(close).not.toHaveBeenCalled();
@@ -361,7 +361,7 @@ it("shows localized match errors instead of backend details", async () => {
   render(<LanguageProvider><MemoryRouter><MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Ana", 2: "Bob" }} clubs={{ 1: "A", 2: "B" }} admin act={act} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} /></MemoryRouter></LanguageProvider>);
   expect(screen.getByRole("heading", { name: "Match details" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Exchanges" })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Restart exchange" }));
+  fireEvent.click(screen.getByRole("button", { name: "Inconclusive" }));
   fireEvent.click(screen.getByRole("button", { name: "Edit exchange 1" }));
   expect(screen.getByLabelText("Exchange 1 time, seconds from start")).toBeInTheDocument();
   fireEvent.click(screen.getAllByRole("button", { name: "Cancel edit" })[0]);

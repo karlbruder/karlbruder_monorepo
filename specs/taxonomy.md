@@ -25,7 +25,7 @@ These names are the shared vocabulary for the rest of the specifications.
 | Phase | A part of a discipline’s bracket, such as qualification or finals. Each can have a separate tie-break phase. |
 | Round | One numbered group of matches in a phase, possibly with a bye. Numbering starts again in each phase. |
 | Match | One contest between two competitors. Use *match* in English and *luta* in Portuguese. A source may call a match a *bout*. |
-| Exchange | One recorded action within a match. Use *exchange* in English and *assalto* in Portuguese. Inconclusive exchanges stay in the history without counting toward the limit. |
+| Exchange | One recorded action within a match. Use *exchange* in English and *assalto* in Portuguese. Every recorded exchange counts toward the limit, including doubles, afterblows, inconclusive actions and ringouts. |
 | Ruleset | Scoring, duration, and ending conditions for matches in a tournament discipline |
 | Bracket | The arrangement of phases, rounds, pairing, standings, and advancement for one tournament discipline |
 | Arena | A competition area with a required number and optional name. Use Arena in product copy. Matches are balanced across selected Arenas under [TC-008/009](tournaments/competition.md#arenas-organization-and-calls) |

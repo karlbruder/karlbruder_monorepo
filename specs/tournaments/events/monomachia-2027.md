@@ -110,8 +110,8 @@ The full Plus package contents are not yet provided. See [organizer decisions on
 The [regulation, v3](../../../docs/monomachia-2027/Regulamento%20do%20Torneio%20-%20Momomachia%202027%20(v3).pdf), dated 23 December 2026, governs this edition subject to the organizer decisions below.
 
 - **MONO-006:** Configure 60 competitor places and **set the Swiss target to seven rounds**. Organizers aim to complete at least six and plan seven to give athletes more opportunities to compete. Six is an operational goal. Staff can explicitly end qualification early under [TC-011](../competition.md#rules). Four eligible athletes advance to a six-match round-robin final over three rounds.
-- **MONO-007:** Apply the scoring table below (December regulation, v3, pp. 11 and 14–15). A scoring exchange credits one athlete. Doubles and afterblows score zero. A restart after a ringout consumes no valid exchange. In close combat or grappling, the judge decides whether a valid hit occurred within three seconds and scores it by target. Warnings may apply independently to either athlete, both or neither.
-- **MONO-008:** The ordinary limits are seven valid exchanges or 120 seconds, whichever comes first. See the deciding-match table and MONO-AC-016 and MONO-AC-031 for tied matches. Start timing at the first Fight command (LUTEM). The application clock has no pause and is separate from the judge's pauses. An ordinary Halt (ALTO) between exchanges leaves the clock running. The judge pauses time for leaving the Arena, equipment failure, falls, injury, illness, withdrawal or other safety interruptions and decides when to resume. A ringout restarts the same exchange. Organizers verbally call the current athletes and announce who fights next. See the December regulation, v3, pp. 13–15 and 22.
+- **MONO-007:** Apply the scoring table below (December regulation, v3, pp. 11 and 14–15). A scoring exchange credits one athlete. Doubles, afterblows, unresolved actions and ringouts score zero and each consumes one exchange. In close combat or grappling, the judge decides whether a valid hit occurred within three seconds and scores it by target. Warnings may apply independently to either athlete, both or neither.
+- **MONO-008:** The ordinary limits are seven valid exchanges or 120 seconds, whichever comes first. See the deciding-match table and MONO-AC-016 and MONO-AC-031 for tied matches. Start timing at the first Fight command (LUTEM). The application clock has no pause and is separate from the judge's pauses. An ordinary Halt (ALTO) between exchanges leaves the clock running. The judge pauses time for leaving the Arena, equipment failure, falls, injury, illness, withdrawal or other safety interruptions and decides when to resume. For application recording, a ringout is a completed zero-point exchange and consumes one exchange under the organizer clarification below. Organizers verbally call the current athletes and announce who fights next. See the December regulation, v3, pp. 13–15 and 22.
 - **MONO-009:** For an ordinary ending, compare net match scores after yellow-card deductions. The higher score wins and equal scores remain a draw. Negative scores are valid. A judge-declared absence decides the winner independently of the score. Apply MONO-015 if an athlete cannot continue. Cancellation alone creates no sporting outcome. Result confirmation remains a separate staff action under TC-017.
 - **MONO-010:** Record verbal warnings for minor, unintentional, non-recurring faults. They carry no deduction. Judges assess severity, intent and repetition. No number of warnings or cards automatically triggers another sanction.
 - **MONO-011:** Each yellow card deducts an integer from 1 to 3 match points. Deductions accumulate and may leave a negative score. A red card during a match immediately ends it in defeat for the offender, even if leading. The judge also deducts an integer from 1 to 3 ranking points. The ranking total can become negative. Apply MONO-015 to the opponent and MONO-033 outside a match.
@@ -150,6 +150,7 @@ The following organizer decisions clarify or extend the [regulation, v3, pp. 6�
 
 | Topic | December regulation | Monomachia 2027 operating rule |
 | --- | --- | --- |
+| Zero-point exchanges (p. 15) | Ringout orders a restart of the exchange. Doubles, afterblows and unresolved close combat award no points. | Organizer clarification of 25 December: record each outcome separately and count each once toward the exchange limit. Do not expose a separate non-counting restart action. |
 | Swiss rounds | Round up log₂ of the entrant count. At 60 entrants this gives six rounds. | Staff override the six-round capacity default with seven, even with a smaller field. |
 | Rematches (pp. 6–7) | No repeat opponents during qualification. | Staff use repeat-free pairing. If no repeat-free schedule can be established, staff may authorize an exception for that draw only after a warning under [TC-031](../competition.md#swiss-pairings-and-club-preferences). |
 | Final pairing (pp. 7–8) | First blood helps break Swiss pairing ties. Finals use qualification positions. | Use first blood for seed order only after qualification is settled. |
@@ -164,8 +165,11 @@ The following organizer decisions clarify or extend the [regulation, v3, pp. 6�
 | Ponto Membros (hands, arms or legs) | A or B | 1 to that side | Yes |
 | Ponto Alvo (head, neck or torso) | A or B | 3 to that side | Yes |
 | Ponto Controle | A or B | 3 to that side | Yes |
-| Sem Pontuação | Neither | 0 | Yes |
-| Inconclusivo | Neither | 0 | No |
+| Double | Neither | 0 | Yes |
+| Afterblow | Neither | 0 | Yes |
+| Inconclusivo / unresolved action | Neither | 0 | Yes |
+| Ringout | Neither | 0 | Yes |
+| Legacy Sem Pontuação | Neither | 0 | Yes |
 
 ### Ranking and discipline examples
 
@@ -195,7 +199,7 @@ The following organizer decisions clarify or extend the [regulation, v3, pp. 6�
 - **MONO-AC-003:** Submission produces a registration number and the correct non-confirmed initial status.
 - **MONO-AC-004:** Event-specific eligibility and terms use the final configured versions and preserve acceptance evidence.
 - **MONO-AC-005:** Capacity 60 gives a default of six rounds. With the staff target set to seven, the event shows seven planned rounds even if only 30 competitors start. A withdrawal leaves the target unchanged.
-- **MONO-AC-006:** A limb hit, a deep target hit and a control hit award 1, 3 and 3 points. A no-score exchange adds one valid exchange. A ringout restart adds neither a point nor a valid exchange.
+- **MONO-AC-006:** A limb hit, a deep target hit and a control hit award 1, 3 and 3 points. A no-score exchange adds one valid exchange. Double, afterblow, inconclusive and ringout actions each have a dedicated button, award zero points and consume one exchange. An ordinary eighth entry is rejected.
 - **MONO-AC-007:** Ordinary matches end for review at 120 seconds or seven valid exchanges. Ordinary stops keep time running. Judge-controlled interruptions pause it.
 - **MONO-AC-008:** Given equal or negative net scores, when confirming an ordinary result, then equality is a draw and the greater score wins without truncating negatives or inventing first blood.
 - **MONO-AC-009:** Verbal warnings preserve history without a deduction or automatic promotion.

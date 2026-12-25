@@ -285,3 +285,18 @@ it("keeps private card reasons and editing controls out of the audience's combin
   expect(within(table).queryByRole("button")).not.toBeInTheDocument();
   expect(within(table).getAllByRole("row")[2]).toHaveTextContent("Cartão amarelo");
 });
+
+it.each([
+  ["Double", "double"], ["Afterblow", "afterblow"], ["Inconclusivo", "inconclusive"], ["Ringout", "ringout"],
+])("records %s as a zero-point exchange that reaches and respects the limit", (label, kind) => {
+  const act = vi.fn(async () => {});
+  const match = { ...unstarted, started_at: started, exchanges: Array.from({ length: 6 }, () => ({ side: "none" as const, kind: "none" as const, occurred_at: started })) };
+  scoring(match, act);
+  fireEvent.click(screen.getByRole("button", { name: label }));
+  expect(screen.getByText("7 de 7 assaltos")).toBeInTheDocument();
+  for (const name of ["Double", "Afterblow", "Inconclusivo", "Ringout"]) expect(screen.getByRole("button", { name })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Reiniciar assalto" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Confirmar resultado" })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  expect(act).toHaveBeenCalledWith(expect.objectContaining({ exchanges: [...match.exchanges, { side: "none", kind, occurred_at: "2027-03-01T10:00:30.000Z" }] }));
+});

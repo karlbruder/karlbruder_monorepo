@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { EditDialog } from "@/components/edit-dialog";
 import type { MatchExchange } from "@/features/brackets/api/competition";
 import { OffsetTimeInput } from "@/features/brackets/components/offset-time-input";
-import { exchangeKinds } from "@/features/brackets/utils/competition-view";
+import { exchangeKinds, isScorelessExchangeKind } from "@/features/brackets/utils/competition-view";
 
 export function ExchangeEditDialog({ exchange, number, names, startedAt, busy, pointsFor, onApply, onClose }: {
   exchange: MatchExchange;
@@ -17,7 +17,7 @@ export function ExchangeEditDialog({ exchange, number, names, startedAt, busy, p
 }) {
   const { t } = useTranslation("competition");
   const [draft, setDraft] = useState(exchange);
-  const scoring = draft.kind !== "none" && draft.kind !== "inconclusive";
+  const scoring = !isScorelessExchangeKind(draft.kind);
   return <EditDialog title={t("editExchangeTitle", { number })} closeLabel={t("cancelExchangeEdit")} busy={busy} onClose={onClose}>
     <form className="bc-fields bc-exchange-edit" onSubmit={event => {
       event.preventDefault();
@@ -28,7 +28,7 @@ export function ExchangeEditDialog({ exchange, number, names, startedAt, busy, p
       <label>{t("exchangeTarget")}
         <select value={draft.kind} disabled={busy} onChange={event => {
           const kind = event.target.value as MatchExchange["kind"];
-          setDraft(current => ({ ...current, kind, side: kind === "none" || kind === "inconclusive" ? "none" : current.side === "none" ? "a" : current.side }));
+          setDraft(current => ({ ...current, kind, side: isScorelessExchangeKind(kind) ? "none" : current.side === "none" ? "a" : current.side }));
         }}>
           {(Object.keys(exchangeKinds) as MatchExchange["kind"][]).map(kind => <option key={kind} value={kind}>{t(exchangeKinds[kind])}</option>)}
         </select>

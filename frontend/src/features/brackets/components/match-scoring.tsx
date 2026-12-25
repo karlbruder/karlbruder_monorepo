@@ -6,7 +6,7 @@ import { AthleteIdentity } from "@/features/brackets/components/athlete-identity
 import { MatchPenaltyList, type PenaltyChange } from "@/features/brackets/components/match-penalty-list";
 import { matchResult } from "@/features/brackets/utils/match-result";
 import { interruptingCompetitorIds, netMatchScore, yellowDeduction } from "@/features/brackets/utils/penalty-effects";
-import { exchangeKinds, clubLabel, phaseLabel, type Act } from "@/features/brackets/utils/competition-view";
+import { exchangeKinds, clubLabel, phaseLabel, isScorelessExchangeKind, scorelessExchangeKinds, type Act } from "@/features/brackets/utils/competition-view";
 import { MatchClock } from "@/features/brackets/components/match-clock";
 import { MatchTiming } from "@/features/brackets/components/match-timing";
 import { elapsedSeconds, hasReachedDuration } from "@/features/brackets/utils/match-clock";
@@ -56,10 +56,10 @@ export function MatchScoring({
   const canScore = started || m.exchanges.length > 0 || m.confirmed;
   const limit = round.max_exchanges_per_match ?? 7;
   const control = round.control_points ?? 3;
-  const pts = (exchange: MatchExchange) => (exchange.kind === "none" || exchange.kind === "inconclusive") ? 0 : exchange.kind === "control" ? control : points[exchange.kind];
+  const pts = (exchange: MatchExchange) => isScorelessExchangeKind(exchange.kind) ? 0 : exchange.kind === "control" ? control : points[exchange.kind];
   const update = (index: number, patch: Partial<MatchExchange>) => { setFeedback(null); setExchanges(old => old.map((item, i) => i === index ? { ...item, ...patch } : item)); };
   const score = (side: "a" | "b") => netMatchScore(exchanges, side, points, control, yellowDeduction(penalties, m.id, m[side]));
-  const counted = exchanges.filter(exchange => exchange.kind !== "inconclusive").length;
+  const counted = exchanges.length;
   const interrupted = interruptingCompetitorIds(penalties, m);
   const deciding = phase === "final_ties" || phase === "tag_ties";
   const canConfirm = outcome !== "normal" || interrupted.size === 1 || expired || counted === limit
@@ -259,7 +259,7 @@ export function MatchScoring({
             <div className="bc-quick-grid">
               {(["a", "b"] as const).map(side => <div className={`bc-quick-side bc-quick-${side}`} key={side}><AthleteIdentity name={names[m[side]]} club={clubs[m[side]]} /><div className="bc-quick-buttons">{(["limbs", "torso", "head", "control"] as const).map(kind => <button key={kind} type="button" className={`bc-add-${side}`} disabled={counted >= limit && !deciding} onClick={() => add(side, kind)}>{tr(exchangeKinds[kind])} <b>+{kind === "control" ? control : points[kind]}</b></button>)}</div></div>)}
             </div>
-            <div className="bc-neutral-actions"><button type="button" disabled={counted >= limit && !deciding} onClick={() => add("none", "none")}>{tr("noScore")}</button><button type="button" disabled={counted >= limit && !deciding} onClick={() => add("none", "inconclusive")}>{tr("restartExchange")}</button></div>
+            <div className="bc-neutral-actions">{scorelessExchangeKinds.map(kind => <button key={kind} type="button" disabled={counted >= limit && !deciding} onClick={() => add("none", kind)}>{tr(exchangeKinds[kind])}</button>)}</div>
           </fieldset>}
           {round.published && <div className="bc-detail-section">
           <MatchPenaltyList

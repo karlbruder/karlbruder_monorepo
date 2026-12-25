@@ -21,8 +21,17 @@ export const exchangeKinds: Record<MatchExchange["kind"], string> = {
   head: "head",
   control: "controlHit",
   none: "noScore",
-  inconclusive: "inconclusiveRestart",
+  inconclusive: "unresolvedExchange",
+  double: "doubleExchange",
+  afterblow: "afterblowExchange",
+  ringout: "ringoutExchange",
 };
+
+export const scorelessExchangeKinds = ["double", "afterblow", "inconclusive", "ringout"] as const;
+
+export function isScorelessExchangeKind(kind: MatchExchange["kind"]): kind is "none" | typeof scorelessExchangeKinds[number] {
+  return kind === "none" || kind === "double" || kind === "afterblow" || kind === "inconclusive" || kind === "ringout";
+}
 
 export const competitionAreas: { id: Tab; title: string; description: string; symbol: string }[] = [
   { id: "qualification", title: "qualificationPhase", description: "standingsRoundsAndMatches", symbol: "☷" },

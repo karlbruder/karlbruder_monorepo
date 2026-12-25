@@ -10,7 +10,7 @@ class StrictModel(BaseModel):
 
 class MatchExchangeInput(StrictModel):
     side: Literal["a", "b", "none"]
-    kind: Literal["limbs", "torso", "head", "control", "none", "inconclusive"]
+    kind: Literal["limbs", "torso", "head", "control", "none", "inconclusive", "double", "afterblow", "ringout"]
     occurred_at: AwareDatetime | None = None
 
 

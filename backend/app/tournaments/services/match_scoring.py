@@ -8,13 +8,16 @@ from .penalty_effects import (
 from .sporting_errors import fail
 
 
+SCORELESS_KINDS = frozenset({"none", "inconclusive", "double", "afterblow", "ringout"})
+
+
 def first_blood_competitor(match):
     exchanges = sorted(
         match.get("exchanges") or [],
         key=lambda item: item.get("number") or 0,
     )
     for item in exchanges:
-        if item.get("kind") in ("none", "inconclusive"):
+        if item.get("kind") in SCORELESS_KINDS:
             continue
         if (item.get("points") or 0) > 0 and item.get("side") in ("a", "b"):
             return match[item["side"]]
@@ -27,13 +30,13 @@ def score_match(state, m, data):
     limit = state.get("max_exchanges_per_match", 7)
     deciding = bool(state.get("deciding_match"))
     exchanges = data["exchanges"]
-    valid_count = sum(a["kind"] != "inconclusive" for a in exchanges)
+    valid_count = len(exchanges)
     if not deciding and valid_count > limit:
         fail("The exchange limit has been reached.")
     scores = [0, 0]
     first = None
     for index, item in enumerate(exchanges):
-        if item["kind"] in ("none", "inconclusive"):
+        if item["kind"] in SCORELESS_KINDS:
             if item["side"] != "none":
                 fail("A non-scoring exchange cannot have a winning side.")
             item["points"] = 0
@@ -89,10 +92,8 @@ def _reject_extra_deciding_play(state, match, exchanges, limit):
     scores = [0, 0]
     valid = 0
     for item in exchanges[:-1]:
-        if item["kind"] == "inconclusive":
-            continue
         valid += 1
-        if item["kind"] != "none":
+        if item["kind"] not in SCORELESS_KINDS:
             points = (
                 state.get("control_points", 3)
                 if item["kind"] == "control"
@@ -108,7 +109,7 @@ def rescore_saved_match(state, match, points, control_points):
     scores = [0, 0]
     first = None
     for item in match.get("exchanges") or []:
-        if item["kind"] in ("none", "inconclusive"):
+        if item["kind"] in SCORELESS_KINDS:
             continue
         awarded = control_points if item["kind"] == "control" else points[item["kind"]]
         pos = 0 if item["side"] == "a" else 1

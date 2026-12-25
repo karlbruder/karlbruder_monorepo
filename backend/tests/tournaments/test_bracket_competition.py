@@ -468,3 +468,31 @@ def test_remaining_final_tie_needs_a_staff_order():
         e.resolved_order(s, "finals")
     ordered = [row["id"] for row in e.resolved_order(s, "finals", [1, 0, 3, 2])]
     assert ordered[:2] == [1, 0]
+
+
+@pytest.mark.parametrize("kind", ["none", "inconclusive", "double", "afterblow", "ringout"])
+def test_every_scoreless_outcome_counts_toward_the_limit_and_can_finish_a_match(kind):
+    """TC-016: All recorded exchanges consume the limit without awarding first blood."""
+    s = state(4)
+    generate(s)
+    match = s["qualification"][0]["matches"][0]
+    payload = {
+        "exchanges": [{"side": "none", "kind": kind} for _ in range(7)],
+        "confirmed": False, "time_expired": False, "outcome": "normal", "video": "",
+    }
+    e.score_match(s, match, payload)
+    assert (match["score_a"], match["score_b"], match["first_blood"]) == (0, 0, None)
+    with pytest.raises(e.CompetitionError, match="exchange limit"):
+        e.score_match(s, match, {**payload, "exchanges": [*payload["exchanges"], {"side": "none", "kind": kind}]})
+    e.score_match(s, match, {**payload, "confirmed": True})
+    assert match["confirmed"]
+
+
+@pytest.mark.parametrize("kind", ["double", "afterblow", "inconclusive", "ringout"])
+def test_a_scoreless_exchange_cannot_credit_an_athlete(kind):
+    """TC-016: A zero-point outcome never credits a scoring athlete."""
+    s = state(4)
+    generate(s)
+    match = s["qualification"][0]["matches"][0]
+    with pytest.raises(e.CompetitionError, match="non-scoring exchange"):
+        e.score_match(s, match, {"exchanges": [{"side": "a", "kind": kind}], "confirmed": False})

@@ -15,7 +15,7 @@ class MatchExchange(BaseModel):
         CheckConstraint("number >= 1", name="ck_match_exchange_number"),
         CheckConstraint("side IN ('a', 'b', 'none')", name="ck_match_exchange_side"),
         CheckConstraint(
-            "kind IN ('limbs', 'torso', 'head', 'control', 'none', 'inconclusive')",
+            "kind IN ('limbs', 'torso', 'head', 'control', 'none', 'inconclusive', 'double', 'afterblow', 'ringout')",
             name="ck_match_exchange_kind",
         ),
         {"schema": "public"},

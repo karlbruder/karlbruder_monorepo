@@ -1,5 +1,9 @@
 export const competitionTranslations = {
   "pt": {
+    "doubleExchange": "Double",
+    "afterblowExchange": "Afterblow",
+    "unresolvedExchange": "Inconclusivo",
+    "ringoutExchange": "Ringout",
     "matchActionLog": "Registro da luta",
     "logEntry": "Registro",
     "logExchangeNumber": "Assalto {{number}}",
@@ -91,7 +95,6 @@ export const competitionTranslations = {
     "confirmedResultLockedNotice": "Resultado confirmado. Placar e assaltos bloqueados. Reabra a luta para corrigir o placar. As penalidades também ficam bloqueadas. O vídeo ainda pode ser atualizado por um administrador.",
     "exchangesHeading": "Assaltos",
     "noScore": "Sem pontuação",
-    "restartExchange": "Reiniciar assalto",
     "penaltiesHeading": "Penalidades",
     "issueCardsHeading": "Registrar cartões",
     "recordedCardsHeading": "Cartões registrados",
@@ -287,7 +290,6 @@ export const competitionTranslations = {
     "torso": "Tronco",
     "head": "Cabeça",
     "controlHit": "Golpe com controle",
-    "inconclusiveRestart": "Inconclusivo / reinício",
     "qualificationLabel": "Classificatória",
     "final": "Final",
     "qualificationTieBreak": "Desempate classificatório",
@@ -571,6 +573,10 @@ export const competitionTranslations = {
     "signInToViewDocument": "Entre na sua conta para consultar este documento."
   },
   "en": {
+    "doubleExchange": "Double",
+    "afterblowExchange": "Afterblow",
+    "unresolvedExchange": "Inconclusive",
+    "ringoutExchange": "Ringout",
     "matchActionLog": "Match log",
     "logEntry": "Entry",
     "logExchangeNumber": "Exchange {{number}}",
@@ -662,7 +668,6 @@ export const competitionTranslations = {
     "confirmedResultLockedNotice": "Result confirmed. Score and exchanges are locked. Reopen the match to correct the score. Penalties are locked too. An administrator may still update the video.",
     "exchangesHeading": "Exchanges",
     "noScore": "No score",
-    "restartExchange": "Restart exchange",
     "penaltiesHeading": "Penalties",
     "issueCardsHeading": "Issue cards",
     "recordedCardsHeading": "Recorded cards",
@@ -858,7 +863,6 @@ export const competitionTranslations = {
     "torso": "Torso",
     "head": "Head",
     "controlHit": "Control hit",
-    "inconclusiveRestart": "Inconclusive / restart",
     "qualificationLabel": "Qualification",
     "final": "Final",
     "qualificationTieBreak": "Qualification tie-break",

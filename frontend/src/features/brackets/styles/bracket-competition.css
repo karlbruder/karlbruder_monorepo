@@ -578,3 +578,5 @@
 .bc-page .bc-action-log .bc-operation-log td:nth-child(5){white-space:nowrap}
 .bc-page .bc-log-card{display:flex;align-items:center;gap:6px}
 .bc-page .bc-log-card .bc-card-icon{flex-shrink:0}
+
+.bc-page .bc-neutral-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

@@ -72,7 +72,7 @@ export type Standing = Participant & {
 };
 export type MatchExchange = {
   side: "a" | "b" | "none";
-  kind: "limbs" | "torso" | "head" | "control" | "none" | "inconclusive";
+  kind: "limbs" | "torso" | "head" | "control" | "none" | "inconclusive" | "double" | "afterblow" | "ringout";
   occurred_at?: string | null;
   points?: number;
   number?: number;

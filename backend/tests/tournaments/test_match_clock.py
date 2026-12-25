@@ -611,3 +611,22 @@ def test_outside_match_card_time_can_be_corrected(setup):
     assert edited.status_code == 200, edited.text
     updated = edited.json()["state"]["penalties"][0]
     assert datetime.fromisoformat(updated["issued_at"]) == datetime(2027, 3, 1, 10, 5, tzinfo=UTC)
+
+
+def test_named_scoreless_outcomes_persist_and_confirm_at_the_exchange_limit(setup):
+    """TC-016: Named zero-point outcomes persist and confirm at the published exchange limit."""
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    assert started.status_code == 200, started.text
+    kinds = ["double", "afterblow", "inconclusive", "ringout", "double", "afterblow", "ringout"]
+    saved = _act(client, path, headers, started.json()["revision"], **_round_action(
+        match["id"], "save_match", exchanges=[{"side": "none", "kind": kind} for kind in kinds], confirmed=True,
+    ))
+    assert saved.status_code == 200, saved.text
+    reloaded = client.get(path, headers=headers)
+    assert reloaded.status_code == 200, reloaded.text
+    result = _match(reloaded.json())
+    assert [entry["kind"] for entry in result["exchanges"]] == kinds
+    assert all(entry["points"] == 0 for entry in result["exchanges"])
+    assert (result["score_a"], result["score_b"], result["confirmed"]) == (0, 0, True)
