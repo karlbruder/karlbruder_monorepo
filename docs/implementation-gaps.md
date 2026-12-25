@@ -38,7 +38,7 @@ Use the [platform rules](../specs/tournaments/competition.md), [event exceptions
 
 ### Repeat-free Swiss pairing
 
-[TC-031](../specs/tournaments/competition.md#swiss-pairings-and-club-preferences) requires a tournament-wide switch, on by default. The [bracket settings](../backend/app/tournaments/models/tournament_bracket_settings.py) and [staff form](../frontend/src/features/tournament/components/staff-bracket-settings.tsx) lack it. The engine already supports an explicit single-draw exception.
+[TC-031](../specs/tournaments/competition.md#swiss-pairings-and-club-preferences) requires a tournament-wide switch, on by default. The [bracket settings](../backend/app/tournaments/configuration/models/tournament_bracket_settings.py) and [staff form](../frontend/src/features/tournament/components/staff-bracket-settings.tsx) lack it. The engine already supports an explicit single-draw exception.
 
 - With the switch on, retain the warning and require an explicit decision if a repeat-free schedule cannot be established. Cancelling leaves the draw unchanged. Approving round four leaves the switch on and grants no permission for round five.
 - With it off, allow repeats without approval and still minimize them in generated draws. Check [manual edits](../frontend/src/features/brackets/components/swiss-pairing-editor.tsx) and generation across two disciplines, including a settings change and reload. Preserve published draws and independent club preferences. TC-AC-028/035.

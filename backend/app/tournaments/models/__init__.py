@@ -1,5 +1,15 @@
 """Tournament-owned records and associations in PostgreSQL public."""
 
+from app.tournaments.configuration.models import (
+    Discipline,
+    TournamentArena,
+    TournamentBracketSettings,
+    TournamentDiscipline,
+    TournamentDisciplineRules,
+    TournamentDocument,
+    TournamentDocumentVersion,
+    TournamentTag,
+)
 from app.tournaments.offerings.models import TournamentProduct, TournamentProductDiscipline
 from app.tournaments.payments.models import (
     PaymentProofPayment,
@@ -17,14 +27,6 @@ from app.tournaments.registrations.models import (
 )
 
 from .tournament import Tournament
-from .tournament_document import TournamentDocument
-from .tournament_document_version import TournamentDocumentVersion
-from .tournament_tag import TournamentTag
-from .discipline import Discipline
-from .tournament_bracket_settings import TournamentBracketSettings
-from .tournament_arena import TournamentArena
-from .tournament_discipline import TournamentDiscipline
-from .tournament_discipline_rules import TournamentDisciplineRules
 from .competitor import Competitor
 from .bracket import Bracket
 from .swiss_plan_pairing import SwissPlanPairing
