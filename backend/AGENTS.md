@@ -32,12 +32,12 @@ Each domain and subdomain uses these modules as needed:
 
 | Module | Responsibility |
 | --- | --- |
-| `router.py` or `routers/` | HTTP adaptation. See [Router layout](#router-layout) |
 | `schemas.py` or `schemas/` | Request and response contracts, and other Pydantic shapes |
 | `services.py` or `services/` | Business rules and persistence workflows |
 | `models.py` or `models/` | Tables, relationships, and constraints |
 | `exceptions.py` | Domain errors |
 
+- `routers/` is for domains only, not subdomains. See [Router layout](#router-layout).
 - Do not put a workflow module at the root of a domain or subdomain. It belongs in `services.py` or `services/`.
 - Group related workflows in folders under `services/`, such as `brackets/services/matches/scoring.py`.
 - Use a `schemas/` package when many APIs or concepts make one file hard to navigate. Name its modules after the API area or concept, such as `schemas/penalties.py`. Do not split them by audience unless the contracts differ by audience.
@@ -56,8 +56,11 @@ Group endpoints by who may call them:
 | `authenticated.py` | Verified accounts |
 | `staff.py` | Guild staff |
 
-A domain with one audience and a small surface may use a single `router.py`.
-Otherwise it uses `routers/` with the modules above.
+Only a domain has `routers/`, at `app/<domain>/routers/`. Routes for a subdomain
+go in `app/<domain>/routers/<subdomain>/`, never in the subdomain package.
+
+A domain with routes always uses `routers/` with the modules above, even for one
+audience. Do not create a `router.py` in a domain.
 
 When an audience module needs to be broken down, make a folder per API area. Keep
 the audience file names inside it. Never name a router file after an area.
@@ -76,9 +79,9 @@ tournaments/routers/bracket_staff.py
 ```
 
 - Create only the audience modules that have endpoints.
-- Routes for a subdomain live in the domain's `routers/<area>/`, not in the subdomain package.
 - Each `routers/__init__.py` is an assembly router. It only includes child routers, without endpoints or prefixes.
 - Each module with endpoints declares its full `/api/` or `/api/staff/` prefix and uses relative decorator paths.
+- Routes do not build domain values or catch domain errors. Call one service and let the shared handlers map its errors.
 
 Create folders with their first file. Split models, schemas, or services when separate concepts improve navigation. Never keep a module and package at the same import path. Avoid another `services/` layer inside infrastructure.
 
@@ -222,6 +225,8 @@ Use settings, not `os.getenv` in routers or services. Bootstrap selects the envi
 
 These existing paths and behaviors are migration gaps, not precedents for new boundaries:
 
+- Tournament routes still raise `HTTPException` for some failures.
+- Some test modules import helpers from other test modules.
 - Auth settings still live in `config/`. Moving them into auth requires preserving startup validation and environment-specific defaults. Leave them there during unrelated work.
 
 ## Database migrations
@@ -244,18 +249,29 @@ If work could stall the API, explain the concern and ask before adding a worker 
 
 ## Tests and verification
 
-Tests live under `backend/tests/`, mirroring source ownership:
+These rules are mandatory. `tests/test_layout.py` checks them, together with the
+module and router layout.
+
+- A test folder mirrors a source folder. `app/` is dropped, so
+  `app/messaging/services/` is tested in `tests/messaging/services/`. `config/`
+  is tested in `tests/config/`.
+- A test file is named after the module or package it covers, `test_<module>.py`.
+  Split by behavior with `test_<module>_<behavior>.py`.
+- A test that crosses modules goes with the module that owns the behavior it checks.
+  Going through HTTP does not move it to the folder root.
+- Do not add test files at a domain root. The exceptions are package-wide guards,
+  such as `tournaments/test_module_imports.py`, `test_layout.py`, and
+  `test_migrations.py`.
+- Every test folder has an `__init__.py`, so equal file names do not collide.
+- Put shared helpers in a `conftest.py` or a helper module, not in another test module.
+- Moving or renaming a source module moves its tests in the same change.
 
 | Source | Test location |
 | --- | --- |
 | `app/tournaments/configuration/services/tournament_local_dates.py` | `tests/tournaments/configuration/services/test_tournament_local_dates.py` |
-| `app/tournaments/registrations/models/tournament_registration_document.py` | `tests/tournaments/registrations/models/test_tournament_registration_document.py` |
-| `app/tournaments/routers/staff.py` | `tests/tournaments/test_payment_proof_reviews.py` |
-| `config/aws.py` | `tests/config/test_aws_settings.py` |
-
-Core file tests belong in `tests/core/files/`. Tournament upload-policy tests belong in `tests/tournaments/services/test_registration_uploads.py`. Move source and meaningful tests together.
-
-This does not require a test file per module. Workflow integration tests may stay at the domain test root, such as `tests/tournaments/test_tournament_registrations.py`. Direct service tests belong under `services/`. Preserve accurate descriptive filenames.
+| `app/tournaments/registrations/services/registration_cancellations.py` | `tests/tournaments/registrations/services/test_registration_cancellations_refunds.py` |
+| `app/auth/routers/staff.py` | `tests/auth/routers/test_staff_accounts.py` |
+| `config/aws.py` | `tests/config/test_aws.py` |
 
 - Service tests cover business cases. Route tests cover HTTP contracts, auth dependencies, error mapping, and field visibility. Schema tests cover input shape. Preserve integration coverage. A mocked service call alone does not verify API behavior.
 - Cover changed branches, edge cases, and failures, especially auth, registration, proofs, and safety-note visibility. Remove obsolete tests without losing retained-behavior coverage.
