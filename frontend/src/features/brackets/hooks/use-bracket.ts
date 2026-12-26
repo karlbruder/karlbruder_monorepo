@@ -2,52 +2,52 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createPenalty,
   deletePenalty,
-  getCompetition,
+  getBracket,
   getOverview,
-  mutateCompetition,
+  mutateBracket,
   updatePenalty,
-  type Competition,
+  type Bracket,
   type PenaltyWrite,
-} from "@/features/brackets/api/competition";
+} from "@/features/brackets/api/bracket";
 
-export const PUBLIC_COMPETITION_REFRESH_INTERVAL_MS = 10_000;
+export const PUBLIC_BRACKET_REFRESH_INTERVAL_MS = 10_000;
 
-export function competitionQueryKey(id: number, discipline: string, viewerKey: string, staff: boolean) {
-  return ["competition", id, discipline, viewerKey, staff ? "staff" : "public"] as const;
+export function bracketQueryKey(id: number, discipline: string, viewerKey: string, staff: boolean) {
+  return ["bracket", id, discipline, viewerKey, staff ? "staff" : "public"] as const;
 }
 
-export function useCompetitionOverview(id: number, viewerKey: string) {
+export function useBracketOverview(id: number, viewerKey: string) {
   return useQuery({
-    queryKey: ["competition-overview", id, viewerKey],
+    queryKey: ["bracket-overview", id, viewerKey],
     queryFn: ({ signal }) => getOverview(id, signal),
   });
 }
 
-export function useCompetition(id: number, discipline: string, viewerKey: string, admin?: string) {
+export function useBracket(id: number, discipline: string, viewerKey: string, admin?: string) {
   return useQuery({
-    queryKey: competitionQueryKey(id, discipline, viewerKey, !!admin),
-    queryFn: ({ signal }) => getCompetition(id, discipline, signal, admin),
-    refetchInterval: admin ? false : PUBLIC_COMPETITION_REFRESH_INTERVAL_MS,
+    queryKey: bracketQueryKey(id, discipline, viewerKey, !!admin),
+    queryFn: ({ signal }) => getBracket(id, discipline, signal, admin),
+    refetchInterval: admin ? false : PUBLIC_BRACKET_REFRESH_INTERVAL_MS,
     refetchOnWindowFocus: !admin,
   });
 }
 
-export function useCompetitionMutation(id: number, discipline: string, viewerKey: string, admin?: string) {
+export function useBracketMutation(id: number, discipline: string, viewerKey: string, admin?: string) {
   const client = useQueryClient();
-  const key = competitionQueryKey(id, discipline, viewerKey, !!admin);
+  const key = bracketQueryKey(id, discipline, viewerKey, !!admin);
   return useMutation({
     onMutate: async () => {
       await client.cancelQueries({ queryKey: key, exact: true });
     },
     mutationFn: (body: Record<string, unknown>) => {
-      const current = client.getQueryData<Competition>(key);
+      const current = client.getQueryData<Bracket>(key);
       if (!admin || !current) throw new Error("unauthorizedOrUnavailable");
-      return mutateCompetition(id, discipline, admin, { ...body, revision: current.revision });
+      return mutateBracket(id, discipline, admin, { ...body, revision: current.revision });
     },
     onSuccess: (data) => {
       client.setQueryData(key, data);
       void client.invalidateQueries({
-        queryKey: ["competition", id, discipline],
+        queryKey: ["bracket", id, discipline],
         predicate: (query) => query.queryKey[3] !== viewerKey || query.queryKey[4] !== "staff",
       });
     },
@@ -64,13 +64,13 @@ type PenaltyMutation =
 
 export function usePenaltyMutation(id: number, discipline: string, viewerKey: string, admin?: string) {
   const client = useQueryClient();
-  const key = competitionQueryKey(id, discipline, viewerKey, !!admin);
+  const key = bracketQueryKey(id, discipline, viewerKey, !!admin);
   return useMutation({
     onMutate: async () => {
       await client.cancelQueries({ queryKey: key, exact: true });
     },
     mutationFn: (change: PenaltyMutation) => {
-      const current = client.getQueryData<Competition>(key);
+      const current = client.getQueryData<Bracket>(key);
       if (!admin || !current) throw new Error("unauthorizedOrUnavailable");
       if (change.action === "create") {
         return createPenalty(id, discipline, admin, { ...change.body, revision: current.revision });
@@ -83,7 +83,7 @@ export function usePenaltyMutation(id: number, discipline: string, viewerKey: st
     onSuccess: (data) => {
       client.setQueryData(key, data);
       void client.invalidateQueries({
-        queryKey: ["competition", id, discipline],
+        queryKey: ["bracket", id, discipline],
         predicate: (query) => query.queryKey[3] !== viewerKey || query.queryKey[4] !== "staff",
       });
     },

@@ -16,7 +16,7 @@ export function MatchClock({ startedAt, finishedAt, durationSeconds, now, adjust
   adjustable: boolean;
   disabled: boolean;
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const [addedSeconds, setAddedSeconds] = useState(0);
   const finished = Boolean(finishedAt);
   const remaining = remainingSeconds(durationSeconds, elapsedSeconds(startedAt, now, finishedAt), finished ? 0 : addedSeconds);

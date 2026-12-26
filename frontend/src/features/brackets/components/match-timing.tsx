@@ -3,7 +3,7 @@ import { actionTimeLabel } from "@/features/brackets/utils/exchange-time";
 import { elapsedSeconds, formatSignedClock } from "@/features/brackets/utils/match-clock";
 
 export function MatchTiming({ startedAt, finishedAt, now }: { startedAt: string; finishedAt?: string | null; now: number }) {
-  const { t: tr, i18n } = useTranslation("competition");
+  const { t: tr, i18n } = useTranslation("bracket");
   const duration = Math.max(0, elapsedSeconds(startedAt, now, finishedAt));
   return <dl className="bc-match-timing" aria-label={tr("matchTiming")}>
     <div><dt>{tr("matchStart")}</dt><dd>{actionTimeLabel(null, startedAt, i18n.language)}</dd></div>

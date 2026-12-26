@@ -14,7 +14,7 @@ import HomeRoute from "@/app/routes/home-route";
 import { LegalDocumentRoute } from "@/app/routes/legal-document-route";
 import { StaffAccountsRoute } from "@/app/routes/staff-accounts-route";
 import { StaffCatalogRoute } from "@/app/routes/staff-catalog-route";
-import BracketCompetitionRoute, { StaffBracketCompetitionRoute } from "@/app/routes/tournament/bracket-competition-route";
+import TournamentBracketRoute, { StaffTournamentBracketRoute } from "@/app/routes/tournament/tournament-bracket-route";
 import BracketsRoute from "@/app/routes/tournament/brackets-route";
 import { PaymentReviewRoute } from "@/app/routes/tournament/payment-review-route";
 import { PersonalRegistrationsRoute } from "@/app/routes/tournament/personal-registrations-route";
@@ -48,7 +48,7 @@ export default function AppRouter() {
 
         <Route
           path={routes.tournament}
-          element={<BracketCompetitionRoute />}
+          element={<TournamentBracketRoute />}
         />
 
         <Route
@@ -71,7 +71,7 @@ export default function AppRouter() {
           element={<RegistrationRoute />}
         />
 
-        <Route path={routes.tournamentMatch} element={<BracketCompetitionRoute />} />
+        <Route path={routes.tournamentMatch} element={<TournamentBracketRoute />} />
 
         {/* Authentication */}
 
@@ -122,12 +122,12 @@ export default function AppRouter() {
           {/* Staff routes */}
 
           <Route element={<StaffLayout matchWorkspace />}>
-            <Route path={routes.staffTournamentMatch} element={<StaffBracketCompetitionRoute />} />
+            <Route path={routes.staffTournamentMatch} element={<StaffTournamentBracketRoute />} />
           </Route>
 
           <Route element={<StaffLayout />}>
 
-            {/* Create competition */}
+            {/* Create bracket */}
 
             <Route
               path={routes.staffTournamentAdd}
@@ -147,8 +147,8 @@ export default function AppRouter() {
             />
 
             <Route
-              path={routes.staffTournamentCompetition}
-              element={<StaffBracketCompetitionRoute />}
+              path={routes.staffTournamentBracket}
+              element={<StaffTournamentBracketRoute />}
             />
 
             <Route

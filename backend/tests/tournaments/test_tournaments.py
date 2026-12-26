@@ -739,8 +739,8 @@ def test_staff_can_publish_and_remove_a_tournament_cover(client):
     assert published.json()["original_file_name"] == "capa.png"
     staff = test_client.get(f"/api/staff/tournaments/{tournament}", headers=admin).json()
     assert staff["cover_file_name"] == "capa.png"
-    cover_url = test_client.get(f"/api/tournaments/{tournament}/competition-cover").json()["url"]
+    cover_url = test_client.get(f"/api/tournaments/{tournament}/bracket-cover").json()["url"]
     assert cover_url is not None
     assert objects[cover_url.removeprefix("https://archive.example.test/")] == png
     assert test_client.delete(cover, headers=admin).status_code == 204
-    assert test_client.get(f"/api/tournaments/{tournament}/competition-cover").json()["url"] is None
+    assert test_client.get(f"/api/tournaments/{tournament}/bracket-cover").json()["url"] is None

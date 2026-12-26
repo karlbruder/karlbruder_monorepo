@@ -99,7 +99,7 @@ def _mutate_penalty(
     points = points_for(settings, discipline)
     bracket = load_bracket(session, tournament.id, discipline)
     if bracket is None:
-        fail("This discipline has no competition yet.")
+        fail("This discipline has no bracket yet.")
     if revision != bracket.revision:
         fail("The data changed. Refresh the page before trying again.")
     _, state = load_bracket_state(session, tournament, discipline, points)

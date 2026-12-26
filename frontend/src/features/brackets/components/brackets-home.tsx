@@ -24,7 +24,7 @@ type FallingMascot = {
 };
 
 function EsgriminhoRain() {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
   const [falling, setFalling] = useState<FallingMascot[]>([]);
   const nextId = useRef(0);
   const clicks = useRef(0);
@@ -109,7 +109,7 @@ export function BracketsHome({
   viewerRole?: string;
 }) {
   const { locale } = useLanguage();
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
 
   const [search, setSearch] = useState("");
 

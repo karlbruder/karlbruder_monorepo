@@ -15,7 +15,7 @@ from app.tournaments.models import (
 )
 from app.tournaments.brackets.store import load_bracket_state
 from tests.tournaments.test_bracket_persistence import (
-    competition_setup as persistence_setup,
+    bracket_setup as persistence_setup,
 )
 from tests.tournaments.test_penalties import _published_match
 

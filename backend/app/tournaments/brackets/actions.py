@@ -62,7 +62,7 @@ def apply_bracket_action(
             "Configure Swiss qualification and round-robin finals."
         )
     if qualification_format == "none" and finals_format == "none":
-        raise BracketError("Configure at least one competition phase.")
+        raise BracketError("Configure at least one bracket phase.")
     correction_actions = {
         "video",
         "reopen_match",

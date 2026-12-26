@@ -15,7 +15,7 @@ from tests.tournaments.test_tournament_registrations import (
 
 
 @pytest.fixture(name="setup")
-def competition_setup(monkeypatch, db_session):
+def bracket_setup(monkeypatch, db_session):
     yield from registration_setup.__wrapped__(monkeypatch, db_session)
 
 
@@ -74,7 +74,7 @@ def test_removing_a_started_discipline_keeps_the_bracket(setup):
         {"discipline": "sabre", "points": {"limbs": 1, "torso": 2, "head": 3}},
     ])
     session.commit()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     added = client.post(path + "/actions", headers=headers, json={
         "action": "add", "revision": 0, "name": "Ana", "club": "School",
@@ -100,7 +100,7 @@ def test_late_competitor_stays_off_the_public_roster_until_a_published_round(set
     tournament_id = _create_event(client, key, competitor_capacity=8)
     _configure(session, tournament_id)
     session.commit()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 4)
     generated = _generate_round(client, path, headers, revision, "late-public")
@@ -119,7 +119,7 @@ def test_late_competitor_stays_off_the_public_roster_until_a_published_round(set
         "club": "Late Club",
     })
     assert added.status_code == 200, added.text
-    public = client.get(f"/api/tournaments/{tournament_id}/competition/longsword").json()
+    public = client.get(f"/api/tournaments/{tournament_id}/brackets/longsword").json()
     public_names = [person["name"] for person in public["state"]["participants"]]
     assert "Late Athlete" not in public_names
     assert len(public_names) == 4
@@ -130,7 +130,7 @@ def test_published_round_keeps_scoring_and_duration_after_settings_change(setup)
     tournament_id = _create_event(client, key, competitor_capacity=8)
     _configure(session, tournament_id)
     session.commit()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 4)
     generated = _generate_round(client, path, headers, revision, "snapshot")
@@ -170,7 +170,7 @@ def test_qualification_only_results_use_qualification_standings(setup):
     tournament_id = _create_event(client, key, competitor_capacity=2)
     _configure(session, tournament_id, finals_format="none")
     session.commit()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 2)
     generated = _generate_round(client, path, headers, revision, "qualification-only")
@@ -218,7 +218,7 @@ def test_qualification_only_publication_keeps_withdrawn_competitors_readable(set
     tournament_id = _create_event(client, key, competitor_capacity=2)
     _configure(session, tournament_id, finals_format="none")
     session.commit()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 2)
     generated = _generate_round(client, path, headers, revision, "withdrawn-results")

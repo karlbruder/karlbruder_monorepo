@@ -1,28 +1,28 @@
 import { useState } from "react";
-import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
+import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { type Phase } from "@/features/brackets/api/competition";
+import { type Phase } from "@/features/brackets/api/bracket";
 import { tournamentDisplayName } from "@/features/brackets/utils/tournament-display-name";
-import { CompetitionManage } from "@/features/brackets/components/competition-manage";
-import { CompetitionRanking } from "@/features/brackets/components/competition-ranking";
+import { BracketManage } from "@/features/brackets/components/bracket-manage";
+import { BracketRanking } from "@/features/brackets/components/bracket-ranking";
 import { MatchCard, RoundCard } from "@/features/brackets/components/match-card";
 import { MatchDetail } from "@/features/brackets/components/match-detail";
 import { TournamentOverview } from "@/features/brackets/components/tournament-overview";
 import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
-import { competitionAreas, disciplineLabels, type Selection, type Tab } from "@/features/brackets/utils/competition-view";
+import { bracketAreas, disciplineLabels, type Selection, type Tab } from "@/features/brackets/utils/bracket-view";
 import {
-  useCompetition,
-  useCompetitionMutation,
-  useCompetitionOverview,
+  useBracket,
+  useBracketMutation,
+  useBracketOverview,
   usePenaltyMutation,
-} from "@/features/brackets/hooks/use-competition";
+} from "@/features/brackets/hooks/use-bracket";
 import { penaltiesForRounds } from "@/features/brackets/utils/penalty-effects";
-import "@/features/brackets/styles/bracket-competition.css";
+import "@/features/brackets/styles/tournament-bracket.css";
 import "@/features/brackets/styles/match-athlete.css";
 import { routes } from "@/routes";
 
-function CompetitionPanel({
+function BracketPanel({
   id,
   discipline,
   admin,
@@ -37,32 +37,32 @@ function CompetitionPanel({
   tab: Tab;
   matchId?: number;
 }) {
-  const { t: tr } = useTranslation("competition");
-  const { t: tErrors } = useTranslation("competitionErrors");
+  const { t: tr } = useTranslation("bracket");
+  const { t: tErrors } = useTranslation("bracketErrors");
   const [round, setRound] = useState<number | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
-  const competitionPath = admin ? routes.staffTournamentCompetitionHref(id) : routes.tournamentHref(id);
+  const bracketPath = admin ? routes.staffTournamentBracketHref(id) : routes.tournamentHref(id);
   const back = () => {
-    if (location.state?.competitionPath === competitionPath) navigate(-1);
-    else navigate(`${competitionPath}?${params}`);
+    if (location.state?.bracketPath === bracketPath) navigate(-1);
+    else navigate(`${bracketPath}?${params}`);
   };
   const openMatch = (selection: Selection) => {
     const path = admin ? routes.staffTournamentMatchHref(id, selection.match) : routes.tournamentMatchHref(id, selection.match);
     const search = new URLSearchParams(params);
     search.set("discipline", discipline);
-    navigate(`${path}?${search}`, { state: { competitionPath } });
+    navigate(`${path}?${search}`, { state: { bracketPath } });
   };
-  const query = useCompetition(id, discipline, viewerKey, admin);
-  const mutation = useCompetitionMutation(id, discipline, viewerKey, admin);
+  const query = useBracket(id, discipline, viewerKey, admin);
+  const mutation = useBracketMutation(id, discipline, viewerKey, admin);
   const penaltyMutation = usePenaltyMutation(id, discipline, viewerKey, admin);
 
-  if (query.isLoading) return <p role="status">{tr("loadingCompetition")}</p>;
+  if (query.isLoading) return <p role="status">{tr("loadingBracket")}</p>;
   if (query.isError || !query.data) {
     return (
       <div role="alert" className="bc-panel">
-        <p>{tErrors(competitionErrorKey(query.error))}</p>
+        <p>{tErrors(bracketErrorKey(query.error))}</p>
         <button onClick={() => void query.refetch()}>{tr("tryAgain")}</button>
       </div>
     );
@@ -92,7 +92,7 @@ function CompetitionPanel({
   );
 
   if (matchId !== undefined) {
-    if (!detailRound || !detailMatch || !detailPhase) return <section className="bc-panel"><p role="alert">{tr("matchUnavailable")}</p><button onClick={back}>{tr("backToCompetition")}</button></section>;
+    if (!detailRound || !detailMatch || !detailPhase) return <section className="bc-panel"><p role="alert">{tr("matchUnavailable")}</p><button onClick={back}>{tr("backToBracket")}</button></section>;
     return (
         <MatchDetail
           key={matchId}
@@ -116,9 +116,9 @@ function CompetitionPanel({
 
   return (
     <>
-      {(mutation.isError || penaltyMutation.isError) && <p role="alert" className="bc-error">{tErrors(competitionErrorKey(mutation.error ?? penaltyMutation.error))}</p>}
+      {(mutation.isError || penaltyMutation.isError) && <p role="alert" className="bc-error">{tErrors(bracketErrorKey(mutation.error ?? penaltyMutation.error))}</p>}
       {tab === "manage" && admin ? (
-        <CompetitionManage
+        <BracketManage
           key={`${id}-${discipline}-${admin}`}
           id={id}
           admin={admin}
@@ -150,13 +150,13 @@ function CompetitionPanel({
                   ) : null;
                 })}
               </div>
-              <CompetitionRanking rows={data.final_standings} title={tr("officialResults")} penalties={penalties} />
+              <BracketRanking rows={data.final_standings} title={tr("officialResults")} penalties={penalties} />
             </>
           ) : <p className="bc-empty">{tr("podiumUnavailableNotice")}</p>}
         </section>
       ) : (
         <div className="bc-columns">
-          <CompetitionRanking
+          <BracketRanking
             rows={filtered}
             title={selected ? tr("roundAthletes", { number: selected.number }) : phase === "qualification" ? tr("overallStandings") : tr("finalPhaseStandings")}
             penalties={tablePenalties}
@@ -226,7 +226,7 @@ function CompetitionPanel({
               </>
             )}
             {phase === "qualification" && data.tag_standings && Object.entries(data.tag_standings).map(([tag, rows]) => (
-              <CompetitionRanking key={tag} rows={rows} title={tr("tagStandings", { tag })} penalties={penaltiesForRounds(penalties, state.qualification, state.phase_ids?.qualification)} />
+              <BracketRanking key={tag} rows={rows} title={tr("tagStandings", { tag })} penalties={penaltiesForRounds(penalties, state.qualification, state.phase_ids?.qualification)} />
             ))}
             {!state[phase].length && <p className="bc-empty">{tr("noMatchesAvailableYet")}</p>}
           </section>
@@ -236,7 +236,7 @@ function CompetitionPanel({
   );
 }
 
-export function BracketCompetition({
+export function TournamentBracket({
   id,
   admin,
   account,
@@ -251,12 +251,12 @@ export function BracketCompetition({
   canManage?: boolean;
   matchId?: number;
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const overview = useCompetitionOverview(id, viewerKey);
+  const overview = useBracketOverview(id, viewerKey);
   const requested = params.get("view");
-  const tab = admin ? "manage" : competitionAreas.find(area => area.id === requested && area.id !== "manage")?.id ?? (matchId !== undefined ? "qualification" : undefined);
+  const tab = admin ? "manage" : bracketAreas.find(area => area.id === requested && area.id !== "manage")?.id ?? (matchId !== undefined ? "qualification" : undefined);
   const Container = admin ? "section" : "main";
   const backPath = admin ? routes.staffTournamentHref(id) : routes.tournaments;
   const choose = (view?: Tab, discipline?: string) => {
@@ -281,7 +281,7 @@ export function BracketCompetition({
       </Link>
       <header className={`bc-hero ${tab ? "bc-hero-compact" : ""}`}>
         <div className="bc-hero-copy">
-          <small>KARLBRÜDER / {admin ? tr("administration") : tr("competition")}</small>
+          <small>KARLBRÜDER / {admin ? tr("administration") : tr("bracket")}</small>
           <h1>{tournamentDisplayName(tournament.name, tournament.starts_at)}</h1>
           {tournament.location && <p>{tournament.location}</p>}
           {!tab && <div className="bc-hero-tags">{tournament.disciplines.map(discipline => <span key={discipline.discipline}>{(disciplineLabels[discipline.discipline] ? tr(disciplineLabels[discipline.discipline]) : discipline.discipline)}</span>)}</div>}
@@ -290,7 +290,7 @@ export function BracketCompetition({
       </header>
       </>}
       {matchId !== undefined ? (
-        current ? <CompetitionPanel key={`${id}-${current}-${viewerKey}-${matchId}`} id={id} discipline={current} admin={admin} viewerKey={viewerKey} tab={tab ?? "qualification"} matchId={matchId} /> : <p role="alert">{tr("matchUnavailable")}</p>
+        current ? <BracketPanel key={`${id}-${current}-${viewerKey}-${matchId}`} id={id} discipline={current} admin={admin} viewerKey={viewerKey} tab={tab ?? "qualification"} matchId={matchId} /> : <p role="alert">{tr("matchUnavailable")}</p>
       ) : !tab ? (
         <TournamentOverview
           t={tournament}
@@ -303,7 +303,7 @@ export function BracketCompetition({
               const search = new URLSearchParams();
               if (current) search.set("discipline", current);
               navigate({
-                pathname: routes.staffTournamentCompetitionHref(id),
+                pathname: routes.staffTournamentBracketHref(id),
                 search: search.toString(),
               });
               return;
@@ -315,8 +315,8 @@ export function BracketCompetition({
         <>
           <div className="bc-row bc-section-heading">
             <div className="bc-heading-group">
-              <span className="bc-kicker">{tr("competitionTitle")}</span>
-              <h2>{admin ? tr("manageMatches") : tr(competitionAreas.find(area => area.id === tab)?.title ?? "")}</h2>
+              <span className="bc-kicker">{tr("bracketTitle")}</span>
+              <h2>{admin ? tr("manageMatches") : tr(bracketAreas.find(area => area.id === tab)?.title ?? "")}</h2>
             </div>
             {admin ? <Link to={routes.tournamentHref(id)}>{tr("viewPublicPage")}</Link> : <button type="button" onClick={() => choose(undefined, current)}>{tr("tournamentOverview")}</button>}
           </div>
@@ -336,7 +336,7 @@ export function BracketCompetition({
                 </label>
                 {admin && <span className="bc-chip">{tr("administratorMode")}</span>}
               </div>
-              <CompetitionPanel key={`${id}-${current}-${tab}-${viewerKey}`} id={id} discipline={current} admin={admin} viewerKey={viewerKey} tab={tab} />
+              <BracketPanel key={`${id}-${current}-${tab}-${viewerKey}`} id={id} discipline={current} admin={admin} viewerKey={viewerKey} tab={tab} />
             </>
           )}
         </>

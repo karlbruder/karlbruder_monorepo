@@ -9,7 +9,7 @@ from tests.tournaments.match_start_helpers import start_all_matches
 from tests.tournaments.test_bracket_persistence import (
     _add_competitors,
     _configure,
-    competition_setup as persistence_setup,
+    bracket_setup as persistence_setup,
 )
 from tests.tournaments.test_tournament_registrations import _create_event, _headers
 
@@ -24,7 +24,7 @@ def _published_match(setup, exchanges=None):
     tournament_id = _create_event(client, key, competitor_capacity=4)
     _configure(session, tournament_id)
     session.commit()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 4)
     generated = client.post(
@@ -235,7 +235,7 @@ def test_invalid_deduction_wrong_athlete_and_non_admin_leave_penalties_unchanged
     session.expire_all()
     assert session.scalar(select(func.count()).select_from(Penalty)) == 0
     public = client.get(
-        f"/api/tournaments/{tournament_id}/competition/longsword"
+        f"/api/tournaments/{tournament_id}/brackets/longsword"
     ).json()
     assert "late kit check" not in str(public)
 
@@ -260,7 +260,7 @@ def test_audience_sees_sporting_penalties_without_private_context(setup):
     staff = created.json()["state"]["penalties"][0]
     assert staff["reason"] == "private incident note"
     public = client.get(
-        f"/api/tournaments/{tournament_id}/competition/longsword"
+        f"/api/tournaments/{tournament_id}/brackets/longsword"
     ).json()["state"]["penalties"][0]
     assert public["color"] == "yellow"
     assert public["deduction"] == 2

@@ -337,7 +337,7 @@ def test_configured_round_count_overrides_default(configured):
     assert s["qualification_round_count"] == configured
 
 
-def test_started_legacy_competition_keeps_its_existing_target():
+def test_started_legacy_bracket_keeps_its_existing_target():
     s = state(4)
     s["qualification"] = [{"number": 1, "closed": True, "matches": [], "bye": None}]
     s["qualification_round_count"] = 7

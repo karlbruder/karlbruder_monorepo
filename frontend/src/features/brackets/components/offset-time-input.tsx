@@ -10,7 +10,7 @@ export function OffsetTimeInput({ label, startedAt, occurredAt, disabled, onChan
   disabled: boolean;
   onChange: (occurredAt: string | null) => void;
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const committed = startedAt && occurredAt ? String(offsetSeconds(startedAt, occurredAt)) : "";
   const [edit, setEdit] = useState<{ base: string; text: string } | null>(null);
   if (!startedAt) {

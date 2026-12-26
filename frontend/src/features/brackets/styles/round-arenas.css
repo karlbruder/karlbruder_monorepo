@@ -1,4 +1,4 @@
-/* Arena selection and fight queues. Reuse the competition theme. */
+/* Arena selection and fight queues. Reuse the bracket theme. */
 .bc-page .edit-dialog:has(.bc-arena-generation) {
   width: min(45rem, calc(100vw - 2rem));
   border-radius: 16px;

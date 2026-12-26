@@ -1,5 +1,5 @@
 import { localeFor } from "@/lib/i18n";
-import type { MatchExchange, Phase } from "@/features/brackets/api/competition";
+import type { MatchExchange, Phase } from "@/features/brackets/api/bracket";
 
 export type Tab = "qualification" | "finals" | "results" | "manage";
 export type Selection = { phase: Phase; round: number; match: number };
@@ -33,7 +33,7 @@ export function isScorelessExchangeKind(kind: MatchExchange["kind"]): kind is "n
   return kind === "none" || kind === "double" || kind === "afterblow" || kind === "inconclusive" || kind === "ringout";
 }
 
-export const competitionAreas: { id: Tab; title: string; description: string; symbol: string }[] = [
+export const bracketAreas: { id: Tab; title: string; description: string; symbol: string }[] = [
   { id: "qualification", title: "qualificationPhase", description: "standingsRoundsAndMatches", symbol: "☷" },
   { id: "finals", title: "finalPhase", description: "matchesBetweenQualifiedAthletes", symbol: "⚔" },
   { id: "results", title: "finalStandings", description: "podiumAndOfficialResults", symbol: "♛" },

@@ -46,21 +46,21 @@ class TournamentCreate(BaseModel):
     pix_key: str | None = Field(default=None, max_length=512)
 
     @model_validator(mode="after")
-    def validate_competition_format(self):
+    def validate_bracket_format(self):
         settings = self.bracket_settings
 
         if settings is not None:
             if settings.qualification_format == "none" and settings.finals_format == "none":
                 raise PydanticCustomError(
-                    "unsupported_competition_format", "Unsupported competition format"
+                    "unsupported_bracket_format", "Unsupported bracket format"
                 )
             if settings.qualification_format not in ("none", "swiss"):
                 raise PydanticCustomError(
-                    "unsupported_competition_format", "Unsupported competition format"
+                    "unsupported_bracket_format", "Unsupported bracket format"
                 )
             if settings.finals_format not in ("none", "round_robin"):
                 raise PydanticCustomError(
-                    "unsupported_competition_format", "Unsupported competition format"
+                    "unsupported_bracket_format", "Unsupported bracket format"
                 )
 
         return self

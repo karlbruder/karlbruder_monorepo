@@ -26,7 +26,7 @@ The [tournament model map](tournament-model.md) describes the updated branch fou
 
 ## Competition
 
-Use the [platform rules](../specs/tournaments/competition.md), [event exceptions](../specs/tournaments/events/monomachia-2027.md#competition-rules) and [results rules](../specs/tournaments/results.md) together. The [test scenarios](../e2e/competition-scenarios.md) include specific scores and edge cases.
+Use the [platform rules](../specs/tournaments/competition.md), [event exceptions](../specs/tournaments/events/monomachia-2027.md#competition-rules) and [results rules](../specs/tournaments/results.md) together. The [test scenarios](../e2e/bracket-scenarios.md) include specific scores and edge cases.
 
 | Area | Observed gap | How to verify the change |
 | --- | --- | --- |
@@ -54,11 +54,11 @@ Reviewed [v3, dated 23 December](monomachia-2027/Regulamento%20do%20Torneio%20-%
 | Verify the organizer exception (pp. 6–7) | The warning and single-draw authorization exist. No test covers the four-athlete case. | Test MONO-AC-013: four athletes who have all met get a warning before round four. |
 | Update event material (pp. 19–20) | V2 p. 18 already specified weight and flex. V3 adds 140 cm overall and 105 cm blade maxima. The [event equipment section](../specs/tournaments/events/monomachia-2027.md#equipment) now lists the limits. Hosted content has not been verified. | Verify the current regulation download and equipment text on the event and registration screens. Include the 1,650 g maximum and unchanged flex test. Organizers inspect swords. No automatic measurement feature is needed. |
 
-Use the [test scenarios](../e2e/competition-scenarios.md) to verify the remaining work. Only the regulation changed version.
+Use the [test scenarios](../e2e/bracket-scenarios.md) to verify the remaining work. Only the regulation changed version.
 
 ### Match operation feedback
 
-These follow-ups reflect staff feedback reviewed against `0268a88`. Organizer clarification on 25 December requires separate Double, Afterblow, Inconclusive and Ringout buttons. Every recorded outcome consumes one exchange. This supersedes the earlier non-counting restart interpretation in the specifications. See the [match editor](../frontend/src/features/brackets/components/match-detail.tsx) and [round controls](../frontend/src/features/brackets/components/competition-manage.tsx).
+These follow-ups reflect staff feedback reviewed against `0268a88`. Organizer clarification on 25 December requires separate Double, Afterblow, Inconclusive and Ringout buttons. Every recorded outcome consumes one exchange. This supersedes the earlier non-counting restart interpretation in the specifications. See the [match editor](../frontend/src/features/brackets/components/match-detail.tsx) and [round controls](../frontend/src/features/brackets/components/bracket-manage.tsx).
 
 | Area | Requested change | How to verify |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ Start with the [match editor](../frontend/src/features/brackets/components/match
 
 ### Stable backend errors
 
-The [shared handlers](../backend/app/api/exception_handlers.py) map exceptions to HTTP responses. The [bracket router](../backend/app/tournaments/routers/brackets.py) identifies rematch authorization by code but returns many other conflicts as English text. The [frontend mapping](../frontend/src/features/brackets/utils/competition-error-keys.ts) depends on exact sentences.
+The [shared handlers](../backend/app/api/exception_handlers.py) map exceptions to HTTP responses. The [bracket router](../backend/app/tournaments/routers/brackets.py) identifies rematch authorization by code but returns many other conflicts as English text. The [frontend mapping](../frontend/src/features/brackets/utils/bracket-error-keys.ts) depends on exact sentences.
 
 - Inventory the affected responses and consumers before changing a contract. Start with competition and Arena errors. Check other domains individually. Preserve status codes.
 - Verify that changing the English explanation leaves the Portuguese and English messages correct. Test a known validation error and a stale edit. See [competition feedback](../specs/tournaments/competition.md#feedback-and-exceptions) and [frontend guidance](../frontend/AGENTS.md#internationalization).
@@ -106,7 +106,7 @@ The [shared handlers](../backend/app/api/exception_handlers.py) map exceptions t
 
 ## Verification and later work
 
-- Recheck [competition coverage](../e2e/competition-scenarios.md) and [concurrent requests](backend-concurrency-testing.md). Earlier test failures need reproduction. Source review alone establishes no passing journeys.
+- Recheck [bracket coverage](../e2e/bracket-scenarios.md) and [concurrent requests](backend-concurrency-testing.md). Earlier test failures need reproduction. Source review alone establishes no passing journeys.
 - Verify Monomachia capacity and offering classifications before roster import. Check hosted redirects, provider settings, access grants, deployment, CloudWatch masking with synthetic values (DEP-009), backups and recovery separately with the [operational guides](README.md). No data protection policy for masking was found in `infra/`. No live infrastructure was checked in this review.
 - Multi-discipline selection and package administration screens are deferred. Manual tags for unlinked competitors can wait. Monomachia organizers will use registered competitors only.
 - The shared registration form remains in use. A simpler Royalty Pass form can wait.

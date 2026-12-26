@@ -60,7 +60,7 @@ function mapCreateError(error: unknown): never {
     if (Array.isArray(error.detail)) {
       const types = error.detail.flatMap((item: unknown) =>
         item && typeof item === "object" && "type" in item && typeof item.type === "string" ? [item.type] : []);
-      const code = types.find((type: string) => ["unsupported_competition_format", "unsupported_scoring_method", "unsupported_control_points"].includes(type));
+      const code = types.find((type: string) => ["unsupported_bracket_format", "unsupported_scoring_method", "unsupported_control_points"].includes(type));
       if (code) throw new Error(code);
     }
   }

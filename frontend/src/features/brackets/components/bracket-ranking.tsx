@@ -1,12 +1,12 @@
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguageContext } from "@/hooks/use-language";
-import type { Penalty, Standing } from "@/features/brackets/api/competition";
-import { formatRankingUnits } from "@/features/brackets/utils/competition-view";
+import type { Penalty, Standing } from "@/features/brackets/api/bracket";
+import { formatRankingUnits } from "@/features/brackets/utils/bracket-view";
 import { competitorCardSummary } from "@/features/brackets/utils/penalty-effects";
 
-export function CompetitionRanking({ rows, title, penalties = [] }: { rows: Standing[]; title: string; penalties?: Penalty[] }) {
-  const { t: tr } = useTranslation("competition");
+export function BracketRanking({ rows, title, penalties = [] }: { rows: Standing[]; title: string; penalties?: Penalty[] }) {
+  const { t: tr } = useTranslation("bracket");
   const language = useContext(LanguageContext)?.language;
   const [sort, setSort] = useState("ranking");
   const sorted = sort === "balance" ? [...rows].sort((a, b) => b.balance - a.balance || b.units - a.units) : rows;

@@ -21,7 +21,7 @@ DB = Annotated[Session, Depends(get_session)]
 Admin = Annotated[User, Depends(require_admin)]
 
 
-@router.post("/api/staff/tournaments/{tournament_id}/competition/{discipline}/penalties")
+@router.post("/api/staff/tournaments/{tournament_id}/brackets/{discipline}/penalties")
 def create(
     tournament_id: int,
     discipline: str,
@@ -36,7 +36,7 @@ def create(
 
 
 @router.patch(
-    "/api/staff/tournaments/{tournament_id}/competition/{discipline}/penalties/{penalty_id}"
+    "/api/staff/tournaments/{tournament_id}/brackets/{discipline}/penalties/{penalty_id}"
 )
 def update(
     tournament_id: int,
@@ -55,7 +55,7 @@ def update(
 
 
 @router.delete(
-    "/api/staff/tournaments/{tournament_id}/competition/{discipline}/penalties/{penalty_id}"
+    "/api/staff/tournaments/{tournament_id}/brackets/{discipline}/penalties/{penalty_id}"
 )
 def delete(
     tournament_id: int,

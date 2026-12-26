@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Competition } from "@/features/brackets/api/competition";
+import type { Bracket } from "@/features/brackets/api/bracket";
 import { CompetitorImport } from "@/features/brackets/components/competitor-import";
-import type { Act } from "@/features/brackets/utils/competition-view";
+import type { Act } from "@/features/brackets/utils/bracket-view";
 
-export function CompetitionRoster({
+export function BracketRoster({
   id,
   admin,
   data,
@@ -13,11 +13,11 @@ export function CompetitionRoster({
 }: {
   id: number;
   admin: string;
-  data: Competition;
+  data: Bracket;
   act: Act;
   busy: boolean;
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const { state } = data;
   const [participantFilter, setParticipantFilter] = useState("");
   const last = state.qualification.at(-1);

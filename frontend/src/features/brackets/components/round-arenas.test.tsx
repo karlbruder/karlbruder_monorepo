@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
 import { ArenaGenerationDialog } from "@/features/brackets/components/arena-generation-dialog";
 import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
-import { CompetitionRequestError, type Match, type Round } from "@/features/brackets/api/competition";
+import { BracketRequestError, type Match, type Round } from "@/features/brackets/api/bracket";
 
 const arenas = [
   { number: 1, judge_name: "Ana", club: "Karlbrüder" },
@@ -65,7 +65,7 @@ it("does not show staff diagnostics in a public queue", () => {
 it("translates arena errors and controls into English without exposing unknown errors", async () => {
   window.localStorage.setItem("registrationLanguage", "en");
   const { LanguageProvider } = await import("@/components/language-provider");
-  const confirm = vi.fn().mockRejectedValueOnce(new CompetitionRequestError("invalid_arena_selection", 409));
+  const confirm = vi.fn().mockRejectedValueOnce(new BracketRequestError("invalid_arena_selection", 409));
   render(<LanguageProvider><ArenaGenerationDialog title="Generate round" arenas={arenas}
     initialArenaNumbers={[1]} busy={false} onClose={() => {}} onConfirm={confirm} /></LanguageProvider>);
   fireEvent.click(screen.getByRole("button", { name: "Generate matches" }));

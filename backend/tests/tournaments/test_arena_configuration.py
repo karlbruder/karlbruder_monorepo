@@ -53,7 +53,7 @@ def test_arena_settings_are_in_staff_schema_only():
 
 
 @pytest.mark.parametrize(("overrides", "code", "message"), [
-    ({"qualification_format": "round_robin"}, "unsupported_competition_format", "Unsupported competition format"),
+    ({"qualification_format": "round_robin"}, "unsupported_bracket_format", "Unsupported bracket format"),
     ({"scoring": {"method": "afterblow"}}, "unsupported_scoring_method", "Unsupported scoring method"),
     ({"scoring": {"control_points": {"mode": "specific", "value": -1}}}, "unsupported_control_points", "Unsupported control points"),
 ])

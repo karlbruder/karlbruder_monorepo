@@ -14,7 +14,7 @@ export function StaffTournamentListRoute() {
   const { session } = useAuthSession();
   const { locale } = useLanguage();
   const { t } = useTranslation("staffTournaments");
-  const { t: tStatus } = useTranslation("competition");
+  const { t: tStatus } = useTranslation("bracket");
   const { t: tCommon } = useTranslation("common");
   const { t: tStaffNavigation } = useTranslation("staffNavigation");
   const [offset, setOffset] = useState(0);

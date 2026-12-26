@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
-import type { Participant, Registration } from "@/features/brackets/api/competition";
+import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
+import type { Participant, Registration } from "@/features/brackets/api/bracket";
 
 type EventGroup = {
   name: string;
@@ -36,9 +36,9 @@ export function CompetitorImportRegistrations({
   onRetry: () => void;
   onImport: (registrationIds: number[]) => void;
 }) {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
   const { t: tCommon } = useTranslation("common");
-  const { t: tErrors } = useTranslation("competitionErrors");
+  const { t: tErrors } = useTranslation("bracketErrors");
   const linked = new Set(participants.map(person => person.registration_id));
   const isLinked = (regId: number) => linked.has(regId);
   const events = new Map<number, EventGroup>();
@@ -74,7 +74,7 @@ export function CompetitorImportRegistrations({
       {pending && <p role="status">{t("loadingRegistrations")}</p>}
       {Boolean(error) && (
         <div className="bc-stack" role="alert">
-          <p>{tErrors(competitionErrorKey(error))}</p>
+          <p>{tErrors(bracketErrorKey(error))}</p>
           <button type="button" disabled={disabled} onClick={onRetry}>
             {t("tryAgain")}
           </button>

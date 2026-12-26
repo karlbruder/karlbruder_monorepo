@@ -1,4 +1,4 @@
-# Competition scenarios
+# Bracket scenarios
 
 **Created**: 2026-12-20
 **Last updated**: 2026-12-25

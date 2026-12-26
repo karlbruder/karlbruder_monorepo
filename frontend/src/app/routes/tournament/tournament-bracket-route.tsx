@@ -2,10 +2,10 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { ApplicationFooter } from "@/components/application-footer";
-import { BracketCompetition } from "@/features/brackets/components/bracket-competition";
+import { TournamentBracket } from "@/features/brackets/components/tournament-bracket";
 
-export default function BracketCompetitionRoute() {
-  const { t } = useTranslation("competitionRoute");
+export default function TournamentBracketRoute() {
+  const { t } = useTranslation("bracketRoute");
   const { tournamentId, matchId } = useParams();
   const { session, authReady } = useAuthSession();
   const id = Number(tournamentId);
@@ -17,7 +17,7 @@ export default function BracketCompetitionRoute() {
       {!authReady ? (
         <p role="status">{t("loading")}</p>
       ) : Number.isSafeInteger(id) && id > 0 && (matchId === undefined || (Number.isSafeInteger(Number(matchId)) && Number(matchId) > 0)) ? (
-        <BracketCompetition
+        <TournamentBracket
           key={`${id}:${viewerKey}`}
           id={id}
           matchId={matchId === undefined ? undefined : Number(matchId)}
@@ -34,8 +34,8 @@ export default function BracketCompetitionRoute() {
 }
 
 // Mounted inside AuthenticatedLayout and StaffLayout; no second footer.
-export function StaffBracketCompetitionRoute() {
-  const { t } = useTranslation("competitionRoute");
+export function StaffTournamentBracketRoute() {
+  const { t } = useTranslation("bracketRoute");
   const { tournamentId, matchId } = useParams();
   const { session, authReady } = useAuthSession();
   const id = Number(tournamentId);
@@ -45,5 +45,5 @@ export function StaffBracketCompetitionRoute() {
   }
   if (!Number.isSafeInteger(id) || id <= 0 || (matchId !== undefined && (!Number.isSafeInteger(Number(matchId)) || Number(matchId) <= 0))) return <p role="alert">{t("invalidTournament")}</p>;
   const account = session.user.id;
-  return <BracketCompetition key={`${id}:${account}:staff`} id={id} matchId={matchId === undefined ? undefined : Number(matchId)} admin={account} account={account} viewerKey={`${account}:admin`} />;
+  return <TournamentBracket key={`${id}:${account}:staff`} id={id} matchId={matchId === undefined ? undefined : Number(matchId)} admin={account} account={account} viewerKey={`${account}:admin`} />;
 }

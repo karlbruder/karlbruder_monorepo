@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { applicationTranslations } from "@/locales/application";
-import { competitionErrors } from "@/locales/competition-errors";
+import { bracketErrors } from "@/locales/bracket-errors";
 import { productTranslations } from "@/locales/products";
-import { competitionTranslations } from "@/locales/competition";
+import { bracketTranslations } from "@/locales/bracket";
 import { commonTranslations } from "@/locales/common";
 import { registrationTranslations } from "@/locales/registration";
 import { staffTournamentTranslations } from "@/locales/staff-tournament";
@@ -14,21 +14,21 @@ describe("translation catalogs", () => {
     expect(i18n.t("retry", { lng: "pt" })).toBe("Tentar novamente");
   });
 
-  it("provides the same application and competition error keys in both languages", () => {
+  it("provides the same application and bracket error keys in both languages", () => {
     expect(Object.keys(applicationTranslations.en).sort()).toEqual(Object.keys(applicationTranslations.pt).sort());
     for (const namespace of Object.keys(applicationTranslations.en) as Array<keyof typeof applicationTranslations.en>) {
       expect(Object.keys(applicationTranslations.en[namespace]).sort()).toEqual(Object.keys(applicationTranslations.pt[namespace]).sort());
     }
-    expect(Object.keys(competitionErrors.en).sort()).toEqual(Object.keys(competitionErrors.pt).sort());
+    expect(Object.keys(bracketErrors.en).sort()).toEqual(Object.keys(bracketErrors.pt).sort());
     expect(Object.keys(productTranslations.en).sort()).toEqual(Object.keys(productTranslations.pt).sort());
-    expect(Object.keys(competitionTranslations.en).sort()).toEqual(Object.keys(competitionTranslations.pt).sort());
+    expect(Object.keys(bracketTranslations.en).sort()).toEqual(Object.keys(bracketTranslations.pt).sort());
     expect(Object.keys(commonTranslations.en).sort()).toEqual(Object.keys(commonTranslations.pt).sort());
     expect(Object.keys(registrationTranslations.en).sort()).toEqual(Object.keys(registrationTranslations.pt).sort());
     expect(Object.keys(staffTournamentTranslations.en).sort()).toEqual(Object.keys(staffTournamentTranslations.pt).sort());
-    for (const key of Object.keys(competitionTranslations.en)) {
+    for (const key of Object.keys(bracketTranslations.en)) {
       expect(key).toMatch(/^[a-z][a-zA-Z0-9]*(?:_(?:zero|one|two|few|many|other))?$/);
     }
-    for (const key of Object.keys(competitionErrors.en)) {
+    for (const key of Object.keys(bracketErrors.en)) {
       expect(key).toMatch(/^[a-z][a-zA-Z0-9]*$/);
     }
     for (const key of Object.keys(commonTranslations.en)) {

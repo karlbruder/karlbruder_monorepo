@@ -15,7 +15,7 @@ DisciplineSlug = Literal[
     "sidesword",
 ]
 
-CompetitionFormat = Literal[
+BracketFormat = Literal[
     "none",
     "round_robin",
     "double_elimination",
@@ -115,7 +115,7 @@ class BracketSettings(BaseModel):
     avoid_club_opponents: bool = False
     avoid_club_judges: bool = False
     qualification_format: QualificationFormat = "swiss"
-    finals_format: CompetitionFormat = "round_robin"
+    finals_format: BracketFormat = "round_robin"
     arenas: list[ArenaDefinition] = Field(default_factory=list, max_length=60)
 
     @model_validator(mode="after")

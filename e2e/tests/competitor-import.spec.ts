@@ -30,7 +30,7 @@ test('staff import external homonyms without registrations and retain them after
   await page.getByLabel('Senha', { exact: true }).fill(fixturePassword)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
   await expect(page.getByRole('button', { name: /Minha conta/ })).toBeVisible()
-  await page.goto(`/staff/tournaments/${id}/competition`)
+  await page.goto(`/staff/tournaments/${id}/brackets`)
   await page.getByRole('button', { name: 'Importar CSV', exact: true }).click()
   await page.getByLabel('Arquivo CSV').setInputFiles({
     name: 'invalid.csv', mimeType: 'text/csv', buffer: Buffer.from('nome;escola\nValid;School\nInvalid;'),
@@ -41,7 +41,7 @@ test('staff import external homonyms without registrations and retain them after
     name: 'external.csv', mimeType: 'text/csv', buffer: Buffer.from('nome;escola;anos_de_pratica\nAna;School;0\nAna;School;3\nAna;School;'),
   })
   await expect(page.getByRole('heading', { name: 'Prévia: external.csv (3 competidores)' })).toBeVisible()
-  const imported = page.waitForResponse(response => response.url().endsWith('/competition/longsword/actions') && response.request().method() === 'POST')
+  const imported = page.waitForResponse(response => response.url().endsWith('/brackets/longsword/actions') && response.request().method() === 'POST')
   await page.getByRole('button', { name: 'Importar CSV (3)', exact: true }).click()
   const response = await imported
   expect(response.ok()).toBeTruthy()

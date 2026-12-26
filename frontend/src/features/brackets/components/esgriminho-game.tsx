@@ -18,7 +18,7 @@ function nextPosition(previous: Position): Position {
 }
 
 export function EsgriminhoGame({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
   const [phase, setPhase] = useState<Phase>("ready");
   const [seconds, setSeconds] = useState(gameSeconds);
   const [score, setScore] = useState(0);

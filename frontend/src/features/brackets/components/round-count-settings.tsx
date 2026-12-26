@@ -11,7 +11,7 @@ type Props = {
 };
 
 export function RoundCountSettings({ roundCount, configuredRoundCount, busy, act, completedRounds = 0, onDraftChange }: Props) {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
   const [draft, setDraft] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 

@@ -490,7 +490,7 @@ Follow the [tournament hierarchy](../../../docs/tournament-model.md#tournament-h
 
 The discipline defines `max_exchanges_per_match`. A value in `max_exchanges_per_match_by_phase` overrides it for that phase. Publication freezes the effective limit on the round. `Round.pairing_audit` holds the Swiss draw evidence and authorization history. Match rows identify the actual opponents.
 
-Keep competition and Arena error identifiers stable in English for translation. The bracket router distinguishes a rematch decision with `PAIRING_AUTHORIZATION_REQUIRED`. The application explains the conflict in the selected language.
+Keep bracket and Arena error identifiers stable in English for translation. The bracket router distinguishes a rematch decision with `PAIRING_AUTHORIZATION_REQUIRED`. The application explains the conflict in the selected language.
 
 Staff send and receive `bracket_settings` on the tournament API. The
 shared `TournamentBracketSettings` stores `qualification_format` and
@@ -502,12 +502,12 @@ report capacity and occupancy in `disciplines`.
 Monomachia's four-finalist pairing schedule lives in
 `brackets/pairing/monomachia.py`. Qualification and final decisions use it with
 the current Monomachia rules.
-The competition routes use `/competition/{discipline}` and the nested JSON
+The bracket routes use `/brackets/{discipline}` and the nested JSON
 projection used by the frontend.
 
-Tournament settings and competition responses use `disciplines` for the
+Tournament settings and bracket responses use `disciplines` for the
 collection and `discipline` for each slug. Staff filter
-`/api/staff/tournaments/{tournament_id}/competition-registrations` with the
+`/api/staff/tournaments/{tournament_id}/competitor-candidates` with the
 `discipline` query parameter. The old `modality` filter returns 422.
 Browser links also use `discipline`. The earlier names are not supported. A link
 with only the old `modality` parameter falls back to the first discipline.

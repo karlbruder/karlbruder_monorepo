@@ -11,7 +11,7 @@ export function bracketSettingsError(settings: BracketSettings | null, t: TFunct
   const qualificationSupported = settings.qualification_format === "swiss" || settings.qualification_format === "none";
   const finalsSupported = settings.finals_format === "round_robin" || settings.finals_format === "none";
   if (!qualificationSupported || !finalsSupported || (settings.qualification_format === "none" && settings.finals_format === "none")) {
-    return t("competitionFormatNotImplemented");
+    return t("bracketFormatNotImplemented");
   }
   if (!settings.disciplines.length) return t("selectAtLeastOneDiscipline");
   if (settings.disciplines.some(item => !Number.isSafeInteger(item.match_time_limit_seconds ?? 180) || (item.match_time_limit_seconds ?? 180) < 1)) {

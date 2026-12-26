@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Standing } from "@/features/brackets/api/competition";
+import type { Standing } from "@/features/brackets/api/bracket";
 
 export function RemainingOrderPanel({
   title,
@@ -15,7 +15,7 @@ export function RemainingOrderPanel({
   onSubmit: (resolvedIds: number[]) => void;
   onCancel?: () => void;
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const [order, setOrder] = useState(rows.map(row => row.id));
   const names = Object.fromEntries(rows.map(row => [row.id, row.name]));
   const move = (index: number, direction: -1 | 1) => {

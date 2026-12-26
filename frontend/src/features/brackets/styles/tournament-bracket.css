@@ -3,7 +3,7 @@
 [data-theme=dark] .bc-page,.dark .bc-page{--bc-bg:#191c1e;--bc-surface:#24282b;--bc-ink:#f4f2ed;--bc-muted:#c1beb8;--bc-line:#45494b;--bc-accent:#c48a53;--bc-button-text:#191c1e}
 @media(max-width:1050px){.bc-columns{grid-template-columns:1fr}.bc-final-grid{grid-template-columns:repeat(3,minmax(180px,1fr))}}@media(max-width:600px){.bc-page{padding:20px 12px 40px}.bc-panel{padding:14px}.bc-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-exchange{grid-template-columns:1fr 1fr}.bc-score{padding:10px}.bc-page label.bc-inline{flex-wrap:wrap}.bc-podium{gap:4px}.bc-place{padding:10px 4px}.bc-place.place-1{min-height:150px}}
 
-/* Competition controls, scoreboard and athlete list. */
+/* Bracket controls, scoreboard and athlete list. */
 .bc-page .bc-discipline label {
   display: flex;
   flex: 0 1 auto;
@@ -201,7 +201,7 @@
 .bc-page .bc-participant-filter {padding:12px 14px 6px}
 
 /* =============================================================
-   MONOMACHIA — competition visual identity
+   MONOMACHIA — bracket visual identity
    Visual layer. It does not change standings, API behavior or permissions.
    ============================================================= */
 .bc-page {

@@ -34,7 +34,7 @@ Viewer = Annotated[User | AnonymousUser, Depends(get_current_user)]
 Admin = Annotated[User, Depends(require_admin)]
 
 
-@router.get("/api/tournaments/{tournament_id}/competition")
+@router.get("/api/tournaments/{tournament_id}/brackets")
 def overview(tournament_id: int, session: DB, user: Viewer):
     t = load_visible_tournament(session, tournament_id, user)
     settings = load_bracket_settings(session, t)
@@ -48,8 +48,8 @@ def overview(tournament_id: int, session: DB, user: Viewer):
     }
 
 
-@router.get("/api/tournaments/{tournament_id}/competition-cover")
-def competition_cover(
+@router.get("/api/tournaments/{tournament_id}/bracket-cover")
+def bracket_cover(
     tournament_id: int,
     session: DB,
     user: Viewer,
@@ -60,8 +60,8 @@ def competition_cover(
     return {"url": tournament_cover.cover_url(session, storage, tournament_id, user)}
 
 
-@router.get("/api/tournaments/{tournament_id}/competition/{discipline}")
-def public_competition(tournament_id: int, discipline: str, session: DB, user: Viewer):
+@router.get("/api/tournaments/{tournament_id}/brackets/{discipline}")
+def public_bracket(tournament_id: int, discipline: str, session: DB, user: Viewer):
     t = load_visible_tournament(session, tournament_id, user)
     settings = load_bracket_settings(session, t)
     row, state = load_bracket_state(
@@ -70,8 +70,8 @@ def public_competition(tournament_id: int, discipline: str, session: DB, user: V
     return projection(t, settings, row, state)
 
 
-@router.get("/api/staff/tournaments/{tournament_id}/competition/{discipline}")
-def staff_competition(tournament_id: int, discipline: str, session: DB, admin: Admin):
+@router.get("/api/staff/tournaments/{tournament_id}/brackets/{discipline}")
+def staff_bracket(tournament_id: int, discipline: str, session: DB, admin: Admin):
     t = load_visible_tournament(session, tournament_id, admin)
     settings = load_bracket_settings(session, t)
     row, state = load_bracket_state(
@@ -80,7 +80,7 @@ def staff_competition(tournament_id: int, discipline: str, session: DB, admin: A
     return projection(t, settings, row, state, True)
 
 
-@router.get("/api/staff/tournaments/{tournament_id}/competition-registrations")
+@router.get("/api/staff/tournaments/{tournament_id}/competitor-candidates")
 def eligible_registrations(
     tournament_id: int,
     session: DB,
@@ -109,7 +109,7 @@ def eligible_registrations(
     ]
 
 
-@router.post("/api/staff/tournaments/{tournament_id}/competition/{discipline}/actions")
+@router.post("/api/staff/tournaments/{tournament_id}/brackets/{discipline}/actions")
 def mutate(
     tournament_id: int, discipline: str, payload: Action, session: DB, admin: Admin
 ):

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import type { MatchExchange, Competition, Match, Penalty, Phase, Round } from "@/features/brackets/api/competition";
+import type { MatchExchange, Bracket, Match, Penalty, Phase, Round } from "@/features/brackets/api/bracket";
 import { AthleteIdentity } from "@/features/brackets/components/athlete-identity";
 import { MatchPenaltyList, type PenaltyChange } from "@/features/brackets/components/match-penalty-list";
 import { matchResult } from "@/features/brackets/utils/match-result";
 import { interruptingCompetitorIds, netMatchScore, yellowDeduction } from "@/features/brackets/utils/penalty-effects";
-import { exchangeKinds, clubLabel, phaseLabel, isScorelessExchangeKind, scorelessExchangeKinds, type Act } from "@/features/brackets/utils/competition-view";
+import { exchangeKinds, clubLabel, phaseLabel, isScorelessExchangeKind, scorelessExchangeKinds, type Act } from "@/features/brackets/utils/bracket-view";
 import { MatchClock } from "@/features/brackets/components/match-clock";
 import { MatchTiming } from "@/features/brackets/components/match-timing";
 import { elapsedSeconds, hasReachedDuration } from "@/features/brackets/utils/match-clock";
@@ -23,7 +23,7 @@ export type MatchScoringProps = {
   admin: boolean;
   act: Act;
   busy: boolean;
-  points: Competition["state"]["points"];
+  points: Bracket["state"]["points"];
   timeLimit?: number;
   penalties?: Penalty[];
   mutatePenalty?: (change: PenaltyChange) => Promise<unknown>;
@@ -34,8 +34,8 @@ export type MatchScoringProps = {
 export function MatchScoring({
   m, round, phase, names, clubs, admin, act, busy, points, timeLimit = 180, penalties = [], mutatePenalty, penaltyBusy = false, unsavedRef,
 }: MatchScoringProps) {
-  const { t: tr } = useTranslation("competition");
-  const { t: tErrors } = useTranslation("competitionErrors");
+  const { t: tr } = useTranslation("bracket");
+  const { t: tErrors } = useTranslation("bracketErrors");
   const [exchanges, setExchanges] = useState<MatchExchange[]>(m.exchanges.map(({ side, kind, occurred_at }) => ({ side, kind, occurred_at })));
   const [video, setVideo] = useState(m.video);
   const [consent, setConsent] = useState(!!m.video);

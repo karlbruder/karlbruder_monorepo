@@ -3,12 +3,12 @@ import type { ReactElement, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
-import * as competitionApi from "@/features/brackets/api/competition";
-import type { Competition, Match, Round } from "@/features/brackets/api/competition";
-import { BracketCompetition } from "@/features/brackets/components/bracket-competition";
-import { CompetitionManage } from "@/features/brackets/components/competition-manage";
+import * as bracketApi from "@/features/brackets/api/bracket";
+import type { Bracket, Match, Round } from "@/features/brackets/api/bracket";
+import { TournamentBracket } from "@/features/brackets/components/tournament-bracket";
+import { BracketManage } from "@/features/brackets/components/bracket-manage";
 import { MatchDetail } from "@/features/brackets/components/match-detail";
-import { CompetitionRanking } from "@/features/brackets/components/competition-ranking";
+import { BracketRanking } from "@/features/brackets/components/bracket-ranking";
 import { LanguageProvider } from "@/components/language-provider";
 
 const render = (ui: ReactElement) => {
@@ -29,8 +29,8 @@ it("explains when earlier final rounds must close and shows publication errors b
       finals: [1, 2, 3].map(number => ({ number, matches: [], bye: null, closed: false, published: false })),
       qualification_ties: [], final_ties: [], qualification_round_count: 1, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
-  } as Competition;
-  const view = (current: Competition) => <MemoryRouter><CompetitionManage id={1} admin="staff" data={current} act={publish} busy={false} openMatch={() => {}} mutatePenalty={vi.fn(async () => {})} /></MemoryRouter>;
+  } as Bracket;
+  const view = (current: Bracket) => <MemoryRouter><BracketManage id={1} admin="staff" data={current} act={publish} busy={false} openMatch={() => {}} mutatePenalty={vi.fn(async () => {})} /></MemoryRouter>;
   const { rerender } = render(view(data));
   const round = (number: number) => screen.getByText(`Final · Rodada ${number}`).closest(".bc-round-admin") as HTMLElement;
   expect(within(round(1)).getByRole("button", { name: "Publicar rodada" })).toBeEnabled();
@@ -95,8 +95,8 @@ it("blocks generation for an unsaved invalid count and confirms early qualificat
       qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true }], finals: [],
       qualification_ties: [], final_ties: [], qualification_round_count: 2, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
-  } as Competition;
-  render(<MemoryRouter><CompetitionManage id={1} admin="staff" data={data} act={act} busy={false} openMatch={() => {}} mutatePenalty={vi.fn(async () => {})} /></MemoryRouter>);
+  } as Bracket;
+  render(<MemoryRouter><BracketManage id={1} admin="staff" data={data} act={act} busy={false} openMatch={() => {}} mutatePenalty={vi.fn(async () => {})} /></MemoryRouter>);
   const input = screen.getByRole("textbox", { name: "Quantidade de rodadas classificatórias" });
   fireEvent.change(input, { target: { value: "1.5" } });
   expect(screen.getByRole("alert")).toHaveTextContent("número inteiro");
@@ -121,8 +121,8 @@ it("sends the selected arena numbers when generating a final", async () => {
       qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true }], finals: [],
       qualification_ties: [], final_ties: [], qualification_round_count: 1, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
-  } as Competition;
-  render(<MemoryRouter><CompetitionManage id={1} admin="staff" data={data} act={act} busy={false} openMatch={() => {}} mutatePenalty={vi.fn(async () => {})} /></MemoryRouter>);
+  } as Bracket;
+  render(<MemoryRouter><BracketManage id={1} admin="staff" data={data} act={act} busy={false} openMatch={() => {}} mutatePenalty={vi.fn(async () => {})} /></MemoryRouter>);
   fireEvent.click(screen.getByRole("button", { name: "Gerar fase final" }));
   expect(screen.getByRole("checkbox", { name: "Selecionar arena 1" })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: "Selecionar arena 2" })).not.toBeChecked();
@@ -141,8 +141,8 @@ it("selects all configured arenas by default for a qualification round", () => {
       qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true, arenas: [{ number: 2 }] }], finals: [],
       qualification_ties: [], final_ties: [], qualification_round_count: 2, completed: false, published: false,
     }, standings: [], final_standings: [], round_standings: {},
-  } as Competition;
-  render(<MemoryRouter><CompetitionManage id={1} admin="staff" data={data} act={vi.fn()} busy={false} openMatch={() => {}} mutatePenalty={vi.fn(async () => {})} /></MemoryRouter>);
+  } as Bracket;
+  render(<MemoryRouter><BracketManage id={1} admin="staff" data={data} act={vi.fn()} busy={false} openMatch={() => {}} mutatePenalty={vi.fn(async () => {})} /></MemoryRouter>);
   fireEvent.click(screen.getByRole("button", { name: "Gerar próxima rodada" }));
   for (const number of [1, 2, 3]) expect(screen.getByRole("checkbox", { name: `Selecionar arena ${number}` })).toBeChecked();
   fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar arena 2" }));
@@ -154,17 +154,17 @@ it("keeps the public results visible during a background refresh and displays ne
     revision: 1, disciplines: [],
     state: { points: { limbs: 1, torso: 3, head: 3 }, participants: [], qualification: [], finals: [], qualification_ties: [], final_ties: [], qualification_round_count: 2, completed: false, published: false },
     standings: [], final_standings: [], round_standings: {},
-  } as Competition;
-  vi.spyOn(competitionApi, "getOverview").mockResolvedValue({ id: 1, name: "Torneio", description: null, location: null, starts_at: "2026-01-01", disciplines: [{ discipline: "longsword", points: data.state.points }] });
-  let resolveRefresh!: (value: Competition) => void;
-  const pendingRefresh = new Promise<Competition>(resolve => { resolveRefresh = resolve; });
-  vi.spyOn(competitionApi, "getCompetition").mockResolvedValueOnce(data).mockReturnValueOnce(pendingRefresh);
+  } as Bracket;
+  vi.spyOn(bracketApi, "getOverview").mockResolvedValue({ id: 1, name: "Torneio", description: null, location: null, starts_at: "2026-01-01", disciplines: [{ discipline: "longsword", points: data.state.points }] });
+  let resolveRefresh!: (value: Bracket) => void;
+  const pendingRefresh = new Promise<Bracket>(resolve => { resolveRefresh = resolve; });
+  vi.spyOn(bracketApi, "getBracket").mockResolvedValueOnce(data).mockReturnValueOnce(pendingRefresh);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/tournaments/1?view=qualification&discipline=longsword"]}><BracketCompetition id={1} viewerKey="guest" /></MemoryRouter></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/tournaments/1?view=qualification&discipline=longsword"]}><TournamentBracket id={1} viewerKey="guest" /></MemoryRouter></QueryClientProvider>);
   expect(await screen.findByText("Nenhuma luta disponível ainda.")).toBeInTheDocument();
   let refresh!: Promise<void>;
-  act(() => { refresh = client.refetchQueries({ queryKey: ["competition", 1, "longsword"] }); });
-  await waitFor(() => expect(competitionApi.getCompetition).toHaveBeenCalledTimes(2));
+  act(() => { refresh = client.refetchQueries({ queryKey: ["bracket", 1, "longsword"] }); });
+  await waitFor(() => expect(bracketApi.getBracket).toHaveBeenCalledTimes(2));
   expect(screen.getByText("Nenhuma luta disponível ainda.")).toBeInTheDocument();
   expect(screen.queryByText("Atualizando...")).not.toBeInTheDocument();
   await act(async () => { resolveRefresh({ ...data, state: { ...data.state, qualification: [{ number: 1, matches: [], bye: null, closed: false, published: true }] } }); await refresh; });
@@ -269,7 +269,7 @@ it("hides card controls on a draft round", () => {
 
 it("gives a disqualified athlete no numbered placement", () => {
   const row = (id: number, name: string, disqualified: boolean) => ({ id, name, club: "", active: true, disqualified, for: 0, against: 0, wins: 0, losses: 0, draws: 0, balance: 0, units: 0, first_bloods: 0, byes: 0, fights: 0 });
-  render(<CompetitionRanking rows={[row(1, "Felipe", true), row(2, "Victor", false)]} title="Geral" />);
+  render(<BracketRanking rows={[row(1, "Felipe", true), row(2, "Victor", false)]} title="Geral" />);
   const rows = screen.getAllByRole("row").slice(1);
   expect(rows[0]).toHaveTextContent("1Victor");
   expect(rows[1]).toHaveTextContent("—Felipe");
@@ -326,11 +326,11 @@ it("asks before closing a match with unsaved scoring changes", () => {
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={close} points={{ limbs: 1, torso: 2, head: 3 }} />);
   fireEvent.click(screen.getByRole("button", { name: "Inconclusivo" }));
-  fireEvent.click(screen.getByRole("button", { name: /Voltar à competição/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Voltar às chaves/ }));
   expect(confirm).toHaveBeenCalled();
   expect(close).not.toHaveBeenCalled();
   confirm.mockReturnValue(true);
-  fireEvent.click(screen.getByRole("button", { name: /Voltar à competição/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Voltar às chaves/ }));
   expect(close).toHaveBeenCalledTimes(1);
 });
 
@@ -353,11 +353,11 @@ it("records an absence from a dedicated button and can clear it", async () => {
 
 it("shows localized match errors instead of backend details", async () => {
   const { LanguageProvider } = await import("@/components/language-provider");
-  const { CompetitionRequestError } = await import("@/features/brackets/api/competition");
+  const { BracketRequestError } = await import("@/features/brackets/api/bracket");
   window.localStorage.setItem("registrationLanguage", "en");
   const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", started_at: "2027-03-01T10:00:00.000Z" };
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true };
-  const act = vi.fn().mockRejectedValue(new CompetitionRequestError("Match not found.", 409));
+  const act = vi.fn().mockRejectedValue(new BracketRequestError("Match not found.", 409));
   render(<LanguageProvider><MemoryRouter><MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Ana", 2: "Bob" }} clubs={{ 1: "A", 2: "B" }} admin act={act} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} /></MemoryRouter></LanguageProvider>);
   expect(screen.getByRole("heading", { name: "Match details" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Exchanges" })).toBeInTheDocument();
@@ -378,11 +378,11 @@ it("renders qualification rounds and English number formatting", async () => {
     revision: 1, disciplines: [],
     state: { points: { limbs: 1, torso: 3, head: 3 }, participants: [], qualification: [{ number: 1, matches: [], bye: null, closed: true, published: true }], finals: [], qualification_ties: [], final_ties: [], qualification_round_count: 1, completed: false, published: false },
     standings: [], final_standings: [], round_standings: {},
-  } as Competition;
-  vi.spyOn(competitionApi, "getOverview").mockResolvedValue({ id: 1, name: "Event", description: null, location: null, starts_at: "2026-01-01", disciplines: [{ discipline: "longsword", points: data.state.points }] });
-  vi.spyOn(competitionApi, "getCompetition").mockResolvedValue(data);
+  } as Bracket;
+  vi.spyOn(bracketApi, "getOverview").mockResolvedValue({ id: 1, name: "Event", description: null, location: null, starts_at: "2026-01-01", disciplines: [{ discipline: "longsword", points: data.state.points }] });
+  vi.spyOn(bracketApi, "getBracket").mockResolvedValue(data);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><LanguageProvider><MemoryRouter initialEntries={["/tournaments/1?view=qualification&discipline=longsword"]}><BracketCompetition id={1} viewerKey="guest" /></MemoryRouter></LanguageProvider></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><LanguageProvider><MemoryRouter initialEntries={["/tournaments/1?view=qualification&discipline=longsword"]}><TournamentBracket id={1} viewerKey="guest" /></MemoryRouter></LanguageProvider></QueryClientProvider>);
   expect(await screen.findByRole("button", { name: /Round 1.*0 of 0 matches completed/ })).toBeInTheDocument();
   window.localStorage.removeItem("registrationLanguage");
 });

@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-it("creates a competition tournament with registration windows and selected products", async () => {
+it("creates a bracket tournament with registration windows and selected products", async () => {
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.endsWith("/tournaments/products")) return json([product]);
     if (url.endsWith("/staff/tournaments") && init?.method === "POST") return json({ id: 42, name: "Copa" });

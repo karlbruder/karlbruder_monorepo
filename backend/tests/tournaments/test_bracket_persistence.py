@@ -28,7 +28,7 @@ from tests.tournaments.test_tournament_registrations import (
 
 
 @pytest.fixture(name="setup")
-def competition_setup(monkeypatch, db_session):
+def bracket_setup(monkeypatch, db_session):
     yield from registration_setup.__wrapped__(monkeypatch, db_session)
 
 
@@ -66,7 +66,7 @@ def test_generated_round_stores_swiss_plan_pairings_and_a_valid_pairing_audit(se
     tournament_id = _create_event(client, key, competitor_capacity=5)
     _configure(session, tournament_id)
     session.commit()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 5)
     generated = client.post(path + "/actions", headers=headers, json={
@@ -90,7 +90,7 @@ def test_pairing_edit_preserves_draw_order_and_unchanged_match_id_after_reload(s
     tournament_id = _create_event(client, key, competitor_capacity=6)
     _configure(session, tournament_id, finals_format="round_robin")
     session.commit()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 6)
     generated = client.post(path + "/actions", headers=headers, json={
@@ -148,7 +148,7 @@ def test_early_finish_and_published_order_use_bracket_and_competitor_columns(set
     tournament_id = _create_event(client, key, competitor_capacity=4)
     _configure(session, tournament_id)
     session.commit()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 4)
     generated = client.post(path + "/actions", headers=headers, json={

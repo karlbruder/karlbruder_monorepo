@@ -77,7 +77,7 @@ export type MatchExchange = {
   points?: number;
   number?: number;
 };
-export type CompetitionArena = { name?: string; number: number; club?: string; judge_name?: string };
+export type BracketArena = { name?: string; number: number; club?: string; judge_name?: string };
 export type Match = {
   id: number;
   a: number;
@@ -116,14 +116,14 @@ export type Round = {
   closed: boolean;
   published: boolean;
   pairing_audit?: PairingAudit;
-  arenas?: CompetitionArena[];
+  arenas?: BracketArena[];
   points?: Discipline["points"];
   match_time_limit_seconds?: number;
 };
-export type Competition = {
+export type Bracket = {
   revision: number;
   discipline?: string;
-  available_arenas?: CompetitionArena[];
+  available_arenas?: BracketArena[];
   disciplines: Discipline[];
   qualification_format?: string | null;
   finals_format?: string | null;
@@ -163,20 +163,20 @@ export type Registration = {
   source_tournament_name: string;
 };
 
-export class CompetitionRequestError extends Error {
+export class BracketRequestError extends Error {
   readonly code?: string;
   readonly status?: number;
 
   constructor(code?: string, status?: number) {
-    super("Competition request failed");
-    this.name = "CompetitionRequestError";
+    super("Bracket request failed");
+    this.name = "BracketRequestError";
     this.code = code;
     this.status = status;
   }
 }
 
 export const isPairingAuthorizationRequired = (error: unknown): boolean =>
-  error instanceof CompetitionRequestError && error.code === "PAIRING_AUTHORIZATION_REQUIRED";
+  error instanceof BracketRequestError && error.code === "PAIRING_AUTHORIZATION_REQUIRED";
 
 async function request<T>(
   path: string,
@@ -203,28 +203,28 @@ async function request<T>(
     const data = await res.json().catch(() => null);
     const detail = data?.detail;
     const code = typeof detail === "string" ? detail : typeof detail?.code === "string" ? detail.code : undefined;
-    throw new CompetitionRequestError(code, res.status);
+    throw new BracketRequestError(code, res.status);
   }
   return res.json() as Promise<T>;
 }
 
 export const getOverview = (id: number, signal?: AbortSignal) =>
-  request<Overview>(`/tournaments/${id}/competition`, signal);
+  request<Overview>(`/tournaments/${id}/brackets`, signal);
 
 const path = (id: number, discipline: string, staff = false) =>
-  `${staff ? "/staff" : ""}/tournaments/${id}/competition/${encodeURIComponent(discipline)}`;
+  `${staff ? "/staff" : ""}/tournaments/${id}/brackets/${encodeURIComponent(discipline)}`;
 
-export const getCompetition = (id: number, discipline: string, signal?: AbortSignal, account?: string) =>
-  request<Competition>(path(id, discipline, !!account), signal, account);
+export const getBracket = (id: number, discipline: string, signal?: AbortSignal, account?: string) =>
+  request<Bracket>(path(id, discipline, !!account), signal, account);
 
 export const getRegistrations = (id: number, account: string, signal?: AbortSignal, discipline?: string) =>
-  request<Registration[]>(`/staff/tournaments/${id}/competition-registrations${discipline ? `?discipline=${encodeURIComponent(discipline)}` : ""}`, signal, account);
+  request<Registration[]>(`/staff/tournaments/${id}/competitor-candidates${discipline ? `?discipline=${encodeURIComponent(discipline)}` : ""}`, signal, account);
 
-export const mutateCompetition = (id: number, discipline: string, account: string, body: object) =>
-  request<Competition>(`${path(id, discipline, true)}/actions`, undefined, account, body);
+export const mutateBracket = (id: number, discipline: string, account: string, body: object) =>
+  request<Bracket>(`${path(id, discipline, true)}/actions`, undefined, account, body);
 
 export const createPenalty = (id: number, discipline: string, account: string, body: PenaltyWrite) =>
-  request<Competition>(`${path(id, discipline, true)}/penalties`, undefined, account, body);
+  request<Bracket>(`${path(id, discipline, true)}/penalties`, undefined, account, body);
 
 export const updatePenalty = (
   id: number,
@@ -232,7 +232,7 @@ export const updatePenalty = (
   account: string,
   penaltyId: number,
   body: PenaltyWrite,
-) => request<Competition>(`${path(id, discipline, true)}/penalties/${penaltyId}`, undefined, account, body, "PATCH");
+) => request<Bracket>(`${path(id, discipline, true)}/penalties/${penaltyId}`, undefined, account, body, "PATCH");
 
 export const deletePenalty = (
   id: number,
@@ -241,7 +241,7 @@ export const deletePenalty = (
   penaltyId: number,
   revision: number,
 ) =>
-  request<Competition>(
+  request<Bracket>(
     `${path(id, discipline, true)}/penalties/${penaltyId}`,
     undefined,
     account,
@@ -283,5 +283,5 @@ export async function getDocumentBlob(
   return blob;
 }
 
-export const getCompetitionCover = (id: number, signal?: AbortSignal) =>
-  request<{ url: string | null }>(`/tournaments/${id}/competition-cover`, signal);
+export const getBracketCover = (id: number, signal?: AbortSignal) =>
+  request<{ url: string | null }>(`/tournaments/${id}/bracket-cover`, signal);

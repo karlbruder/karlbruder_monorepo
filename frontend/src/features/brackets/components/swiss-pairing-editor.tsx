@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
+import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import {
   isPairingAuthorizationRequired,
   type Participant,
   type Round,
-} from "@/features/brackets/api/competition";
+} from "@/features/brackets/api/bracket";
 
 type Act = (body: Record<string, unknown>) => Promise<unknown>;
 type Pair = [number, number];
@@ -21,7 +21,7 @@ const methodKeys: Record<string, "blossomOptimal" | "horizonOptimal" | "viableIn
 };
 
 export function PairingAudit({ round }: { round: Round }) {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
   const audit = round.pairing_audit;
   if (!audit) return null;
   const download = () => {
@@ -55,8 +55,8 @@ export function SwissPairingEditor({ round, participants, prior, busy, act, onDi
   act: Act;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const { t } = useTranslation("competition");
-  const { t: tErrors } = useTranslation("competitionErrors");
+  const { t } = useTranslation("bracket");
+  const { t: tErrors } = useTranslation("bracketErrors");
   const active = participants.filter(p => p.active).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const [pairs, setPairs] = useState<Pair[]>(() => round.matches.map(m => [m.a, m.b]));
   const [bye, setBye] = useState<number | "">(round.bye ?? "");
@@ -110,7 +110,7 @@ export function SwissPairingEditor({ round, participants, prior, busy, act, onDi
       {Boolean(active.length % 2) && <label>{t("athleteWithBye")}<select aria-label={t("athleteWithBye")} disabled={busy} value={bye} onChange={e => { setBye(Number(e.target.value)); resetFeedback(); onDirtyChange(true); }}>{options()}</select><small className="bc-athlete-club">{selectedClub(bye)}</small></label>}
       {!complete && <p role="alert" className="bc-error">{t("pairingDraftInvalid")}</p>}
       {repeated > 0 && <p className="bc-muted">{t("repeatedMatchesNeedAuthorization", { count: repeated })}</p>}
-      {Boolean(error) && <p role="alert" className="bc-error">{tErrors(competitionErrorKey(error))}</p>}
+      {Boolean(error) && <p role="alert" className="bc-error">{tErrors(bracketErrorKey(error))}</p>}
       {saved && <p role="status">{t("draftValidatedAndSaved")}</p>}
       <div className="bc-actions">
         <button type="button" disabled={busy} onClick={() => { setPairs(round.matches.map(m => [m.a,m.b])); setBye(round.bye ?? ""); resetFeedback(); onDirtyChange(false); }}>{t("restoreDraft")}</button>

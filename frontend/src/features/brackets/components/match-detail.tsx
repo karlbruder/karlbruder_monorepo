@@ -5,7 +5,7 @@ import { MatchScoring, type MatchScoringProps } from "@/features/brackets/compon
 export function MatchDetail({
   close, busy, penaltyBusy = false, ...scoring
 }: Omit<MatchScoringProps, "unsavedRef"> & { close: () => void }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const unsaved = useRef(false);
   const pending = busy || penaltyBusy;
   useEffect(() => {
@@ -23,7 +23,7 @@ export function MatchDetail({
   };
   return (
     <section className="bc-match-page">
-      <header className="bc-row"><h2>{tr("matchDetails")}</h2><button type="button" disabled={pending} onClick={requestClose}><span aria-hidden="true">← </span>{tr("backToCompetition")}</button></header>
+      <header className="bc-row"><h2>{tr("matchDetails")}</h2><button type="button" disabled={pending} onClick={requestClose}><span aria-hidden="true">← </span>{tr("backToBracket")}</button></header>
       <MatchScoring {...scoring} busy={busy} penaltyBusy={penaltyBusy} unsavedRef={unsaved} />
     </section>
   );

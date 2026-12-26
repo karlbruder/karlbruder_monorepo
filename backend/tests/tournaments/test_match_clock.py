@@ -8,7 +8,7 @@ from app.tournaments.models import Bracket
 from tests.tournaments.test_bracket_persistence import (
     _add_competitors,
     _configure,
-    competition_setup as persistence_setup,
+    bracket_setup as persistence_setup,
 )
 from tests.tournaments.test_tournament_registrations import _create_event, _headers
 
@@ -23,7 +23,7 @@ def _generated_round(setup, *, publish=True):
     tournament_id = _create_event(client, key, competitor_capacity=4)
     _configure(session, tournament_id)
     session.commit()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 4)
     generated = client.post(path + "/actions", headers=headers, json={
@@ -307,7 +307,7 @@ def test_card_time_cannot_change_once_the_match_is_confirmed(setup):
     assert changed.json()["detail"] == "The result is confirmed. Reopen the match before changing a penalty."
 
 
-def test_public_competition_shows_card_time_without_private_context(setup):
+def test_public_bracket_shows_card_time_without_private_context(setup):
     client, path, headers, body = _generated_round(setup)
     match = _match(body)
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))

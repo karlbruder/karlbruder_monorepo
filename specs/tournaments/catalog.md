@@ -1,7 +1,7 @@
 # Tournament catalog
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-23
+**Last updated**: 2026-12-25
 
 ## Goal
 
@@ -37,7 +37,7 @@ Staff can choose a cover, tags, rules, cancellation policy and additional docume
 - Rules and cancellation policy are independently optional. Application refunds require a published policy that permits them.
 - Additional documents such as schedules and visitor guides have their own titles. They do not change registration declarations or policy versions.
 - Accept PDF, JPEG or PNG up to 10 MiB per document. Titles must contain 1 to 200 characters after trimming. Renaming preserves the file and version. Replacement preserves the title and document identity. Removal hides the document. Republishing a policy restores its identity. Preserve archived files and [acceptance evidence](consent-and-privacy.md#rules). A failed change leaves the previous state intact.
-- Staff can independently upload, replace or remove a JPEG or PNG cover up to 10 MiB. Use the shared [private archive](../decisions/0008-shared-files-and-archives.md). Display the cover on tournament cards and competition pages. Exclude it from declarations and registration documents.
+- Staff can independently upload, replace or remove a JPEG or PNG cover up to 10 MiB. Use the shared [private archive](../decisions/0008-shared-files-and-archives.md). Display the cover on tournament cards and bracket pages. Exclude it from declarations and registration documents.
 
 Signed-in viewers see the document section on the event and registration screens only when they can open at least one file. Identify each file by title and format. Indicate that it opens in a new tab and check access when opened. In a visible section mark missing policies “conteúdo ainda não disponível”. Opening additional files through the tournament requires sign-in and event access. Guests can open only current public policies there.
 

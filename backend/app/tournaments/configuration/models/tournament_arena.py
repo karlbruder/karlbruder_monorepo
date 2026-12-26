@@ -1,4 +1,4 @@
-"""A numbered competition area configured for one tournament."""
+"""A numbered fighting area configured for one tournament."""
 
 from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column

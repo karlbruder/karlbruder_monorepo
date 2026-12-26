@@ -69,7 +69,7 @@ def allocate_entries(
         )
     ).all()
     if not rows:
-        raise RegistrationConflictError("Missing competition entry.")
+        raise RegistrationConflictError("Missing bracket entry.")
     if waitlist_only and discipline_id is None:
         waiting = [d.id for entry, d in rows if entry.status == "waitlist"]
         if len(waiting) != 1:

@@ -146,7 +146,7 @@ export function StaffBracketSettings({ value, onChange, disabled }: {
         />
       </section>
       <section className="staff-bracket-panel">
-        <h2>{t("competitionFormat")}</h2>
+        <h2>{t("bracketFormat")}</h2>
         <div className="staff-bracket-format-grid">
           <fieldset disabled={disabled}>
             <legend>{t("qualificationPhase")}</legend>

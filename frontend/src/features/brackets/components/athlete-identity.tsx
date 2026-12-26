@@ -1,12 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { clubLabel } from "@/features/brackets/utils/competition-view";
+import { clubLabel } from "@/features/brackets/utils/bracket-view";
 
 export function AthleteIdentity({ name, club, winner = false }: {
   name?: string;
   club?: string;
   winner?: boolean;
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   return (
     <b className="bc-athlete-identity">
       {name || tr("athleteLabel")}

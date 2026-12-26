@@ -1,4 +1,4 @@
-"""Confirmed registrations are scoped to the current competition tournament."""
+"""Confirmed registrations are scoped to the current bracket tournament."""
 
 from uuid import uuid4
 
@@ -48,14 +48,14 @@ def test_confirmed_roster_is_tournament_scoped_and_revalidated_on_import(setup):
         session.flush()
 
     admin = _headers(key, role="admin")
-    path = f"/api/staff/tournaments/{event_id}/competition-registrations"
+    path = f"/api/staff/tournaments/{event_id}/competitor-candidates"
     assert client.get(path).status_code == 401
     assert client.get(path, headers=_headers(key)).status_code == 403
     response = client.get(path, headers=admin)
     assert response.status_code == 200
     assert [row["id"] for row in response.json()] == [records[0].id]
     pass_id = records[0].tournament_product_id
-    action_path = f"/api/staff/tournaments/{event_id}/competition/longsword/actions"
+    action_path = f"/api/staff/tournaments/{event_id}/brackets/longsword/actions"
     payload = {"revision": 0, "action": "import", "registration_ids": [records[0].id], "pass_ids": [pass_id]}
     entry = session.scalar(select(TournamentDisciplineEntry).where(TournamentDisciplineEntry.registration_id == records[0].id))
     entry.status = "waitlist"

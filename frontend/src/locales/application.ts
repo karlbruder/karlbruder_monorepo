@@ -37,7 +37,7 @@ export const applicationTranslations = {
       userAccounts: "Contas de usuários",
       changeRequests: "Solicitações de alteração",
     },
-    competitionRoute: {
+    bracketRoute: {
       loading: "Carregando...",
       invalidTournament: "Torneio inválido.",
       staffOnly: "Acesso restrito à administração.",
@@ -193,7 +193,7 @@ export const applicationTranslations = {
       userAccounts: "User accounts",
       changeRequests: "Registration change requests",
     },
-    competitionRoute: {
+    bracketRoute: {
       loading: "Loading...",
       invalidTournament: "Invalid tournament.",
       staffOnly: "Access is restricted to staff.",

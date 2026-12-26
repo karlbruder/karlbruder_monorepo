@@ -5,7 +5,7 @@ import pytest
 from app.tournaments.brackets.state import create_bracket_state, create_match_state
 from app.tournaments.brackets.matches import scoring as match_scoring
 from tests.tournaments.test_bracket_persistence import (
-    competition_setup as persistence_setup,
+    bracket_setup as persistence_setup,
 )
 from tests.tournaments.test_penalty_progression import (
     _generate_round,

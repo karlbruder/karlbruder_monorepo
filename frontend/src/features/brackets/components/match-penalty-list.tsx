@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { PenaltyEditDialog } from "@/features/brackets/components/penalty-edit-dialog";
 import { useTranslation } from "react-i18next";
-import type { Match, Penalty, PenaltyColor, Phase } from "@/features/brackets/api/competition";
+import type { Match, Penalty, PenaltyColor, Phase } from "@/features/brackets/api/bracket";
 import { matchPenalties, yellowDeduction, redDeductionForMatch } from "@/features/brackets/utils/penalty-effects";
 import { ActionTime } from "@/features/brackets/components/action-time";
 import type { PenaltyTiming } from "@/features/brackets/components/penalty-edit-dialog";
@@ -37,7 +37,7 @@ export function MatchPenaltyList({
   mutatePenalty?: (change: PenaltyChange) => Promise<unknown>;
   part?: "all" | "issue" | "log";
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const current = matchPenalties(penalties, match.id);
   const frozen = busy || match.confirmed;
   const showIssue = part !== "log" && staff && !!mutatePenalty;
@@ -142,7 +142,7 @@ function PenaltyRow({
   timing?: PenaltyTiming;
   layout?: "card" | "log";
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const [editing, setEditing] = useState(false);
   const actions = staff && mutatePenalty ? <>
     <div className="bc-actions">
@@ -218,7 +218,7 @@ function PenaltyIssuePanel({
 function PenaltyChoiceButtons({ athlete, busy, onChoose }: {
   athlete: string; busy: boolean; onChoose: (color: PenaltyColor, deduction: number | null) => void;
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const [yellow, setYellow] = useState(1);
   const [red, setRed] = useState(1);
   return <div className="bc-penalty-choices">

@@ -5,7 +5,7 @@ import pytest
 from tests.tournaments.test_bracket_persistence import (
     _add_competitors,
     _configure,
-    competition_setup as persistence_setup,
+    bracket_setup as persistence_setup,
 )
 from tests.tournaments.test_tournament_registrations import _create_event, _headers
 from tests.tournaments.match_start_helpers import start_match_through_action
@@ -37,7 +37,7 @@ def _open_discipline(setup, discipline="longsword", count=4, finals=True):
         ],
     )
     session.commit()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/{discipline}"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/{discipline}"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, count)
     return client, session, tournament_id, path, headers, revision
@@ -201,7 +201,7 @@ def test_black_card_excludes_athlete_from_later_pairing_and_activation(setup):
 
 def test_black_card_in_one_discipline_leaves_the_other_discipline_unchanged(setup):
     client, session, tournament_id, path, headers, revision = _open_discipline(setup)
-    sabre = f"/api/staff/tournaments/{tournament_id}/competition/sabre"
+    sabre = f"/api/staff/tournaments/{tournament_id}/brackets/sabre"
     sabre_revision = _add_competitors(client, sabre, headers, 2)
     created = client.post(
         path + "/penalties",

@@ -18,7 +18,7 @@ from tests.tournaments.test_tournament_registrations import (
 
 
 @pytest.fixture(name="setup")
-def competition_setup(monkeypatch, db_session):
+def bracket_setup(monkeypatch, db_session):
     yield from registration_setup.__wrapped__(monkeypatch, db_session)
 
 
@@ -41,7 +41,7 @@ def test_final_generation_uses_only_the_selected_arena(setup):
     bracket = ensure_bracket(session, tournament, "longsword")
     save_bracket_state(session, bracket, state)
     session.commit()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword/actions"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword/actions"
     admin = _headers(key, role="admin")
     for invalid in ([], [1, 1], [4]):
         response = client.post(path, headers=admin, json={"action": "generate_finals", "revision": 0, "arena_numbers": invalid})
@@ -63,7 +63,7 @@ def test_staff_can_configure_reset_and_lock_round_count(setup):
     })
     session.flush()
     admin = _headers(key, role="admin")
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     payload = {"action": "set_round_count", "revision": 0, "qualification_round_count": 7}
     assert client.post(path + "/actions", json=payload).status_code == 401
     assert client.post(path + "/actions", headers=_headers(key), json=payload).status_code == 403
@@ -140,7 +140,7 @@ def test_staff_can_configure_reset_and_lock_round_count(setup):
     assert bracket.qualification_round_count == 3
     assert finished.json()["state"]["qualification_early_finish"]["completed_rounds"] == 1
     assert finished.json()["state"]["qualification_early_finish"]["planned_rounds"] == 3
-    public_state = client.get(f"/api/tournaments/{tournament_id}/competition/longsword").json()["state"]
+    public_state = client.get(f"/api/tournaments/{tournament_id}/brackets/longsword").json()["state"]
     assert "actor" not in public_state["qualification_early_finish"]
     assert not finished.json()["state"]["completed"]
     assert client.post(path + "/actions", headers=admin, json={"action": "generate_round", "revision": 10}).status_code == 409

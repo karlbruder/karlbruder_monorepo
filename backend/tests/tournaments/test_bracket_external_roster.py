@@ -12,7 +12,7 @@ from tests.tournaments.test_tournament_registrations import (
 
 
 @pytest.fixture(name="setup")
-def competition_setup(monkeypatch, db_session):
+def bracket_setup(monkeypatch, db_session):
     yield from registration_setup.__wrapped__(monkeypatch, db_session)
 
 
@@ -25,7 +25,7 @@ def test_external_roster_preserves_homonyms_and_rejects_invalid_batch_atomically
         "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
     })
     session.flush()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     manual = client.post(path + "/actions", headers=headers, json={
         "action": "add", "revision": 0, "name": "Ana", "club": "School", "experience": 0,
@@ -72,7 +72,7 @@ def test_staff_can_add_a_competitor_after_the_first_round_exists(setup):
         "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
     })
     session.flush()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     for index in range(4):
         response = client.post(path + "/actions", headers=headers, json={
@@ -103,7 +103,7 @@ def test_staff_can_generate_a_round_for_an_odd_integer_field(setup):
         "disciplines": [{"discipline": "longsword", "points": {"limbs": 1, "torso": 3, "head": 3}}],
     })
     session.flush()
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     for index in range(5):
         response = client.post(path + "/actions", headers=headers, json={

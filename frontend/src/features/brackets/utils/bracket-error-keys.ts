@@ -1,6 +1,6 @@
-import type { competitionErrors } from "@/locales/competition-errors";
+import type { bracketErrors } from "@/locales/bracket-errors";
 
-export const competitionErrorKeys: Readonly<Record<string, keyof typeof competitionErrors.en>> = {
+export const bracketErrorKeys: Readonly<Record<string, keyof typeof bracketErrors.en>> = {
   "Enter a round count for unlimited capacity.": "roundCountRequired",
   "At least two active athletes are required.": "notEnoughActiveAthletes",
   "At least four active athletes are required for the final.": "notEnoughFinalists",
@@ -52,8 +52,8 @@ export const competitionErrorKeys: Readonly<Record<string, keyof typeof competit
   "Capacity reached. No competitors from this batch were added.": "importCapacityExceeded",
   "Enter an HTTPS YouTube link.": "invalidYoutubeLink",
   "This discipline is not configured for the tournament.": "disciplineNotConfigured",
-  "Configure Swiss qualification and round-robin finals.": "invalidCompetitionFormat",
-  "The data changed. Refresh the page before trying again.": "staleCompetitionData",
+  "Configure Swiss qualification and round-robin finals.": "invalidBracketFormat",
+  "The data changed. Refresh the page before trying again.": "staleBracketData",
   "Final results are published. Sporting changes are locked.": "publishedResultsLocked",
   "Close the current round before changing the number of rounds.": "roundCountChangeRequiresClosedRound",
   "Enter a number greater than the rounds already generated. To finish now, use early completion.": "invalidQualificationRoundCount",
@@ -94,7 +94,7 @@ export const competitionErrorKeys: Readonly<Record<string, keyof typeof competit
   "The tie-break ended in a tie. Staff must record the remaining order.": "tieBreakNeedsStaffOrder",
   "Current ties no longer match the generated tie-break. Invalidate the tie-break and generate it again.": "tieBreakNoLongerMatches",
   "A finalist is inactive or disqualified. Review their status before publication.": "inactiveOrDisqualifiedFinalist",
-  "This discipline has no competition yet.": "disciplineHasNoCompetition",
+  "This discipline has no bracket yet.": "disciplineHasNoBracket",
   "Promoted places are tied. Staff must record the remaining order.": "promotionNeedsStaffOrder",
   "Publish the round before recording a match penalty.": "matchCardNeedsPublishedRound",
   "The tie-break is still tied. Resolve it before publication.": "tieBreakStillTied",

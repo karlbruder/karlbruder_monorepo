@@ -15,7 +15,7 @@ from tests.tournaments.test_tournament_registrations import _create_event, _head
 
 
 @pytest.fixture(name="setup")
-def competition_setup(monkeypatch, db_session):
+def bracket_setup(monkeypatch, db_session):
     yield from registration_setup.__wrapped__(monkeypatch, db_session)
 
 
@@ -43,7 +43,7 @@ def test_exchange_time_beyond_the_discipline_limit_is_kept(setup, phase):
     save_bracket_state(session, bracket, state)
     session.commit()
     start_matches(session, [match["id"]])
-    path = f"/api/staff/tournaments/{tournament_id}/competition/longsword"
+    path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     occurred = datetime(2027, 3, 1, 10, 9, tzinfo=UTC)
     response = client.post(path + "/actions", headers=headers, json={

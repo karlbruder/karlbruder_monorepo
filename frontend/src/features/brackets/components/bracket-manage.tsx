@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
-import { CompetitionRequestError, isPairingAuthorizationRequired, type Competition, type Phase } from "@/features/brackets/api/competition";
+import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
+import { BracketRequestError, isPairingAuthorizationRequired, type Bracket, type Phase } from "@/features/brackets/api/bracket";
 import { PairingAudit, SwissPairingEditor } from "@/features/brackets/components/swiss-pairing-editor";
-import { CompetitionRoster } from "@/features/brackets/components/competition-roster";
+import { BracketRoster } from "@/features/brackets/components/bracket-roster";
 import { RoundCountSettings } from "@/features/brackets/components/round-count-settings";
 import { ArenaGenerationDialog } from "@/features/brackets/components/arena-generation-dialog";
 import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
@@ -12,7 +12,7 @@ import { MatchCard } from "@/features/brackets/components/match-card";
 import { OutsideMatchPenalties } from "@/features/brackets/components/outside-match-penalties";
 import { RemainingOrderPanel } from "@/features/brackets/components/remaining-order-panel";
 import type { PenaltyChange } from "@/features/brackets/components/match-penalty-list";
-import { phaseLabel, type Act, type Selection } from "@/features/brackets/utils/competition-view";
+import { phaseLabel, type Act, type Selection } from "@/features/brackets/utils/bracket-view";
 import { routes } from "@/routes";
 
 type GenerationRequest = {
@@ -28,20 +28,20 @@ const REMAINING_ORDER_ERRORS = new Set([
   "Promoted places are tied. Staff must record the remaining order.",
 ]);
 
-export function CompetitionManage({
+export function BracketManage({
   id, admin, data, act, busy, openMatch, mutatePenalty, penaltyBusy = false,
 }: {
   id: number;
   admin: string;
-  data: Competition;
+  data: Bracket;
   act: Act;
   busy: boolean;
   openMatch: (s: Selection) => void;
   mutatePenalty: (change: PenaltyChange) => Promise<unknown>;
   penaltyBusy?: boolean;
 }) {
-  const { t: tr } = useTranslation("competition");
-  const { t: tErrors } = useTranslation("competitionErrors");
+  const { t: tr } = useTranslation("bracket");
+  const { t: tErrors } = useTranslation("bracketErrors");
   const { state } = data;
   const [dirtyRevision, setDirtyRevision] = useState<number | null>(null);
   const [blockedRevision, setBlockedRevision] = useState<number | null>(null);
@@ -64,7 +64,7 @@ export function CompetitionManage({
 
   const run = (body: Record<string, unknown>) => void act(body).catch(() => {});
   const needsRemainingOrder = (error: unknown) =>
-    error instanceof CompetitionRequestError && !!error.code && REMAINING_ORDER_ERRORS.has(error.code);
+    error instanceof BracketRequestError && !!error.code && REMAINING_ORDER_ERRORS.has(error.code);
 
   async function submitGeneration(request: GenerationRequest, arenaNumbers?: number[]) {
     if (request.body.allow_rematches &&
@@ -131,11 +131,11 @@ export function CompetitionManage({
   return (
     <div className="bc-stack">
       <div className="bc-row">
-        <h2>{tr("competitionOperations")}</h2>
+        <h2>{tr("bracketOperations")}</h2>
         <Link to={routes.staffTournamentHref(id)}>{tr("editInformationAndDocuments")}</Link>
       </div>
 
-      <CompetitionRoster id={id} admin={admin} data={data} act={act} busy={pending} />
+      <BracketRoster id={id} admin={admin} data={data} act={act} busy={pending} />
 
       <OutsideMatchPenalties data={data} busy={pending} mutatePenalty={mutatePenalty} />
 
@@ -303,7 +303,7 @@ export function CompetitionManage({
                         }}>{tr("publishRound")}</button>
                     </span>
                     {reason && <small id={`publish-reason-${roundKey}`} className="bc-muted">{reason}</small>}
-                    {publishError?.key === roundKey && <p role="alert" className="bc-error">{tErrors(competitionErrorKey(publishError.error))}</p>}
+                    {publishError?.key === roundKey && <p role="alert" className="bc-error">{tErrors(bracketErrorKey(publishError.error))}</p>}
                   </div>
                 )}
                 {!r.closed && (

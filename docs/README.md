@@ -1,7 +1,7 @@
 # Documentation
 
 **Created**: 2026-11-04
-**Last updated**: 2026-12-23
+**Last updated**: 2026-12-25
 
 These guides explain how the current system works and how to operate it.
 [Specifications](../specs/README.md) own required behavior, contracts, and open
@@ -24,7 +24,7 @@ that a live environment has been verified.
 | Configure a service or deployment access | [Operational runbooks](runbooks/README.md) |
 | Compare requirements with reviewed behavior | [Implementation gaps](implementation-gaps.md) |
 | Trace tournament features and model changes | [Tournament model and feature map](tournament-model.md) |
-| Plan competition verification | [Competition scenarios](../e2e/competition-scenarios.md) |
+| Plan bracket verification | [Bracket scenarios](../e2e/bracket-scenarios.md) |
 | Review concurrent request tests | [Concurrency test plan](backend-concurrency-testing.md) |
 | Understand shared persistence and evidence | [Database lifecycle](../backend/README.md#database-lifecycle) and [tournament evidence](../backend/app/tournaments/README.md#documents-and-storage) |
 

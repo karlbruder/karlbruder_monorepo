@@ -7,7 +7,7 @@ from app.tournaments.brackets.phases import finals, tie_break_calculations
 from app.tournaments.brackets.standings import standings
 from app.tournaments.brackets.state import create_bracket_state, create_match_state
 from tests.tournaments.test_bracket_persistence import (
-    competition_setup as persistence_setup,
+    bracket_setup as persistence_setup,
 )
 
 
