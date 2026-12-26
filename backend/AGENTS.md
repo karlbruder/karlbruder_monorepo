@@ -1,6 +1,6 @@
 # Backend
 
-These instructions extend root [AGENTS.md](../AGENTS.md). Follow these boundaries for new code. Refactor existing code only when requested or as a small local cleanup. Use the [README](README.md) for setup and diagnostics.
+These instructions extend root [AGENTS.md](../AGENTS.md). Follow these boundaries for new code, even when neighboring files do not. Refactor existing code only when requested or as a small local cleanup. Use the [README](README.md) for setup and diagnostics.
 
 Read [authentication and access](../specs/identity/authentication-and-access.md) when changing who may call a route or see a record. Other spec reading follows the root instructions.
 
@@ -22,17 +22,65 @@ Keep short helpers beside their only caller. Extract for distinct responsibility
 
 Alembic and the Dockerfile stay at the backend root. Each domain owns its tables. Add membership and inventory packages only when that work is in scope.
 
-Each domain uses these modules as needed:
+## Module layout
+
+These rules are mandatory. They apply to every domain and to every subdomain
+inside it, such as `app/tournaments/brackets/`. Check them before adding, moving,
+or splitting a file.
+
+Each domain and subdomain uses these modules as needed:
 
 | Module | Responsibility |
 | --- | --- |
-| `router.py` | HTTP adaptation |
-| `schemas.py` | Request and response contracts |
+| `router.py` or `routers/` | HTTP adaptation. See [Router layout](#router-layout) |
+| `schemas.py` or `schemas/` | Request and response contracts, and other Pydantic shapes |
 | `services.py` or `services/` | Business rules and persistence workflows |
 | `models.py` or `models/` | Tables, relationships, and constraints |
 | `exceptions.py` | Domain errors |
 
-Create folders with their first file. Split models or services when separate concepts improve navigation. Never keep a module and package at the same import path. Avoid another `services/` layer inside infrastructure.
+- Do not put a workflow module at the root of a domain or subdomain. It belongs in `services.py` or `services/`.
+- Group related workflows in folders under `services/`, such as `brackets/services/matches/scoring.py`.
+- Use a `schemas/` package when many APIs or concepts make one file hard to navigate. Name its modules after the API area or concept, such as `schemas/penalties.py`. Do not split them by audience unless the contracts differ by audience.
+- Do not create variant names such as `errors.py`, `tournament_schemas.py`, or `audit_schema.py`. Use the names in the table.
+- Define exception classes in `exceptions.py`, not beside the code that raises them.
+- The other allowed entries are subdomain packages, `__init__.py`, `app/auth/dependencies.py`, `templates/` for message content, and integration packages such as `app/auth/supabase/`.
+- `app/api/`, `app/core/`, and `app/middlewares/` are not domains. Their ownership is in the location table above.
+
+## Router layout
+
+Group endpoints by who may call them:
+
+| Module | Access |
+| --- | --- |
+| `anonymous.py` | Guests and signed-in users |
+| `authenticated.py` | Verified accounts |
+| `staff.py` | Guild staff |
+
+A domain with one audience and a small surface may use a single `router.py`.
+Otherwise it uses `routers/` with the modules above.
+
+When an audience module needs to be broken down, make a folder per API area. Keep
+the audience file names inside it. Never name a router file after an area.
+
+```text
+# Correct
+tournaments/routers/anonymous.py
+tournaments/routers/authenticated.py
+tournaments/routers/staff.py
+tournaments/routers/brackets/anonymous.py
+tournaments/routers/brackets/staff.py
+
+# Wrong
+tournaments/routers/brackets.py
+tournaments/routers/bracket_staff.py
+```
+
+- Create only the audience modules that have endpoints.
+- Routes for a subdomain live in the domain's `routers/<area>/`, not in the subdomain package.
+- Each `routers/__init__.py` is an assembly router. It only includes child routers, without endpoints or prefixes.
+- Each module with endpoints declares its full `/api/` or `/api/staff/` prefix and uses relative decorator paths.
+
+Create folders with their first file. Split models, schemas, or services when separate concepts improve navigation. Never keep a module and package at the same import path. Avoid another `services/` layer inside infrastructure.
 
 Use snake_case modules and packages. A `models/` package has one mapped class per module, such as `tournament_registration.py` exporting `TournamentRegistration`. Follow the [application vocabulary](../specs/taxonomy.md#application-vocabulary).
 
@@ -57,7 +105,7 @@ Payments owns generic `Payment` and `Refund` facts and exposes persistence servi
 
 Routers declare paths, methods, auth and session dependencies, request/response schemas, and status codes. They extract transport context, call services, and map results to response schemas. Shared exception handlers map domain errors to HTTP.
 
-Keep queries, commits, record access, and calculations in services. Pass the verified actor and explicit values, such as a client address rather than `Request`. Split routes by API area when useful, with one assembly router.
+Keep queries, commits, record access, and calculations in services. Pass the verified actor and explicit values, such as a client address rather than `Request`. Place routes as described in [Router layout](#router-layout).
 
 Use explicit response schemas to prevent private-field leaks. Preserve routes, status codes, error shapes, and pagination during structural refactors. Do not introduce response envelopes as a side effect.
 
@@ -82,12 +130,6 @@ Use `/api/staff/` for staff-only endpoints, with visible `require_admin` on each
 Guest-accessible and signed-in endpoints use `/api/` with explicit auth dependencies.
 Prefixes do not authorize callers. Do not duplicate a method/path by role.
 Shared endpoints may return the caller's permitted projection.
-
-Assembly routers only include child routers, without endpoints or prefixes.
-Endpoint-owning routers declare their full `/api/` or `/api/staff/` prefix and use
-relative decorator paths. Group routes in `routers/anonymous.py`,
-`routers/authenticated.py`, and `routers/staff.py` as needed. Anonymous allows both
-guests and signed-in users.
 
 | Method | Use | Idempotent by method semantics |
 | --- | --- | --- |
@@ -181,6 +223,11 @@ Use settings, not `os.getenv` in routers or services. Bootstrap selects the envi
 These existing paths and behaviors are migration gaps, not precedents for new boundaries:
 
 - Auth settings still live in `config/`. Moving them into auth requires preserving startup validation and environment-specific defaults. Leave them there during unrelated work.
+- Workflow modules sit outside `services/` in `tournaments/`, its subdomains, `messaging/`, and `auth/account_email.py`.
+- `tournaments/brackets/errors.py`, `tournaments/configuration/tournament_schemas.py`, and `tournaments/brackets/pairing/audit_schema.py` use variant names.
+- Some exception classes are defined outside `exceptions.py`, such as in `brackets/pairing/swiss.py`.
+- `tournaments/routers/brackets.py` and `penalties.py` are area-named router files.
+- Some router modules declare no prefix or only `/api`, and use long decorator paths.
 
 ## Database migrations
 
