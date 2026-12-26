@@ -226,7 +226,11 @@ Use settings, not `os.getenv` in routers or services. Bootstrap selects the envi
 
 These existing paths and behaviors are migration gaps, not precedents for new boundaries:
 
-- Tournament routes still raise `HTTPException` for some failures.
+- Tournament routes still raise `HTTPException` for some failures. Some also
+  catch errors or build responses.
+- Only bracket routes use `routers/<subdomain>/`. Other tournament subdomain
+  routes are still in the domain audience files.
+- Health routes have no router prefix. Their full paths come from settings.
 - Some test modules import helpers from other test modules.
 - Auth settings still live in `config/`. Moving them into auth requires preserving startup validation and environment-specific defaults. Leave them there during unrelated work.
 
@@ -250,8 +254,8 @@ If work could stall the API, explain the concern and ask before adding a worker 
 
 ## Tests and verification
 
-These rules are mandatory. `tests/test_layout.py` checks them, together with the
-module and router layout.
+These rules are mandatory. `tests/test_layout.py` checks only test mirroring,
+root module names, and router file names and placement. Review the rest by hand.
 
 - A test folder mirrors a source folder. `app/` is dropped, so
   `app/messaging/services/` is tested in `tests/messaging/services/`. `config/`
@@ -260,8 +264,9 @@ module and router layout.
   Split by behavior with `test_<module>_<behavior>.py`.
 - A test that crosses modules goes with the module that owns the behavior it checks.
   Going through HTTP does not move it to the folder root.
-- Do not add test files at a domain root. The exceptions are package-wide guards,
-  such as `tournaments/test_module_imports.py`, `test_layout.py`, and
+- Do not add test files at a domain root. The exceptions are tests that mirror
+  an allowed root module, such as `auth/test_dependencies.py`, and package-wide
+  guards, such as `tournaments/test_module_imports.py`, `test_layout.py`, and
   `test_migrations.py`.
 - Every test folder has an `__init__.py`, so equal file names do not collide.
 - Put shared helpers in a `conftest.py` or a helper module, not in another test module.

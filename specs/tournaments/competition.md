@@ -20,7 +20,7 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 | Concept | Meaning |
 | --- | --- |
 | Tournament / torneio | The event that hosts one or more disciplines. A tournament is a kind of competition. |
-| Bracket / chave | One discipline’s complete competition, including qualification, finals and any tie-breaks. See the [tournament hierarchy](../../docs/tournament-model.md#tournament-hierarchy). |
+| Bracket / chave | All phases for one discipline, including qualification, finals and any tie-breaks. See the [tournament hierarchy](../../docs/tournament-model.md#tournament-hierarchy). |
 | Phase / fase | A stage within a bracket, such as qualification or finals. |
 | Round / rodada | A numbered group of matches and any bye within a phase. |
 | Match / luta | A contest between two competitors in a round. |
@@ -177,7 +177,7 @@ Use the existing tournament as context. Manual entries, external CSV and eligibl
 - **TC-AC-033:** An interrupted match keeps its last score and exchanges. Staff and permitted viewers can distinguish its sporting outcome from a match that never started.
 - **TC-AC-034:** With 60 places and 55 confirmed registrations, selecting 40 athletes permits 20 manual additions. Selecting all 55 permits five. Neither choice changes registration status.
 - **TC-AC-035:** A new tournament starts with repeat-free pairing on and both club preferences off. Turn repeat-free pairing off and reload. Staff can generate or edit draws across disciplines without rematch approval. A generated draw avoids repeats when possible and otherwise minimizes them. Re-enable the setting and verify published rounds and club preferences stay unchanged.
-- **TC-AC-036:** Configure two disciplines using the new field names and read them back. Filter registration import by one discipline and confirm that the old filter is rejected. Open a match link for the selected discipline.
+- **TC-AC-036:** Configure two disciplines with `disciplines` and `discipline` and read them back. Filter registration import by one `discipline` and confirm that a `modality` filter is rejected. Open a match link for the selected discipline.
 
 ## Feedback and exceptions
 

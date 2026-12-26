@@ -165,7 +165,7 @@ flowchart LR
 
 The original purchase, current offering and upgrade history answer different questions. A review decides one proof. A payment records money received. An upgrade event can record a discount. Registration cancellation, financial refund and withdrawal during a match are three separate actions.
 
-### Competition
+### Bracket
 
 ```mermaid
 flowchart TD
@@ -271,7 +271,7 @@ A guild can price one, two and three disciplines at R$ 50, R$ 200 and R$ 500 by 
 
 | Owner | Responsibility |
 | --- | --- |
-| Tournament | Shared event details, registration window and Arena defaults. The internal start timestamp is reserved for a future staff action. |
+| Tournament | Shared event details, registration window and Arena defaults. |
 | Tournament bracket settings | One set of phase formats and club preferences for all disciplines. Both club preferences start disabled. The planned tournament-wide repeat-free pairing switch defaults to on. It is still missing from the model. See [TC-031](../specs/tournaments/competition.md#swiss-pairings-and-club-preferences). |
 | Tournament discipline rules | Scoring, duration and exchange limits for one discipline, including phase overrides. |
 | Tournament discipline | Capacity for one discipline. A finite positive capacity supplies the Swiss default. Unlimited capacity requires an explicit round target. |
@@ -288,7 +288,8 @@ Each new tournament needs at least one discipline. Its capacity limits both conf
 ### Migration boundary
 
 Moving the models into their owning packages did not change the database schema.
-That refactor needs no new migration.
+The [cleanup revision](../backend/alembic/versions/20261226_002708_f868c4083fb3_drop_unused_tournament_competition_.py)
+drops the unused `tournaments.competition_started_at` column.
 
 The earlier [bracket revision](../backend/alembic/versions/20261223_160342_2d355ecd192f_add_tournament_brackets.py) follows revision `7413b618a82b`. It replaced the unpublished engine revision. Use a fresh disposable database for local branch testing under the [migration rules](database-migrations.md).
 

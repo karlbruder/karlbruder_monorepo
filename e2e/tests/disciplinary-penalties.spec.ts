@@ -143,7 +143,7 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   page.once('dialog', dialog => dialog.accept())
   await page.getByRole('button', { name: 'Confirmar resultado' }).click()
   await expect(page.getByText('Vitória imposta por cartão. O placar parcial foi preservado.')).toBeVisible()
-  await expect(page.getByText(athleteB, { exact: true }).first()).toBeVisible()
+  await expect(page.locator('.bc-match-result strong')).toHaveText(athleteB)
   await capture(page, testInfo, '02-red-card-imposes-defeat-while-leading')
 
   const audience = await browser.newContext({ baseURL: 'http://localhost:5174' })
@@ -367,7 +367,7 @@ for (const resolution of ['repeat', 'manual'] as const) {
     await signIn(page)
     await page.goto(`/staff/tournaments/${fixture.tournament_id}/brackets`)
     let generated = page.waitForResponse(response => response.url().endsWith('/brackets/longsword/actions') && response.request().postDataJSON()?.action === 'generate_ties')
-    await page.getByRole('button', { name: 'Gerar desempate de chave' }).click()
+    await page.getByRole('button', { name: 'Gerar desempate de tag' }).click()
     expect((await generated).ok()).toBeTruthy()
     current = await (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()
     expect(current.state.tie_break_sets[0].tag).toBe('Veteran fixture')
@@ -376,7 +376,7 @@ for (const resolution of ['repeat', 'manual'] as const) {
     let winner: number
     if (resolution === 'repeat') {
       generated = page.waitForResponse(response => response.url().endsWith('/brackets/longsword/actions') && response.request().postDataJSON()?.action === 'generate_ties')
-      await page.getByRole('button', { name: 'Gerar desempate de chave' }).click()
+      await page.getByRole('button', { name: 'Gerar desempate de tag' }).click()
       expect((await generated).ok()).toBeTruthy()
       current = await (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()
       expect(current.state.tie_break_sets).toHaveLength(2)

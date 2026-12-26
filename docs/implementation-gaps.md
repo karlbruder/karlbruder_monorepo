@@ -89,7 +89,7 @@ Start with the [match editor](../frontend/src/features/brackets/components/match
 
 The [shared handlers](../backend/app/api/exception_handlers.py) map exceptions to HTTP responses. The [bracket router](../backend/app/tournaments/routers/brackets/staff.py) identifies rematch authorization by code but returns many other conflicts as English text. The [frontend mapping](../frontend/src/features/brackets/utils/bracket-error-keys.ts) depends on exact sentences.
 
-- Inventory the affected responses and consumers before changing a contract. Start with competition and Arena errors. Check other domains individually. Preserve status codes.
+- Inventory the affected responses and consumers before changing a contract. Start with bracket and Arena errors. Check other domains individually. Preserve status codes.
 - Verify that changing the English explanation leaves the Portuguese and English messages correct. Test a known validation error and a stale edit. See [competition feedback](../specs/tournaments/competition.md#feedback-and-exceptions) and [frontend guidance](../frontend/AGENTS.md#internationalization).
 
 ## Outdated wireframes

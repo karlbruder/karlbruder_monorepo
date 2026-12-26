@@ -26,7 +26,7 @@ export const bracketErrors = {
     "confirmTieOrder": "Confirme a ordem do desempate antes de salvar.",
     "tieBreakNotFound": "Desempate não encontrado. Atualize a página.",
     "tieOrderConflicts": "A ordem não pode alterar posições já decididas pelas lutas.",
-    "tagAmbiguous": "A chave não foi encontrada ou tem um nome ambíguo.",
+    "tagAmbiguous": "A tag não foi encontrada ou tem um nome ambíguo.",
     "tieBreakDrawRequiresStaffDecision": "O desempate terminou empatado. A organização precisa decidir uma nova luta. A publicação permanece bloqueada.",
     "finalAlreadyGenerated": "A fase final já foi gerada.",
     "fourActiveFinalistsRequired": "O regulamento exige quatro finalistas ativos.",

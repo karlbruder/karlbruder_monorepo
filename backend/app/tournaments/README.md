@@ -500,8 +500,8 @@ own `competitor_capacity`. Its `TournamentDisciplineRules` stores scoring
 and match limits. Payment review, the waitlist and registration summaries
 report capacity and occupancy in `disciplines`.
 Monomachia's four-finalist pairing schedule lives in
-`brackets/services/pairing/monomachia.py`. Qualification and final decisions use it with
-the current Monomachia rules.
+`brackets/services/pairing/monomachia.py`. Qualification and finals in every
+tournament use its `FINALIST_COUNT` of four.
 The bracket routes use `/brackets/{discipline}` and the nested JSON
 projection used by the frontend.
 
@@ -517,7 +517,8 @@ See the [model map](../../../docs/tournament-model.md) for registration and rost
 person entered in that bracket. The competitor `id` is the identifier used by
 matches, byes, and first blood. The snapshot stores the event-local name,
 club, experience, optional discipline entry link, optional account `user_id`,
-and active flag. Catalog discipline slugs are inserted by seed scripts.
+and active flag. Saving bracket settings inserts
+any missing catalog discipline slugs.
 Matches use their integer primary key in staff actions and result views.
 `display_order` preserves the draw order across pairing edits.
 `round_arena_id` links the match to its optional assignment. The response
@@ -572,7 +573,9 @@ Within `brackets/services/`:
 - `matches/` owns scoring, penalties, walkovers, and round and match actions.
 
 `actions.py` keeps the tournament lock, revision check, and transaction around
-the selected workflow. Workflows do not commit. `store.py` maps bracket state to
+the selected workflow. Those workflows do not commit. Penalty writes are the
+exception. `matches/penalties.py` owns its own lock, revision check, and commit.
+`store.py` maps bracket state to
 the database records. `publication.py` withdraws published results.
 
 `routers/__init__.py` assembles the routes. `routers/anonymous.py` owns catalog

@@ -281,7 +281,7 @@ export function TournamentBracket({
       </Link>
       <header className={`bc-hero ${tab ? "bc-hero-compact" : ""}`}>
         <div className="bc-hero-copy">
-          <small>KARLBRÜDER / {admin ? tr("administration") : tr("bracket")}</small>
+          <small>KARLBRÜDER / {admin ? tr("administration") : tr("tournament")}</small>
           <h1>{tournamentDisplayName(tournament.name, tournament.starts_at)}</h1>
           {tournament.location && <p>{tournament.location}</p>}
           {!tab && <div className="bc-hero-tags">{tournament.disciplines.map(discipline => <span key={discipline.discipline}>{(disciplineLabels[discipline.discipline] ? tr(disciplineLabels[discipline.discipline]) : discipline.discipline)}</span>)}</div>}
