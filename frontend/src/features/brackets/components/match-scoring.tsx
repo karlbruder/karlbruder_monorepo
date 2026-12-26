@@ -264,7 +264,7 @@ export function MatchScoring({
           {interrupted.size === 1 && (
             <p className="bc-locked" role="status">{tr("interruptingCardNotice", { athlete: names[[...interrupted][0]] })}</p>
           )}
-          {m.confirmed && <p className="bc-locked" role="status">{tr("confirmedResultLockedNotice")}</p>}
+          {admin && m.confirmed && <p className="bc-locked" role="status">{tr("confirmedResultLockedNotice")}</p>}
           {admin && m.confirmed && (
             <button type="button" disabled={pending} onClick={() => void reopen()}>{tr("reopenMatch")}</button>
           )}

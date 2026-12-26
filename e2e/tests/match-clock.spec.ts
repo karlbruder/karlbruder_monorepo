@@ -323,6 +323,8 @@ test('audience sees the match duration run, freeze after confirmation and refres
 
   await openAudienceMatch(guest)
   await expect(guest.locator('.bc-match-timing dd').nth(1)).not.toHaveText('Não encerrada')
+  await expect(guest.getByText(/^Resultado confirmado\. Placar e assaltos/)).toHaveCount(0)
+  await expect(guest.locator('.bc-match-result')).toContainText(athleteA)
   const frozen = await audienceDuration(guest)
   await guest.waitForTimeout(3000)
   await guest.reload()
@@ -335,6 +337,8 @@ test('audience sees the match duration run, freeze after confirmation and refres
   const phoneGuest = await phone.newPage()
   await openAudienceMatch(phoneGuest, /Round 1/)
   await expect(phoneGuest.getByText('Duration', { exact: true })).toBeVisible()
+  await expect(phoneGuest.getByText(/^Result confirmed\. Score and exchanges/)).toHaveCount(0)
+  await expect(phoneGuest.locator('.bc-match-result')).toContainText(athleteA)
   expect(await phoneGuest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
   await capture(phoneGuest, testInfo, '05-audience-timing-phone-english')
   await phone.close()

@@ -68,7 +68,7 @@ test('staff persist tournament edits without changing another tournament and del
   await page.getByRole('button', { name: 'Salvar torneio' }).click()
   await expect(page.getByText('Alterações do torneio salvas.')).toBeVisible()
   await page.getByRole('link', { name: 'Torneios', exact: true }).last().click()
-  await page.getByRole('link', { name: 'E2E Administration Original' }).click()
+  await (await findTournament(page, 'E2E Administration Original')).click()
   await expect(page).toHaveURL(new RegExp(`/staff/tournaments/${id}$`))
   const start = dateOffset(35)
   const end = dateOffset(36)

@@ -116,6 +116,7 @@ it("freezes the countdown at the saved finish", () => {
     confirmed: true, started_at: started, finished_at: "2027-03-01T10:01:30.000Z",
   });
   expect(screen.getByRole("timer")).toHaveTextContent("1:30");
+  expect(screen.getByText(/^Resultado confirmado\. Placar e assaltos/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "+10s" })).not.toBeInTheDocument();
 });
 
@@ -299,13 +300,16 @@ it("combines exchanges and cards by time while editing the original exchange num
   expect(act).toHaveBeenCalledWith(expect.objectContaining({ exchanges: [match.exchanges[0], { ...match.exchanges[1], kind: "torso" }] }));
 });
 
-it("keeps private card reasons and editing controls out of the audience's combined log", () => {
-  const match = { ...unstarted, started_at: started, exchanges: [{ side: "a" as const, kind: "head" as const, occurred_at: started }] };
+it("keeps staff guidance, private card reasons and editing controls out of a confirmed audience view", () => {
+  const match = { ...unstarted, confirmed: true, score_a: 2, started_at: started, finished_at: "2027-03-01T10:01:30.000Z", exchanges: [{ side: "a" as const, kind: "head" as const, occurred_at: started }] };
   renderScoring(<MatchDetail m={match} round={roundOf(match)} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin={false} act={vi.fn(async () => {})} busy={false} close={() => {}} points={points}
     penalties={[{ id: 1, competitor_id: 1, match_id: 1, phase_id: null, color: "yellow", deduction: 1, reason: "private staff note" }]} />);
   const table = screen.getByRole("table", { name: "Registro da luta" });
   expect(within(table).getAllByRole("row")).toHaveLength(3);
   expect(screen.queryByText("private staff note")).not.toBeInTheDocument();
+  expect(screen.queryByText(/^Resultado confirmado\. Placar e assaltos/)).not.toBeInTheDocument();
+  expect(screen.getByText("Resultado confirmado", { exact: true })).toBeInTheDocument();
+  expect(document.querySelector(".bc-match-result")).toHaveTextContent("Felipe");
   expect(within(table).queryByRole("button")).not.toBeInTheDocument();
   expect(within(table).getAllByRole("row")[2]).toHaveTextContent("Cartão amarelo");
 });
