@@ -35,6 +35,6 @@ it.each([
   const warningButton = screen.getByRole("button", { name: issueLabel });
   expect(warningButton).toHaveAttribute("title", label);
   expect(warningButton).toHaveTextContent(label);
-  expect(within(warningButton).getByText("⚠")).toHaveAttribute("aria-hidden", "true");
+  expect(within(warningButton.closest('[role="group"]') as HTMLElement).getByText("⚠")).toHaveAttribute("aria-hidden", "true");
   expect(screen.queryByText(/white card|card white|cartão branco/i)).not.toBeInTheDocument();
 });

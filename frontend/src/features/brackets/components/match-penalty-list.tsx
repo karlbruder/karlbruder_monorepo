@@ -1,3 +1,4 @@
+import { PenaltyCardControl } from "@/features/brackets/components/penalty-card-control";
 import { useState } from "react";
 import { PenaltyEditDialog } from "@/features/brackets/components/penalty-edit-dialog";
 import { useTranslation } from "react-i18next";
@@ -48,7 +49,7 @@ export function MatchPenaltyList({
   return (
     <section className={`bc-penalties bc-penalties-${part}`} aria-labelledby={headingId}>
       <h3 id={headingId}>{heading}</h3>
-      {part !== "log" && <p className="bc-muted bc-penalty-help">{tr("penaltyListHelp")}</p>}
+      {part === "all" && <p className="bc-muted bc-penalty-help">{tr("penaltyListHelp")}</p>}
       {showLog && part === "log" ? (
         <div className="bc-table-wrap bc-penalty-log">
           <table className="bc-history bc-operation-log" aria-label={heading}>
@@ -219,20 +220,8 @@ function PenaltyIssuePanel({
 function PenaltyChoiceButtons({ athlete, busy, onChoose }: {
   athlete: string; busy: boolean; onChoose: (color: PenaltyColor, deduction: number | null) => void;
 }) {
-  const { t: tr } = useTranslation("bracket");
-  const [yellow, setYellow] = useState(1);
-  const [red, setRed] = useState(1);
   return <div className="bc-penalty-choices">
-    <div className="bc-penalty-choice-row">
-      <button type="button" className="bc-penalty-choice bc-penalty-choice-white" disabled={busy} title={tr("whiteCard")} aria-label={tr("issueWhiteForAthlete", { athlete })} onClick={() => onChoose("white", null)}><span className="bc-warning-icon" aria-hidden="true">⚠</span> {tr("whiteCard")}</button>
-      <button type="button" className="bc-penalty-choice bc-penalty-choice-black" disabled={busy} title={tr("blackCard")} aria-label={tr("issueBlackForAthlete", { athlete })} onClick={() => onChoose("black", null)} />
-    </div>
-    <div className="bc-card-issue-pair">
-      {([ ["yellow", yellow, setYellow], ["red", red, setRed] ] as const).map(([color, value, setValue]) => <div className="bc-card-issue-row" key={color}>
-        <button type="button" className={`bc-penalty-choice bc-penalty-choice-${color}`} disabled={busy} title={colorLabel(color, tr)} aria-label={tr(color === "yellow" ? "issueYellowForAthlete" : "issueRedForAthlete", { athlete, deduction: value })} onClick={() => onChoose(color, value)} />
-        <input aria-label={tr("penaltyDeductionForAthlete", { athlete: `${colorLabel(color, tr)} · ${athlete}` })} type="number" min={-3} max={-1} step={1} value={-value} disabled={busy} onChange={event => { const next = Number(event.target.value); if (next >= -3 && next <= -1) setValue(-next); }} />
-      </div>)}
-    </div>
+    {(["white", "black", "yellow", "red"] as const).map(color => <PenaltyCardControl key={color} color={color} athlete={athlete} disabled={busy} onChange={amount => onChoose(color, amount)} />)}
   </div>;
 }
 

@@ -62,20 +62,19 @@ it("applies, adjusts and removes a fighter's card deductions before saving", asy
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} penalties={penalties} mutatePenalty={mutatePenalty} />);
   expect(screen.getByRole("status", { name: "Placar da luta" })).toHaveTextContent("-1:0");
   expect(screen.getAllByText("Cartão amarelo")).toHaveLength(3);
-  fireEvent.change(screen.getByRole("spinbutton", { name: "Desconto do cartão de amarelo · Felipe (atleta A)" }), { target: { value: "-2" } });
-  fireEvent.click(screen.getByRole("button", { name: "Amarelo −2 para Felipe (atleta A)" }));
+  fireEvent.click(screen.getByRole("button", { name: "Aplicar cartão amarelo para Felipe (atleta A): 2 pontos" }));
   await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
     action: "create",
     body: expect.objectContaining({ competitor_id: 1, match_id: 1, color: "yellow", deduction: 2, reason: null, issued_at: expect.any(String) }),
   }));
   const recordedCards = screen.getByRole("heading", { name: "Registro da luta" }).closest(".bc-action-log") as HTMLElement;
   fireEvent.click(within(recordedCards).getAllByRole("button", { name: "Editar penalidade" })[0]);
-  expect(within(recordedCards).queryByRole("button", { name: "Preto para Felipe (atleta A)" })).not.toBeInTheDocument();
+  expect(within(recordedCards).queryByRole("button", { name: "Desclassificar Felipe (atleta A)" })).not.toBeInTheDocument();
   expect(within(recordedCards).queryByRole("button", { name: "Aviso para Felipe (atleta A)" })).not.toBeInTheDocument();
   const editDialog = screen.getByRole("dialog", { name: "Editar penalidade" });
-  fireEvent.change(within(editDialog).getByRole("spinbutton", { name: "Desconto" }), { target: { value: "-1" } });
+  fireEvent.click(within(editDialog).getByRole("button", { name: "1 ponto" }));
   fireEvent.change(within(editDialog).getByLabelText("Motivo da penalidade"), { target: { value: "staff note" } });
-  fireEvent.click(within(editDialog).getByRole("button", { name: "Salvar penalidade" }));
+  fireEvent.click(within(editDialog).getByRole("button", { name: "Salvar" }));
   await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
     action: "update",
     penaltyId: 11,
@@ -263,7 +262,7 @@ it("hides card controls on a draft round", () => {
   const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: false } as Round;
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} mutatePenalty={vi.fn(async () => {})} />);
-  expect(screen.queryByRole("button", { name: "Preto para Felipe (atleta A)" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Desclassificar Felipe (atleta A)" })).not.toBeInTheDocument();
 });
 
 it("gives a disqualified athlete no numbered placement", () => {
@@ -274,7 +273,7 @@ it("gives a disqualified athlete no numbered placement", () => {
   expect(rows[1]).toHaveTextContent("—Felipe");
 });
 
-it.each([["Preto", "black"], ["Vermelho −1", "red"]])("asks before a %s card and saves unsaved exchanges first", async (label, color) => {
+it.each([["Preto", "black"], ["Aplicar cartão vermelho", "red"]])("asks before a %s card and saves unsaved exchanges first", async (label, color) => {
   const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", started_at: "2027-03-01T10:00:00.000Z" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const calls: string[] = [];
@@ -283,7 +282,7 @@ it.each([["Preto", "black"], ["Vermelho −1", "red"]])("asks before a %s card a
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} mutatePenalty={mutatePenalty} />);
   fireEvent.click(screen.getAllByRole("button", { name: /^Cabeça/ })[0]);
-  const card = screen.getByRole("button", { name: `${label} para Felipe (atleta A)` });
+  const card = screen.getByRole("button", { name: color === "black" ? "Desclassificar Felipe (atleta A)" : `${label} para Felipe (atleta A): 1 ponto` });
   fireEvent.click(card);
   expect(calls).toEqual([]);
   confirm.mockReturnValue(true);

@@ -1,3 +1,4 @@
+import { PenaltyCardControl } from "@/features/brackets/components/penalty-card-control";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EditDialog } from "@/components/edit-dialog";
@@ -37,10 +38,10 @@ export function PenaltyEditDialog({ penalty, athlete, phase, timing, busy, onClo
       } }).then(onClose).catch(() => {});
     }}>
       <p>{athlete}</p>
-      {hasDeduction && <label>{tr("penaltyDeduction")}
-        <input type="number" min={-3} max={-1} step={1} value={-deduction} disabled={busy || locked}
-          onChange={event => { const value = Number(event.target.value); if (value >= -3 && value <= -1) setDeduction(-value); }} />
-      </label>}
+      {hasDeduction && <>
+        <PenaltyCardControl color={penalty.color === "yellow" ? "yellow" : "red"} value={deduction} athlete={athlete} disabled={busy || locked} onChange={amount => { if (amount != null) setDeduction(amount); }} />
+
+      </>}
       {timing && <>
         <OffsetTimeInput
           label={tr("cardTimeAria", { athlete })}
@@ -67,7 +68,10 @@ export function PenaltyEditDialog({ penalty, athlete, phase, timing, busy, onClo
       <label>{tr("privatePenaltyReason")}
         <textarea value={reason} disabled={busy || locked} maxLength={2000} onChange={event => setReason(event.target.value)} />
       </label>
-      <button type="submit" disabled={busy || locked}>{tr("savePenalty")}</button>
+      <button type="submit" className="bc-penalty-save" disabled={busy || locked}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3h1Zm3 0v6h10V3M7 21v-8h10v8M14 3v4" /></svg>
+        {tr(busy ? "savingPenalty" : "savePenalty")}
+      </button>
     </form>
   </EditDialog>;
 }

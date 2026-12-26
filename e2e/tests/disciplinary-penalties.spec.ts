@@ -89,15 +89,14 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
   await page.getByRole('button', { name: 'Iniciar luta' }).click()
   await expect(page.locator('.bc-match-header').getByText('Em andamento', { exact: true })).toBeVisible()
-  await expect(page.getByRole('spinbutton', { name: `Desconto do cartão de amarelo · ${athleteA} (atleta A)` })).toHaveValue('-1')
+  await expect(page.getByRole('group', { name: `Penalidade: Cartão amarelo de ${athleteA} (atleta A)` }).getByRole('button', { name: `Aplicar cartão amarelo para ${athleteA} (atleta A): 1 ponto` })).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByRole('spinbutton', { name: `Desconto do cartão de amarelo · ${athleteA} (atleta A)` }).scrollIntoViewIfNeeded()
+  await page.getByRole('group', { name: `Penalidade: Cartão amarelo de ${athleteA} (atleta A)` }).scrollIntoViewIfNeeded()
   await capture(page, testInfo, '00-card-controls-phone')
   await page.setViewportSize({ width: 1280, height: 720 })
 
-  await page.getByRole('spinbutton', { name: `Desconto do cartão de amarelo · ${athleteA} (atleta A)` }).fill('-3')
-  for (const deduction of ['3', '3', '3']) {
-    await page.getByRole('button', { name: `Amarelo −${deduction} para ${athleteA} (atleta A)` }).click()
+  for (let occurrence = 0; occurrence < 3; occurrence++) {
+    await page.getByRole('button', { name: `Aplicar cartão amarelo para ${athleteA} (atleta A): 3 pontos` }).click()
     await expect(page.getByText('Penalidade salva.')).toBeVisible()
   }
   await page.getByRole('button', { name: 'Cabeça +3' }).first().click()
@@ -124,20 +123,19 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   expect(unchanged.state.penalties).toHaveLength(3)
   expect(unchanged.state.qualification[0].matches.find((candidate: { id: number }) => candidate.id === match.id).score_a).toBe(-1)
 
-  await page.getByRole('spinbutton', { name: `Desconto do cartão de vermelho · ${athleteA} (atleta A)` }).fill('-3')
   page.once('dialog', dialog => dialog.accept())
-  await page.getByRole('button', { name: `Vermelho −3 para ${athleteA} (atleta A)` }).click()
+  await page.getByRole('button', { name: `Aplicar cartão vermelho para ${athleteA} (atleta A): 3 pontos` }).click()
   await page.getByRole('button', { name: 'Editar penalidade' }).last().click()
   const penaltyEditor = page.getByRole('dialog', { name: 'Editar penalidade' })
   await penaltyEditor.getByLabel('Motivo da penalidade').fill('staff only note')
-  await expect(penaltyEditor.getByRole('spinbutton', { name: 'Desconto' })).toHaveValue('-3')
+  await expect(penaltyEditor.getByRole('button', { name: '3 pontos' })).toHaveAttribute('aria-pressed', 'true')
   await capture(page, testInfo, '02-penalty-editor-desktop')
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(penaltyEditor.getByLabel('Motivo da penalidade')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
   await capture(page, testInfo, '03-penalty-editor-phone')
   await page.setViewportSize({ width: 1280, height: 720 })
-  await penaltyEditor.getByRole('button', { name: 'Salvar penalidade' }).click()
+  await penaltyEditor.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByText('staff only note')).toBeVisible()
   await expect(page.getByText(`${athleteA} recebeu um cartão que encerra a luta.`)).toBeVisible()
   page.once('dialog', dialog => dialog.accept())
@@ -483,7 +481,7 @@ test('staff publish a final with a disqualified finalist and order the tied repl
 
 for (const card of [
   { color: 'black', button: 'Preto', question: 'cartão preto' },
-  { color: 'red', button: 'Vermelho −1', question: 'cartão vermelho' },
+  { color: 'red', button: 'Aplicar cartão vermelho', question: 'cartão vermelho' },
 ]) {
   test(`staff confirm a ${card.color} card and keep the unsaved score of the fight`, async ({ page, request }, testInfo) => {
     test.setTimeout(180000)
@@ -499,7 +497,7 @@ for (const card of [
     await page.getByRole('button', { name: new RegExp(athlete) }).first().click()
     await page.getByRole('button', { name: 'Iniciar luta' }).click()
     await page.getByRole('button', { name: 'Cabeça +3' }).first().click()
-    const give = page.getByRole('button', { name: `${card.button} para ${athlete} (atleta A)` })
+    const give = page.getByRole('button', { name: card.color === 'black' ? `Desclassificar ${athlete} (atleta A)` : `${card.button} para ${athlete} (atleta A): 1 ponto` })
 
     const questions: string[] = []
     page.once('dialog', dialog => { questions.push(dialog.message()); return dialog.dismiss() })

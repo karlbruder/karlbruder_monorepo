@@ -151,7 +151,7 @@ test('staff time entries and cards when they happen and keep those times through
   expect(Math.abs(Date.parse(firstEntry.occurred_at) - beforeEntry)).toBeLessThan(2000)
 
   await page.getByRole('button', { name: 'Cabeça +3' }).nth(1).click()
-  await page.getByRole('button', { name: `Amarelo −1 para ${athleteB} (atleta B)` }).click()
+  await page.getByRole('button', { name: `Aplicar cartão amarelo para ${athleteB} (atleta B): 1 ponto` }).click()
   await expect(page.getByText('Penalidade salva.')).toBeVisible()
   current = await readMatch(request, token, path, match.id)
   expect(current.match.exchanges).toHaveLength(2)

@@ -80,27 +80,15 @@
 .bc-page .bc-penalty-vermelho .bc-card-icon,
 .bc-page .bc-penalty-red .bc-card-icon { border-color: #7b2424; background: #bd4949; }
 .bc-page .bc-penalty-yellow .bc-card-icon { border-color: #6e5b20; background: #f2ca4b; }
-.bc-page .bc-penalty-black .bc-card-icon { border-color: #19191b; background: #19191b; }
+.bc-page .bc-penalty-black .bc-card-icon { border-color: #777b80; background: #19191b; }
 .bc-page .bc-penalty-white .bc-card-icon { border-color: #80877c; background: #fff; }
 .bc-page .bc-penalty-form, .bc-page .bc-penalty-issue, .bc-page .bc-penalty-choices { display: grid; gap: 8px; width: 100%; }
-.bc-page .bc-penalty-choice-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.bc-page .bc-penalty-choice-row:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.bc-page .bc-penalty-choice { min-height: 44px; padding: 8px 6px; font-size: .82rem; font-weight: 700; }
-.bc-page .bc-card-issue-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.bc-page .bc-card-issue-row { display: grid; grid-template-columns: minmax(0, 1fr) 58px; gap: 4px; align-items: stretch; }
-.bc-page .bc-card-issue-row input { min-height: 44px; padding: 6px; }
-.bc-page .bc-card-issue-row input, .bc-page .bc-penalty-edit input[type=number] { text-align: right; }
 .bc-page .edit-dialog:has(.bc-penalty-edit) { width: min(26rem, calc(100vw - 2rem)); }
 .bc-page .bc-penalty-edit { grid-template-columns: minmax(0, 1fr); }
 .bc-page .bc-penalty-edit .bc-time-field { grid-column: 1 / -1; display: grid; font-size: .9rem; }
 .bc-page .edit-dialog textarea { width: 100%; min-height: 6rem; padding: 9px; border: 1px solid var(--bc-line); background: var(--bc-surface); color: var(--bc-ink); font: inherit; resize: vertical; }
 .bc-page .edit-dialog textarea:focus-visible { outline: 2px solid #c48a53; outline-offset: 3px; }
 .bc-page .bc-warning-icon { font-size: 1.4rem; line-height: 1; vertical-align: middle; }
-.bc-page .bc-penalty-choice-white { border-color: #80877c; background: #fff; color: #202326; }
-.bc-page .bc-penalty-choice-yellow { border-color: #6e5b20; background: #f2ca4b; color: #3d320c; }
-.bc-page .bc-penalty-choice-red { border-color: #7b2424; background: #bd4949; color: #5c1717; }
-.bc-page .bc-penalty-choice-black { border-color: #19191b; background: #19191b; color: #f4f2ed; }
-.bc-page .bc-penalty-choice[aria-pressed=true] { outline: 2px solid var(--bc-accent); outline-offset: 2px; }
 .bc-page .bc-penalty-note { padding: 8px 10px; }
 .bc-page .bc-penalty-note label { margin-top: 8px; }
 .bc-page .bc-absences { display: grid; gap: 8px; }
@@ -149,7 +137,7 @@
 .bc-page .bc-medal-1 {background:#e7cf86}.bc-page .bc-medal-2 {background:#d5dce0}.bc-page .bc-medal-3 {background:#d8b093}
 .bc-page .bc-hero-compact {padding:22px 28px}.bc-page .bc-hero-compact h1 {font-size:clamp(1.5rem,3vw,2.2rem)}
 .bc-page .bc-section-heading h2 {font-size:1.3rem}
-.bc-page .edit-dialog-header {position:sticky;top:-1px;background:var(--bc-surface);z-index:2;padding:6px 0 12px;margin:0 0 8px;border-bottom:1px solid var(--bc-line);align-items:center}
+.bc-page .edit-dialog-header {position:sticky;top:-1px;background:var(--bc-surface);z-index:2;padding:12px;margin:0 0 8px;border-bottom:1px solid var(--bc-line);align-items:center}
 .bc-page .edit-dialog-header button {font-size:1.4rem;padding:0;width:36px;min-height:36px}
 .bc-page .bc-detail {border:0;padding:0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(420px,.95fr);grid-template-rows:minmax(0,1fr) auto;column-gap:20px;flex:1;min-height:0;overflow:hidden}
 .bc-page .bc-detail-workstation {display:contents}
@@ -621,3 +609,17 @@
 .bc-page .bc-match-video summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .bc-page .bc-match-video summary:focus-visible { outline: 2px solid #c48a53; outline-offset: 2px; }
 .bc-page .bc-match-video .bc-video { margin-top: 10px; }
+
+.bc-page .bc-penalty-control { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 10px; min-width: 0; }
+.bc-page .bc-penalty-control > .bc-card-icon { display: grid; place-items: center; width: 26px; height: 34px; color: #202326; }
+.bc-page .bc-penalty-control .bc-warning-icon { font-size: 18px; }
+.bc-page .bc-penalty-options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.bc-page .bc-penalty-options button { position: relative; min-height: 44px; padding: 6px; border-radius: 0; font-weight: 700; font-variant-numeric: tabular-nums; text-decoration: none; }
+.bc-page .bc-penalty-control { --penalty-card-color: #f2ca4b; --penalty-card-ring: transparent; }
+.bc-page .bc-penalty-control.bc-penalty-white { --penalty-card-color: #fff; --penalty-card-ring: #777b80; }
+.bc-page .bc-penalty-control.bc-penalty-black { --penalty-card-color: #19191b; --penalty-card-ring: #777b80; }
+.bc-page .bc-penalty-control.bc-penalty-red { --penalty-card-color: #bd4949; }
+.bc-page .bc-penalty-options button:is(:hover, :focus-visible, [aria-pressed=true]):not(:disabled) { border-color: var(--penalty-card-color); background: var(--bc-bg); box-shadow: inset 0 0 0 1px var(--penalty-card-color), 0 0 0 1px var(--penalty-card-ring); text-decoration: none; }
+.bc-page .bc-penalty-options button:focus-visible { outline: 2px solid var(--bc-ink); outline-offset: 3px; }
+.bc-page .bc-penalty-save { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+.bc-page .bc-penalty-save svg { width: 19px; height: 19px; flex: none; }
