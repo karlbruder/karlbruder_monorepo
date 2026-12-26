@@ -34,7 +34,7 @@ export type Participant = {
   registration_id?: number | string | null;
 };
 export type Phase = "qualification" | "finals" | "qualification_ties" | "final_ties" | "tag_ties";
-export type PenaltyColor = "warning" | "yellow" | "red" | "black";
+export type PenaltyColor = "white" | "yellow" | "red" | "black";
 export type Penalty = {
   id: number;
   competitor_id: number;

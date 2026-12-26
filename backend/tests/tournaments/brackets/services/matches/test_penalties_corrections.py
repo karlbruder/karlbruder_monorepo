@@ -79,7 +79,7 @@ def _matches(body):
     return body["state"]["qualification"][0]["matches"]
 
 
-def test_warning_on_published_results_needs_a_reopen_first(setup):
+def test_white_card_on_published_results_needs_a_reopen_first(setup):
     act, card, uncard, body = _draft(setup)
     body = _publish(act, body)
     for match in _matches(body):
@@ -95,7 +95,7 @@ def test_warning_on_published_results_needs_a_reopen_first(setup):
     rejected = card(
         body["revision"],
         competitor_id=match["a"],
-        color="warning",
+        color="white",
         match_id=match["id"],
     )
     assert rejected.status_code == 409
@@ -106,7 +106,7 @@ def test_warning_on_published_results_needs_a_reopen_first(setup):
     body = card(
         body["revision"],
         competitor_id=match["a"],
-        color="warning",
+        color="white",
         match_id=match["id"],
     ).json()
     assert body["state"]["completed"] is False

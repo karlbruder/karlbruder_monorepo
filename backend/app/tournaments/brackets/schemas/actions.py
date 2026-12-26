@@ -90,7 +90,7 @@ class Action(StrictModel):
 class PenaltyWrite(StrictModel):
     revision: int = Field(ge=0)
     competitor_id: int = Field(gt=0, strict=True)
-    color: Literal["warning", "yellow", "red", "black"]
+    color: Literal["white", "yellow", "red", "black"]
     deduction: int | None = Field(default=None, strict=True)
     match_id: int | None = Field(default=None, gt=0, strict=True)
     phase: Literal[

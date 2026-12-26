@@ -33,7 +33,7 @@ export function MatchActionLog({ match, exchanges, names, penalties, staff, edit
   ];
   const timeValue = (entry: LogEntry) => entry.time ? parseInstant(entry.time) : Number.POSITIVE_INFINITY;
   entries.sort((a, b) => timeValue(a) - timeValue(b));
-  const colorLabel = (penalty: Penalty) => t(penalty.color === "warning" ? "warning" : penalty.color === "yellow" ? "yellow" : penalty.color === "red" ? "red" : "black");
+  const colorLabel = (penalty: Penalty) => t(penalty.color === "white" ? "white" : penalty.color === "yellow" ? "yellow" : penalty.color === "red" ? "red" : "black");
   const editingPenalty = editing?.type === "penalty" ? matchPenalties(penalties, match.id).find(penalty => penalty.id === editing.penalty.id) : undefined;
   const editingExchange = editing?.type === "exchange" ? exchanges[editing.index] : undefined;
   return <section className="bc-action-log" aria-label={t("matchActionLog")}>
@@ -50,9 +50,9 @@ export function MatchActionLog({ match, exchanges, names, penalties, staff, edit
           const removeLabel = entry.type === "exchange" ? t("removeExchangeAria", { number: entry.index + 1 }) : t("deletePenalty");
           const editLabel = entry.type === "exchange" ? t("editExchangeTitle", { number: entry.index + 1 }) : t("editPenalty");
           return <tr key={entry.type === "exchange" ? `exchange-${entry.index}` : `penalty-${entry.penalty.id}`}>
-            <td>{entry.type === "exchange" ? t("logExchangeNumber", { number: entry.index + 1 }) : <span className={`bc-log-card bc-penalty-${entry.penalty.color}`}><span className="bc-card-icon" aria-hidden="true" />{t("card")}</span>}</td>
+            <td>{entry.type === "exchange" ? t("logExchangeNumber", { number: entry.index + 1 }) : t("logPenalty")}</td>
             <td className={`bc-text-${side}`}>{name}</td>
-            <td>{exchange ? t(exchangeKinds[exchange.kind]) : penalty && <>{t("card")} {colorLabel(penalty)}{staff && penalty.reason && <small className="bc-log-note">{penalty.reason}</small>}</>}</td>
+            <td>{exchange ? t(exchangeKinds[exchange.kind]) : penalty && <><span className={`bc-log-card bc-penalty-${penalty.color}`}><span className="bc-card-icon" aria-hidden="true">{penalty.color === "white" && <span className="bc-warning-icon" aria-hidden="true">⚠</span>}</span>{penalty.color === "white" ? t("whiteCard") : `${t("card")} ${colorLabel(penalty)}`}</span>{staff && penalty.reason && <small className="bc-log-note">{penalty.reason}</small>}</>}</td>
             <td className={exchange ? `bc-text-${side}` : undefined}>{exchange ? `+${pointsFor(exchange)}` : penalty?.deduction != null ? t("deductionPoints", { count: penalty.deduction }) : "—"}</td>
             <td><ActionTime startedAt={match.started_at} occurredAt={entry.time} /></td>
             {staff && <td><div className="bc-actions">

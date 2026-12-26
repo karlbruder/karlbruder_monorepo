@@ -148,11 +148,11 @@ it("gives each card the time of its own press, including after a failed save", a
   const mutatePenalty = vi.fn().mockRejectedValueOnce(new Error("network")).mockResolvedValue(undefined);
   const match = { ...unstarted, started_at: started };
   render(<LanguageProvider><MatchDetail m={match} round={roundOf(match)} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={() => {}} points={points} penalties={[]} mutatePenalty={mutatePenalty} /></LanguageProvider>);
-  const warning = screen.getByRole("button", { name: "Aviso para Felipe (atleta A)" });
-  fireEvent.click(warning);
+  const whiteCard = screen.getByRole("button", { name: "Aviso para Felipe (atleta A)" });
+  fireEvent.click(whiteCard);
   await reactAct(async () => {});
   vi.setSystemTime(new Date("2027-03-01T10:02:00.000Z"));
-  fireEvent.click(warning);
+  fireEvent.click(whiteCard);
   await reactAct(async () => {});
   expect(mutatePenalty).toHaveBeenCalledTimes(2);
   expect(mutatePenalty.mock.calls[0][0].body.issued_at).toBe("2027-03-01T10:00:30.000Z");

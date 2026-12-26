@@ -108,5 +108,5 @@ export const bracketErrorKeys: Readonly<Record<string, keyof typeof bracketError
   "Only an outside-match red card uses a phase.": "onlyOutsideRedUsesPhase",
   "This card needs a match or, for an outside red card, a phase.": "cardNeedsMatchOrPhase",
   "Yellow and red deductions must be an integer from 1 to 3.": "invalidCardDeduction",
-  "Warnings and black cards have no deduction.": "warningOrBlackHasNoDeduction"
+  "White and black cards have no deduction.": "whiteOrBlackHasNoDeduction"
 };

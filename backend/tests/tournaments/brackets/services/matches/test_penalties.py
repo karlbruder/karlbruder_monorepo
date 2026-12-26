@@ -344,7 +344,7 @@ def test_penalty_model_rejects_invalid_color_deduction_pairs(setup):
 
 
 @pytest.mark.parametrize(
-    "color,deduction", [("warning", None), ("yellow", 2), ("red", 2), ("black", None)]
+    "color,deduction", [("white", None), ("yellow", 2), ("red", 2), ("black", None)]
 )
 def test_staff_can_edit_and_clear_private_context_without_changing_card(
     setup, color, deduction

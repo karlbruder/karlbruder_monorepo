@@ -8,26 +8,26 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db.base import BaseModel
 
-PENALTY_COLORS = ("warning", "yellow", "red", "black")
+PENALTY_COLORS = ("white", "yellow", "red", "black")
 
 
 class Penalty(BaseModel):
     __tablename__ = "penalties"
     __table_args__ = (
         CheckConstraint(
-            "color IN ('warning', 'yellow', 'red', 'black')",
+            "color IN ('white', 'yellow', 'red', 'black')",
             name="ck_penalty_color",
         ),
         CheckConstraint(
             "("
-            "color IN ('warning', 'black') AND deduction IS NULL"
+            "color IN ('white', 'black') AND deduction IS NULL"
             ") OR ("
             "color IN ('yellow', 'red') AND deduction BETWEEN 1 AND 3"
             ")",
             name="ck_penalty_deduction",
         ),
         CheckConstraint(
-            "(color IN ('warning', 'yellow') AND match_id IS NOT NULL) OR "
+            "(color IN ('white', 'yellow') AND match_id IS NOT NULL) OR "
             "(color = 'red' AND (match_id IS NOT NULL OR phase_id IS NOT NULL)) OR "
             "(color = 'black')",
             name="ck_penalty_scope",

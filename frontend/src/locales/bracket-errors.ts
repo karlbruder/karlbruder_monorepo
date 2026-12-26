@@ -108,7 +108,7 @@ export const bracketErrors = {
     "onlyOutsideRedUsesPhase": "Somente um cartão vermelho fora da luta usa uma fase.",
     "cardNeedsMatchOrPhase": "Este cartão precisa de uma luta ou, no caso de vermelho fora da luta, de uma fase.",
     "invalidCardDeduction": "O desconto de cartão amarelo ou vermelho deve ser um inteiro de 1 a 3.",
-    "warningOrBlackHasNoDeduction": "Advertências e cartões pretos não têm desconto."
+    "whiteOrBlackHasNoDeduction": "Advertências e cartões pretos não têm desconto."
   },
   "en": {
     "roundCountRequired": "Enter a round count for unlimited capacity.",
@@ -219,6 +219,6 @@ export const bracketErrors = {
     "onlyOutsideRedUsesPhase": "Only an outside-match red card uses a phase.",
     "cardNeedsMatchOrPhase": "This card needs a match or, for an outside red card, a phase.",
     "invalidCardDeduction": "Yellow and red deductions must be an integer from 1 to 3.",
-    "warningOrBlackHasNoDeduction": "Warnings and black cards have no deduction."
+    "whiteOrBlackHasNoDeduction": "Warnings and black cards have no deduction."
   }
 } as const;

@@ -28,7 +28,7 @@ it("accumulates three yellow deductions of three points", () => {
 
 it("counts cards and deductions for one athlete", () => {
   expect(competitorCardSummary(penalties, 10)).toEqual({
-    warning: 0,
+    white: 0,
     yellow: 3,
     yellowDeduction: 9,
     red: 1,

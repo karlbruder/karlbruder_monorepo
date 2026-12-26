@@ -561,3 +561,24 @@
 .application-utilities > summary[hidden] { display: none; }
 
 @media(max-width:960px) { .application-header-compact { top: 12px; } }
+
+/* Match utilities share the workspace theme rather than the navigation shell. */
+.application-header-compact {
+  --shell: var(--paper);
+  --on-shell: var(--ink);
+  --shell-muted: var(--muted);
+  --focus: var(--accent);
+  color: var(--ink);
+}
+.application-header-compact .preference-popover { background: var(--surface); border-color: var(--control-line); }
+.application-header-compact .header-icon-button:hover,
+.application-header-compact .header-icon-button[aria-expanded="true"],
+.application-header-compact .preference-option:hover,
+.application-header-compact .preference-option[aria-pressed="true"],
+.application-header-compact .account-action:hover { background: var(--surface-inset); }
+.application-header-compact .header-icon-button[aria-expanded="true"],
+.application-header-compact .preference-option[aria-pressed="true"],
+.application-header-compact .account-sign-out { color: var(--accent); }
+.application-header-compact .account-menu-identity { border-color: var(--line); }
+
+.application-header-compact .account-avatar { background: var(--gray-tint); color: var(--ink); }

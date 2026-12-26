@@ -65,7 +65,7 @@ export function netMatchScore(
 }
 
 export type CardSummary = {
-  warning: number;
+  white: number;
   yellow: number;
   yellowDeduction: number;
   red: number;
@@ -76,7 +76,7 @@ export type CardSummary = {
 export function competitorCardSummary(penalties: Penalty[] | undefined, competitorId: number): CardSummary {
   const relevant = (penalties ?? []).filter(penalty => penalty.competitor_id === competitorId);
   return {
-    warning: relevant.filter(penalty => penalty.color === "warning").length,
+    white: relevant.filter(penalty => penalty.color === "white").length,
     yellow: relevant.filter(penalty => penalty.color === "yellow").length,
     yellowDeduction: relevant
       .filter(penalty => penalty.color === "yellow")

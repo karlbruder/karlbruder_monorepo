@@ -4,7 +4,7 @@ import { LanguageProvider } from "@/components/language-provider";
 import type { Penalty } from "@/features/brackets/api/bracket";
 import { PenaltyEditDialog } from "@/features/brackets/components/penalty-edit-dialog";
 
-const penalty: Penalty = { id: 1, competitor_id: 1, match_id: 1, phase_id: null, color: "warning", deduction: null, issued_at: "2027-03-01T10:00:50.000Z" };
+const penalty: Penalty = { id: 1, competitor_id: 1, match_id: 1, phase_id: null, color: "white", deduction: null, issued_at: "2027-03-01T10:00:50.000Z" };
 const started = "2027-03-01T10:00:00.000Z";
 
 afterEach(() => cleanup());
@@ -22,7 +22,7 @@ it("omits the card time from an update unless staff change it", async () => {
   await waitFor(() => expect(mutatePenalty).toHaveBeenCalledWith({
     action: "update",
     penaltyId: 1,
-    body: { competitor_id: 1, match_id: 1, phase: null, color: "warning", deduction: null, reason: null },
+    body: { competitor_id: 1, match_id: 1, phase: null, color: "white", deduction: null, reason: null },
   }));
 });
 

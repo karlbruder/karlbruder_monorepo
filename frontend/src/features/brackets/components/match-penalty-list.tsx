@@ -14,7 +14,7 @@ type PenaltyChange =
   | { action: "delete"; penaltyId: number };
 
 function colorLabel(color: PenaltyColor, tr: (key: string) => string) {
-  if (color === "warning") return tr("warning");
+  if (color === "white") return tr("white");
   if (color === "yellow") return tr("yellow");
   if (color === "red") return tr("red");
   return tr("black");
@@ -144,6 +144,7 @@ function PenaltyRow({
 }) {
   const { t: tr } = useTranslation("bracket");
   const [editing, setEditing] = useState(false);
+  const label = penalty.color === "white" ? tr("whiteCard") : `${tr("card")} ${colorLabel(penalty.color, tr)}`;
   const actions = staff && mutatePenalty ? <>
     <div className="bc-actions">
       <button type="button" className="bc-icon-button" disabled={busy} aria-label={tr("editPenalty")} onClick={() => setEditing(true)}>
@@ -160,9 +161,9 @@ function PenaltyRow({
   </> : null;
   const deduction = <strong aria-label={penalty.deduction == null ? tr("noDeduction") : undefined}>{penalty.deduction != null ? tr("deductionPoints", { count: penalty.deduction }) : "—"}</strong>;
   if (layout === "log") return <tr className={`bc-penalty-${penalty.color}`}>
-    <td><span className="bc-card-icon" aria-label={`${tr("card")} ${colorLabel(penalty.color, tr)}`} /></td>
+    <td><span className="bc-card-icon" aria-label={label} /></td>
     <td><strong>{athleteName}</strong></td>
-    <td>{tr("card")} {colorLabel(penalty.color, tr)}{staff && penalty.reason && <small className="bc-log-note">{penalty.reason}</small>}</td>
+    <td>{label}{staff && penalty.reason && <small className="bc-log-note">{penalty.reason}</small>}</td>
     <td>{deduction}</td>
     <td><ActionTime startedAt={timing?.startedAt} occurredAt={penalty.issued_at} /></td>
     {actions && <td>{actions}</td>}
@@ -170,7 +171,7 @@ function PenaltyRow({
   return <div className={`bc-penalty-card bc-penalty-${penalty.color}`}>
     <div className="bc-penalty-label">
       <span className="bc-card-icon" aria-hidden="true" />
-      <span><strong>{tr("card")} {colorLabel(penalty.color, tr)}</strong>
+      <span><strong>{label}</strong>
         <small>{penalty.deduction != null ? tr("deductionPoints", { count: penalty.deduction }) : tr("noDeduction")}</small>
         <small>{tr("time")}: <ActionTime startedAt={timing?.startedAt} occurredAt={penalty.issued_at} /></small>
         {staff && penalty.reason && <small>{penalty.reason}</small>}
@@ -223,7 +224,7 @@ function PenaltyChoiceButtons({ athlete, busy, onChoose }: {
   const [red, setRed] = useState(1);
   return <div className="bc-penalty-choices">
     <div className="bc-penalty-choice-row">
-      <button type="button" className="bc-penalty-choice bc-penalty-choice-warning" disabled={busy} aria-label={tr("issueWarningForAthlete", { athlete })} onClick={() => onChoose("warning", null)}><span className="bc-warning-icon" aria-hidden="true">⚠</span> {tr("warningCard")}</button>
+      <button type="button" className="bc-penalty-choice bc-penalty-choice-white" disabled={busy} title={tr("whiteCard")} aria-label={tr("issueWhiteForAthlete", { athlete })} onClick={() => onChoose("white", null)}><span className="bc-warning-icon" aria-hidden="true">⚠</span> {tr("whiteCard")}</button>
       <button type="button" className="bc-penalty-choice bc-penalty-choice-black" disabled={busy} title={tr("blackCard")} aria-label={tr("issueBlackForAthlete", { athlete })} onClick={() => onChoose("black", null)} />
     </div>
     <div className="bc-card-issue-pair">

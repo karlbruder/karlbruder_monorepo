@@ -172,8 +172,8 @@ def _mutate_penalty(
             match_id = penalty.match_id
             competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
         _, state = load_bracket_state(session, tournament, discipline, points)
-        # Warnings have no sporting effect.
-        if sporting_change and color != "warning":
+        # White cards have no sporting effect.
+        if sporting_change and color != "white":
             source_phase = next((kind for kind, identifier in state.get("phase_ids", {}).items() if identifier == phase_id), None)
             if match_id is not None:
                 source_phase = next((kind for kind in ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties") for round_data in state.get(kind, []) if any(match["id"] == match_id for match in round_data["matches"])), None)
@@ -270,7 +270,7 @@ def _validated_targets(session: Session, bracket_id: int, payload: PenaltyWrite)
             fail("Phase not found.")
         if payload.color != "red":
             fail("Only an outside-match red card uses a phase.")
-    elif payload.color in ("warning", "yellow", "red"):
+    elif payload.color in ("white", "yellow", "red"):
         fail("This card needs a match or, for an outside red card, a phase.")
     return competitor, match, phase
 
@@ -281,7 +281,7 @@ def _validate_color_and_deduction(payload: PenaltyWrite) -> None:
             fail("Yellow and red deductions must be an integer from 1 to 3.")
         return
     if payload.deduction is not None:
-        fail("Warnings and black cards have no deduction.")
+        fail("White and black cards have no deduction.")
 
 
 def _rescore_match_in_state(session, state, match_id, settings, discipline):
