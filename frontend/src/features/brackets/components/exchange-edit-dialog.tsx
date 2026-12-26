@@ -35,7 +35,7 @@ export function ExchangeEditDialog({ exchange, number, names, startedAt, busy, p
       </label>
       <label>{t("athleteLabel")}
         <select value={draft.side} disabled={busy || !scoring} onChange={event => setDraft(current => ({ ...current, side: event.target.value as MatchExchange["side"] }))}>
-          {!scoring && <option value="none">{t("noOne")}</option>}
+          {!scoring && <option value="none">—</option>}
           <option value="a">{names.a} · {t("athleteA")}</option>
           <option value="b">{names.b} · {t("athleteB")}</option>
         </select>

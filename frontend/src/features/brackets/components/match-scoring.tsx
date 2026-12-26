@@ -11,6 +11,7 @@ import { MatchTiming } from "@/features/brackets/components/match-timing";
 import { elapsedSeconds, formatSignedClock, hasReachedDuration } from "@/features/brackets/utils/match-clock";
 import { sameTimedActions } from "@/features/brackets/utils/exchange-time";
 import { MatchToast } from "@/features/brackets/components/match-toast";
+import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import type { MatchFeedback } from "@/features/brackets/types/match-feedback";
 import { MatchActionLog } from "@/features/brackets/components/match-action-log";
 
@@ -38,6 +39,10 @@ export function MatchScoring({
   const { t: tr } = useTranslation("bracket");
   const { t: tErrors } = useTranslation("bracketErrors");
   const [exchanges, setExchanges] = useState<MatchExchange[]>(m.exchanges.map(({ side, kind, occurred_at }) => ({ side, kind, occurred_at })));
+  const [savingExchange, setSavingExchange] = useState(false);
+  const exchangeSaveInFlight = useRef(false);
+  const savedExchanges = useRef(exchanges);
+  const acceptedScore = useRef({ outcome: m.outcome, expired: !!m.time_expired });
   const [video, setVideo] = useState(m.video);
   const [consent, setConsent] = useState(true);
   const [expired, setExpired] = useState(!!m.time_expired);
@@ -46,8 +51,14 @@ export function MatchScoring({
   const dismissFeedback = useCallback(() => setFeedback(null), []);
   const confirmationHelpId = useId();
   const [showConfirmationHelp, setShowConfirmationHelp] = useState(false);
-  const [saveFailure, setSaveFailure] = useState<{ cause: unknown; confirmed: boolean } | null>(null);
-  const dismissSaveFailure = useCallback(() => setSaveFailure(null), []);
+  const [saveFailure, setSaveFailure] = useState<{ cause: unknown; confirmed: boolean; exchanges: MatchExchange[] } | null>(null);
+  const [saveFailureDismissed, setSaveFailureDismissed] = useState(false);
+  const dismissSaveFailure = useCallback(() => setSaveFailureDismissed(true), []);
+  const stale = !!saveFailure && (m.confirmed || round.closed || !round.published
+    || bracketErrorKey(saveFailure.cause) === "staleBracketData"
+    || (!sameTimedActions(m.exchanges, savedExchanges.current) && !sameTimedActions(m.exchanges, saveFailure.exchanges))
+    || (m.outcome !== acceptedScore.current.outcome && m.outcome !== outcome)
+    || (!!m.time_expired !== acceptedScore.current.expired && !!m.time_expired !== expired));
   const saveErrorFeedback = useMemo(() => saveFailure ? { error: true, text: tr("scoreSaveFailedHelp"), cause: saveFailure.cause } : null, [saveFailure, tr]);
   const [expiryTouched, setExpiryTouched] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -64,7 +75,7 @@ export function MatchScoring({
   const limit = round.max_exchanges_per_match ?? 7;
   const control = round.control_points ?? 3;
   const pts = (exchange: MatchExchange) => isScorelessExchangeKind(exchange.kind) ? 0 : exchange.kind === "control" ? control : points[exchange.kind];
-  const update = (index: number, patch: Partial<MatchExchange>) => { setFeedback(null); setExchanges(old => old.map((item, i) => i === index ? { ...item, ...patch } : item)); };
+  const update = (index: number, patch: Partial<MatchExchange>) => persistExchanges(exchanges.map((item, i) => i === index ? { ...item, ...patch } : item));
   const score = (side: "a" | "b") => netMatchScore(exchanges, side, points, control, yellowDeduction(penalties, m.id, m[side]));
   const counted = exchanges.length;
   const interrupted = interruptingCompetitorIds(penalties, m);
@@ -74,20 +85,38 @@ export function MatchScoring({
   const resultReady = canConfirm && (outcome !== "normal" || canScore);
   const add = (side: MatchExchange["side"], kind: MatchExchange["kind"]) => {
     const occurredAt = new Date().toISOString();
-    setFeedback(null);
-    setExchanges(old => [...old, { side, kind, occurred_at: occurredAt }]);
+    void persistExchanges([...exchanges, { side, kind, occurred_at: occurredAt }]);
   };
-  const pending = busy || penaltyBusy;
-  const scoreRequest = (confirmed: boolean) => ({
+  const pending = busy || penaltyBusy || savingExchange;
+  const scoreRequest = (confirmed: boolean, entries = exchanges) => ({
     ...base,
     action: "save_match",
-    exchanges: exchanges.map(({ side, kind, occurred_at }) => ({ side, kind, occurred_at })),
+    exchanges: entries.map(({ side, kind, occurred_at }) => ({ side, kind, occurred_at })),
     time_expired: expired,
     outcome,
     confirmed,
     video: m.video,
     publication_authorized: false,
   });
+  const persistExchanges = async (entries: MatchExchange[]) => {
+    if (!editable || pending || stale || exchangeSaveInFlight.current) return;
+    exchangeSaveInFlight.current = true;
+    setSavingExchange(true);
+    setSaveFailureDismissed(false);
+    setFeedback(null);
+    setExchanges(entries);
+    try {
+      await act(scoreRequest(false, entries));
+      savedExchanges.current = entries;
+      acceptedScore.current = { outcome, expired };
+      setSaveFailure(null);
+    } catch (cause) {
+      setSaveFailure({ cause, confirmed: false, exchanges: entries });
+    } finally {
+      exchangeSaveInFlight.current = false;
+      setSavingExchange(false);
+    }
+  };
   const start = async () => {
     if (!editable || started || pending) return;
     setFeedback(null);
@@ -95,17 +124,17 @@ export function MatchScoring({
       await act({ ...base, action: "start_match" });
     } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
   };
-  const save = async (confirmed: boolean) => {
+  const confirmResult = async () => {
     if (!editable || pending) return;
     setFeedback(null);
-    if (confirmed && outcome === "normal" && !canScore) { setFeedback({ error: true, text: tr("startMatchFirst") }); return; }
-    if (confirmed && !canConfirm) { setFeedback({ error: true, text: tr("reachExchangeLimitOrSelectTimeExpired") }); return; }
-    if (confirmed && !window.confirm(tr("confirmResultWarning"))) return;
+    if (outcome === "normal" && !canScore) { setFeedback({ error: true, text: tr("startMatchFirst") }); return; }
+    if (!canConfirm) { setFeedback({ error: true, text: tr("reachExchangeLimitOrSelectTimeExpired") }); return; }
+    if (!window.confirm(tr("confirmResultWarning"))) return;
     try {
-      await act(scoreRequest(confirmed));
+      await act(scoreRequest(true));
       setSaveFailure(null);
-      setFeedback({ error: false, text: confirmed ? tr("resultConfirmedNotice") : tr("provisionalScoreSaved") });
-    } catch (err) { setSaveFailure({ cause: err, confirmed }); }
+      setFeedback({ error: false, text: tr("resultConfirmedNotice") });
+    } catch (err) { setSaveFailure({ cause: err, confirmed: true, exchanges }); }
   };
   useEffect(() => {
     if (!running) return;
@@ -116,21 +145,8 @@ export function MatchScoring({
     if (!editable || !m.started_at || finished || expiryTouched || expired) return;
     if (hasReachedDuration(elapsedSeconds(m.started_at, now), durationSeconds)) setExpired(true);
   }, [editable, finished, expiryTouched, expired, now, durationSeconds, m.started_at]);
-  const saveProvisionalScore = useRef(save);
-  saveProvisionalScore.current = save;
-  useEffect(() => {
-    if (!editable) return;
-    const saveWithKeyboardShortcut = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s") return;
-      event.preventDefault();
-      if (document.querySelector(".edit-dialog[open]")) return;
-      void saveProvisionalScore.current(false);
-    };
-    window.addEventListener("keydown", saveWithKeyboardShortcut);
-    return () => window.removeEventListener("keydown", saveWithKeyboardShortcut);
-  }, [editable]);
-  const dirty = !sameTimedActions(exchanges, m.exchanges) || outcome !== m.outcome || (expiryTouched && expired !== !!m.time_expired);
-  const unsaved = (editable && dirty) || (admin && video !== m.video);
+  const dirty = !sameTimedActions(exchanges, savedExchanges.current) || outcome !== m.outcome || (expiryTouched && expired !== !!m.time_expired);
+  const unsaved = savingExchange || !!saveFailure || (editable && dirty) || (admin && video !== m.video);
   if (unsavedRef) unsavedRef.current = unsaved;
   const saveVideo = async (authorized = consent) => {
     if (!admin || pending || videoSaveInFlight.current || video === m.video) return;
@@ -167,6 +183,8 @@ export function MatchScoring({
       await act({ ...base, action: "restart_match" });
       setSaveFailure(null);
       setExchanges([]);
+      savedExchanges.current = [];
+      acceptedScore.current = { outcome: "normal", expired: false };
       setOutcome("normal");
       setExpired(false);
       setExpiryTouched(false);
@@ -182,8 +200,6 @@ export function MatchScoring({
     }
     setFeedback(null);
     try {
-      // Save first so the card sees the current exchanges.
-      if (change.action === "create" && editable && dirty) await act(scoreRequest(false));
       await mutatePenalty(change);
       setFeedback({ error: false, text: tr("penaltySaved") });
     } catch (err) {
@@ -212,8 +228,8 @@ export function MatchScoring({
         <button className="bc-match-back" type="button" aria-label={tr("backToBracket")} title={tr("backToBracket")} disabled={pending} onClick={onBack}><span aria-hidden="true">← </span>{tr("back")}</button>
       </header>
     <section className="bc-detail" aria-label={tr("matchInformation")}>
-      {saveFailure && saveErrorFeedback ? <MatchToast feedback={saveErrorFeedback} title={tr("scoreSaveFailed")} onDismiss={dismissSaveFailure}
-        action={{ label: pending ? tr("saving") : tr("retryScoreSave"), disabled: pending, onClick: () => void save(saveFailure.confirmed) }} />
+      {saveFailure && !saveFailureDismissed && saveErrorFeedback ? <MatchToast feedback={saveErrorFeedback} title={tr("scoreSaveFailed")} onDismiss={dismissSaveFailure}
+        action={{ label: stale ? tr("refreshMatch") : pending ? tr("saving") : tr("retryScoreSave"), disabled: pending, onClick: () => stale ? window.location.reload() : void (saveFailure.confirmed ? confirmResult() : persistExchanges(saveFailure.exchanges)) }} />
         : feedback && <MatchToast feedback={feedback} onDismiss={dismissFeedback} />}
       <div className="bc-detail-workstation">
         <div className="bc-detail-commands">
@@ -263,7 +279,7 @@ export function MatchScoring({
             <button type="button" disabled={pending || !round.published || round.closed} onClick={() => void restart()}>{tr("restartMatch")}</button>
           )}
           </div>
-          {editable && <fieldset className="bc-edit bc-editor bc-detail-section" disabled={pending || !canScore}>
+          {editable && <fieldset className="bc-edit bc-editor bc-detail-section" disabled={pending || stale || !canScore}>
             <div className="bc-row"><h3>{tr("exchangesHeading")}</h3><span className="bc-chip">{tr("exchangesCounted", { counted, limit })}</span></div>
             <div className="bc-quick-grid">
               {(["a", "b"] as const).map(side => <div className={`bc-quick-side bc-quick-${side}`} key={side}><AthleteIdentity name={names[m[side]]} club={clubs[m[side]]} /><div className="bc-quick-buttons">{(["limbs", "torso", "head", "control"] as const).map(kind => <button key={kind} type="button" className={`bc-add-${side}`} disabled={counted >= limit && !deciding} onClick={() => add(side, kind)}>{tr(exchangeKinds[kind])} <b>+{kind === "control" ? control : points[kind]}</b></button>)}</div></div>)}
@@ -276,7 +292,7 @@ export function MatchScoring({
             names={names}
             penalties={penalties}
             staff={admin}
-            busy={pending || !canScore}
+            busy={pending || !!saveFailure || !canScore}
             mutatePenalty={admin ? runPenalty : undefined}
             part="issue"
           />
@@ -327,10 +343,10 @@ export function MatchScoring({
             penalties={penalties}
             staff={admin}
             editable={editable}
-            busy={pending || !canScore}
+            busy={pending || !!saveFailure || !canScore}
             pointsFor={exchange => editable ? pts(exchange) : exchange.points ?? pts(exchange)}
             onUpdate={update}
-            onRemove={index => { setFeedback(null); setExchanges(current => current.filter((_, i) => i !== index)); }}
+            onRemove={index => { void persistExchanges(exchanges.filter((_, i) => i !== index)); }}
             mutatePenalty={admin ? runPenalty : undefined}
           />
         </div>
@@ -338,18 +354,14 @@ export function MatchScoring({
       {editable && <fieldset className="bc-edit bc-editor bc-match-finish" disabled={pending}>
         <div className="bc-match-save-summary">
           <label className="bc-check"><input type="checkbox" checked={expired} onChange={e => { setFeedback(null); setExpiryTouched(true); setExpired(e.target.checked); }} /> {tr("timeExpired")}</label>
-          <p className="bc-muted">{tr("lastSavedScore")}: {m.score_a} × {m.score_b}</p>
+          <div className="bc-autosave-status"><p className="bc-muted" role="status">{savingExchange ? tr("saving") : saveFailure ? tr("scoreSaveFailed") : tr("changesSaved")}</p>{saveFailure && saveFailureDismissed && <button type="button" disabled={pending} onClick={() => setSaveFailureDismissed(false)}>{tr("reviewSaveFailure")}</button>}</div>
         </div>
         <div className="bc-actions">
-          <button type="button" disabled={pending} onClick={() => void save(false)}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h8.2L13.5 5v8.5H3zM5 2.5v4h6v-4M5 13.5v-4h6v4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /></svg>
-            {pending ? tr("saving") : tr("saveProvisionalScore")}
-          </button>
           <span className="bc-confirm-action" role={!resultReady ? "group" : undefined} tabIndex={!resultReady ? 0 : undefined} aria-label={!resultReady ? tr("confirmResult") : undefined} aria-describedby={!resultReady ? confirmationHelpId : undefined}
             onMouseEnter={() => setShowConfirmationHelp(true)} onMouseLeave={() => setShowConfirmationHelp(false)}
             onFocus={() => setShowConfirmationHelp(true)} onBlur={() => setShowConfirmationHelp(false)}
             onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); setShowConfirmationHelp(false); } }}>
-          <button type="button" className="bc-primary" aria-describedby={!resultReady ? confirmationHelpId : undefined} disabled={pending || !resultReady} onClick={() => void save(true)}>
+          <button type="button" className="bc-primary" aria-describedby={!resultReady ? confirmationHelpId : undefined} disabled={pending || !!saveFailure || !resultReady} onClick={() => void confirmResult()}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.2 6.4 11l6.1-6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             {tr("confirmResult")}
           </button>

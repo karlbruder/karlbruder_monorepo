@@ -126,38 +126,27 @@ it.each(["finals", "qualification_ties", "final_ties", "tag_ties"] as const)("lo
   expect(await screen.findByRole("heading", { name: / × / })).toBeInTheDocument();
 });
 
-it("retains the mixed-action draft after a failed provisional save and uses the saved revision on the next save", async () => {
+it("retains a failed automatic save and uses the accepted revision for the next exchange", async () => {
   const startedMatch = { ...match, started_at: new Date().toISOString() };
   const current = { ...data, state: { ...data.state, qualification: [{ ...data.state.qualification[0], matches: [startedMatch] }] } };
   vi.mocked(api.getBracket).mockResolvedValue(current);
-  const savedKinds = ["head", "double", "afterblow", "inconclusive", "ringout"];
-  const savedMatch = { ...startedMatch, score_a: 3, exchanges: savedKinds.map(kind => ({ side: kind === "head" ? "a" : "none", kind, occurred_at: new Date().toISOString() })) } as Match;
-  const saved = { ...current, revision: 2, state: { ...current.state, qualification: [{ ...current.state.qualification[0], matches: [savedMatch] }] } };
   const mutate = vi.spyOn(api, "mutateBracket")
     .mockRejectedValueOnce(new api.BracketRequestError(undefined, 500))
-    .mockResolvedValue(saved);
+    .mockImplementation(async (_id, _discipline, _admin, body) => ({ ...current, revision: 2, state: { ...current.state, qualification: [{ ...current.state.qualification[0], matches: [{ ...startedMatch, exchanges: (body as { exchanges: Match["exchanges"] }).exchanges, score_a: 3 }] }] } } as Bracket));
   open("/staff/tournaments/1/brackets/matches/91?discipline=longsword", "admin");
   await screen.findByRole("heading", { name: / × / });
   fireEvent.click(screen.getAllByRole("button", { name: "Head +3" })[0]);
-  for (const name of ["Double", "Afterblow", "Inconclusive", "Ringout"]) fireEvent.click(screen.getByRole("button", { name }));
-  fireEvent.click(screen.getByRole("button", { name: "Save provisional score" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Score not saved");
   expect(screen.getByRole("alert")).toHaveTextContent("Your changes are still on this screen");
-  expect(screen.queryByText("Provisional score saved.")).not.toBeInTheDocument();
-  expect(screen.getByText("5 of 7 exchanges")).toBeInTheDocument();
+  expect(screen.getByText("1 of 7 exchanges")).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole("button", { name: "Retry saving score" })).toBeEnabled());
   fireEvent.click(screen.getByRole("button", { name: "Retry saving score" }));
-  expect(await screen.findByText("Provisional score saved.")).toBeInTheDocument();
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  const payload = mutate.mock.calls[1][3] as { revision: number; confirmed: boolean; exchanges: { kind: string }[] };
-  expect(payload.revision).toBe(1);
-  expect(payload.confirmed).toBe(false);
-  expect(payload.exchanges.map(entry => entry.kind)).toEqual(savedKinds);
-  expect(screen.getByText("Last saved score: 3 × 0")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Dismiss notification" }));
-  expect(screen.queryByText("Provisional score saved.")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Save provisional score" }));
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  expect(mutate.mock.calls[1][3]).toEqual(expect.objectContaining({ revision: 1, confirmed: false }));
+  expect(((mutate.mock.calls[1][3] as { exchanges: { kind: string }[] }).exchanges).map(entry => entry.kind)).toEqual(["head"]);
+  fireEvent.click(screen.getByRole("button", { name: "Double" }));
   await waitFor(() => expect(mutate.mock.calls[2][3]).toEqual(expect.objectContaining({ revision: 2, confirmed: false })));
+  expect(((mutate.mock.calls[2][3] as { exchanges: { kind: string }[] }).exchanges).map(entry => entry.kind)).toEqual(["head", "double"]);
 });
 
 
@@ -184,7 +173,8 @@ it("keeps the live score and clock in the header while hiding main navigation", 
   expect(screen.getByLabelText("Preferences and account")).toBeInTheDocument();
   fireEvent.click(screen.getByText("Match video", { selector: "summary" }));
   expect(screen.getByRole("checkbox", { name: "Publication of the video is authorized." })).toBeChecked();
+  vi.spyOn(api, "mutateBracket").mockImplementation(async () => new Promise(() => {}));
   fireEvent.click(screen.getAllByRole("button", { name: "Head +3" })[0]);
   expect(within(header).getByRole("status", { name: "Match score" })).toHaveTextContent("3:0");
-  expect(screen.getByText("Last saved score: 0 × 0")).toBeInTheDocument();
+  expect(screen.getByText("Saving…", { exact: true })).toBeInTheDocument();
 });

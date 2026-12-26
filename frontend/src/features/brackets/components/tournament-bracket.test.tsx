@@ -49,7 +49,7 @@ it("explains when earlier final rounds must close and shows publication errors b
   expect(await within(round(2)).findByRole("alert")).toHaveTextContent("Não foi possível concluir a operação. Tente novamente.");
 });
 
-it("applies, adjusts and removes a fighter's card deductions before saving", async () => {
+it("applies and adjusts a fighter's card deductions directly", async () => {
   const match = { id: 1, a: 1, b: 2, exchanges: [{ side: "a", kind: "head", occurred_at: null }, { side: "a", kind: "head", occurred_at: null }, { side: "a", kind: "torso", occurred_at: null }], score_a: -1, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const save = vi.fn(async () => {});
@@ -80,9 +80,7 @@ it("applies, adjusts and removes a fighter's card deductions before saving", asy
     penaltyId: 11,
     body: { competitor_id: 1, match_id: 1, phase: null, color: "yellow", deduction: 1, reason: "staff note" },
   }));
-  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
-  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false })));
-  expect(save.mock.calls.at(0)?.at(0)).not.toHaveProperty("yellow_a");
+  expect(save).not.toHaveBeenCalled();
 });
 
 it("blocks generation for an unsaved invalid count and confirms early qualification completion", async () => {
@@ -273,7 +271,7 @@ it("gives a disqualified athlete no numbered placement", () => {
   expect(rows[1]).toHaveTextContent("—Felipe");
 });
 
-it.each([["Preto", "black"], ["Aplicar cartão vermelho", "red"]])("asks before a %s card and saves unsaved exchanges first", async (label, color) => {
+it.each([["Preto", "black"], ["Aplicar cartão vermelho", "red"]])("asks before a %s card after automatically saving exchanges", async (label, color) => {
   const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", started_at: "2027-03-01T10:00:00.000Z" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const calls: string[] = [];
@@ -281,10 +279,10 @@ it.each([["Preto", "black"], ["Aplicar cartão vermelho", "red"]])("asks before 
   const mutatePenalty = vi.fn(async () => { calls.push("card"); });
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} mutatePenalty={mutatePenalty} />);
-  fireEvent.click(screen.getAllByRole("button", { name: /^Cabeça/ })[0]);
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /^Cabeça/ })[0]); });
   const card = screen.getByRole("button", { name: color === "black" ? "Desclassificar Felipe (atleta A)" : `${label} para Felipe (atleta A): 1 ponto` });
   fireEvent.click(card);
-  expect(calls).toEqual([]);
+  expect(calls).toEqual(["save"]);
   confirm.mockReturnValue(true);
   fireEvent.click(card);
   await waitFor(() => expect(calls).toEqual(["save", "card"]));
@@ -292,16 +290,14 @@ it.each([["Preto", "black"], ["Aplicar cartão vermelho", "red"]])("asks before 
   expect(mutatePenalty).toHaveBeenCalledWith(expect.objectContaining({ body: expect.objectContaining({ color }) }));
 });
 
-it("saves the provisional score with the keyboard shortcut", async () => {
-  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
+it("saves each exchange immediately without a provisional-save button", async () => {
+  const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal", started_at: "2027-03-01T10:00:00.000Z" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const save = vi.fn(async () => {});
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={{ limbs: 1, torso: 2, head: 3 }} />);
-  fireEvent.keyDown(window, { key: "s", metaKey: true });
-  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false })));
-  save.mockClear();
-  fireEvent.keyDown(window, { key: "s", ctrlKey: true });
-  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false })));
+  expect(screen.queryByRole("button", { name: "Salvar placar provisório" })).not.toBeInTheDocument();
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Inconclusivo" })); });
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: false, exchanges: [expect.objectContaining({ side: "none", kind: "inconclusive" })] }));
 });
 
 it("lets staff edit a black card's penalty reason without a deduction", () => {
@@ -317,13 +313,13 @@ it("lets staff edit a black card's penalty reason without a deduction", () => {
   expect(screen.getByRole("button", { name: "Excluir penalidade" })).toBeInTheDocument();
 });
 
-it("asks before closing a match with unsaved scoring changes", () => {
+it("asks before closing a match with an unsaved outcome selection", () => {
   const match = { id: 1, a: 1, b: 2, exchanges: [], score_a: 0, score_b: 0, confirmed: false, video: "", outcome: "normal" } as Match;
   const round = { number: 1, matches: [match], bye: null, closed: false, published: true } as Round;
   const close = vi.fn();
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   render(<MatchDetail m={match} round={round} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={close} points={{ limbs: 1, torso: 2, head: 3 }} />);
-  fireEvent.click(screen.getByRole("button", { name: "Inconclusivo" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ausência de Felipe" }));
   fireEvent.click(screen.getByRole("button", { name: /Voltar às chaves/ }));
   expect(confirm).toHaveBeenCalled();
   expect(close).not.toHaveBeenCalled();
@@ -360,11 +356,6 @@ it("shows localized match errors instead of backend details", async () => {
   expect(screen.getByRole("heading", { name: / × / })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Exchanges" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Inconclusive" }));
-  fireEvent.click(screen.getByRole("button", { name: "Edit exchange 1" }));
-  expect(screen.getByLabelText("Exchange 1 time, seconds from start")).toBeInTheDocument();
-  fireEvent.click(screen.getAllByRole("button", { name: "Cancel edit" })[0]);
-  expect(screen.getByRole("button", { name: "Remove exchange 1" })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Save provisional score" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Match not found.");
   window.localStorage.removeItem("registrationLanguage");
 });

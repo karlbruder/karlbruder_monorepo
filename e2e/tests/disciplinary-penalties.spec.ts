@@ -104,8 +104,7 @@ test('staff manage yellow, red and black cards and viewers see current sanctions
   await page.getByRole('button', { name: 'Tronco +2' }).first().click()
   await expect(page.locator('.bc-score-side.bc-side-a strong')).toHaveText('-1')
   await page.getByLabel('Encerramento por tempo').check()
-  await page.getByRole('button', { name: 'Salvar placar provisório' }).click()
-  await expect(page.getByText('Placar provisório salvo.')).toBeVisible()
+  await expect(page.locator('.bc-autosave-status').getByText('Salvo', { exact: true })).toBeVisible()
   await capture(page, testInfo, '01-three-yellow-cards-net-minus-one')
 
   const currentResponse = await request.get(path, { headers: { Authorization: `Bearer ${token}` } })
@@ -483,10 +482,10 @@ for (const card of [
   { color: 'black', button: 'Preto', question: 'cartão preto' },
   { color: 'red', button: 'Aplicar cartão vermelho', question: 'cartão vermelho' },
 ]) {
-  test(`staff confirm a ${card.color} card and keep the unsaved score of the fight`, async ({ page, request }, testInfo) => {
+  test(`staff confirm a ${card.color} card and retain the automatically saved score`, async ({ page, request }, testInfo) => {
     test.setTimeout(180000)
     const token = await staffToken(request)
-    const { id, path, body } = await createDiscipline(request, token, `E2E Unsaved ${card.color}`, `e2e-unsaved-${card.color}`)
+    const { id, path, body } = await createDiscipline(request, token, `E2E Autosaved ${card.color}`, `e2e-autosaved-${card.color}`)
     const { match, names } = await openPublishedMatch(request, token, path, body.revision)
     const athlete = names[match.a]
     const read = async () => (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()
@@ -505,7 +504,7 @@ for (const card of [
     await expect.poll(() => questions.length).toBe(1)
     expect(questions[0]).toContain(card.question)
     expect((await read()).state.penalties).toHaveLength(0)
-    expect((await fight()).exchanges).toHaveLength(0)
+    expect((await fight()).exchanges).toHaveLength(1)
 
     page.once('dialog', dialog => dialog.accept())
     await give.click()
@@ -517,6 +516,6 @@ for (const card of [
     expect((await read()).state.penalties.map((item: { color: string }) => item.color)).toEqual([card.color])
     await page.getByRole('button', { name: new RegExp(athlete) }).first().click()
     await expect(page.locator('.bc-score-side.bc-side-a strong')).toHaveText('3')
-    await capture(page, testInfo, `11-${card.color}-card-keeps-unsaved-score`)
+    await capture(page, testInfo, `11-${card.color}-card-keeps-saved-score`)
   })
 }

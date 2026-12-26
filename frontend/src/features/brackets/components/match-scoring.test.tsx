@@ -2,6 +2,7 @@ import { act as reactAct, cleanup, fireEvent, render, screen, within } from "@te
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
+import { BracketRequestError } from "@/features/brackets/api/bracket";
 import type { Match, Round } from "@/features/brackets/api/bracket";
 import { MatchDetail } from "@/features/brackets/components/match-detail";
 
@@ -93,42 +94,38 @@ it("stamps an exchange with its click time even when the save is still pending",
   scoring({ ...unstarted, started_at: started }, act);
   fireEvent.click(screen.getAllByRole("button", { name: /^Cabeça/ })[0]);
   vi.setSystemTime(new Date("2027-03-01T10:05:00.000Z"));
-  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
   expect(act).toHaveBeenCalledWith(expect.objectContaining({
     action: "save_match",
     exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T10:00:30.000Z" }],
   }));
 });
 
-it("sends an offset correction as the matching instant and an empty field as unknown", () => {
+it("sends an offset correction as the matching instant and an empty field as unknown", async () => {
   const act = vi.fn(async () => {});
   scoring({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T10:00:50.000Z" }] }, act);
   fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
   const time = screen.getByRole("textbox", { name: "Tempo do assalto 1, segundos desde o início" });
   expect(time).toHaveValue("50");
   fireEvent.change(time, { target: { value: "65" } });
-  fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" }));
-  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  await reactAct(async () => { fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" })); });
   expect(act).toHaveBeenLastCalledWith(expect.objectContaining({
     exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T10:01:05.000Z" }],
   }));
   fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
   fireEvent.change(screen.getByRole("textbox", { name: "Tempo do assalto 1, segundos desde o início" }), { target: { value: "" } });
-  fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" }));
-  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  await reactAct(async () => { fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" })); });
   expect(act).toHaveBeenLastCalledWith(expect.objectContaining({
     exchanges: [{ side: "a", kind: "head", occurred_at: null }],
   }));
 });
 
-it("accepts a negative offset before the start", () => {
+it("accepts a negative offset before the start", async () => {
   const act = vi.fn(async () => {});
   scoring({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T10:00:50.000Z" }] }, act);
   fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
   const time = screen.getByRole("textbox", { name: "Tempo do assalto 1, segundos desde o início" });
   fireEvent.change(time, { target: { value: "-5" } });
-  fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" }));
-  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  await reactAct(async () => { fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" })); });
   expect(act).toHaveBeenLastCalledWith(expect.objectContaining({
     exchanges: [{ side: "a", kind: "head", occurred_at: "2027-03-01T09:59:55.000Z" }],
   }));
@@ -220,7 +217,7 @@ it("hides the restart for a confirmed match until it is reopened", () => {
   expect(screen.getByRole("button", { name: "Reabrir luta" })).toBeInTheDocument();
 });
 
-it("edits the athlete and target in a dialog and saves the recalculated exchange", () => {
+it("edits the athlete and target in a dialog and saves the recalculated exchange", async () => {
   const act = vi.fn(async () => {});
   scoring({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: started }] }, act);
   expect(screen.getByRole("columnheader", { name: "Ação" })).toBeInTheDocument();
@@ -231,13 +228,12 @@ it("edits the athlete and target in a dialog and saves the recalculated exchange
   expect(screen.getByRole("spinbutton", { name: "Pontos" })).toHaveValue(1);
   expect(screen.getByRole("spinbutton", { name: "Pontos" })).toHaveAttribute("readonly");
   expect(act).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" }));
+  await reactAct(async () => { fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" })); });
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
   expect(act).toHaveBeenCalledWith(expect.objectContaining({ exchanges: [{ side: "b", kind: "limbs", occurred_at: started }] }));
 });
 
-it("discards cancelled exchange edits and assigns no athlete to a non-scoring exchange", () => {
+it("discards cancelled exchange edits and assigns no athlete to a non-scoring exchange", async () => {
   const act = vi.fn(async () => {});
   scoring({ ...unstarted, started_at: started, exchanges: [{ side: "a", kind: "head", occurred_at: started }] }, act);
   fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
@@ -248,12 +244,11 @@ it("discards cancelled exchange edits and assigns no athlete to a non-scoring ex
   fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
   expect(screen.getByRole("combobox", { name: "Alvo" })).toHaveValue("head");
   fireEvent.change(screen.getByRole("combobox", { name: "Alvo" }), { target: { value: "inconclusive" } });
-  fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" }));
-  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  await reactAct(async () => { fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" })); });
   expect(act).toHaveBeenCalledWith(expect.objectContaining({ exchanges: [{ side: "none", kind: "inconclusive", occurred_at: started }] }));
 });
 
-it("combines exchanges and cards by time while editing the original exchange number", () => {
+it("combines exchanges and cards by time while editing the original exchange number", async () => {
   const act = vi.fn(async () => {});
   const match = { ...unstarted, started_at: started, exchanges: [
     { side: "a" as const, kind: "head" as const, occurred_at: "2027-03-01T10:00:50.000Z" },
@@ -270,8 +265,7 @@ it("combines exchanges and cards by time while editing the original exchange num
   expect(rows[2]).toHaveTextContent("Assalto 1");
   fireEvent.click(within(rows[0]).getByRole("button", { name: "Editar assalto 2" }));
   fireEvent.change(screen.getByRole("combobox", { name: "Alvo" }), { target: { value: "torso" } });
-  fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" }));
-  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
+  await reactAct(async () => { fireEvent.click(screen.getByRole("button", { name: "Aplicar alteração" })); });
   expect(act).toHaveBeenCalledWith(expect.objectContaining({ exchanges: [match.exchanges[0], { ...match.exchanges[1], kind: "torso" }] }));
 });
 
@@ -288,15 +282,91 @@ it("keeps private card reasons and editing controls out of the audience's combin
 
 it.each([
   ["Double", "double"], ["Afterblow", "afterblow"], ["Inconclusivo", "inconclusive"], ["Ringout", "ringout"],
-])("records %s as a zero-point exchange that reaches and respects the limit", (label, kind) => {
+])("records %s as a zero-point exchange that reaches and respects the limit", async (label, kind) => {
   const act = vi.fn(async () => {});
   const match = { ...unstarted, started_at: started, exchanges: Array.from({ length: 6 }, () => ({ side: "none" as const, kind: "none" as const, occurred_at: started })) };
   scoring(match, act);
-  fireEvent.click(screen.getByRole("button", { name: label }));
+  await reactAct(async () => { fireEvent.click(screen.getByRole("button", { name: label })); });
   expect(screen.getByText("7 de 7 assaltos")).toBeInTheDocument();
   for (const name of ["Double", "Afterblow", "Inconclusivo", "Ringout"]) expect(screen.getByRole("button", { name })).toBeDisabled();
   expect(screen.queryByRole("button", { name: "Reiniciar assalto" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Confirmar resultado" })).toBeEnabled();
-  fireEvent.click(screen.getByRole("button", { name: "Salvar placar provisório" }));
   expect(act).toHaveBeenCalledWith(expect.objectContaining({ exchanges: [...match.exchanges, { side: "none", kind, occurred_at: "2027-03-01T10:00:30.000Z" }] }));
+});
+
+it("shows a dash for an exchange without a scoring athlete in the log and editor", () => {
+  scoring({ ...unstarted, started_at: started, exchanges: [{ side: "none", kind: "inconclusive", occurred_at: started }] });
+  const table = screen.getByRole("table", { name: "Registro da luta" });
+  expect(within(table).getAllByRole("row")[1].children[1]).toHaveTextContent("—");
+  expect(within(table).queryByText("Ninguém")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Editar assalto 1" }));
+  expect(screen.getByRole("option", { name: "—" })).toHaveProperty("selected", true);
+  expect(screen.getByRole("combobox", { name: "Atleta" })).toHaveValue("none");
+});
+
+it("saves a removal immediately and allows leaving after the server accepts it", async () => {
+  const close = vi.fn();
+  const confirm = vi.spyOn(window, "confirm");
+  const save = vi.fn(async () => {});
+  const match = { ...unstarted, started_at: started, exchanges: [{ side: "a" as const, kind: "head" as const, occurred_at: started }] };
+  renderScoring(<MatchDetail m={match} round={roundOf(match)} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={close} points={points} />);
+  await reactAct(async () => { fireEvent.click(screen.getByRole("button", { name: "Remover assalto 1" })); });
+  expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ action: "save_match", exchanges: [], confirmed: false }));
+  fireEvent.click(screen.getByRole("button", { name: /Voltar às chaves/ }));
+  expect(confirm).not.toHaveBeenCalled();
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it("blocks duplicate input and result confirmation while an exchange save is pending", async () => {
+  let accept!: () => void;
+  const save = vi.fn(() => new Promise<void>(resolve => { accept = resolve; }));
+  scoring({ ...unstarted, started_at: started }, save);
+  const add = screen.getAllByRole("button", { name: /^Cabeça/ })[0];
+  fireEvent.click(add);
+  fireEvent.click(add);
+  expect(save).toHaveBeenCalledOnce();
+  expect(add).toBeDisabled();
+  expect(screen.getByRole("button", { name: /Aviso para Felipe/ })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Confirmar resultado" })).toBeDisabled();
+  expect(screen.getByText("Salvando…", { exact: true })).toBeInTheDocument();
+  await reactAct(async () => { accept(); });
+  expect(add).toBeEnabled();
+  expect(screen.getByText("Salvo", { exact: true })).toBeInTheDocument();
+});
+
+it("requires a refresh after a concurrent score change instead of overwriting it on retry", async () => {
+  const save = vi.fn().mockRejectedValue(new BracketRequestError("The data changed. Refresh the page before trying again.", 409));
+  scoring({ ...unstarted, started_at: started }, save);
+  await reactAct(async () => { fireEvent.click(screen.getAllByRole("button", { name: /^Cabeça/ })[0]); });
+  expect(screen.getByRole("button", { name: "Atualizar luta" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Tentar salvar novamente" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Inconclusivo" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Confirmar resultado" })).toBeDisabled();
+  expect(save).toHaveBeenCalledOnce();
+});
+
+it("keeps a failed automatic save recoverable after its notification is dismissed", async () => {
+  const save = vi.fn().mockRejectedValueOnce(new Error("network")).mockResolvedValue(undefined);
+  scoring({ ...unstarted, started_at: started }, save);
+  await reactAct(async () => { fireEvent.click(screen.getAllByRole("button", { name: /^Cabeça/ })[0]); });
+  fireEvent.click(screen.getByRole("button", { name: "Fechar aviso" }));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(screen.queryByText("Salvo", { exact: true })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Ver erro" }));
+  await reactAct(async () => { fireEvent.click(screen.getByRole("button", { name: "Tentar salvar novamente" })); });
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(save.mock.calls[1][0]).toEqual(save.mock.calls[0][0]);
+  expect(screen.getByText("Salvo", { exact: true })).toBeInTheDocument();
+});
+
+it("requires refresh when another staff member changes the outcome after an uncertain save", async () => {
+  const save = vi.fn().mockRejectedValue(new Error("network"));
+  const match = { ...unstarted, started_at: started };
+  const view = (current: Match) => <LanguageProvider><MatchDetail m={current} round={roundOf(current)} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={points} /></LanguageProvider>;
+  const { rerender } = render(view(match));
+  await reactAct(async () => { fireEvent.click(screen.getAllByRole("button", { name: /^Cabeça/ })[0]); });
+  rerender(view({ ...match, outcome: "a_absent" }));
+  expect(screen.getByRole("button", { name: "Atualizar luta" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Tentar salvar novamente" })).not.toBeInTheDocument();
+  expect(save).toHaveBeenCalledOnce();
 });

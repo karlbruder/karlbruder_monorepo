@@ -1,7 +1,7 @@
 # Implementation gaps
 
 **Created**: 2026-12-22
-**Last updated**: 2026-12-25
+**Last updated**: 2026-12-26
 
 This register groups gaps by topic. It compares the reviewed source at `cc19729` with the [requirements](../specs/README.md). When you pick a gap, recheck the code and tests, then link an existing issue or create one for that work. Remove the entry once the fix is verified.
 
@@ -66,7 +66,7 @@ These follow-ups reflect staff feedback reviewed against `0268a88`. Organizer cl
 | Match window | A full-screen two-column layout exists. It has not been checked with a full match on the scoring workstation or a phone. | Try long names and an expanded history. Keep essential controls visible together on desktop and reachable without horizontal scrolling on smaller screens. |
 | Scoring display | Today the controls lead with the target or control hit. Let staff display scoring options by point value or by hit type. Both views use the same exchange history and preserve the awarded points and any recorded hit type. | Switch views during a match and after reload. The score, exchange count and history stay unchanged. A three-point hit may be torso, head or control in Monomachia. Never infer the hit type from the value alone. TC-014–016, MONO-007. |
 | Remove last exchange | Today staff must scroll to the history to remove an entry. Add **Remove last exchange** beside the scoring buttons so staff can immediately correct a mistaken tap or a revised call. Keep individual removal in the history. | Remove only the latest entry without scrolling. Recalculate the score, valid exchange count and first blood, then allow a replacement. Every removed exchange, including any zero-point outcome, reduces the count by one. The shortcut is unavailable with no entries or after confirmation. TC-016/017. |
-| Finishing a match and generating the next round | Reduce the number of buttons and repeated steps. Make the next valid action clear as staff confirm the last result, close the round and generate the next draw. | Walk through the last two matches. Keep provisional saving available, require explicit result confirmation and prevent premature closure. Preserve draft review, publication and any required rematch authorization. TC-013/015/017. |
+| Finishing a match and generating the next round | Reduce the number of buttons and repeated steps. Make the next valid action clear as staff confirm the last result, close the round and generate the next draw. | Walk through the last two matches. Verify each exchange addition, applied edit and removal saves automatically. Require explicit result confirmation and prevent premature closure. Preserve draft review, publication and any required rematch authorization. TC-013/015/016/017. |
 | Score verification | Investigate the reported concern about addition using saved match histories. No incorrect total has been established. | For an affected match, independently total each side’s exchanges using the published rules. Check each named zero-point outcome and yellow deductions. Compare with the saved score, reloaded result and standings. Check red deductions separately against ranking points. Record the match ID, first divergence and expected versus actual values, or report any missing evidence. |
 
 ### Match clock

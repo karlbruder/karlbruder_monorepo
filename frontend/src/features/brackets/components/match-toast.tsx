@@ -12,10 +12,10 @@ export function MatchToast({ feedback, onDismiss, title, action }: { feedback: M
   const [focused, setFocused] = useState(false);
   const paused = hovered || focused;
   useEffect(() => {
-    if (paused) return;
+    if (paused || (feedback.error && action)) return;
     const timer = window.setTimeout(onDismiss, 5000);
     return () => window.clearTimeout(timer);
-  }, [feedback, onDismiss, paused]);
+  }, [feedback, onDismiss, paused, action]);
   return createPortal(
     <div className={`bc-match-toast${feedback.error ? " bc-match-toast-error" : ""}`} role={feedback.error ? "alert" : "status"} aria-atomic="true"
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}

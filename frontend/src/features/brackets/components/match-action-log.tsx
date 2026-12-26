@@ -45,7 +45,7 @@ export function MatchActionLog({ match, exchanges, names, penalties, staff, edit
           const exchange = entry.type === "exchange" ? entry.exchange : undefined;
           const penalty = entry.type === "penalty" ? entry.penalty : undefined;
           const side = exchange?.side ?? (penalty?.competitor_id === match.a ? "a" : "b");
-          const name = side === "none" ? t("noOne") : names[match[side]];
+          const name = side === "none" ? "—" : names[match[side]];
           const editableEntry = exchange ? editable : !!mutatePenalty && !match.confirmed;
           const removeLabel = entry.type === "exchange" ? t("removeExchangeAria", { number: entry.index + 1 }) : t("deletePenalty");
           const editLabel = entry.type === "exchange" ? t("editExchangeTitle", { number: entry.index + 1 }) : t("editPenalty");
