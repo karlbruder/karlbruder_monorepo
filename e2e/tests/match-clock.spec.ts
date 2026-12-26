@@ -125,7 +125,7 @@ test('staff time entries and cards when they happen and keep those times through
   await openMatch(page, athleteA)
   await expect(page.getByRole('button', { name: 'Cabeça +3' }).first()).toBeDisabled()
   await page.getByRole('button', { name: 'Iniciar luta' }).click()
-  await expect(page.locator('.bc-detail').getByText('Em andamento', { exact: true })).toBeVisible()
+  await expect(page.locator('.bc-match-header').getByText('Em andamento', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Cabeça +3' }).first()).toBeEnabled()
 
   let saves = 0
@@ -312,7 +312,7 @@ test('audience sees the match duration run, freeze after confirmation and refres
   await page.goto(`/staff/tournaments/${id}/brackets`)
   await openMatch(page, athleteA)
   await page.getByRole('button', { name: 'Iniciar luta' }).click()
-  await expect(page.locator('.bc-detail').getByText('Em andamento', { exact: true })).toBeVisible()
+  await expect(page.locator('.bc-match-header').getByText('Em andamento', { exact: true })).toBeVisible()
 
   await openAudienceMatch(guest)
   await expect(guest.locator('.bc-match-timing')).toBeVisible()

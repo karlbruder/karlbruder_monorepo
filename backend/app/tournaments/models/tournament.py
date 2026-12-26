@@ -58,9 +58,6 @@ class Tournament(BaseModel):
     is_internal: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
-    competition_started_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True)
-    )
     location: Mapped[str | None] = mapped_column(String(300))
     schedule: Mapped[str | None] = mapped_column(Text)
     equipment_requirements: Mapped[str | None] = mapped_column(Text)

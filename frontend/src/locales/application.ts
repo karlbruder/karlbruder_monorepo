@@ -69,8 +69,8 @@ export const applicationTranslations = {
       viewRegistration: "Acompanhar inscrição",
     },
     staffTournaments: {
-      competitionManagement: "Gestão de competições",
-      intro: "Crie eventos, organize inscrições e gerencie suas competições.",
+      tournamentManagement: "Gestão de torneios",
+      intro: "Crie eventos, organize inscrições e gerencie seus torneios.",
       createTournament: "Criar torneio",
       administration: "Administração",
       yourTournaments: "Torneios cadastrados",
@@ -226,8 +226,8 @@ export const applicationTranslations = {
       viewRegistration: "View registration",
     },
     staffTournaments: {
-      competitionManagement: "Competition management",
-      intro: "Create events, organize registrations and manage competitions.",
+      tournamentManagement: "Tournament management",
+      intro: "Create events, organize registrations and manage tournaments.",
       createTournament: "Create tournament",
       administration: "Administration",
       yourTournaments: "Your tournaments",

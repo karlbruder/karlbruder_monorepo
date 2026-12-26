@@ -37,7 +37,7 @@ export function StaffTournamentListRoute() {
         <div className="st-hero-copy">
           <p className="st-kicker">
             <StaffListIcon name="swords" />
-            {t("competitionManagement")}
+            {t("tournamentManagement")}
           </p>
 
           <h1>{tStaffNavigation("tournaments")}</h1>
