@@ -1,7 +1,7 @@
 # Karlbrüder backend
 
 **Created**: 2026-01-09
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-25
 
 FastAPI service for the Karlbrüder application, using PostgreSQL for persistence and Poetry for dependency management.
 
@@ -96,9 +96,9 @@ for protected requests.
 | Location | Responsibility |
 | --- | --- |
 | `app/main.py` | FastAPI creation, database lifespan, middleware, and documentation configuration |
-| `app/api/router.py` | Router assembly and release metadata |
+| `app/api/routers/` | Router assembly, health routes, and release metadata |
+| `app/api/health/services.py` | Database connectivity checks |
 | `app/api/exception_handlers.py` | Domain-error to HTTP mappings |
-| `app/api/health/` | Health routes and connectivity checks |
 | `app/auth/` | Verified identity values, token/role services, dependencies, and `/api/users/me` |
 | `app/core/db/` | Model base, engine factories, and session scopes |
 

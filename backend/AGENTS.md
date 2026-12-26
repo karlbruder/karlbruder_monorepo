@@ -44,7 +44,8 @@ Each domain and subdomain uses these modules as needed:
 - Do not create variant names such as `errors.py`, `tournament_schemas.py`, or `audit_schema.py`. Use the names in the table.
 - Define exception classes in `exceptions.py`, not beside the code that raises them.
 - The other allowed entries are subdomain packages, `__init__.py`, `app/auth/dependencies.py`, `templates/` for message content, and integration packages such as `app/auth/supabase/`.
-- `app/api/`, `app/core/`, and `app/middlewares/` are not domains. Their ownership is in the location table above.
+- `app/api/` owns no domain, but follows this layout. `app/api/health/` is its subdomain, and `app/api/exception_handlers.py` is an allowed entry.
+- `app/core/` and `app/middlewares/` are not domains. Their ownership is in the location table above.
 
 ## Router layout
 

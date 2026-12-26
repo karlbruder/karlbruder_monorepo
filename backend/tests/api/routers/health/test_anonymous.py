@@ -4,7 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
-from app.api.health import checks, router
+from app.api.health import services
+from app.api.routers.health import anonymous
 from app.main import karlbruder_app
 
 
@@ -30,7 +31,7 @@ def test_auth_health_returns_existing_failure_shape_without_database_details(cli
     def unavailable_engine(_database_url):
         raise OperationalError("SELECT 1", {}, RuntimeError("private database details"))
 
-    monkeypatch.setattr(checks, "create_sync_engine", unavailable_engine)
+    monkeypatch.setattr(services, "create_sync_engine", unavailable_engine)
 
     response = client.get("/api/health/auth")
 
@@ -61,7 +62,7 @@ def test_database_health_hides_failure_details_behind_existing_503_response(clie
     def unavailable_database():
         raise OperationalError("SELECT 1", {}, RuntimeError("private database details"))
 
-    monkeypatch.setattr(router, "check_domain_database", unavailable_database)
+    monkeypatch.setattr(anonymous, "check_domain_database", unavailable_database)
 
     response = client.get("/api/health/db")
 

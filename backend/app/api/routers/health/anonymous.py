@@ -5,7 +5,7 @@ import logging
 from fastapi import APIRouter, Response, status
 from fastapi.responses import JSONResponse
 
-from app.api.health.checks import check_auth_database, check_domain_database
+from app.api.health.services import check_auth_database, check_domain_database
 from config import settings
 
 logger = logging.getLogger(__name__)

@@ -6,8 +6,10 @@ BACKEND = Path(__file__).resolve().parents[1]
 APP = BACKEND / "app"
 TESTS = BACKEND / "tests"
 
-DOMAINS = ("auth", "karlmart", "messaging", "tournaments")
+DOMAINS = ("api", "auth", "karlmart", "messaging", "tournaments")
 INTEGRATION_PACKAGES = ("auth/supabase",)
+# Entry points that sit at a domain root without being one of the layout modules.
+ROOT_EXCEPTIONS = {"api/exception_handlers.py", "auth/dependencies.py"}
 LAYER_PACKAGES = {"models", "routers", "schemas", "services", "templates"}
 ROOT_MODULES = {"__init__.py", "exceptions.py", "models.py", "schemas.py", "services.py"}
 ROUTER_MODULES = {"__init__.py", "anonymous.py", "authenticated.py", "staff.py"}
@@ -34,7 +36,7 @@ def test_domain_roots_hold_only_layout_modules():
         for folder in domain_packages()
         for module in folder.glob("*.py")
         if module.name not in ROOT_MODULES
-        and module.relative_to(APP).as_posix() != "auth/dependencies.py"
+        and module.relative_to(APP).as_posix() not in ROOT_EXCEPTIONS
     ]
 
     assert misplaced == []
