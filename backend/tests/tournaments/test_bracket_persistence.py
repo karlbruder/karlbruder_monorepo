@@ -10,11 +10,11 @@ from app.tournaments.models import (
     SwissPlanPairing,
     Tournament,
 )
-from app.tournaments.brackets.errors import BracketError
-from app.tournaments.brackets.phases import qualification_pairings
-from app.tournaments.brackets.state import create_bracket_state
-from app.tournaments.configuration.bracket_settings import replace_bracket_settings
-from app.tournaments.brackets.store import (
+from app.tournaments.brackets.exceptions import BracketError
+from app.tournaments.brackets.services.phases import qualification_pairings
+from app.tournaments.brackets.services.state import create_bracket_state
+from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
+from app.tournaments.brackets.services.store import (
     ensure_bracket,
     load_bracket_state,
     save_bracket_state,

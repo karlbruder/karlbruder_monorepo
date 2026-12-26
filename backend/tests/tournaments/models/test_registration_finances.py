@@ -144,7 +144,7 @@ def evidence(db_session):
     )
     db_session.add(tournament)
     db_session.flush()
-    from app.tournaments.configuration.bracket_settings import replace_bracket_settings
+    from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
     replace_bracket_settings(db_session,tournament,{"disciplines":[{"discipline":"longsword","competitor_capacity":0}]})
     registration = _registration(db_session, tournament)
     document = _document(db_session, registration)
@@ -346,7 +346,7 @@ def test_tag_editing_enforces_owner_closure_and_staff_override(db_session, monke
     from app.auth.models import User
     from app.tournaments.exceptions import RegistrationNotAllowedError, RegistrationResourceNotFoundError
     from app.tournaments.models import TournamentTag
-    from app.tournaments.configuration import tournament_tags
+    from app.tournaments.configuration.services import tournament_tags
 
     tournament = Tournament(name="Tags", slug=f"tags-{uuid4().hex}", starts_at=NOW,
                             registration_opens_on=date(2026, 11, 1), registration_closes_on=date(2026, 11, 15))

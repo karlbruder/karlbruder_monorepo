@@ -10,17 +10,17 @@ from app.auth.dependencies import (
     require_admin,
 )
 from app.auth.models import User
-from app.auth.account_email import AccountEmailReadError
+from app.auth.exceptions import AccountEmailReadError
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
-from app.tournaments.offerings import services as tournament_products
+from app.tournaments.offerings.services import tournament_products as tournament_products
 from app.tournaments.offerings.schemas import (
     OfferingCapacityRead,
     OfferingCapacityUpdate,
     OfferingInput,
     StaffProductRead,
 )
-from app.tournaments.payments import payment_proof_reviews
+from app.tournaments.payments.services import payment_proof_reviews
 from app.tournaments.payments.schemas import (
     PaymentReviewDecisionCreate,
     PaymentReviewDecisionRead,
@@ -30,8 +30,15 @@ from app.tournaments.payments.schemas import (
     StaffPaymentReviewQueue,
     StaffRegistrationRefundQueue,
 )
-from app.tournaments.registrations import registration_cancellations, registration_upgrades, tournament_registrations, waitlist
-from app.tournaments.registrations.registration_summary import read_tournament_registration_summary
+from app.tournaments.registrations.services import (
+    registration_cancellations,
+    registration_upgrades,
+    tournament_registrations,
+    waitlist,
+)
+from app.tournaments.registrations.services.registration_summary import (
+    read_tournament_registration_summary,
+)
 from app.tournaments.registrations.schemas import (
     RegistrationSummaryRead,
     StaffAthleteSummaryRead,
@@ -43,11 +50,11 @@ from app.tournaments.registrations.schemas import (
     UpgradeExecuteRead,
     WaitlistConfirmationRead,
 )
-from app.tournaments.configuration import tournament_documents
-from app.tournaments.configuration import tournament_cover
-from app.tournaments.registrations.messaging_recipients import list_messaging_recipients
+from app.tournaments.configuration.services import tournament_documents
+from app.tournaments.configuration.services import tournament_cover
+from app.tournaments.registrations.services.messaging_recipients import list_messaging_recipients
 from app.tournaments.schemas import PaymentProofDownloadUrlRead, PaymentProofUploadUrlRead
-from app.tournaments.configuration.tournament_schemas import (
+from app.tournaments.configuration.schemas.tournaments import (
     PolicyDocumentPublish,
     PolicyDocumentRead,
     policy_document_read,
@@ -64,8 +71,8 @@ from app.tournaments.configuration.tournament_schemas import (
     TournamentRead,
     additional_document_read,
 )
-from app.tournaments.configuration import tournament_administration, tournament_tags
-from app.tournaments.configuration.tournament_administration import (
+from app.tournaments.configuration.services import tournament_administration, tournament_tags
+from app.tournaments.configuration.services.tournament_administration import (
     create_tournament_configuration,
 )
 from config import settings

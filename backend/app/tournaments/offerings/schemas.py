@@ -5,7 +5,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.karlmart.catalog.schemas import ProductDraft
-from app.tournaments.configuration.schemas import BracketSettings, DisciplineSlug
+from app.tournaments.configuration.schemas.bracket_settings import BracketSettings, DisciplineSlug
 
 
 class OfferingProductDraft(ProductDraft):

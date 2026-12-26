@@ -1,0 +1,165 @@
+"""Confirm reviewed messages and retain one outcome per recipient."""
+
+from collections.abc import Callable
+from datetime import UTC, datetime
+from html import escape, unescape
+from uuid import UUID
+
+import jwt
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.auth.exceptions import AccountEmailReadError
+from app.auth.services.account_email import AccountEmailReader
+from app.auth.exceptions import AdminAccessRequiredException
+from app.auth.models import User
+from app.auth.supabase.roles import get_application_role
+from app.core.files import FileStorage, FileStorageError, get_file_storage
+from app.core.mail import MailDeliveryError, MailSender, validate_mail_size
+from app.messaging.services.files import (
+    confirmed_message_files,
+    describe_file,
+    load_mail_files,
+    select_draft_files,
+)
+from app.messaging.exceptions import MessageConflictError, MessageNotFoundError
+from app.messaging.models import Message, MessageFile, MessageRecipient
+from app.messaging.services.messages import token_key, validate_message_sender
+
+
+def _authorize(actor: User):
+    if get_application_role(actor) != "admin":
+        raise AdminAccessRequiredException()
+
+
+def _read(session: Session, message: Message, files: list[MessageFile]) -> dict:
+    rows = session.scalars(select(MessageRecipient).where(
+        MessageRecipient.message_id == message.id).order_by(MessageRecipient.id)).all()
+    return {"id": message.id, "author_id": str(message.author_id), "sender": message.sender,
+            "subject": unescape(message.subject), "text": unescape(message.body_text),
+            "html": message.body_html, "created_at": message.created_at,
+            "files": [describe_file(row) for row in files],
+            "recipients": [{"user_id": str(r.user_id), "name": unescape(r.name),
+                            "destination": r.destination, "outcome": r.outcome,
+                            "attempted_at": r.attempted_at, "completed_at": r.completed_at}
+                           for r in rows]}
+
+
+def history(session: Session, actor: User, message_id: int | None = None):
+    _authorize(actor)
+    query = select(Message)
+    if message_id is not None:
+        message = session.scalar(query.where(Message.id == message_id))
+        if message is None:
+            raise MessageNotFoundError("Message not found")
+        files = confirmed_message_files(session, [message_id])
+        return _read(session, message, files.get(message_id, []))
+    messages = session.scalars(query.order_by(Message.id.desc())).all()
+    files = confirmed_message_files(session, [message.id for message in messages])
+    return [_read(session, message, files.get(message.id, [])) for message in messages]
+
+
+def confirm(session: Session, actor: User, token: str,
+            secret: str, accounts: AccountEmailReader, sender: MailSender,
+            *, storage_factory: Callable[[], FileStorage] = get_file_storage):
+    _authorize(actor)
+    mail_files = None
+    try:
+        data = jwt.decode(token, token_key(secret), algorithms=["HS256"],
+                          options={"verify_exp": False, "require": ["exp"]})
+        if data["actor"] != str(actor.id):
+            raise ValueError("Review belongs to another user")
+        existing = session.scalar(select(Message).where(Message.confirmation_key == data["key"]))
+        if existing is None and data["exp"] <= datetime.now(UTC).timestamp():
+            raise ValueError("Review expired")
+        current_email = accounts.read_email(actor.id)
+        if "actor_email" not in data or current_email != data["actor_email"]:
+            raise ValueError("Sender changed; review the message again")
+        validate_message_sender(actor, data["sender"], accounts, current_email=current_email)
+        if existing is None:
+            message = Message(confirmation_key=data["key"], author_id=actor.id, sender=data["sender"], subject=escape(data["subject"]),
+                              body_text=escape(data["text"]), body_html=data["html"])
+            session.add(message)
+            session.flush()
+            rows = select_draft_files(
+                session, actor, data.get("inline_ids", []), data.get("attachment_ids", []), lock=True,
+            )
+            snapshot = [{"id": row.id, "sha256": row.sha256,
+                         "name": row.file.original_file_name, "content_type": row.file.content_type,
+                         "size": row.file.size_bytes, "kind": row.kind} for row in rows]
+            if snapshot != data.get("file_snapshot", []):
+                raise ValueError("Files changed; review the message again")
+            mail_files = load_mail_files(rows, storage_factory)
+            validate_mail_size(from_address=data["sender"], subject=data["subject"], body=data["text"],
+                               html_body=data["html"], files=mail_files)
+            for row in rows:
+                row.message_id = message.id
+            for item in data["recipients"]:
+                session.add(MessageRecipient(message_id=message.id, user_id=UUID(item["user_id"]),
+                            name=escape(item["name"]), outcome="pending"))
+            session.commit()
+        else:
+            message = existing
+    except jwt.PyJWTError as error:
+        raise MessageConflictError("Invalid review") from error
+    except ValueError as error:
+        session.rollback()
+        raise MessageConflictError(str(error)) from error
+    except FileStorageError:
+        session.rollback()
+        raise
+    except IntegrityError as error:
+        session.rollback()
+        if getattr(getattr(error.orig, "diag", None), "constraint_name", None) != "messages_confirmation_key_key":
+            raise
+        existing = session.scalar(select(Message).where(Message.confirmation_key == data["key"]))
+        if existing is None:
+            raise
+        message = existing
+
+    message_id = message.id
+    if mail_files is None:
+        pending = session.scalar(select(MessageRecipient.id).where(
+            MessageRecipient.message_id == message_id, MessageRecipient.outcome == "pending",
+        ).limit(1))
+        if pending is not None:
+            files = confirmed_message_files(session, [message_id])
+            mail_files = load_mail_files(files.get(message_id, []), storage_factory)
+    file_options = {"files": mail_files} if mail_files else {}
+    while True:
+        # Keep the row locked until the lookup succeeds so an outage is retryable.
+        row = session.scalar(select(MessageRecipient).where(
+            MessageRecipient.message_id == message_id, MessageRecipient.outcome == "pending"
+        ).order_by(MessageRecipient.id).with_for_update(skip_locked=True).limit(1))
+        if row is None:
+            pending = session.scalar(select(MessageRecipient.id).where(
+                MessageRecipient.message_id == message_id, MessageRecipient.outcome == "pending"
+            ).limit(1))
+            if pending is not None:
+                raise AccountEmailReadError("Recipient lookup in progress")
+            break
+        try:
+            address = accounts.read_emails([row.user_id]).get(row.user_id)
+        except AccountEmailReadError:
+            session.rollback()
+            raise
+        if address is None:
+            row.outcome = "failed"
+            row.completed_at = datetime.now(UTC)
+            session.commit()
+            continue
+        row.destination = address
+        row.attempted_at = datetime.now(UTC)
+        row.outcome = "unresolved"
+        session.commit()
+        try:
+            sender.send(from_address=data["sender"], recipient=address, subject=data["subject"],
+                        body=data["text"], html_body=data["html"], **file_options)
+            row.outcome = "accepted"
+        except MailDeliveryError:
+            row.outcome = "failed"
+        row.completed_at = datetime.now(UTC)
+        session.commit()
+    files = confirmed_message_files(session, [message_id])
+    return _read(session, message, files.get(message_id, []))

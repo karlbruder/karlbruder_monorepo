@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 from decimal import Decimal
 
-import app.tournaments.configuration.tournament_local_dates as tournament_local_dates
+import app.tournaments.configuration.services.tournament_local_dates as tournament_local_dates
 from app.auth.supabase import tokens
 from app.core.files import FileStorageError, get_file_storage
 from app.core.files.models import StoredFile
@@ -103,7 +103,9 @@ def _post_registration(
             session.flush()
             offering = TournamentProduct(tournament_id=tournament_id, product_id=product.id)
             session.add(offering)
-            from app.tournaments.offerings.discipline_configuration import configure_offering
+            from app.tournaments.offerings.services.discipline_configuration import (
+                configure_offering,
+            )
             configure_offering(session, offering)
             session.add(Price(product_id=product.id, amount=Decimal("100.00")))
             session.flush()
@@ -671,9 +673,7 @@ def test_parental_consent_form_on_create_and_read(setup):
         == 415
     )
 
-    from app.tournaments.document_uploads import (
-        MAX_REGISTRATION_DOCUMENT_BYTES,
-    )
+    from app.tournaments.services.document_uploads import MAX_REGISTRATION_DOCUMENT_BYTES
 
     big_user = _headers(key, user_id=uuid4(), email="big@example.test")
     huge_upload = client.post(
@@ -1006,9 +1006,7 @@ def test_minor_registration_rejects_a_staging_object_replaced_before_copy(setup)
     assert upload.status_code == 200
     staged_key = upload.json()["storage_key"]
     storage.objects[staged_key] = (_pdf_bytes(), "application/octet-stream")
-    from app.tournaments.document_uploads import (
-        MAX_REGISTRATION_DOCUMENT_BYTES,
-    )
+    from app.tournaments.services.document_uploads import MAX_REGISTRATION_DOCUMENT_BYTES
 
     storage.object_to_put_before_copy = (
         b"MZ" + b"x" * MAX_REGISTRATION_DOCUMENT_BYTES,
@@ -1048,9 +1046,7 @@ def test_payment_proof_rejects_a_staging_object_replaced_before_copy(setup):
     upload = client.post(f"{proof_base}/upload-url", headers=owner)
     staged_key = upload.json()["storage_key"]
     storage.objects[staged_key] = (_pdf_bytes(), "application/octet-stream")
-    from app.tournaments.document_uploads import (
-        MAX_REGISTRATION_DOCUMENT_BYTES,
-    )
+    from app.tournaments.services.document_uploads import MAX_REGISTRATION_DOCUMENT_BYTES
 
     storage.object_to_put_before_copy = (
         b"MZ" + b"x" * MAX_REGISTRATION_DOCUMENT_BYTES,
@@ -1191,10 +1187,10 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
     assert engine is not None
     from app.auth.models import User
     from app.tournaments.registrations.schemas import RegistrationCreate
-    from app.tournaments.registrations.registration_numbers import (
+    from app.tournaments.registrations.services.registration_numbers import (
         is_valid_tournament_registration_number,
     )
-    from app.tournaments.registrations.tournament_registrations import (
+    from app.tournaments.registrations.services.tournament_registrations import (
         create_tournament_registration,
     )
 
@@ -1210,8 +1206,8 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
         )
         session.add(event)
         session.flush()
-        from app.tournaments.configuration.bracket_settings import replace_bracket_settings
-        from app.tournaments.offerings.discipline_configuration import configure_offering
+        from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
+        from app.tournaments.offerings.services.discipline_configuration import configure_offering
         replace_bracket_settings(session,event,{"disciplines":[{"discipline":"longsword","competitor_capacity":0}]})
         product = Product(name="Concurrent entry", description="Tournament entry")
         session.add(product)
@@ -1224,7 +1220,7 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
         offering_id, price_id = offering.id, price.id
         session.commit()
         event_id = event.id
-        from app.tournaments.registrations.registration_acceptances import (
+        from app.tournaments.registrations.services.registration_acceptances import (
             build_registration_acceptance_content,
             calculate_registration_acceptance_digest,
         )
@@ -1469,7 +1465,7 @@ def test_paid_cancellation_allows_replacement_while_refund_remains_independent(
 
 
 def _staff_update_payload(client, event_id, key, **changes):
-    from app.tournaments.configuration.tournament_schemas import TournamentCreate
+    from app.tournaments.configuration.schemas.tournaments import TournamentCreate
 
     response = client.get(
         f"/api/staff/tournaments/{event_id}", headers=_headers(key, role="admin")
@@ -1545,7 +1541,7 @@ def test_staff_capacity_and_deletion_preserve_closed_registered_tournament(setup
     event_id = _create_event(client, key)
     assert _post_registration(client, event_id, _headers(key)).status_code == 201
     registration = session.scalar(select(TournamentRegistration))
-    from app.tournaments.registrations.discipline_entries import allocate_entries
+    from app.tournaments.registrations.services.discipline_entries import allocate_entries
     allocate_entries(session, registration)
     session.commit()
     admin = _headers(key, role="admin")
@@ -1908,7 +1904,7 @@ def test_personal_registration_list_is_owner_scoped_across_tournaments_even_for_
 def test_registration_read_services_enforce_ownership_and_staff_projection(setup):
     from app.auth.models import User
     from app.tournaments.exceptions import RegistrationResourceNotFoundError
-    from app.tournaments.registrations.tournament_registrations import (
+    from app.tournaments.registrations.services.tournament_registrations import (
         list_tournament_registrations,
         read_tournament_registration,
     )
@@ -1952,7 +1948,7 @@ def test_registration_records_displayed_policies_and_rejects_replacement(
 ):
     """REG-AC-007: acceptances retain the displayed versions and their files."""
     from app.tournaments.models import RegistrationAcceptance
-    from app.tournaments.registrations.registration_acceptances import CHOICE_FIELDS
+    from app.tournaments.registrations.services.registration_acceptances import CHOICE_FIELDS
 
     client, key, session, storage = setup
     event_id = _create_event(client, key)
@@ -2105,7 +2101,7 @@ def test_policy_migration_preserves_earlier_acceptances_and_uploads(setup):
 
     owner = _headers(key)
     # Existing master tournaments receive their discipline through manual setup.
-    from app.tournaments.configuration.bracket_settings import replace_bracket_settings
+    from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
     replace_bracket_settings(session,session.get(Tournament,event),{"disciplines":[{"discipline":"longsword"}]})
     with_documents = _post_registration(client, event, owner)
     assert with_documents.status_code == 201, with_documents.text

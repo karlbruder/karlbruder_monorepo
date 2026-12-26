@@ -2,8 +2,8 @@
 
 import pytest
 
-from app.tournaments.brackets.state import create_bracket_state, create_match_state
-from app.tournaments.brackets.matches import scoring as match_scoring
+from app.tournaments.brackets.services.state import create_bracket_state, create_match_state
+from app.tournaments.brackets.services.matches import scoring as match_scoring
 from tests.tournaments.test_bracket_persistence import (
     bracket_setup as persistence_setup,
 )

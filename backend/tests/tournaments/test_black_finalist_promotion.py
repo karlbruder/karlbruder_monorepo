@@ -4,10 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.tournaments.brackets.errors import BracketError
-from app.tournaments.brackets.views import projection
-from app.tournaments.brackets.phases import finals
-from app.tournaments.brackets.state import create_bracket_state
+from app.tournaments.brackets.exceptions import BracketError
+from app.tournaments.brackets.services.views import projection
+from app.tournaments.brackets.services.phases import finals
+from app.tournaments.brackets.services.state import create_bracket_state
 from tests.tournaments.test_penalty_review_regressions import match, round_
 
 POINTS = {"head": 3, "torso": 2, "limbs": 1}

@@ -11,13 +11,13 @@ from app.tournaments.models import (
     TournamentTag,
 )
 from app.tournaments.registrations.schemas import RegistrationCreate
-from app.tournaments.configuration.bracket_settings import replace_bracket_settings
-from app.tournaments.registrations.discipline_entries import allocate_entries
-from app.tournaments.registrations.registration_acceptances import (
+from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
+from app.tournaments.registrations.services.discipline_entries import allocate_entries
+from app.tournaments.registrations.services.registration_acceptances import (
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
 )
-from app.tournaments.registrations.tournament_registrations import (
+from app.tournaments.registrations.services.tournament_registrations import (
     create_tournament_registration,
 )
 from seeds.disciplines import seed_offering, seed_tournament

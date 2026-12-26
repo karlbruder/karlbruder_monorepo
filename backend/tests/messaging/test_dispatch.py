@@ -161,7 +161,7 @@ def test_confirmation_rejects_stale_sender_after_account_email_changes(setup):
 
 
 def test_lookup_outage_retries_only_recipients_without_a_delivery_attempt(setup):
-    from app.auth.account_email import AccountEmailReadError
+    from app.auth.exceptions import AccountEmailReadError
 
     client, key, _, _ = setup
     ids = [uuid4(), uuid4()]
@@ -194,7 +194,7 @@ def test_lookup_outage_retries_only_recipients_without_a_delivery_attempt(setup)
 
 
 def test_confirmation_fails_closed_if_sender_ownership_lookup_is_unavailable(setup):
-    from app.auth.account_email import AccountEmailReadError
+    from app.auth.exceptions import AccountEmailReadError
 
     client, key, session, _ = setup
 
@@ -255,9 +255,9 @@ def test_concurrent_confirmation_does_not_send_twice(migrated_database):
     from sqlalchemy.orm import Session
 
     from app.auth.models import User
-    from app.messaging.dispatch import confirm
+    from app.messaging.services.dispatch import confirm
     from app.messaging.schemas import PreviewRequest
-    from app.messaging.services import preview
+    from app.messaging.services.messages import preview
 
     actor = User(id=uuid4(), email='staff@example.test', app_metadata={'karlbruder_role': 'admin'})
     payload = PreviewRequest.model_validate({'subject': 'Race', 'recipients': [{'user_id': str(uuid4()), 'name': 'Person'}],
@@ -299,11 +299,11 @@ def test_concurrent_confirmation_does_not_claim_recipient_during_lookup(migrated
     from threading import Event
     from sqlalchemy import delete
     from sqlalchemy.orm import Session
-    from app.auth.account_email import AccountEmailReadError
+    from app.auth.exceptions import AccountEmailReadError
     from app.auth.models import User
-    from app.messaging.dispatch import confirm
+    from app.messaging.services.dispatch import confirm
     from app.messaging.schemas import PreviewRequest
-    from app.messaging.services import preview
+    from app.messaging.services.messages import preview
 
     actor = User(id=uuid4(), email="staff@example.test", app_metadata={"karlbruder_role": "admin"})
     recipient = uuid4()

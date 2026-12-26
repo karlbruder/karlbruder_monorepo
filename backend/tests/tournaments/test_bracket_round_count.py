@@ -5,9 +5,9 @@ from copy import deepcopy
 import pytest
 
 from app.tournaments.models import Tournament
-from app.tournaments.brackets.state import create_bracket_state, create_match_state
-from app.tournaments.configuration.bracket_settings import replace_bracket_settings
-from app.tournaments.brackets.store import (
+from app.tournaments.brackets.services.state import create_bracket_state, create_match_state
+from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
+from app.tournaments.brackets.services.store import (
     ensure_bracket,
     load_bracket_state,
     save_bracket_state,

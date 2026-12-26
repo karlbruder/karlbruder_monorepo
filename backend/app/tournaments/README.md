@@ -213,7 +213,7 @@ contact details, payment data, and safety notes.
 
 ## Documents and storage
 
-[The tournament document service](configuration/tournament_documents.py) manages policy
+[The tournament document service](configuration/services/tournament_documents.py) manages policy
 and additional files, staff publication and anonymous downloads. Public searches
 and guest downloads share the same current-version and visibility checks.
 Registration uploads and the tournament cover have separate access rules.
@@ -361,7 +361,7 @@ Its types are `parental_consent_form` and `payment_proof`. A registration can
 have one parental consent form and multiple retained payment proofs. Each
 submission uses a separate stored file.
 
-The upload policy in `document_uploads.py` accepts PDF, JPEG, and
+The upload policy in `services/document_uploads.py` accepts PDF, JPEG, and
 PNG up to 10 MiB. The service validates the permanent copy before attaching it.
 Registration changes, file metadata, and the document association commit
 together. On database failure, the service removes the newly promoted object.
@@ -500,7 +500,7 @@ own `competitor_capacity`. Its `TournamentDisciplineRules` stores scoring
 and match limits. Payment review, the waitlist and registration summaries
 report capacity and occupancy in `disciplines`.
 Monomachia's four-finalist pairing schedule lives in
-`brackets/pairing/monomachia.py`. Qualification and final decisions use it with
+`brackets/services/pairing/monomachia.py`. Qualification and final decisions use it with
 the current Monomachia rules.
 The bracket routes use `/brackets/{discipline}` and the nested JSON
 projection used by the frontend.
@@ -535,7 +535,7 @@ effective target in both `qualification_planned_round_count` and
 `qualification_round_count`. Later edits change only `qualification_round_count`.
 Closed qualification rounds determine the completed count. The published ranking is
 `competitors.final_position`. The pairing audit remains JSON on the
-qualification round and is checked against `brackets/pairing/audit_schema.py` before save.
+qualification round and is checked against `brackets/schemas/pairing_audit.py` before save.
 Standings are calculated from confirmed results.
 
 Sporting configuration and competitor entry stay editable until the tournament
@@ -558,7 +558,10 @@ shows the relationships and ownership boundaries.
 Each area exports its own models. `models/__init__.py` also collects them so
 Alembic can load all tournament tables.
 
-Within `brackets/`:
+Each area keeps its workflows in `services/`. Request and response contracts are
+in `schemas.py` or `schemas/`.
+
+Within `brackets/services/`:
 
 - `roster/` prepares competitors, decides eligibility, and applies import and
   attendance actions.
@@ -577,8 +580,8 @@ and policy-document reads available to guests, including public document
 discovery and download routes. `routers/authenticated.py` owns
 signed-in registration and participant-document routes. `routers/staff.py` owns
 staff configuration, policy publication, and staff workflows. Each staff route
-requires admin access. The bracket and penalty routers expose bracket workflows.
-Services also enforce record-level rules.
+requires admin access. `routers/brackets/` exposes bracket workflows, split into
+`anonymous.py` and `staff.py`. Services also enforce record-level rules.
 
 Tournament services own registration, proof review, and their associations.
 Karlmart owns shared payment and refund facts. Payment review and cancellation

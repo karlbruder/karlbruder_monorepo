@@ -1,11 +1,11 @@
 """Regression checks for final publication and penalty corrections."""
 
 import pytest
-from app.tournaments.brackets.errors import BracketError
-from app.tournaments.brackets.matches import scoring as match_scoring
-from app.tournaments.brackets.phases import finals, tie_break_calculations
-from app.tournaments.brackets.standings import standings
-from app.tournaments.brackets.state import create_bracket_state, create_match_state
+from app.tournaments.brackets.exceptions import BracketError
+from app.tournaments.brackets.services.matches import scoring as match_scoring
+from app.tournaments.brackets.services.phases import finals, tie_break_calculations
+from app.tournaments.brackets.services.standings import standings
+from app.tournaments.brackets.services.state import create_bracket_state, create_match_state
 from tests.tournaments.test_bracket_persistence import (
     bracket_setup as persistence_setup,
 )
@@ -250,7 +250,7 @@ def test_deciding_tied_score_can_end_with_red_defeat():
 
 def test_deleting_black_does_not_unconfirm_closed_walkover():
     # R7: correcting the card restores eligibility, but decided fixtures need explicit action.
-    from app.tournaments.brackets.matches.walkovers import apply_published_walkovers
+    from app.tournaments.brackets.services.matches.walkovers import apply_published_walkovers
 
     s = state()
     m = match(1, 1, 2, 0, 0)
@@ -288,7 +288,7 @@ def test_completed_tag_tie_changes_projected_tag_order():
     assert standings(s, "qualification") == qualification_before
     assert standings(s, "finals") == finals_before
     from types import SimpleNamespace
-    from app.tournaments.brackets.views import projection
+    from app.tournaments.brackets.services.views import projection
 
     projected = projection(
         SimpleNamespace(id=1, name="Synthetic", description="", location=""),
@@ -323,7 +323,7 @@ def test_tie_break_set_rejects_missing_or_unconfirmed_matches():
 
 
 def test_unresolved_final_tie_can_generate_a_second_round_robin():
-    from app.tournaments.brackets.phases.tie_break_sets import schedule
+    from app.tournaments.brackets.services.phases.tie_break_sets import schedule
 
     s = final_state()
     s["finals"] = [
@@ -372,7 +372,7 @@ def test_unresolved_final_tie_can_generate_a_second_round_robin():
 
 def test_invalidating_tag_tie_preserves_published_final_and_fixtures():
     from copy import deepcopy
-    from app.tournaments.brackets.phases.invalidation import invalidate_later_phase
+    from app.tournaments.brackets.services.phases.invalidation import invalidate_later_phase
 
     s = final_state()
     s["completed"] = True
@@ -386,7 +386,7 @@ def test_invalidating_tag_tie_preserves_published_final_and_fixtures():
 
 
 def test_changed_tag_tie_is_marked_for_review_instead_of_awarding_a_winner():
-    from app.tournaments.brackets.views import tag_standings
+    from app.tournaments.brackets.services.views import tag_standings
 
     s = state()
     s["participants"][0]["tags"] = ["Veteran"]
@@ -409,7 +409,7 @@ def test_changed_tag_tie_is_marked_for_review_instead_of_awarding_a_winner():
 
 
 def test_independent_completed_tie_can_be_resolved_while_another_is_open():
-    from app.tournaments.brackets.phases.tie_break_sets import pending_groups
+    from app.tournaments.brackets.services.phases.tie_break_sets import pending_groups
 
     s = state()
     for competitor_id in (5, 6):
@@ -471,7 +471,7 @@ def test_independent_completed_tie_can_be_resolved_while_another_is_open():
 
 
 def test_manual_tie_order_cannot_override_a_decided_score_group():
-    from app.tournaments.brackets.phases.tie_break_sets import groups_for_set
+    from app.tournaments.brackets.services.phases.tie_break_sets import groups_for_set
 
     s = state()
     matches = [
@@ -493,7 +493,7 @@ def test_manual_tie_order_cannot_override_a_decided_score_group():
 
 
 def test_changed_earlier_tie_set_cannot_silently_ignore_later_matches():
-    from app.tournaments.brackets.phases.tie_break_sets import resolved_group_order
+    from app.tournaments.brackets.services.phases.tie_break_sets import resolved_group_order
 
     s = state()
     first = [match(11, 1, 2, 4, 0), match(12, 2, 3), match(13, 3, 1)]

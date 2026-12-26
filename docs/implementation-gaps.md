@@ -77,7 +77,7 @@ These follow-ups reflect staff feedback reviewed against `0268a88`. Organizer cl
 
 ### Cards and interrupted matches
 
-Start with the [match editor](../frontend/src/features/brackets/components/match-detail.tsx), [accepted outcomes and roster actions](../backend/app/tournaments/brackets/actions.py), [scoring](../backend/app/tournaments/brackets/matches/scoring.py), and [standings](../backend/app/tournaments/brackets/standings.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
+Start with the [match editor](../frontend/src/features/brackets/components/match-detail.tsx), [accepted outcomes and roster actions](../backend/app/tournaments/brackets/services/actions.py), [scoring](../backend/app/tournaments/brackets/services/matches/scoring.py), and [standings](../backend/app/tournaments/brackets/services/standings.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
 
 - **Withdrawal or injury.** A pre-match absence cannot represent a mid-match withdrawal. Record the withdrawal separately and keep the recorded score. MONO-015, MONO-AC-028.
 
@@ -87,7 +87,7 @@ Start with the [match editor](../frontend/src/features/brackets/components/match
 
 ### Stable backend errors
 
-The [shared handlers](../backend/app/api/exception_handlers.py) map exceptions to HTTP responses. The [bracket router](../backend/app/tournaments/routers/brackets.py) identifies rematch authorization by code but returns many other conflicts as English text. The [frontend mapping](../frontend/src/features/brackets/utils/bracket-error-keys.ts) depends on exact sentences.
+The [shared handlers](../backend/app/api/exception_handlers.py) map exceptions to HTTP responses. The [bracket router](../backend/app/tournaments/routers/brackets/staff.py) identifies rematch authorization by code but returns many other conflicts as English text. The [frontend mapping](../frontend/src/features/brackets/utils/bracket-error-keys.ts) depends on exact sentences.
 
 - Inventory the affected responses and consumers before changing a contract. Start with competition and Arena errors. Check other domains individually. Preserve status codes.
 - Verify that changing the English explanation leaves the Portuguese and English messages correct. Test a known validation error and a stale edit. See [competition feedback](../specs/tournaments/competition.md#feedback-and-exceptions) and [frontend guidance](../frontend/AGENTS.md#internationalization).

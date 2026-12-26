@@ -7,7 +7,7 @@ from app.auth.routers.authenticated import router as auth_router
 from app.auth.routers.staff import router as staff_auth_router
 from app.tournaments.routers import router as tournaments_router
 from app.karlmart.catalog.routers.staff import router as staff_catalog_router
-from app.messaging.router import router as messaging_router
+from app.messaging.routers import router as messaging_router
 from config import settings
 
 router = APIRouter()

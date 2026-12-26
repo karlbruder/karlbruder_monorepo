@@ -1,7 +1,7 @@
 import pytest
 
-from app.tournaments.brackets.standings import standings
-from app.tournaments.brackets.state import create_bracket_state, create_match_state
+from app.tournaments.brackets.services.standings import standings
+from app.tournaments.brackets.services.state import create_bracket_state, create_match_state
 
 
 @pytest.mark.parametrize(

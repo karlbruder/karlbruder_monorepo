@@ -5,8 +5,8 @@ from random import Random
 
 import pytest
 
-from app.tournaments.brackets.arena_allocation import allocate_round, select_arenas
-from app.tournaments.brackets.club_names import normalize_club, similar_clubs
+from app.tournaments.brackets.services.arena_allocation import allocate_round, select_arenas
+from app.tournaments.brackets.services.club_names import normalize_club, similar_clubs
 
 
 def example(schools):
@@ -128,7 +128,7 @@ def test_legacy_without_arenas_remains_unchanged():
 
 
 def test_arena_selection_returns_stable_error_identifiers():
-    from app.tournaments.brackets.arena_allocation import select_arenas
+    from app.tournaments.brackets.services.arena_allocation import select_arenas
 
     with pytest.raises(ValueError, match="^arena_selection_conflict$"):
         select_arenas({"arenas": [{"number": 1}]}, 1, [1])

@@ -1,17 +1,17 @@
 """Check regulation calculations and safe progression without a database."""
 
 import pytest
-from app.tournaments.brackets.errors import BracketError
-from app.tournaments.brackets.matches import scoring as match_scoring
-from app.tournaments.brackets.phases import (
+from app.tournaments.brackets.exceptions import BracketError
+from app.tournaments.brackets.services.matches import scoring as match_scoring
+from app.tournaments.brackets.services.phases import (
     finals,
     qualification,
     tie_break_calculations,
     tie_breaks,
 )
-from app.tournaments.brackets.phases import qualification_pairings
-from app.tournaments.brackets.standings import standings
-from app.tournaments.brackets.state import create_bracket_state, create_match_state
+from app.tournaments.brackets.services.phases import qualification_pairings
+from app.tournaments.brackets.services.standings import standings
+from app.tournaments.brackets.services.state import create_bracket_state, create_match_state
 
 
 def state(n):
@@ -257,7 +257,7 @@ def test_first_blood_comes_from_the_first_positive_exchange():
             {"side": "b", "kind": "head", "points": 3, "number": 2},
         ],
     }
-    from app.tournaments.brackets.matches.scoring import first_blood_competitor
+    from app.tournaments.brackets.services.matches.scoring import first_blood_competitor
 
     assert first_blood_competitor(match) == 5
 

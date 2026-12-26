@@ -205,8 +205,8 @@ def test_staff_services_reject_non_admin_actor(setup):
     from app.karlmart.catalog.schemas import ProductDraft
     from app.tournaments.offerings.schemas import OfferingInput
     from app.karlmart.catalog import services as catalog
-    from app.tournaments.offerings import services as tournament_products
-    from app.tournaments.registrations import tournament_registrations
+    from app.tournaments.offerings.services import tournament_products as tournament_products
+    from app.tournaments.registrations.services import tournament_registrations
 
     _, _, session, _ = setup
     actor = User(id=uuid4(), app_metadata={'karlbruder_role': 'guild_member'})

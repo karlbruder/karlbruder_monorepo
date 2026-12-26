@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.auth.account_email import AccountEmailReadError
+from app.auth.exceptions import AccountEmailReadError
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.core.mail import MailDeliveryError
@@ -22,9 +22,7 @@ from app.tournaments.models import (
     TournamentRegistrationDocument,
 )
 from app.tournaments.payments.schemas import PaymentReviewDecisionCreate
-from app.tournaments.payments.payment_proof_reviews import (
-    record_payment_review_decision,
-)
+from app.tournaments.payments.services.payment_proof_reviews import record_payment_review_decision
 from tests.tournaments.test_payment_proof_reviews import _pending
 from tests.tournaments.test_tournament_registrations import (
     setup as registration_setup,
@@ -351,7 +349,7 @@ def test_non_admin_service_and_http_calls_are_forbidden(setup):
 def test_database_failure_after_receipt_flush_rolls_back_all_review_changes(
     setup, monkeypatch, failed_stage
 ):
-    from app.tournaments.payments import payment_proof_reviews as service
+    from app.tournaments.payments.services import payment_proof_reviews as service
 
     registration, documents = _pending(setup)
     session = setup[2]

@@ -7,10 +7,10 @@ from fastapi import APIRouter, Depends
 from app.auth.dependencies import require_authenticated_user
 from app.auth.models import User
 
-router = APIRouter()
+router = APIRouter(prefix="/api/users")
 
 
-@router.get("/api/users/me", response_model=User)
+@router.get("/me", response_model=User)
 def read_current_user(
     current_user: Annotated[User, Depends(require_authenticated_user)],
 ) -> User:

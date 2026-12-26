@@ -7,9 +7,9 @@ import pytest
 from app.main import karlbruder_app
 from app.messaging.models import Message, MessageRecipient
 from app.auth.models import User
-from app.auth.account_email import AccountEmailReadError
+from app.auth.exceptions import AccountEmailReadError
 from app.messaging.schemas import PreviewRequest
-from app.messaging.services import default_sender, preview, validate_message_sender
+from app.messaging.services.messages import default_sender, preview, validate_message_sender
 from tests.tournaments.test_payment_proof_reviews import _pending
 from tests.tournaments.test_tournament_registrations import _headers, setup as registration_setup
 

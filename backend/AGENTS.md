@@ -223,11 +223,6 @@ Use settings, not `os.getenv` in routers or services. Bootstrap selects the envi
 These existing paths and behaviors are migration gaps, not precedents for new boundaries:
 
 - Auth settings still live in `config/`. Moving them into auth requires preserving startup validation and environment-specific defaults. Leave them there during unrelated work.
-- Workflow modules sit outside `services/` in `tournaments/`, its subdomains, `messaging/`, and `auth/account_email.py`.
-- `tournaments/brackets/errors.py`, `tournaments/configuration/tournament_schemas.py`, and `tournaments/brackets/pairing/audit_schema.py` use variant names.
-- Some exception classes are defined outside `exceptions.py`, such as in `brackets/pairing/swiss.py`.
-- `tournaments/routers/brackets.py` and `penalties.py` are area-named router files.
-- Some router modules declare no prefix or only `/api`, and use long decorator paths.
 
 ## Database migrations
 
@@ -253,7 +248,7 @@ Tests live under `backend/tests/`, mirroring source ownership:
 
 | Source | Test location |
 | --- | --- |
-| `app/tournaments/configuration/tournament_local_dates.py` | `tests/tournaments/configuration/test_tournament_local_dates.py` |
+| `app/tournaments/configuration/services/tournament_local_dates.py` | `tests/tournaments/configuration/services/test_tournament_local_dates.py` |
 | `app/tournaments/registrations/models/tournament_registration_document.py` | `tests/tournaments/registrations/models/test_tournament_registration_document.py` |
 | `app/tournaments/routers/staff.py` | `tests/tournaments/test_payment_proof_reviews.py` |
 | `config/aws.py` | `tests/config/test_aws_settings.py` |

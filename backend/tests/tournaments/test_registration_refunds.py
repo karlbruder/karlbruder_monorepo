@@ -267,7 +267,7 @@ def test_unlinked_receipt_cannot_cancel_until_reconciled(setup):
 def test_existing_unlinked_refund_remains_visible_and_completable(setup):
     from app.karlmart.orders.models import OrderItem
     from app.karlmart.payments.services.records import add_payment_record, add_refund_record
-    from app.tournaments.configuration.tournament_local_dates import refund_due_date
+    from app.tournaments.configuration.services.tournament_local_dates import refund_due_date
 
     registration, _ = _pending_refundable(setup)
     client, key, session, _ = setup
@@ -290,7 +290,9 @@ def test_refund_read_service_and_route_enforce_internal_visibility_after_change(
     """CAT-005: owners retain access only while their role can view the tournament."""
     from app.auth.models import User
     from app.tournaments.exceptions import RegistrationResourceNotFoundError
-    from app.tournaments.registrations.registration_cancellations import read_registration_refund
+    from app.tournaments.registrations.services.registration_cancellations import (
+        read_registration_refund,
+    )
 
     registration, documents = _pending_refundable(setup)
     client, key, session, _ = setup

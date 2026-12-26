@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.exc import OperationalError
 
-from app.auth.account_email import AccountEmailReadError
+from app.auth.exceptions import AccountEmailReadError
 from app.auth.supabase.account_email import SupabaseAccountEmailReader
 
 

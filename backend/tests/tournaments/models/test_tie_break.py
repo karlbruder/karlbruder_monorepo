@@ -13,7 +13,7 @@ from app.tournaments.models import (
     Tournament,
     TournamentTag,
 )
-from app.tournaments.brackets.store import load_bracket_state
+from app.tournaments.brackets.services.store import load_bracket_state
 from tests.tournaments.test_bracket_persistence import (
     bracket_setup as persistence_setup,
 )

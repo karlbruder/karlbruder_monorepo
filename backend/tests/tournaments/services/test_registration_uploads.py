@@ -9,7 +9,7 @@ from app.tournaments.exceptions import (
     UploadEmptyError,
     UploadTooLargeError,
 )
-from app.tournaments.document_uploads import (
+from app.tournaments.services.document_uploads import (
     MAX_REGISTRATION_DOCUMENT_BYTES,
     validate_stored_object_size_and_type,
     validate_uploaded_file,
@@ -73,7 +73,7 @@ def test_validate_stored_object_size_and_type_rejects_oversize_objects():
 
 def test_registration_rejects_recognized_formats_outside_its_own_allowlist(monkeypatch):
     monkeypatch.setattr(
-        "app.tournaments.document_uploads.detect_file_content_type",
+        "app.tournaments.services.document_uploads.detect_file_content_type",
         lambda _bytes: "text/html",
     )
     with pytest.raises(UploadDisallowedTypeError):

@@ -1,8 +1,12 @@
 import pytest
 from pydantic import ValidationError
 
-from app.tournaments.configuration.schemas import BracketSettings
-from app.tournaments.configuration.tournament_schemas import StaffTournamentRead, TournamentCreate, TournamentRead
+from app.tournaments.configuration.schemas.bracket_settings import BracketSettings
+from app.tournaments.configuration.schemas.tournaments import (
+    StaffTournamentRead,
+    TournamentCreate,
+    TournamentRead,
+)
 
 
 def settings(**kwargs):

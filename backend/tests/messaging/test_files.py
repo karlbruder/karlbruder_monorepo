@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from app.core.files import FileStorageError
 from app.main import karlbruder_app
-from app.messaging.files import MAX_FILE_BYTES, file_storage_factory
+from app.messaging.services.files import MAX_FILE_BYTES, file_storage_factory
 from app.messaging.models import Message, MessageFile
 from tests.messaging.test_dispatch import Accounts, Sender
 from tests.tournaments.test_tournament_registrations import _headers, setup as registration_setup

@@ -3,8 +3,8 @@
 from sqlalchemy.orm import Session
 
 from app.tournaments.models import Tournament, TournamentProduct
-from app.tournaments.configuration.bracket_settings import replace_bracket_settings
-from app.tournaments.offerings.discipline_configuration import configure_offering
+from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
+from app.tournaments.offerings.services.discipline_configuration import configure_offering
 
 
 def seed_tournament(session: Session, *, competitor_capacity=None, **values) -> Tournament:

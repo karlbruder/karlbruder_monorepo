@@ -25,22 +25,20 @@ from app.tournaments.models import (
 )
 from app.tournaments.payments.schemas import PaymentReviewDecisionCreate
 from app.tournaments.registrations.schemas import RegistrationCreate
-from app.tournaments.configuration.tournament_schemas import TournamentCreate
-from app.tournaments.payments.payment_proof_reviews import (
-    record_payment_review_decision,
-)
-from app.tournaments.payments.registration_payments import (
+from app.tournaments.configuration.schemas.tournaments import TournamentCreate
+from app.tournaments.payments.services.payment_proof_reviews import record_payment_review_decision
+from app.tournaments.payments.services.registration_payments import (
     read_registration_payment_instructions,
 )
-from app.tournaments.registrations.registration_acceptances import (
+from app.tournaments.registrations.services.registration_acceptances import (
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
 )
-from app.tournaments.configuration.tournament_administration import (
+from app.tournaments.configuration.services.tournament_administration import (
     delete_tournament,
     update_tournament,
 )
-from app.tournaments.registrations.tournament_registrations import (
+from app.tournaments.registrations.services.tournament_registrations import (
     create_tournament_registration,
 )
 from tests.tournaments.test_tournament_registrations import (
@@ -73,8 +71,8 @@ def _event_and_payload(engine):
             TournamentProduct(tournament_id=tournament.id, product_id=product.id),
             Price(product_id=product.id, amount=Decimal("100.00")),
         ])
-        from app.tournaments.configuration.bracket_settings import replace_bracket_settings
-        from app.tournaments.offerings.discipline_configuration import configure_offering
+        from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
+        from app.tournaments.offerings.services.discipline_configuration import configure_offering
         replace_bracket_settings(session,tournament,{"disciplines":[{"discipline":"longsword"}]})
         configure_offering(session,session.scalar(select(TournamentProduct).where(TournamentProduct.tournament_id == tournament.id)))
         session.commit()
@@ -418,7 +416,7 @@ def committed_policy_tournament(migrated_database):
 def test_policy_publications_serialize_on_tournament(committed_policy_tournament):
     """Concurrent replacements archive in the order they acquire the tournament lock."""
     from app.tournaments.models import TournamentDocument, TournamentDocumentVersion
-    from app.tournaments.configuration.tournament_documents import publish
+    from app.tournaments.configuration.services.tournament_documents import publish
 
     engine, tournament_id = committed_policy_tournament
     actor = User(id=uuid4(), app_metadata={"karlbruder_role": "admin"})
@@ -460,7 +458,7 @@ def test_policy_publications_serialize_on_tournament(committed_policy_tournament
 
 def test_policy_archive_survives_lost_commit_acknowledgment(committed_policy_tournament):
     """A durable replacement remains readable when its caller receives a commit error."""
-    from app.tournaments.configuration.tournament_documents import (
+    from app.tournaments.configuration.services.tournament_documents import (
         current_documents,
         download,
         publish,
@@ -504,7 +502,7 @@ def test_policy_archive_survives_lost_commit_acknowledgment(committed_policy_tou
 
 def test_waitlist_confirmation_and_payment_approval_share_last_seat(setup):
     from app.core import db
-    from app.tournaments.registrations.waitlist import confirm_waitlist_registration
+    from app.tournaments.registrations.services.waitlist import confirm_waitlist_registration
 
     engine = db.sync_engine
     tournament_id, token, _ = _event_and_payload(engine)
@@ -565,7 +563,7 @@ def test_waitlist_confirmation_and_payment_approval_share_last_seat(setup):
 
 def test_offering_capacity_change_waits_for_first_purchase_and_is_rejected(setup):
     from app.core import db
-    from app.tournaments.offerings.services import update_offering_capacity
+    from app.tournaments.offerings.services.tournament_products import update_offering_capacity
 
     engine = db.sync_engine
     tournament_id, token, _ = _event_and_payload(engine)
