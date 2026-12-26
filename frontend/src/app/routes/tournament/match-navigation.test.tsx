@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigationType } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Session } from "@supabase/supabase-js";
@@ -48,7 +48,7 @@ it.each([undefined, "member", "admin"])("opens a read-only match page from brack
   open("/tournaments/1?view=qualification&discipline=longsword", role);
   fireEvent.click(await screen.findByRole("button", { name: /Round 1.*0 of 1 matches completed/ }));
   fireEvent.click(screen.getByRole("button", { name: /View details/ }));
-  expect(await screen.findByRole("heading", { name: "Match details" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: / × / })).toBeInTheDocument();
   expect(screen.getByTestId("location")).toHaveTextContent("/tournaments/1/matches/91?view=qualification&discipline=longsword");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Start match" })).not.toBeInTheDocument();
@@ -59,14 +59,14 @@ it.each([undefined, "member", "admin"])("opens a read-only match page from brack
 
 it("loads a direct staff match URL with scoring controls", async () => {
   open("/staff/tournaments/1/brackets/matches/91?discipline=longsword", "admin");
-  expect(await screen.findByRole("heading", { name: "Match details" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: / × / })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Start match" })).toBeInTheDocument();
   expect(api.getBracket).toHaveBeenCalledWith(1, "longsword", expect.anything(), "account");
 });
 
 it("loads a direct public match URL without management controls", async () => {
   open("/tournaments/1/matches/91?discipline=longsword");
-  expect(await screen.findByRole("heading", { name: "Match details" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: / × / })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Start match" })).not.toBeInTheDocument();
   expect(api.getBracket).toHaveBeenCalledWith(1, "longsword", expect.anything(), undefined);
 });
@@ -80,7 +80,7 @@ it("selects the discipline from a direct match link instead of the first configu
     ],
   });
   open("/tournaments/1/matches/91?discipline=sabre");
-  expect(await screen.findByRole("heading", { name: "Match details" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: / × / })).toBeInTheDocument();
   expect(api.getBracket).toHaveBeenCalledWith(1, "sabre", expect.anything(), undefined);
 });
 
@@ -93,14 +93,14 @@ it("does not interpret the legacy modality parameter on a direct match link", as
     ],
   });
   open("/tournaments/1/matches/91?modality=sabre");
-  expect(await screen.findByRole("heading", { name: "Match details" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: / × / })).toBeInTheDocument();
   expect(api.getBracket).toHaveBeenCalledWith(1, "longsword", expect.anything(), undefined);
 });
 
 it("shows an unavailable state for a match absent from the selected bracket", async () => {
   open("/tournaments/1/matches/999?discipline=longsword");
   expect(await screen.findByRole("alert")).toHaveTextContent("Match unavailable.");
-  expect(screen.queryByRole("heading", { name: "Match details" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: / × / })).not.toBeInTheDocument();
 });
 
 it("denies a nonstaff account access to staff match details", async () => {
@@ -112,7 +112,7 @@ it("denies a nonstaff account access to staff match details", async () => {
 it("navigates from staff bracket to the match management page", async () => {
   open("/staff/tournaments/1/brackets?discipline=longsword", "admin");
   fireEvent.click(await screen.findByRole("button", { name: /View details/ }));
-  expect(await screen.findByRole("heading", { name: "Match details" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: / × / })).toBeInTheDocument();
   expect(screen.getByTestId("location")).toHaveTextContent("/staff/tournaments/1/brackets/matches/91?discipline=longsword");
   expect(screen.getByRole("button", { name: "Start match" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /Back to brackets/ }));
@@ -123,7 +123,7 @@ it("navigates from staff bracket to the match management page", async () => {
 it.each(["finals", "qualification_ties", "final_ties", "tag_ties"] as const)("loads a direct match link in the %s phase", async phase => {
   vi.mocked(api.getBracket).mockResolvedValue({ ...data, state: { ...data.state, qualification: [], [phase]: data.state.qualification } });
   open("/tournaments/1/matches/91?discipline=longsword");
-  expect(await screen.findByRole("heading", { name: "Match details" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: / × / })).toBeInTheDocument();
 });
 
 it("retains the mixed-action draft after a failed provisional save and uses the saved revision on the next save", async () => {
@@ -137,7 +137,7 @@ it("retains the mixed-action draft after a failed provisional save and uses the 
     .mockRejectedValueOnce(new api.BracketRequestError(undefined, 500))
     .mockResolvedValue(saved);
   open("/staff/tournaments/1/brackets/matches/91?discipline=longsword", "admin");
-  await screen.findByRole("heading", { name: "Match details" });
+  await screen.findByRole("heading", { name: / × / });
   fireEvent.click(screen.getAllByRole("button", { name: "Head +3" })[0]);
   for (const name of ["Double", "Afterblow", "Inconclusive", "Ringout"]) fireEvent.click(screen.getByRole("button", { name }));
   fireEvent.click(screen.getByRole("button", { name: "Save provisional score" }));
@@ -166,7 +166,25 @@ it.each([
   ["/staff/tournaments/1/brackets/matches/91?discipline=longsword", "admin", "/staff/tournaments/1/brackets?discipline=longsword"],
 ])("returns a directly opened match to its bracket without relying on earlier browser history", async (path, role, destination) => {
   open(path!, role);
-  await screen.findByRole("heading", { name: "Match details" });
+  await screen.findByRole("heading", { name: / × / });
   fireEvent.click(screen.getByRole("button", { name: /Back to brackets/ }));
   expect(screen.getByTestId("location")).toHaveTextContent(destination!);
+});
+
+it("keeps the live score and clock in the header while hiding main navigation", async () => {
+  const startedMatch = { ...match, started_at: new Date().toISOString() };
+  vi.mocked(api.getBracket).mockResolvedValue({ ...data, state: { ...data.state, qualification: [{ ...data.state.qualification[0], matches: [startedMatch] }] } });
+  open("/staff/tournaments/1/brackets/matches/91?discipline=longsword", "admin");
+  const heading = await screen.findByRole("heading", { name: "Ana × Bia" });
+  const header = heading.closest("header")!;
+  expect(within(header).getByRole("timer")).toBeInTheDocument();
+  expect(within(header).getByText("Qualification · Round 1")).toBeInTheDocument();
+  expect(within(header).getByText("In progress")).toBeInTheDocument();
+  expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Preferences and account")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Match video", { selector: "summary" }));
+  expect(screen.getByRole("checkbox", { name: "Publication of the video is authorized." })).toBeChecked();
+  fireEvent.click(screen.getAllByRole("button", { name: "Head +3" })[0]);
+  expect(within(header).getByRole("status", { name: "Match score" })).toHaveTextContent("3:0");
+  expect(screen.getByText("Last saved score: 0 × 0")).toBeInTheDocument();
 });

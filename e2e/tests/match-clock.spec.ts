@@ -86,7 +86,7 @@ async function openMatch(page: Page, athlete: string) {
   if (!/\/matches\/\d+$/.test(new URL(page.url()).pathname)) {
     await page.getByRole('button', { name: new RegExp(athlete) }).first().click()
   }
-  await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
 }
 
 async function readExchangeOffset(page: Page, number: number) {
@@ -400,7 +400,7 @@ test('provisional saves persist scoring and every zero-point action across reloa
   expect(current.match.finished_at).toBeNull()
   expect(current.bracket.standings.every((row: { fights: number }) => row.fights === 0)).toBeTruthy()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
   await expect(page.locator('.bc-score-side.bc-side-a strong')).toHaveText('3')
   await expect(page.getByText('5 de 7 assaltos', { exact: true })).toBeVisible()
   await expect(page.getByRole('table', { name: 'Registro da luta' }).getByRole('row')).toHaveCount(6)
@@ -438,14 +438,14 @@ test('returning from match details uses the previous bracket history and restore
   const previousScroll = await page.evaluate(() => scrollY)
   expect(previousScroll).toBeGreaterThan(0)
   await card.click()
-  await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
   await page.getByRole('button', { name: 'Voltar às chaves', exact: true }).click()
   await expect(page).toHaveURL(`/staff/tournaments/${id}/brackets?discipline=longsword`)
   await expect(card).toBeInViewport()
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(previousScroll - 40)
   await capture(page, testInfo, '10-return-to-bracket-scroll-position')
   await page.goForward()
-  await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
 })
 
 test('match action feedback uses floating themed toasts that dismiss automatically', async ({ page, request }, testInfo) => {
@@ -454,15 +454,19 @@ test('match action feedback uses floating themed toasts that dismiss automatical
   const { match } = await openPublishedMatch(request, token, path, body.revision)
   await signIn(page)
   await page.goto(`/staff/tournaments/${id}/brackets/matches/${match.id}?discipline=longsword`)
-  await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
   await page.getByRole('button', { name: 'Iniciar luta', exact: true }).click()
   await expect(page.getByRole('timer')).toBeVisible()
   await page.getByRole('button', { name: 'Cabeça +3', exact: true }).first().click()
+  const liveScore = page.getByRole('status', { name: 'Placar da luta', exact: true })
+  await expect(liveScore).toHaveText('3:0')
+  await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Salvar placar provisório', exact: true }).click()
   const saved = page.getByText('Placar provisório salvo.', { exact: true })
   await expect(saved).toBeInViewport()
   await page.locator('.bc-detail-commands-body').evaluate(element => { element.scrollTop = element.scrollHeight })
   await expect(saved).toBeInViewport()
+  await expect(liveScore).toBeInViewport()
   await saved.hover()
   await capture(page, testInfo, '11-success-toast-light-theme')
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark' })

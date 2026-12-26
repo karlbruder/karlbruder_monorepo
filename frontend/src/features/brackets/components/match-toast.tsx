@@ -21,7 +21,7 @@ export function MatchToast({ feedback, onDismiss, title, action }: { feedback: M
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}>
       <span aria-hidden="true">{feedback.error ? "⚠" : "✓"}</span>
-      <div className="bc-match-toast-content">{title && <strong>{title}</strong>}<p>{feedback.cause ? tErrors(bracketErrorKey(feedback.cause)) : feedback.text}</p>{action && <button className="bc-match-toast-action" type="button" disabled={action.disabled} onClick={action.onClick}>{action.label}</button>}</div>
+      <div className="bc-match-toast-content">{title && <strong>{title}</strong>}<p>{feedback.text}{feedback.cause ? `${feedback.text ? " " : ""}${tErrors(bracketErrorKey(feedback.cause))}` : null}</p>{action && <button className="bc-match-toast-action" type="button" disabled={action.disabled} onClick={action.onClick}>{action.label}</button>}</div>
       <button type="button" aria-label={t("dismissMatchNotice")} onClick={onDismiss}>×</button>
     </div>, document.body,
   );

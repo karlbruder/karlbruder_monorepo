@@ -591,3 +591,31 @@
 
 .bc-page .bc-match-page .bc-detail-commands-body{padding:0 12px 12px}
 .bc-page .bc-match-page .bc-detail > .bc-match-finish{padding:12px}
+
+.bc-page .bc-match-page > .bc-match-header { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 16px; min-height: 112px; padding: 0 0 12px; }
+.bc-page .bc-match-heading { min-width: 0; }
+.bc-page .bc-match-heading h2 { margin: 0 0 4px; font-size: 1.25rem; overflow-wrap: anywhere; }
+.bc-page .bc-match-heading .bc-muted { display: inline; margin: 0; font-size: .85rem; }
+.bc-page .bc-match-heading .bc-row { display: inline-flex; margin-left: 8px; }
+.bc-page .bc-match-heading .bc-chip { font-size: .75rem; padding: 3px 8px; }
+.bc-page .bc-match-header-clock .bc-match-clock { flex-direction: column; justify-content: center; padding: 0; border: 0; background: transparent; gap: 4px; }
+.bc-page .bc-match-header-clock .bc-match-clock small { display: none; }
+.bc-page .bc-match-header-clock .bc-clock-extensions { gap: 4px; }
+.bc-page .bc-match-header-clock button { padding: 3px 10px; min-height: 28px; font-size: .85rem; line-height: 1.3; border-radius: 0; }
+.bc-page .bc-match-header-clock .bc-match-clock strong { font-size: 3.2rem; line-height: 1.1; }
+.bc-page .bc-match-back { position: fixed; top: 40px; right: 68px; height: 46px; white-space: nowrap; display: flex; align-items: center; border-radius: 0; }
+@media(max-width:960px) {
+  .bc-page .bc-match-page > .bc-match-header { grid-template-columns: minmax(0,1fr) auto; gap: 8px; min-height: 156px; padding-right: 0; }
+  .bc-page .bc-match-header-clock { grid-row: 2; grid-column: 1/-1; }
+  .bc-page .bc-match-header-clock .bc-match-timing { flex-wrap: wrap; }
+  .bc-page .bc-match-heading { grid-column: 1/-1; padding-right: 160px; }
+  .bc-page .bc-match-back { top: 12px; padding: 8px; }
+}
+
+.bc-page .bc-match-heading h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.bc-page .bc-match-header-score { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid var(--bc-line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.bc-page .bc-match-video { border-top: 1px solid var(--bc-line); padding-top: 12px; }
+.bc-page .bc-match-video summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.bc-page .bc-match-video summary:focus-visible { outline: 2px solid #c48a53; outline-offset: 2px; }
+.bc-page .bc-match-video .bc-video { margin-top: 10px; }

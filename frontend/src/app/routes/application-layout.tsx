@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, matchPath } from "react-router-dom";
 import { ApplicationHeader } from "@/components/application-header";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { accountProfile } from "@/features/auth/utils/account-profile";
@@ -17,6 +17,7 @@ export function ApplicationLayout() {
   return (
     <div className="application-shell" lang={locale}>
       <ApplicationHeader
+        compact={!!(matchPath("/tournaments/:id/matches/:matchId", location.pathname) || matchPath("/staff/tournaments/:id/brackets/matches/:matchId", location.pathname))}
         language={language}
         onLanguageChange={changeLanguage}
         routeKey={location.key}
