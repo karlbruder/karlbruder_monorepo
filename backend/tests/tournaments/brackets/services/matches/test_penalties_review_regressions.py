@@ -136,8 +136,9 @@ def test_manual_award_order_accepts_ui_whole_ranking():
     assert s["final_order"] == [3, 2, 1, 4]
 
 
-def test_deciding_match_cannot_confirm_before_time_or_exchange_limit():
-    # R4: TC-017 ordinary limits still apply before overtime starts.
+@pytest.mark.parametrize("tied", [False, True])
+def test_deciding_match_can_confirm_early_only_with_a_decisive_score(tied):
+    """TC-017: Early confirmation still requires a decisive tie-break outcome."""
     s = state()
     s["deciding_match"] = True
     m = create_match_state(1, 2)
@@ -145,13 +146,17 @@ def test_deciding_match_cannot_confirm_before_time_or_exchange_limit():
     payload = {
         "confirmed": True,
         "outcome": "normal",
-        "time_expired": False,
         "video": "",
         "exchanges": [{"side": "a", "kind": "head"}],
     }
-    # Target uses aggregates. They are required by its score_match API.
-    with pytest.raises(BracketError):
+    if tied:
+        payload["exchanges"].append({"side": "b", "kind": "head"})
+        with pytest.raises(BracketError, match="continues until the scores differ"):
+            match_scoring.score_match(s, m, payload)
+    else:
         match_scoring.score_match(s, m, payload)
+        assert m["confirmed"] is True
+        assert m["score_a"] > m["score_b"]
 
 
 def test_penalty_cannot_move_and_leave_old_score_deducted(setup):
@@ -211,7 +216,6 @@ def test_two_interrupting_cards_allow_explicit_neither_can_continue():
         {
             "confirmed": True,
             "outcome": "both_absent",
-            "time_expired": False,
             "video": "",
             "exchanges": [],
         },
@@ -240,7 +244,6 @@ def test_deciding_tied_score_can_end_with_red_defeat():
         {
             "confirmed": True,
             "outcome": "normal",
-            "time_expired": False,
             "video": "",
             "exchanges": [],
         },

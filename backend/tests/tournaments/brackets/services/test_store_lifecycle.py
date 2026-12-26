@@ -191,7 +191,6 @@ def test_qualification_only_results_use_qualification_standings(setup):
         "round_number": 1,
         "match_id": match["id"],
         "exchanges": [{"side": "a", "kind": "head"}],
-        "time_expired": True,
         "confirmed": True,
     })
     assert scored.status_code == 200, scored.text
@@ -239,7 +238,6 @@ def test_qualification_only_publication_keeps_withdrawn_competitors_readable(set
         "round_number": 1,
         "match_id": match["id"],
         "exchanges": [{"side": "a", "kind": "head"}],
-        "time_expired": True,
         "confirmed": True,
     })
     assert scored.status_code == 200, scored.text

@@ -245,7 +245,7 @@ it("respects an unchecked video authorization while allowing link removal", asyn
   await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "video", video: "" })));
 });
 
-it.each(["final_ties", "tag_ties"] as const)("confirms a %s match decided past the exchange limit without expired time", phase => {
+it.each(["final_ties", "tag_ties"] as const)("confirms a %s match decided past the exchange limit", phase => {
   const exchanges = [
     ...Array.from({ length: 7 }, () => ({ side: "none", kind: "none", occurred_at: null })),
     { side: "a", kind: "head", occurred_at: null },

@@ -518,8 +518,6 @@ def _match_from_row(
         "finished_at": match.finished_at,
     }
     data["first_blood"] = first_blood_competitor(data)
-    if match.time_expired:
-        data["time_expired"] = True
     if match.round_arena_id is not None:
         data["arena_number"] = arena_numbers[match.round_arena_id]
     if match.judge_club_conflict_count is not None:
@@ -790,7 +788,6 @@ def _save_phases(session: Session, bracket: Bracket, state: dict) -> None:
                 for field in ("score_a", "score_b"):
                     setattr(match, field, item.get(field, 0))
                 match.confirmed = bool(item.get("confirmed"))
-                match.time_expired = bool(item.get("time_expired"))
                 match.outcome = item.get("outcome", "normal")
                 match.video = item.get("video", "")
                 match.started_at = item.get("started_at")

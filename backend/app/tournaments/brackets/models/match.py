@@ -44,8 +44,5 @@ class Match(BaseModel):
     judge_club_conflict_count: Mapped[int | None] = mapped_column(Integer)
     judge_or_competitor_club_missing: Mapped[bool | None] = mapped_column(Boolean)
     display_order: Mapped[int] = mapped_column(Integer, server_default="0")
-    time_expired: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("false")
-    )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

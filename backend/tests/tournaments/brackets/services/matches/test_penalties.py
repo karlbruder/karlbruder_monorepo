@@ -67,7 +67,6 @@ def _published_match(setup, exchanges=None):
                 {"side": "a", "kind": "limbs"},
                 {"side": "a", "kind": "limbs"},
             ],
-            "time_expired": True,
         },
     )
     assert saved.status_code == 200, saved.text
@@ -285,7 +284,6 @@ def test_confirmed_match_penalty_change_recalculates_the_score(setup):
                 {"side": item["side"], "kind": item["kind"]}
                 for item in match["exchanges"]
             ],
-            "time_expired": True,
             "confirmed": True,
         },
     )

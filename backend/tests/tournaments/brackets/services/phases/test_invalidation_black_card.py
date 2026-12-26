@@ -114,7 +114,6 @@ def _finish_round(client, path, headers, body, phase, round_number, winner_side=
                 "round_number": round_number,
                 "match_id": match["id"],
                 "exchanges": [{"side": winner_side, "kind": "head"}],
-                "time_expired": True,
                 "confirmed": True,
             },
         )
@@ -412,7 +411,6 @@ def test_later_final_stays_until_staff_invalidate_and_regenerate(setup):
                 {"side": item["side"], "kind": item["kind"]}
                 for item in last_match["exchanges"]
             ],
-            "time_expired": True,
             "confirmed": True,
         },
     )

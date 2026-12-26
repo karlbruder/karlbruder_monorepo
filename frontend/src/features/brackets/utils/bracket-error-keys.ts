@@ -37,7 +37,6 @@ export const bracketErrorKeys: Readonly<Record<string, keyof typeof bracketError
   "The exchange limit has been reached.": "tooManyExchanges",
   "A non-scoring exchange cannot have a winning side.": "nonScoringExchangeHasWinner",
   "Select the side that scored.": "scoringSideRequired",
-  "Reach the exchange limit or confirm that time expired.": "incompleteExchanges",
   "Close all three final rounds.": "finalRoundsIncomplete",
   "A finalist is inactive. Review their status before publication.": "inactiveFinalist",
   "The athlete list is invalid for pairing.": "invalidPairingAthletes",

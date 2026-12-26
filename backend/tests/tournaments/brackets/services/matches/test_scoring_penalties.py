@@ -71,7 +71,6 @@ def test_three_yellow_cards_of_three_leave_a_gross_eight_at_minus_one():
         {
             "exchanges": match["exchanges"],
             "confirmed": False,
-            "time_expired": True,
             "outcome": "normal",
             "video": "",
         },

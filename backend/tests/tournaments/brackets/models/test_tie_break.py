@@ -124,7 +124,6 @@ def test_qualification_penalty_clears_only_affected_manual_tie_decision(setup):
             score_b=0,
             confirmed=True,
             outcome="normal",
-            time_expired=True,
             video="",
         )
         tie_set = TieBreak(

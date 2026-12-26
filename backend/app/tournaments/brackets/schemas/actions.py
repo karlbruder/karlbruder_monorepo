@@ -71,7 +71,6 @@ class Action(StrictModel):
     tie_break_id: int | None = Field(default=None, gt=0, strict=True)
     confirm_resolution: bool = Field(default=False, strict=True)
     exchanges: list[MatchExchangeInput] = Field(default_factory=list)
-    time_expired: bool = False
     confirmed: bool = False
     outcome: Literal[
         "normal",

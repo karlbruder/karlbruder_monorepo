@@ -54,3 +54,18 @@ it("announces an error and allows immediate dismissal", () => {
   fireEvent.click(screen.getByRole("button"));
   expect(onDismiss).toHaveBeenCalledTimes(1);
 });
+
+it("keeps the saving loader visible until success, then dismisses the saved notice", () => {
+  const onDismiss = vi.fn();
+  const { rerender } = render(<LanguageProvider><MatchToast feedback={{ error: false, pending: true, text: "Salvando…" }} onDismiss={onDismiss} /></LanguageProvider>);
+  expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+  expect(screen.getByRole("status").querySelector("svg")).toBeInTheDocument();
+  act(() => vi.advanceTimersByTime(10000));
+  expect(onDismiss).not.toHaveBeenCalled();
+  rerender(<LanguageProvider><MatchToast feedback={{ error: false, text: "Salvo" }} onDismiss={onDismiss} /></LanguageProvider>);
+  expect(screen.getByRole("status")).not.toHaveAttribute("aria-busy");
+  expect(screen.getByRole("status")).toHaveTextContent("Salvo");
+  expect(screen.getByRole("status").querySelector("svg")).not.toBeInTheDocument();
+  act(() => vi.advanceTimersByTime(5000));
+  expect(onDismiss).toHaveBeenCalledOnce();
+});

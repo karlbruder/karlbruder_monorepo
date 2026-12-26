@@ -31,3 +31,9 @@
 .bc-match-toast-content { flex: 1; min-width: 0; }
 .bc-match-toast .bc-match-toast-action { display: inline-block; width: auto; height: auto; margin-top: 8px; font-size: inherit; text-decoration: underline; text-align: left; }
 .bc-match-toast-action:disabled { opacity: .6; cursor: wait; }
+
+.bc-match-toast-pending { --toast-bg: var(--surface); --toast-ink: var(--ink); --toast-border: var(--line); }
+[data-theme="dark"] .bc-match-toast-pending { --toast-bg: var(--surface); --toast-ink: var(--ink); --toast-border: var(--line); }
+.bc-match-toast-spinner { display: block; width: 20px; height: 20px; animation: bc-toast-spin .8s linear infinite; }
+@keyframes bc-toast-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bc-match-toast-spinner { animation: none; } }

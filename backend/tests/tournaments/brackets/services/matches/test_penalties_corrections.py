@@ -68,7 +68,6 @@ def _save(act, body, match, **extra):
     payload = {
         "match_id": match["id"],
         "exchanges": [{"side": "b", "kind": "head"}],
-        "time_expired": True,
         "confirmed": True,
         **extra,
     }
@@ -177,7 +176,6 @@ def test_yellow_after_a_continued_deciding_match_still_saves():
         m,
         {
             "exchanges": exchanges,
-            "time_expired": False,
             "confirmed": True,
             "outcome": "normal",
         },

@@ -48,7 +48,6 @@ def finish_round(s, r):
             {
                 "exchanges": [{"side": "a", "kind": "head"}],
                 "confirmed": True,
-                "time_expired": True,
                 "outcome": "normal",
                 "video": "",
             },
@@ -275,17 +274,13 @@ def test_provisional_score_updates_and_confirmed_result_is_locked():
             {"side": "b", "kind": "limbs"},
         ],
         "confirmed": False,
-        "time_expired": False,
         "outcome": "normal",
         "video": "",
     }
     match_scoring.score_match(s, m, deepcopy(draft))
     assert (m["score_a"], m["score_b"], m["confirmed"]) == (6, 1, False)
     assert all(r["units"] == 0 for r in standings(s))
-    with pytest.raises(BracketError, match="exchange limit"):
-        match_scoring.score_match(s, m, {**deepcopy(draft), "confirmed": True})
-    assert not m["confirmed"]
-    match_scoring.score_match(s, m, {**deepcopy(draft), "confirmed": True, "time_expired": True})
+    match_scoring.score_match(s, m, {**deepcopy(draft), "confirmed": True, })
     snapshot = deepcopy(m)
     with pytest.raises(BracketError, match="result is confirmed"):
         match_scoring.score_match(s, m, deepcopy(draft))
@@ -433,7 +428,6 @@ def test_tied_deciding_match_continues_past_the_ordinary_limit():
             {
                 "exchanges": exchanges,
                 "confirmed": True,
-                "time_expired": True,
                 "outcome": "normal",
                 "video": "",
             },
@@ -445,7 +439,6 @@ def test_tied_deciding_match_continues_past_the_ordinary_limit():
         {
             "exchanges": exchanges,
             "confirmed": True,
-            "time_expired": True,
             "outcome": "normal",
             "video": "",
         },
@@ -492,7 +485,7 @@ def test_every_scoreless_outcome_counts_toward_the_limit_and_can_finish_a_match(
     match = s["qualification"][0]["matches"][0]
     payload = {
         "exchanges": [{"side": "none", "kind": kind} for _ in range(7)],
-        "confirmed": False, "time_expired": False, "outcome": "normal", "video": "",
+        "confirmed": False, "outcome": "normal", "video": "",
     }
     match_scoring.score_match(s, match, payload)
     assert (match["score_a"], match["score_b"], match["first_blood"]) == (0, 0, None)

@@ -111,7 +111,7 @@ def test_confirming_a_normal_result_without_a_start_is_rejected(setup):
     client, path, headers, body = _generated_round(setup)
     match = _match(body)
     rejected = _act(client, path, headers, body["revision"], **_round_action(
-        match["id"], "save_match", exchanges=[], time_expired=True, confirmed=True,
+        match["id"], "save_match", exchanges=[], confirmed=True,
     ))
     assert rejected.status_code == 409
     assert rejected.json()["detail"] == "Start the match before scoring it."
@@ -130,12 +130,12 @@ def test_pre_fight_absence_confirms_without_a_start_and_records_a_finish(setup):
     assert saved["finished_at"] is not None
 
 
-def test_provisional_scores_and_expiry_do_not_set_a_finish(setup):
+def test_provisional_scores_do_not_set_a_finish(setup):
     client, path, headers, body = _generated_round(setup)
     match = _match(body)
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
     saved = _act(client, path, headers, started.json()["revision"], **_round_action(
-        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True,
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}],
     ))
     assert saved.status_code == 200, saved.text
     assert _match(saved.json())["finished_at"] is None
@@ -149,7 +149,7 @@ def test_confirmation_finishes_once_and_reopen_keeps_both_timestamps(setup):
     start_time = _match(started.json())["started_at"]
     confirmed = _act(client, path, headers, started.json()["revision"], **_round_action(
         match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}],
-        time_expired=True, confirmed=True,
+        confirmed=True,
     ))
     assert confirmed.status_code == 200, confirmed.text
     finish_time = _match(confirmed.json())["finished_at"]
@@ -160,7 +160,7 @@ def test_confirmation_finishes_once_and_reopen_keeps_both_timestamps(setup):
     assert _match(reopened.json())["finished_at"] == finish_time
     reconfirmed = _act(client, path, headers, reopened.json()["revision"], **_round_action(
         match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}],
-        time_expired=True, confirmed=True,
+        confirmed=True,
     ))
     assert reconfirmed.status_code == 200, reconfirmed.text
     assert _match(reconfirmed.json())["started_at"] == start_time
@@ -295,7 +295,7 @@ def test_card_time_cannot_change_once_the_match_is_confirmed(setup):
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
     carded = _white_card(client, path, headers, started.json()["revision"], match, issued_at=_time(1))
     confirmed = _act(client, path, headers, carded.json()["revision"], **_round_action(
-        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], confirmed=True,
     ))
     assert confirmed.status_code == 200, confirmed.text
     penalty = confirmed.json()["state"]["penalties"][0]
@@ -335,7 +335,7 @@ def test_restart_clears_exchanges_cards_and_both_times(setup):
     carded = _white_card(client, path, headers, started.json()["revision"], match)
     assert carded.status_code == 200, carded.text
     confirmed = _act(client, path, headers, carded.json()["revision"], **_round_action(
-        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], confirmed=True,
     ))
     assert confirmed.status_code == 200, confirmed.text
     reopened = _act(client, path, headers, confirmed.json()["revision"], **_round_action(match["id"], "reopen_match"))
@@ -350,7 +350,7 @@ def test_restart_clears_exchanges_cards_and_both_times(setup):
     assert cleared["outcome"] == "normal"
     assert cleared["started_at"] is None
     assert cleared["finished_at"] is None
-    assert not cleared.get("time_expired")
+    assert "time_expired" not in cleared
     assert stored["state"]["penalties"] == []
 
 
@@ -401,7 +401,7 @@ def test_restart_is_rejected_for_a_confirmed_match_until_reopened(setup):
     match = _match(body)
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
     confirmed = _act(client, path, headers, started.json()["revision"], **_round_action(
-        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], confirmed=True,
     ))
     assert confirmed.status_code == 200, confirmed.text
     rejected = _restart(client, path, headers, confirmed.json()["revision"], match["id"])
@@ -419,7 +419,7 @@ def test_restart_is_rejected_after_the_round_closes(setup):
     for item in matches:
         started = _act(client, path, headers, revision, **_round_action(item["id"], "start_match"))
         confirmed = _act(client, path, headers, started.json()["revision"], **_round_action(
-            item["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+            item["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], confirmed=True,
         ))
         assert confirmed.status_code == 200, confirmed.text
         revision = confirmed.json()["revision"]
@@ -472,7 +472,7 @@ def test_card_edit_on_a_confirmed_match_needs_a_reopen_first(setup):
     carded = client.post(path + "/penalties", headers=headers, json={"revision": started.json()["revision"], **card})
     assert carded.status_code == 200, carded.text
     confirmed = _act(client, path, headers, carded.json()["revision"], **_round_action(
-        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], confirmed=True,
     ))
     assert confirmed.status_code == 200, confirmed.text
     penalty_id = confirmed.json()["state"]["penalties"][0]["id"]
@@ -495,7 +495,7 @@ def test_adding_or_deleting_a_penalty_on_a_confirmed_match_needs_a_reopen_first(
     carded = client.post(path + "/penalties", headers=headers, json={"revision": started.json()["revision"], **card})
     assert carded.status_code == 200, carded.text
     confirmed = _act(client, path, headers, carded.json()["revision"], **_round_action(
-        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], confirmed=True,
     ))
     assert confirmed.status_code == 200, confirmed.text
     detail = "The result is confirmed. Reopen the match before changing a penalty."
@@ -537,7 +537,7 @@ def test_reopened_absence_needs_a_restart_before_scoring_or_starting(setup):
     reopened = _act(client, path, headers, confirmed.json()["revision"], **_round_action(match["id"], "reopen_match"))
     assert reopened.status_code == 200, reopened.text
     scored = _act(client, path, headers, reopened.json()["revision"], **_round_action(
-        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], time_expired=True, confirmed=True,
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], confirmed=True,
     ))
     assert scored.status_code == 409
     assert scored.json()["detail"] == "Start the match before scoring it."
@@ -630,3 +630,19 @@ def test_named_scoreless_outcomes_persist_and_confirm_at_the_exchange_limit(setu
     assert [entry["kind"] for entry in result["exchanges"]] == kinds
     assert all(entry["points"] == 0 for entry in result["exchanges"])
     assert (result["score_a"], result["score_b"], result["confirmed"]) == (0, 0, True)
+
+
+def test_started_match_can_confirm_early_without_an_expiry_flag(setup):
+    """TC-017: Staff can confirm a started fight below its exchange and time limits."""
+    client, path, headers, body = _generated_round(setup)
+    match = _match(body)
+    started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
+    confirmed = _act(client, path, headers, started.json()["revision"], **_round_action(
+        match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], confirmed=True,
+    ))
+    assert confirmed.status_code == 200, confirmed.text
+    saved = _match(confirmed.json())
+    assert saved["confirmed"] is True
+    assert saved["score_a"] == 3
+    assert saved["finished_at"] is not None
+    assert "time_expired" not in saved

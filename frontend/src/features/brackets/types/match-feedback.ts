@@ -1,1 +1,1 @@
-export type MatchFeedback = { error: boolean; text: string; cause?: unknown };
+export type MatchFeedback = { error: boolean; pending?: boolean; text: string; cause?: unknown };

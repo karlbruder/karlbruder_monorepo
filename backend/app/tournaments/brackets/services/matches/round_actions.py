@@ -80,7 +80,6 @@ def restart_match(session, state, match):
         started_at=None,
         finished_at=None,
     )
-    match.pop("time_expired", None)
     apply_published_walkovers(state)
 
 
@@ -163,7 +162,7 @@ def apply_round_or_match_action(session, state, payload, settings, option, point
             scores_or_confirms = bool(payload.exchanges) or (
                 payload.outcome == "normal"
                 and not payload.neither_can_continue
-                and (payload.time_expired or payload.confirmed)
+                and payload.confirmed
             )
             has_clock = match.get("started_at") is not None or bool(match["exchanges"])
             if scores_or_confirms and not has_clock:
@@ -192,7 +191,6 @@ def apply_round_or_match_action(session, state, payload, settings, option, point
                     **payload.model_dump(
                         include={
                             "exchanges",
-                            "time_expired",
                             "confirmed",
                         }
                     ),

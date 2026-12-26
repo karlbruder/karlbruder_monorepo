@@ -1,7 +1,7 @@
 # Bracket scenarios
 
 **Created**: 2026-12-20
-**Last updated**: 2026-12-25
+**Last updated**: 2026-12-26
 
 These are test cases, not coverage claims. Use the [competition rules](../specs/tournaments/competition.md), [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules) and [implementation gaps](../docs/implementation-gaps.md#competition).
 
@@ -39,6 +39,8 @@ These are test cases, not coverage claims. Use the [competition rules](../specs/
 - Filter main-phase standings by registration tags, including finalists. In a separate mixed-roster tournament, verify that unlinked external competitors remain in general standings without tags. Resolve a decisive tag tie before showing a unique winner.
 
 ## Results and corrections
+
+- Confirm a started fight while both time and exchanges remain. Cancel the early-finish prompt and verify it stays unconfirmed, then accept it and verify its saved finish. At clock expiry or the published exchange limit, confirmation proceeds without another prompt. No expiry checkbox or persisted expiry flag is used. TC-017.
 
 - Check a guest, nonmember, member and admin on public and internal events. An unauthorized internal event looks unavailable. Never expose private registration or judge information.
 - Open the second available match first. Compare unsaved, provisional and confirmed scores across two sessions. Reject stale changes and recover after a failed refresh. Keep provisional points out of official standings.

@@ -63,20 +63,50 @@ it("shows a negative countdown after the original duration and keeps additions l
   expect(screen.getByRole("timer")).toHaveTextContent("0:48");
 });
 
-it("auto-checks expiry at the original duration and keeps a manual uncheck", () => {
-  vi.setSystemTime(new Date("2027-03-01T10:03:00.000Z"));
-  scoring({ ...unstarted, started_at: started });
-  const expiry = screen.getByRole("checkbox", { name: "Encerramento por tempo" });
-  expect(expiry).toBeChecked();
-  fireEvent.click(expiry);
-  expect(expiry).not.toBeChecked();
-  reactAct(() => { vi.advanceTimersByTime(5000); });
-  expect(expiry).not.toBeChecked();
+it("enables confirmation during a started fight and asks before ending it early", async () => {
+  const save = vi.fn(async () => {});
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  scoring({ ...unstarted, started_at: started }, save);
+  expect(screen.queryByRole("checkbox", { name: "Encerramento por tempo" })).not.toBeInTheDocument();
+  const button = screen.getByRole("button", { name: "Confirmar resultado" });
+  expect(button).toBeEnabled();
+  fireEvent.click(button);
+  expect(confirm).toHaveBeenCalledWith("Ainda há tempo e assaltos disponíveis. Encerrar a luta agora?");
+  expect(save).not.toHaveBeenCalled();
+  confirm.mockReturnValue(true);
+  await reactAct(async () => { fireEvent.click(button); });
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({ action: "save_match", confirmed: true }));
+  expect(save).not.toHaveBeenCalledWith(expect.objectContaining({ time_expired: expect.anything() }));
 });
 
-it("does not auto-check expiry before the original duration", () => {
+it("confirms after time runs out without another prompt", async () => {
+  vi.setSystemTime(new Date("2027-03-01T10:03:00.000Z"));
+  const save = vi.fn(async () => {});
+  const confirm = vi.spyOn(window, "confirm");
+  scoring({ ...unstarted, started_at: started }, save);
+  await reactAct(async () => { fireEvent.click(screen.getByRole("button", { name: "Confirmar resultado" })); });
+  expect(confirm).not.toHaveBeenCalled();
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({ confirmed: true }));
+});
+
+it.each([5, 7])("confirms at the published %i-exchange limit without another prompt", async limit => {
+  const match = { ...unstarted, started_at: started, exchanges: Array.from({ length: limit }, () => ({ side: "none" as const, kind: "inconclusive" as const, occurred_at: started })) };
+  const save = vi.fn(async () => {});
+  const confirm = vi.spyOn(window, "confirm");
+  renderScoring(<MatchDetail m={match} round={{ ...roundOf(match), max_exchanges_per_match: limit }} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={save} busy={false} close={() => {}} points={points} />);
+  await reactAct(async () => { fireEvent.click(screen.getByRole("button", { name: "Confirmar resultado" })); });
+  expect(confirm).not.toHaveBeenCalled();
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({ confirmed: true }));
+});
+
+it("uses local clock additions when deciding whether an early-finish prompt is needed", () => {
+  vi.setSystemTime(new Date("2027-03-01T10:03:12.000Z"));
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   scoring({ ...unstarted, started_at: started });
-  expect(screen.getByRole("checkbox", { name: "Encerramento por tempo" })).not.toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "+1 min" }));
+  expect(screen.getByRole("timer")).toHaveTextContent("0:48");
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar resultado" }));
+  expect(confirm).toHaveBeenCalledOnce();
 });
 
 it("freezes the countdown at the saved finish", () => {
@@ -332,6 +362,7 @@ it("blocks duplicate input and result confirmation while an exchange save is pen
   await reactAct(async () => { accept(); });
   expect(add).toBeEnabled();
   expect(screen.getByText("Salvo", { exact: true })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Confirmar resultado" }).closest("fieldset")).not.toHaveTextContent("Salvo");
 });
 
 it("requires a refresh after a concurrent score change instead of overwriting it on retry", async () => {

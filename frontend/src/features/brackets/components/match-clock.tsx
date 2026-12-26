@@ -8,13 +8,14 @@ const extensions = [
   { seconds: 60, key: "addOneMinute" },
 ] as const;
 
-export function MatchClock({ startedAt, finishedAt, durationSeconds, now, adjustable, disabled }: {
+export function MatchClock({ startedAt, finishedAt, durationSeconds, now, adjustable, disabled, onAdjustmentChange }: {
   startedAt: string;
   finishedAt?: string | null;
   durationSeconds: number;
   now: number;
   adjustable: boolean;
   disabled: boolean;
+  onAdjustmentChange?: (seconds: number) => void;
 }) {
   const { t: tr } = useTranslation("bracket");
   const [addedSeconds, setAddedSeconds] = useState(0);
@@ -27,7 +28,7 @@ export function MatchClock({ startedAt, finishedAt, durationSeconds, now, adjust
       {adjustable && (
         <div className="bc-clock-extensions">
           {extensions.map(({ seconds, key }) => (
-            <button key={seconds} type="button" disabled={disabled} onClick={() => setAddedSeconds(current => current + seconds)}>
+            <button key={seconds} type="button" disabled={disabled} onClick={() => { const next = addedSeconds + seconds; setAddedSeconds(next); onAdjustmentChange?.(next); }}>
               {tr(key)}
             </button>
           ))}
