@@ -40,7 +40,7 @@ function tournamentPayloadFromDraft(draft: TournamentDraft) {
     bracket_settings: {
       avoid_club_opponents: draft.avoid_club_opponents,
       avoid_club_judges: draft.avoid_club_judges,
-      modalities: draft.modalities,
+      disciplines: draft.disciplines,
       qualification_format: draft.qualification_format,
       finals_format: draft.finals_format,
       scoring: draft.scoring,
@@ -60,7 +60,7 @@ function mapCreateError(error: unknown): never {
     if (Array.isArray(error.detail)) {
       const types = error.detail.flatMap((item: unknown) =>
         item && typeof item === "object" && "type" in item && typeof item.type === "string" ? [item.type] : []);
-      const code = types.find((type: string) => ["unsupported_competition_format", "unsupported_scoring_method", "unsupported_control_points"].includes(type));
+      const code = types.find((type: string) => ["unsupported_bracket_format", "unsupported_scoring_method", "unsupported_control_points"].includes(type));
       if (code) throw new Error(code);
     }
   }

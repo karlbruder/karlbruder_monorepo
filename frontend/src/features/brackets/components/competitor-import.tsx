@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { type Participant } from "@/features/brackets/api/competition";
-import { useCompetitionRegistrations } from "@/features/brackets/hooks/use-competition-registrations";
+import { type Participant } from "@/features/brackets/api/bracket";
+import { useCompetitorCandidates } from "@/features/brackets/hooks/use-competitor-candidates";
 import { CompetitorImportCsv } from "@/features/brackets/components/competitor-import-csv";
 import { CompetitorImportManual } from "@/features/brackets/components/competitor-import-manual";
 import { CompetitorImportRegistrations } from "@/features/brackets/components/competitor-import-registrations";
@@ -10,7 +10,7 @@ import "@/features/brackets/styles/competitor-import.css";
 
 type Props = {
   id: number;
-  modality?: string;
+  discipline?: string;
   admin: string;
   participants: Participant[];
   busy: boolean;
@@ -19,8 +19,8 @@ type Props = {
 
 type Mode = "db" | "manual" | "csv";
 
-export function CompetitorImport({ id, modality, admin, participants, busy, act }: Props) {
-  const { t } = useTranslation("competition");
+export function CompetitorImport({ id, discipline, admin, participants, busy, act }: Props) {
+  const { t } = useTranslation("bracket");
   const [mode, setMode] = useState<Mode>("db");
   const [passIds, setPassIds] = useState<number[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
@@ -36,7 +36,7 @@ export function CompetitorImport({ id, modality, admin, participants, busy, act 
   const submitLock = useRef(false);
   const csvInput = useRef<HTMLInputElement>(null);
   const disabled = busy || submitting;
-  const registrations = useCompetitionRegistrations(id, admin, mode === "db", modality);
+  const registrations = useCompetitorCandidates(id, admin, mode === "db", discipline);
 
   const all = registrations.data ?? [];
   const ready = !disabled;

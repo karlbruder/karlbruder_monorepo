@@ -2,7 +2,7 @@ import { act as reactAct, cleanup, fireEvent, render, screen, within } from "@te
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
-import type { Match, Round } from "@/features/brackets/api/competition";
+import type { Match, Round } from "@/features/brackets/api/bracket";
 import { MatchDetail } from "@/features/brackets/components/match-detail";
 
 const started = "2027-03-01T10:00:00.000Z";
@@ -139,7 +139,7 @@ it("does not treat a server-formatted time with the same instant as an unsaved c
   const match = { ...unstarted, started_at: started, exchanges: [{ side: "a" as const, kind: "head" as const, occurred_at: "2027-03-01T10:00:50.000Z" }] };
   const { rerender } = render(<LanguageProvider><MatchDetail m={match} round={roundOf(match)} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={() => {}} points={points} /></LanguageProvider>);
   rerender(<LanguageProvider><MatchDetail m={{ ...match, exchanges: [{ ...match.exchanges[0], occurred_at: "2027-03-01T10:00:50+00:00" }] }} round={roundOf(match)} phase="qualification" names={{ 1: "Felipe", 2: "Victor" }} clubs={{}} admin act={vi.fn(async () => {})} busy={false} close={() => {}} points={points} /></LanguageProvider>);
-  fireEvent.click(screen.getByRole("button", { name: /Voltar à competição/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Voltar às chaves/ }));
   expect(confirm).not.toHaveBeenCalled();
 });
 

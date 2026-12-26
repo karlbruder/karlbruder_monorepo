@@ -36,7 +36,7 @@ export function usePublishTournamentDocument(userId: string, tournamentId: numbe
         const purpose = result.purpose;
         client.setQueryData<StaffPolicyDocuments>(queryKey, (current) => ({ ...current, [purpose]: result.document as StaffPolicyDocument }));
         void client.invalidateQueries({ queryKey: ["tournaments"], refetchType: "none" });
-        void client.invalidateQueries({ queryKey: ["competition-cover"] });
+        void client.invalidateQueries({ queryKey: ["bracket-cover"] });
       } else {
         const queryKey = additionalTournamentDocumentsKey(userId, tournamentId);
         await client.cancelQueries({ queryKey });
@@ -62,7 +62,7 @@ export function useManageTournamentDocument(userId: string, tournamentId: number
         client.invalidateQueries({ queryKey: policyDocumentsKey(userId, tournamentId) }),
         client.invalidateQueries({ queryKey: additionalTournamentDocumentsKey(userId, tournamentId) }),
         client.invalidateQueries({ queryKey: ["tournaments"] }),
-        client.invalidateQueries({ queryKey: ["competition-cover"] }),
+        client.invalidateQueries({ queryKey: ["bracket-cover"] }),
       ]);
     },
   });

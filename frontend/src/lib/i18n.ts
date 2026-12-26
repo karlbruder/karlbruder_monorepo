@@ -2,8 +2,8 @@ import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { commonTranslations } from "@/locales/common";
 import { applicationTranslations } from "@/locales/application";
-import { competitionTranslations } from "@/locales/competition";
-import { competitionErrors } from "@/locales/competition-errors";
+import { bracketTranslations } from "@/locales/bracket";
+import { bracketErrors } from "@/locales/bracket-errors";
 import { productTranslations } from "@/locales/products";
 import { messagingTranslations } from "@/locales/messaging";
 import { registrationTranslations } from "@/locales/registration";
@@ -24,8 +24,8 @@ void i18n.use(initReactI18next).init({
   supportedLngs: ["pt", "en"],
   defaultNS: "common",
   resources: {
-    pt: { common: commonTranslations.pt, competition: competitionTranslations.pt, competitionErrors: competitionErrors.pt, products: productTranslations.pt, messaging: messagingTranslations.pt, registration: registrationTranslations.pt, staffTournament: staffTournamentTranslations.pt, ...applicationTranslations.pt },
-    en: { common: commonTranslations.en, competition: competitionTranslations.en, competitionErrors: competitionErrors.en, products: productTranslations.en, messaging: messagingTranslations.en, registration: registrationTranslations.en, staffTournament: staffTournamentTranslations.en, ...applicationTranslations.en },
+    pt: { common: commonTranslations.pt, bracket: bracketTranslations.pt, bracketErrors: bracketErrors.pt, products: productTranslations.pt, messaging: messagingTranslations.pt, registration: registrationTranslations.pt, staffTournament: staffTournamentTranslations.pt, ...applicationTranslations.pt },
+    en: { common: commonTranslations.en, bracket: bracketTranslations.en, bracketErrors: bracketErrors.en, products: productTranslations.en, messaging: messagingTranslations.en, registration: registrationTranslations.en, staffTournament: staffTournamentTranslations.en, ...applicationTranslations.en },
   },
   interpolation: { escapeValue: false },
   initAsync: false,

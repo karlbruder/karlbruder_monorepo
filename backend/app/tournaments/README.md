@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-23
+**Last updated**: 2026-12-25
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -213,7 +213,7 @@ contact details, payment data, and safety notes.
 
 ## Documents and storage
 
-[The tournament document service](services/tournament_documents.py) manages policy
+[The tournament document service](configuration/services/tournament_documents.py) manages policy
 and additional files, staff publication and anonymous downloads. Public searches
 and guest downloads share the same current-version and visibility checks.
 Registration uploads and the tournament cover have separate access rules.
@@ -361,7 +361,7 @@ Its types are `parental_consent_form` and `payment_proof`. A registration can
 have one parental consent form and multiple retained payment proofs. Each
 submission uses a separate stored file.
 
-The upload policy in `services/registration_uploads.py` accepts PDF, JPEG, and
+The upload policy in `services/document_uploads.py` accepts PDF, JPEG, and
 PNG up to 10 MiB. The service validates the permanent copy before attaching it.
 Registration changes, file metadata, and the document association commit
 together. On database failure, the service removes the newly promoted object.
@@ -484,31 +484,41 @@ the reviewed preview. A changed price or verified total rejects the decision.
 See [decision 0012](../../../specs/decisions/0012-registration-upgrades-and-no-downgrades.md)
 for target and financial rules.
 
-## Sporting persistence
+## Bracket persistence
 
 Follow the [tournament hierarchy](../../../docs/tournament-model.md#tournament-hierarchy) and [application vocabulary](../../../specs/taxonomy.md#application-vocabulary). A tournament is a competition. Keep `Competition` out of model prefixes and suffixes. A phase groups rounds. A round groups matches. A match records an ordered list of `exchanges` as `MatchExchange` rows.
 
 The discipline defines `max_exchanges_per_match`. A value in `max_exchanges_per_match_by_phase` overrides it for that phase. Publication freezes the effective limit on the round. `Round.pairing_audit` holds the Swiss draw evidence and authorization history. Match rows identify the actual opponents.
 
-Keep competition and Arena error identifiers stable in English for translation. The bracket router distinguishes a rematch decision with `PAIRING_AUTHORIZATION_REQUIRED`. The application explains the conflict in the selected language.
+Keep bracket and Arena error identifiers stable in English for translation. The bracket router distinguishes a rematch decision with `PAIRING_AUTHORIZATION_REQUIRED`. The application explains the conflict in the selected language.
 
 Staff send and receive `bracket_settings` on the tournament API. The
 shared `TournamentBracketSettings` stores `qualification_format` and
 `finals_format`. A value of `none` skips the phase. Both club preferences
-default to false and apply across disciplines. Each modality carries its
+default to false and apply across disciplines. Each discipline carries its
 own `competitor_capacity`. Its `TournamentDisciplineRules` stores scoring
 and match limits. Payment review, the waitlist and registration summaries
 report capacity and occupancy in `disciplines`.
-Monomachia-only rules such as the top-four cut live in `services/monomachia.py`.
-The public competition routes keep the existing `/competition/{modality}` paths
-and the nested JSON projection used by the frontend.
+Monomachia's four-finalist pairing schedule lives in
+`brackets/services/pairing/monomachia.py`. Qualification and finals in every
+tournament use its `FINALIST_COUNT` of four.
+The bracket routes use `/brackets/{discipline}` and the nested JSON
+projection used by the frontend.
+
+Tournament settings and bracket responses use `disciplines` for the
+collection and `discipline` for each slug. Staff filter
+`/api/staff/tournaments/{tournament_id}/competitor-candidates` with the
+`discipline` query parameter. The old `modality` filter returns 422.
+Browser links also use `discipline`. The earlier names are not supported. A link
+with only the old `modality` parameter falls back to the first discipline.
 
 Each configured discipline has its own capacity and at most one bracket.
 See the [model map](../../../docs/tournament-model.md) for registration and roster counts. A competitor is a snapshot of a
 person entered in that bracket. The competitor `id` is the identifier used by
 matches, byes, and first blood. The snapshot stores the event-local name,
 club, experience, optional discipline entry link, optional account `user_id`,
-and active flag. Catalog discipline slugs are inserted by seed scripts.
+and active flag. Saving bracket settings inserts
+any missing catalog discipline slugs.
 Matches use their integer primary key in staff actions and result views.
 `display_order` preserves the draw order across pairing edits.
 `round_arena_id` links the match to its optional assignment. The response
@@ -526,7 +536,7 @@ effective target in both `qualification_planned_round_count` and
 `qualification_round_count`. Later edits change only `qualification_round_count`.
 Closed qualification rounds determine the completed count. The published ranking is
 `competitors.final_position`. The pairing audit remains JSON on the
-qualification round and is checked against `pairing_audit_schema` before save.
+qualification round and is checked against `brackets/schemas/pairing_audit.py` before save.
 Standings are calculated from confirmed results.
 
 Sporting configuration and competitor entry stay editable until the tournament
@@ -539,12 +549,42 @@ results stay locked.
 
 ## Code and persistence boundaries
 
+`configuration/` owns event settings and documents. `offerings/` owns event product
+options. `registrations/` owns participant registrations, discipline entries, and
+upgrade records. `payments/` owns tournament payment review and proof-payment
+associations. `brackets/` owns bracket workflows and records. The shared
+`Tournament` model remains at the module root. The [model map](../../../docs/tournament-model.md#current-model)
+shows the relationships and ownership boundaries.
+
+Each area exports its own models. `models/__init__.py` also collects them so
+Alembic can load all tournament tables.
+
+Each area keeps its workflows in `services/`. Request and response contracts are
+in `schemas.py` or `schemas/`.
+
+Within `brackets/services/`:
+
+- `roster/` prepares competitors, decides eligibility, and applies import and
+  attendance actions.
+- `pairing/` holds the Swiss and final pairing algorithms. They do not change
+  bracket state.
+- `phases/` changes state for qualification rounds, finals, and tie-breaks. It
+  also discards later phases.
+- `matches/` owns scoring, penalties, walkovers, and round and match actions.
+
+`actions.py` keeps the tournament lock, revision check, and transaction around
+the selected workflow. Those workflows do not commit. Penalty writes are the
+exception. `matches/penalties.py` owns its own lock, revision check, and commit.
+`store.py` maps bracket state to
+the database records. `publication.py` withdraws published results.
+
 `routers/__init__.py` assembles the routes. `routers/anonymous.py` owns catalog
 and policy-document reads available to guests, including public document
 discovery and download routes. `routers/authenticated.py` owns
 signed-in registration and participant-document routes. `routers/staff.py` owns
 staff configuration, policy publication, and staff workflows. Each staff route
-requires admin access. Services also enforce record-level rules.
+requires admin access. `routers/brackets/` exposes bracket workflows, split into
+`anonymous.py` and `staff.py`. Services also enforce record-level rules.
 
 Tournament services own registration, proof review, and their associations.
 Karlmart owns shared payment and refund facts. Payment review and cancellation

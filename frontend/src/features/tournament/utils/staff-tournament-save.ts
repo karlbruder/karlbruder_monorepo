@@ -34,7 +34,7 @@ export function saveErrorMessage(error: unknown, t: TFunction<"staffTournament">
   if (error.detail === "Refunds require a cancellation policy") return t("publishCancellationPolicyBeforeRefunds");
   if (Array.isArray(error.detail)) {
     const validationMessages: [string, StaffTournamentFieldLabelKey | "chooseSwissAndRoundRobin" | "onlyCleanScoring" | "selectControlPoints" | "endDateBeforeStart" | "registrationCloseBeforeOpen"][] = [
-      ["unsupported_competition_format", "chooseSwissAndRoundRobin"],
+      ["unsupported_bracket_format", "chooseSwissAndRoundRobin"],
       ["unsupported_scoring_method", "onlyCleanScoring"],
       ["unsupported_control_points", "selectControlPoints"],
       ["ends_at must not precede starts_at", "endDateBeforeStart"],

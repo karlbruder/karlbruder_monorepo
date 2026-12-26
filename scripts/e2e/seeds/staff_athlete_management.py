@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
-from app.tournaments.services.discipline_entries import allocate_entries
+from app.tournaments.registrations.services.discipline_entries import allocate_entries
 from sqlalchemy.orm import Session
 from seeds.disciplines import seed_tournament, seed_offering
 
@@ -13,9 +13,15 @@ from app.core.files.archiving import archive_file
 from app.karlmart.catalog.models import Price, Product
 from app.tournaments.models import (RegistrationTag, TournamentDocument, TournamentDocumentVersion,
                                     TournamentPaymentSettings, TournamentTag)
-from app.tournaments.schemas import RegistrationCreate
-from app.tournaments.services.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest, current_policy_versions
-from app.tournaments.services.tournament_registrations import create_tournament_registration
+from app.tournaments.registrations.schemas import RegistrationCreate
+from app.tournaments.registrations.services.registration_acceptances import (
+    build_registration_acceptance_content,
+    calculate_registration_acceptance_digest,
+    current_policy_versions,
+)
+from app.tournaments.registrations.services.tournament_registrations import (
+    create_tournament_registration,
+)
 
 
 def seed_staff_athlete_management(session: Session, accounts: dict) -> dict:

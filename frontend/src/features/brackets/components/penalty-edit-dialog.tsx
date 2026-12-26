@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EditDialog } from "@/components/edit-dialog";
-import type { Penalty, Phase } from "@/features/brackets/api/competition";
+import type { Penalty, Phase } from "@/features/brackets/api/bracket";
 import type { PenaltyChange } from "@/features/brackets/components/match-penalty-list";
 import { OffsetTimeInput } from "@/features/brackets/components/offset-time-input";
 
@@ -19,7 +19,7 @@ export function PenaltyEditDialog({ penalty, athlete, phase, timing, busy, onClo
   penalty: Penalty; athlete: string; phase?: Phase | null; timing?: PenaltyTiming; busy: boolean;
   onClose: () => void; mutatePenalty: (change: PenaltyChange) => Promise<unknown>;
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const [deduction, setDeduction] = useState(penalty.deduction ?? 1);
   const [reason, setReason] = useState(penalty.reason ?? "");
   const [occurredAt, setOccurredAt] = useState(penalty.issued_at ?? null);

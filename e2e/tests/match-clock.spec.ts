@@ -31,13 +31,13 @@ async function createDiscipline(request: APIRequestContext, token: string, name:
       is_internal: false, registration_opens_on: '2026-10-01', registration_closes_on: '2026-10-31',
       bracket_settings: {
         qualification_format: 'swiss', finals_format: 'round_robin',
-        modalities: [{ modality: 'longsword', points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 120 }],
+        disciplines: [{ discipline: 'longsword', points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 120 }],
       },
     },
   })
   expect(created.ok()).toBeTruthy()
   const id = (await created.json()).id as number
-  const path = `/api/staff/tournaments/${id}/competition/longsword`
+  const path = `/api/staff/tournaments/${id}/brackets/longsword`
   const imported = await request.post(`${path}/actions`, {
     headers: { Authorization: `Bearer ${token}` },
     data: {
@@ -77,16 +77,16 @@ async function openPublishedMatch(request: APIRequestContext, token: string, pat
 async function readMatch(request: APIRequestContext, token: string, path: string, matchId: number) {
   const response = await request.get(path, { headers: { Authorization: `Bearer ${token}` } })
   expect(response.ok()).toBeTruthy()
-  const competition = await response.json()
-  const match = competition.state.qualification[0].matches.find((candidate: { id: number }) => candidate.id === matchId)
-  return { competition, match }
+  const bracket = await response.json()
+  const match = bracket.state.qualification[0].matches.find((candidate: { id: number }) => candidate.id === matchId)
+  return { bracket, match }
 }
 
 async function openMatch(page: Page, athlete: string) {
   if (!/\/matches\/\d+$/.test(new URL(page.url()).pathname)) {
     await page.getByRole('button', { name: new RegExp(athlete) }).first().click()
   }
-  await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
 }
 
 async function readExchangeOffset(page: Page, number: number) {
@@ -121,15 +121,15 @@ test('staff time entries and cards when they happen and keep those times through
   const athleteB = opened.names[match.b]
 
   await signIn(page)
-  await page.goto(`/staff/tournaments/${id}/competition`)
+  await page.goto(`/staff/tournaments/${id}/brackets`)
   await openMatch(page, athleteA)
   await expect(page.getByRole('button', { name: 'Cabeça +3' }).first()).toBeDisabled()
   await page.getByRole('button', { name: 'Iniciar luta' }).click()
-  await expect(page.locator('.bc-detail').getByText('Em andamento', { exact: true })).toBeVisible()
+  await expect(page.locator('.bc-match-header').getByText('Em andamento', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Cabeça +3' }).first()).toBeEnabled()
 
   let saves = 0
-  await page.route('**/competition/longsword/actions', async route => {
+  await page.route('**/brackets/longsword/actions', async route => {
     if (!route.request().postData()?.includes('save_match')) return route.continue()
     saves += 1
     await new Promise(resolve => setTimeout(resolve, 1500))
@@ -143,7 +143,7 @@ test('staff time entries and cards when they happen and keep those times through
   await page.waitForTimeout(3000)
   await page.getByRole('button', { name: 'Salvar placar provisório' }).click()
   await expect(page.getByText('Placar provisório salvo.')).toBeVisible()
-  await page.unroute('**/competition/longsword/actions')
+  await page.unroute('**/brackets/longsword/actions')
 
   let current = await readMatch(request, token, path, match.id)
   const firstEntry = current.match.exchanges[0]
@@ -157,7 +157,7 @@ test('staff time entries and cards when they happen and keep those times through
   expect(current.match.exchanges).toHaveLength(2)
   const secondEntry = current.match.exchanges[1]
   expect(secondEntry.occurred_at).not.toBeNull()
-  const card = current.competition.state.penalties.find((penalty: { match_id: number; competitor_id: number }) => penalty.match_id === match.id && penalty.competitor_id === match.b)
+  const card = current.bracket.state.penalties.find((penalty: { match_id: number; competitor_id: number }) => penalty.match_id === match.id && penalty.competitor_id === match.b)
   expect(card.issued_at).not.toBeNull()
   expect(Date.parse(card.issued_at)).toBeGreaterThanOrEqual(Date.parse(secondEntry.occurred_at))
 
@@ -187,7 +187,7 @@ test('match clock passes zero, keeps a manual expiry override and freezes when t
 
   await page.clock.install({ time: new Date() })
   await signIn(page)
-  await page.goto(`/staff/tournaments/${id}/competition`)
+  await page.goto(`/staff/tournaments/${id}/brackets`)
   await openMatch(page, athleteA)
   await page.getByRole('button', { name: 'Iniciar luta' }).click()
   await expect(page.getByRole('timer')).toBeVisible()
@@ -246,7 +246,7 @@ test('pre-fight absence confirms without a clock and records its finish', async 
   const athleteA = opened.names[match.a]
 
   await signIn(page)
-  await page.goto(`/staff/tournaments/${id}/competition`)
+  await page.goto(`/staff/tournaments/${id}/brackets`)
   await openMatch(page, athleteA)
   await expect(page.getByRole('timer')).toHaveCount(0)
   const confirmHelp = page.getByRole('group', { name: 'Confirmar resultado', exact: true })
@@ -298,7 +298,7 @@ test('audience sees the match duration run, freeze after confirmation and refres
   const audience = await browser.newContext({ baseURL: 'http://localhost:5174', viewport: { width: 1280, height: 720 }, locale: 'pt-BR' })
   const guest = await audience.newPage()
   const openAudienceMatch = async (target: Page, round = /Rodada 1/) => {
-    await target.goto(`/tournaments/${id}?view=qualification&modality=longsword`)
+    await target.goto(`/tournaments/${id}?view=qualification&discipline=longsword`)
     await target.getByRole('button', { name: round }).click()
     await target.getByRole('button', { name: new RegExp(athleteA) }).first().click()
   }
@@ -309,10 +309,10 @@ test('audience sees the match duration run, freeze after confirmation and refres
   await expect(guest.locator('.bc-match-timing')).toHaveCount(0)
 
   await signIn(page)
-  await page.goto(`/staff/tournaments/${id}/competition`)
+  await page.goto(`/staff/tournaments/${id}/brackets`)
   await openMatch(page, athleteA)
   await page.getByRole('button', { name: 'Iniciar luta' }).click()
-  await expect(page.locator('.bc-detail').getByText('Em andamento', { exact: true })).toBeVisible()
+  await expect(page.locator('.bc-match-header').getByText('Em andamento', { exact: true })).toBeVisible()
 
   await openAudienceMatch(guest)
   await expect(guest.locator('.bc-match-timing')).toBeVisible()
@@ -353,15 +353,15 @@ test('provisional saves persist scoring and every zero-point action across reloa
   const { id, path, body } = await createDiscipline(request, token, 'E2E Provisional Mixed Actions', 'e2e-provisional-mixed-actions')
   const { match, names } = await openPublishedMatch(request, token, path, body.revision)
   await signIn(page)
-  await page.goto(`/staff/tournaments/${id}/competition`)
+  await page.goto(`/staff/tournaments/${id}/brackets`)
   await openMatch(page, names[match.a])
-  await expect(page).toHaveURL(new RegExp(`/competition/matches/${match.id}`))
+  await expect(page).toHaveURL(new RegExp(`/brackets/matches/${match.id}`))
   await page.getByRole('button', { name: 'Iniciar luta', exact: true }).click()
   await expect(page.getByRole('timer')).toBeVisible()
   await page.getByRole('button', { name: 'Cabeça +3', exact: true }).first().click()
   for (const name of ['Double', 'Afterblow', 'Inconclusivo', 'Ringout']) await page.getByRole('button', { name, exact: true }).click()
   const expectedKinds = ['head', 'double', 'afterblow', 'inconclusive', 'ringout']
-  await page.route('**/competition/longsword/actions', route => {
+  await page.route('**/brackets/longsword/actions', route => {
     if (route.request().postDataJSON()?.action !== 'save_match') return route.continue()
     return route.fulfill({ status: 500, contentType: 'text/plain', body: 'Internal Server Error' })
   })
@@ -386,7 +386,7 @@ test('provisional saves persist scoring and every zero-point action across reloa
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
   await capture(page, testInfo, '07-save-failure-visible-phone')
   await page.setViewportSize(desktopViewport)
-  await page.unroute('**/competition/longsword/actions')
+  await page.unroute('**/brackets/longsword/actions')
   const saveResponse = page.waitForResponse(response => response.url().endsWith(`${path}/actions`) && response.request().postDataJSON()?.action === 'save_match')
   await page.getByRole('button', { name: 'Tentar salvar novamente', exact: true }).click()
   expect((await saveResponse).ok()).toBeTruthy()
@@ -398,9 +398,9 @@ test('provisional saves persist scoring and every zero-point action across reloa
   expect(current.match.score_b).toBe(0)
   expect(current.match.confirmed).toBe(false)
   expect(current.match.finished_at).toBeNull()
-  expect(current.competition.standings.every((row: { fights: number }) => row.fights === 0)).toBeTruthy()
+  expect(current.bracket.standings.every((row: { fights: number }) => row.fights === 0)).toBeTruthy()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
   await expect(page.locator('.bc-score-side.bc-side-a strong')).toHaveText('3')
   await expect(page.getByText('5 de 7 assaltos', { exact: true })).toBeVisible()
   await expect(page.getByRole('table', { name: 'Registro da luta' }).getByRole('row')).toHaveCount(6)
@@ -410,7 +410,7 @@ test('provisional saves persist scoring and every zero-point action across reloa
   try {
     await audience.addInitScript(() => localStorage.setItem('registrationLanguage', 'pt'))
     const guest = await audience.newPage()
-    await guest.goto(`/tournaments/${id}/matches/${match.id}?modality=longsword`)
+    await guest.goto(`/tournaments/${id}/matches/${match.id}?discipline=longsword`)
     await expect(guest.locator('.bc-score-side.bc-side-a strong')).toHaveText('3')
     await expect(guest.getByRole('table', { name: 'Registro da luta' }).getByRole('row')).toHaveCount(6)
     await expect(guest.getByText('Placar provisório', { exact: true })).toBeVisible()
@@ -427,25 +427,25 @@ test('provisional saves persist scoring and every zero-point action across reloa
   expect(current.match.confirmed).toBe(false)
 })
 
-test('returning from match details uses the previous competition history and restores its scroll position', async ({ page, request }, testInfo) => {
+test('returning from match details uses the previous bracket history and restores its scroll position', async ({ page, request }, testInfo) => {
   const token = await staffToken(request)
   const { id, path, body } = await createDiscipline(request, token, 'E2E Match Return Position', 'e2e-match-return-position')
   const { match, names } = await openPublishedMatch(request, token, path, body.revision)
   await signIn(page)
-  await page.goto(`/staff/tournaments/${id}/competition?modality=longsword`)
+  await page.goto(`/staff/tournaments/${id}/brackets?discipline=longsword`)
   const card = page.getByRole('button', { name: new RegExp(names[match.a]) }).first()
   await card.scrollIntoViewIfNeeded()
   const previousScroll = await page.evaluate(() => scrollY)
   expect(previousScroll).toBeGreaterThan(0)
   await card.click()
-  await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
-  await page.getByRole('button', { name: 'Voltar à competição', exact: true }).click()
-  await expect(page).toHaveURL(`/staff/tournaments/${id}/competition?modality=longsword`)
+  await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
+  await page.getByRole('button', { name: 'Voltar às chaves', exact: true }).click()
+  await expect(page).toHaveURL(`/staff/tournaments/${id}/brackets?discipline=longsword`)
   await expect(card).toBeInViewport()
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(previousScroll - 40)
-  await capture(page, testInfo, '10-return-to-competition-scroll-position')
+  await capture(page, testInfo, '10-return-to-bracket-scroll-position')
   await page.goForward()
-  await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
 })
 
 test('match action feedback uses floating themed toasts that dismiss automatically', async ({ page, request }, testInfo) => {
@@ -453,16 +453,20 @@ test('match action feedback uses floating themed toasts that dismiss automatical
   const { id, path, body } = await createDiscipline(request, token, 'E2E Match Action Feedback', 'e2e-match-action-feedback')
   const { match } = await openPublishedMatch(request, token, path, body.revision)
   await signIn(page)
-  await page.goto(`/staff/tournaments/${id}/competition/matches/${match.id}?modality=longsword`)
-  await expect(page.getByRole('heading', { name: 'Detalhes da luta' })).toBeVisible()
+  await page.goto(`/staff/tournaments/${id}/brackets/matches/${match.id}?discipline=longsword`)
+  await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
   await page.getByRole('button', { name: 'Iniciar luta', exact: true }).click()
   await expect(page.getByRole('timer')).toBeVisible()
   await page.getByRole('button', { name: 'Cabeça +3', exact: true }).first().click()
+  const liveScore = page.getByRole('status', { name: 'Placar da luta', exact: true })
+  await expect(liveScore).toHaveText('3:0')
+  await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Salvar placar provisório', exact: true }).click()
   const saved = page.getByText('Placar provisório salvo.', { exact: true })
   await expect(saved).toBeInViewport()
   await page.locator('.bc-detail-commands-body').evaluate(element => { element.scrollTop = element.scrollHeight })
   await expect(saved).toBeInViewport()
+  await expect(liveScore).toBeInViewport()
   await saved.hover()
   await capture(page, testInfo, '11-success-toast-light-theme')
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark' })

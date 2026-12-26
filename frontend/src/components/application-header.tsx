@@ -10,6 +10,7 @@ import guildLogo from "@/components/assets/guild-logo.png";
 import { routes } from "@/routes";
 
 type Props = {
+  compact?: boolean;
   language: AppLanguage;
   onLanguageChange: (language: AppLanguage) => void;
   navigation: ReactNode;
@@ -32,7 +33,7 @@ const languages = [
   { value: "en", name: "English", lang: "en" },
 ] as const;
 
-export function ApplicationHeader({ language, onLanguageChange, navigation, routeKey, account }: Props) {
+export function ApplicationHeader({ language, onLanguageChange, navigation, routeKey, account, compact = false }: Props) {
   const { t } = useTranslation(["header", "common"]);
   const { appearance, changeAppearance } = useAppearance();
   const [panel, setPanel] = useState<{ name: Panel; routeKey: string } | null>(null);
@@ -84,19 +85,26 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
   }
 
   return (
-    <header className="application-header" ref={header}>
+    <header className={`application-header${compact ? " application-header-compact" : ""}`} ref={header}>
       <div className="application-header-inner">
-        <NavLink className="application-brand" to={account ? routes.home : routes.tournaments} aria-label="Karlbrüder" end>
+        {!compact && <NavLink className="application-brand" to={account ? routes.home : routes.tournaments} aria-label="Karlbrüder" end>
           <img src={guildLogo} alt="" width="174" />
-        </NavLink>
-        <div className="application-navigation" data-panel="navigation">
+        </NavLink>}
+        {!compact && <div className="application-navigation" data-panel="navigation">
           <button className="header-icon-button application-menu-button" type="button" aria-label={t("navigationMenu")} aria-expanded={open === "navigation"} aria-controls={`${prefix}-navigation`} onClick={() => toggle("navigation")}>
             <HeaderIcon name="menu" />
           </button>
           <nav className="application-navigation-content" id={`${prefix}-navigation`} aria-label={t("mainNavigation")}>
             {navigation}
           </nav>
-        </div>
+        </div>}
+        <details className="application-utilities" open={compact ? undefined : true} onKeyDown={event => {
+          if (compact && event.key === "Escape" && !open) {
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+          }
+        }}>
+          <summary hidden={!compact} className="header-icon-button" aria-label={t("utilities")} title={t("utilities")}><HeaderIcon name="settings" /></summary>
         <div className="application-tools">
           <div data-panel="appearance">
             <button
@@ -185,6 +193,7 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
             </div>
           )}
         </div>
+        </details>
       </div>
     </header>
   );

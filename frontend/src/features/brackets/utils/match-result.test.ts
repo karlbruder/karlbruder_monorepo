@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { matchResult } from "@/features/brackets/utils/match-result";
-import type { Penalty } from "@/features/brackets/api/competition";
+import type { Penalty } from "@/features/brackets/api/bracket";
 
 const match = {
   id: 1,

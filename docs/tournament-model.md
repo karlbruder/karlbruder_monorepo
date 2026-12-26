@@ -33,7 +33,7 @@ In this example, four athletes fight two matches in qualification round one. A a
 
 One discipline has at most one bracket. Staff can choose Swiss qualification alone, round-robin finals alone, or both in that order. The current engine uses four finalists. It has no configurable third regular phase such as semifinals.
 
-A bracket can have up to five [phase records](../backend/app/tournaments/models/phase.py): qualification, finals, qualification ties, final ties and tag ties. A phase appears when staff generate its first round. Monomachia does not generate qualification tie-break matches. See the [shared vocabulary](../specs/taxonomy.md#application-vocabulary).
+A bracket can have up to five [phase records](../backend/app/tournaments/brackets/models/phase.py): qualification, finals, qualification ties, final ties and tag ties. A phase appears when staff generate its first round. Monomachia does not generate qualification tie-break matches. See the [shared vocabulary](../specs/taxonomy.md#application-vocabulary).
 
 Only Swiss qualification uses the configurable round target. Suppose staff start with seven rounds, revise the target to six and end qualification after five.
 
@@ -47,12 +47,48 @@ Before the first draw the planned count is empty. The current target is also emp
 
 ## Current model
 
-The graphs cover all 33 [tournament models](../backend/app/tournaments/models). Solid arrows point from a referenced record to a record that references it. Repeated nodes connect the graphs. Dotted arrows show application relationships without a foreign key. Karlmart owns commerce records and core owns stored and archived files.
+The graphs cover the tournament models. They live in [tournaments](../backend/app/tournaments/models), [configuration](../backend/app/tournaments/configuration/models), [brackets](../backend/app/tournaments/brackets/models), [offerings](../backend/app/tournaments/offerings/models), [payments](../backend/app/tournaments/payments/models), and [registrations](../backend/app/tournaments/registrations/models). Dashed boundaries show model ownership, not database schemas. Karlmart owns commerce records and core owns stored and archived files.
+
+Solid arrows point from a referenced record to a record that references it. Repeated nodes connect the graphs. Dotted arrows show application relationships without a foreign key.
 
 ### Event, registration and evidence
 
 ```mermaid
 flowchart TD
+  subgraph core1["Core files"]
+    StoredFile
+    ArchivedFile
+  end
+  subgraph root1["Tournament root"]
+    Tournament
+  end
+  subgraph configuration1["Configuration"]
+    TournamentDocument
+    TournamentDocumentVersion
+    TournamentDiscipline
+    TournamentTag
+  end
+  subgraph offerings1["Offerings"]
+    TournamentProduct
+    TournamentProductDiscipline
+  end
+  subgraph registrations1["Registrations"]
+    TournamentRegistration
+    TournamentDisciplineEntry
+    RegistrationAcceptance
+    TournamentRegistrationDocument
+    RegistrationTag
+  end
+  subgraph payments1["Tournament payments"]
+    TournamentPaymentSettings
+  end
+  style core1 stroke-dasharray: 5 5
+  style root1 stroke-dasharray: 5 5
+  style configuration1 stroke-dasharray: 5 5
+  style offerings1 stroke-dasharray: 5 5
+  style registrations1 stroke-dasharray: 5 5
+  style payments1 stroke-dasharray: 5 5
+
   StoredFile --> ArchivedFile
   ArchivedFile -->|cover| Tournament
   Tournament --> TournamentDocument
@@ -75,12 +111,38 @@ flowchart TD
   Tournament --> TournamentPaymentSettings
 ```
 
-An offering links a product to one event and says whether it consumes capacity. Registration holds the participant's details and status. Each discipline entry has its own status. A registration with any waitlisted entry shows waitlist in the overall summary. Tags are scoped to the same tournament through both references. An event document has archived versions. A participant upload is a guardian form or payment proof. The two kinds of document have different owners and audiences.
+An offering links a product to one event and says whether it consumes capacity. Registration holds the participant's details and status. Each discipline entry has its own status. A registration with any waitlisted entry shows waitlist in the overall summary. Registration tags use composite foreign keys to keep the registration and tag in the same tournament. An event document has archived versions. A participant upload is a guardian form or payment proof. The two kinds of document have different owners and audiences.
 
 ### Purchases, upgrades and receipts
 
 ```mermaid
 flowchart LR
+  subgraph karlmart2["Karlmart"]
+    Product
+    Price
+    Order
+    OrderItem
+    Payment
+    Refund
+  end
+  subgraph offerings2["Offerings"]
+    TournamentProduct
+  end
+  subgraph registrations2["Registrations"]
+    TournamentRegistration
+    RegistrationUpgradeRequest
+    RegistrationUpgradeEvent
+    TournamentRegistrationDocument
+  end
+  subgraph payments2["Tournament payments"]
+    PaymentProofReview
+    PaymentProofPayment
+  end
+  style karlmart2 stroke-dasharray: 5 5
+  style offerings2 stroke-dasharray: 5 5
+  style registrations2 stroke-dasharray: 5 5
+  style payments2 stroke-dasharray: 5 5
+
   Product --> TournamentProduct
   Product --> Price
   Price --> OrderItem
@@ -103,10 +165,43 @@ flowchart LR
 
 The original purchase, current offering and upgrade history answer different questions. A review decides one proof. A payment records money received. An upgrade event can record a discount. Registration cancellation, financial refund and withdrawal during a match are three separate actions.
 
-### Competition
+### Bracket
 
 ```mermaid
 flowchart TD
+  subgraph root3["Tournament root"]
+    Tournament
+  end
+  subgraph configuration3["Configuration"]
+    TournamentBracketSettings
+    TournamentDiscipline
+    TournamentDisciplineRules
+    Discipline
+    TournamentTag
+    TournamentArena
+  end
+  subgraph registrations3["Registrations"]
+    TournamentDisciplineEntry
+  end
+  subgraph brackets3["Brackets"]
+    Bracket
+    Competitor
+    Phase
+    Round
+    SwissPlanPairing
+    Match
+    MatchExchange
+    Penalty
+    TieBreak
+    TieBreakMatch
+    TieBreakPlacement
+    RoundArena
+  end
+  style root3 stroke-dasharray: 5 5
+  style configuration3 stroke-dasharray: 5 5
+  style registrations3 stroke-dasharray: 5 5
+  style brackets3 stroke-dasharray: 5 5
+
   Tournament --> TournamentBracketSettings
   Tournament --> TournamentDiscipline
   TournamentDiscipline --> TournamentDisciplineRules
@@ -120,7 +215,7 @@ flowchart TD
   Competitor -->|A and optional B| SwissPlanPairing
   Competitor -->|optional bye| Round
   Round --> Match
-  Competitor -->|A, B and optional first blood| Match
+  Competitor -->|A and B| Match
   Match --> MatchExchange
   Competitor --> Penalty
   Match -->|optional| Penalty
@@ -145,7 +240,7 @@ flowchart TD
 - **Round** holds the draw audit, optional bye, publication and closure flags, and published scoring settings. The service selects competitors from the bracket for matches and byes.
 - **RoundArena** preserves the selected Arena and judge for that round. An assigned match references it through `round_arena_id`. Staff see the Arena number. Unassigned matches have no Arena reference.
 - **Match** uses its integer ID for scoring. Its `display_order` keeps a replacement pairing in its intended slot even when it has a newer ID than the next match.
-- **MatchExchange** records each action. The match stores scores, first blood, confirmation and outcome. Standings are calculated. Final publication writes positions on competitors.
+- **MatchExchange** records each action. The match stores scores, confirmation and outcome. First blood is derived from the exchanges. Standings are calculated. Final publication writes positions on competitors.
 - **Penalty** records one warning or card for a competitor. A match penalty references its match. An outside-match red card references its phase. An outside-match black card has neither reference. Yellow and red cards have a deduction from one to three. Staff can edit the deduction and optional penalty reason or delete the record. Each penalty stores the time it was issued, filled in at creation when none is given. The issuing user ID is stored without a foreign key.
 - **TieBreak** records a deciding set for a bracket and phase. A tag reference identifies a tag award. A previous set reference and set number link repeated rounds. **TieBreakMatch** associates existing matches with a set without adding a tie-break reference to Match. **TieBreakPlacement** stores each competitor and position in a confirmed staff order. The model can support qualification ties in future formats. Monomachia qualification cuts use score difference, first bloods and age instead of extra matches.
 
@@ -172,11 +267,11 @@ A guild can price one, two and three disciplines at R$ 50, R$ 200 and R$ 500 by 
 
 ### Sporting responsibilities
 
-[Staff actions](../backend/app/tournaments/services/competition_actions.py) coordinate changes. [Viewer projections](../backend/app/tournaments/services/competition_views.py) control what each audience sees. [Scoring](../backend/app/tournaments/services/match_scoring.py) and [standings](../backend/app/tournaments/services/standings.py) apply sporting rules. The [store](../backend/app/tournaments/services/competition_store.py) reuses existing phases, rounds, matches and exchange positions. Editing a video preserves their identifiers.
+[Staff actions](../backend/app/tournaments/brackets/services/actions.py) coordinate changes. [Roster](../backend/app/tournaments/brackets/services/roster), [pairing](../backend/app/tournaments/brackets/services/pairing), [phases](../backend/app/tournaments/brackets/services/phases), and [matches](../backend/app/tournaments/brackets/services/matches) own their respective workflows. [Viewer projections](../backend/app/tournaments/brackets/services/views.py) control what each audience sees. [Scoring](../backend/app/tournaments/brackets/services/matches/scoring.py) and [standings](../backend/app/tournaments/brackets/services/standings.py) apply sporting rules. The [store](../backend/app/tournaments/brackets/services/store.py) reuses existing phases, rounds, matches and exchange positions. Editing a video preserves their identifiers.
 
 | Owner | Responsibility |
 | --- | --- |
-| Tournament | Shared event details, registration window and Arena defaults. The internal start timestamp is reserved for a future staff action. |
+| Tournament | Shared event details, registration window and Arena defaults. |
 | Tournament bracket settings | One set of phase formats and club preferences for all disciplines. Both club preferences start disabled. The planned tournament-wide repeat-free pairing switch defaults to on. It is still missing from the model. See [TC-031](../specs/tournaments/competition.md#swiss-pairings-and-club-preferences). |
 | Tournament discipline rules | Scoring, duration and exchange limits for one discipline, including phase overrides. |
 | Tournament discipline | Capacity for one discipline. A finite positive capacity supplies the Swiss default. Unlimited capacity requires an explicit round target. |
@@ -192,8 +287,12 @@ Each new tournament needs at least one discipline. Its capacity limits both conf
 
 ### Migration boundary
 
-The [bracket revision](../backend/alembic/versions/20261223_160342_2d355ecd192f_add_tournament_brackets.py) follows revision `7413b618a82b`. It replaced the unpublished engine revision. Use a fresh disposable database for local branch testing under the [migration rules](database-migrations.md).
+Moving the models into their owning packages did not change the database schema.
+The [cleanup revision](../backend/alembic/versions/20261226_002708_f868c4083fb3_drop_unused_tournament_competition_.py)
+drops the unused `tournaments.competition_started_at` column.
 
-**Existing events require manual setup.** The revision drops the old discipline text and tournament capacity. It does not infer discipline configuration, offering choices, entries or attendance. Before resuming registrations, the operator must configure Monomachia longsword, its capacity and competitive offerings, restore entries with their existing seat outcomes and verify totals. Leave exempt passes without entries. No automatic data migration is included.
+The earlier [bracket revision](../backend/alembic/versions/20261223_160342_2d355ecd192f_add_tournament_brackets.py) follows revision `7413b618a82b`. It replaced the unpublished engine revision. Use a fresh disposable database for local branch testing under the [migration rules](database-migrations.md).
+
+**Events affected by that bracket revision require manual setup.** The revision drops the old discipline text and tournament capacity. It does not infer discipline configuration, offering choices, entries or attendance. Before resuming registrations, the operator must configure Monomachia longsword, its capacity and competitive offerings, restore entries with their existing seat outcomes and verify totals. Leave exempt passes without entries. No automatic data migration is included.
 
 Participant selection of multiple disciplines, mixed waitlist outcomes in the UI, package administration and [changes to selected disciplines on upgrade](../specs/tournaments/catalog.md#deferred-questions) remain deferred. The single-discipline path uses the same associations and seat checks.

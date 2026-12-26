@@ -16,7 +16,7 @@ export type BracketArena = {
   judge_name: string;
 };
 
-export type BracketModality =
+export type DisciplineSlug =
   | "longsword"
   | "sabre"
   | "rapier"
@@ -38,16 +38,16 @@ export type BracketPoints = Record<BracketRegion, number>;
 export type BracketSettings = {
   avoid_club_opponents?: boolean;
   avoid_club_judges?: boolean;
-  modalities: { competitor_capacity?: number | null; max_exchanges_per_match?: number; control_points?: number;
+  disciplines: { competitor_capacity?: number | null; max_exchanges_per_match?: number; control_points?: number;
     max_exchanges_per_match_by_phase?: Partial<Record<"qualification" | "finals" | "qualification_ties" | "final_ties", number>>;
-    modality: BracketModality; points: BracketPoints; match_time_limit_seconds?: number }[];
+    discipline: DisciplineSlug; points: BracketPoints; match_time_limit_seconds?: number }[];
   qualification_format: BracketFormat | "none";
   finals_format: BracketFormat | "none";
   scoring?: BracketScoring;
   arenas?: BracketArena[];
 };
 
-export const modalityLabelKeys = {
+export const disciplineLabelKeys = {
   longsword: "longsword",
   sabre: "sabre",
   rapier: "rapier",
@@ -59,7 +59,7 @@ export const modalityLabelKeys = {
 
 export type DisciplineCapacity = {
   id: number;
-  discipline: BracketModality;
+  discipline: DisciplineSlug;
   capacity: number | null;
   occupied: number;
 };

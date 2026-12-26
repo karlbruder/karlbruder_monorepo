@@ -97,7 +97,7 @@ export function StaffTournamentDetailRoute() {
           <p>
             <Link
               className="st-manage-matches"
-              to={routes.staffTournamentCompetitionHref(tournamentId)}
+              to={routes.staffTournamentBracketHref(tournamentId)}
             >
               <span className="st-manage-matches-icon">
                 <StaffListIcon name="swords" />

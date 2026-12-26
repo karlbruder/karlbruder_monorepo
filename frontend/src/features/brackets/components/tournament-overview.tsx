@@ -2,21 +2,21 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import {
-  getCompetition,
+  getBracket,
   getPolicyDocuments,
   getAdditionalDocuments,
   getDocumentBlob,
   type Overview,
   type TournamentDocument,
-} from "@/features/brackets/api/competition";
+} from "@/features/brackets/api/bracket";
 import { TournamentCover } from "@/features/brackets/components/tournament-cover";
-import { competitionAreas, modalityLabels, type Tab } from "@/features/brackets/utils/competition-view";
-import { PUBLIC_COMPETITION_REFRESH_INTERVAL_MS } from "@/features/brackets/hooks/use-competition";
+import { bracketAreas, disciplineLabels, type Tab } from "@/features/brackets/utils/bracket-view";
+import { PUBLIC_BRACKET_REFRESH_INTERVAL_MS } from "@/features/brackets/hooks/use-bracket";
 import { useOpenFetchedBlob } from "@/hooks/use-open-fetched-blob";
 import { routes } from "@/routes";
 
 function DocumentLink({ id, doc, account }: { id: number; doc: TournamentDocument; account?: string }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const document = useOpenFetchedBlob();
 
   return (
@@ -52,7 +52,7 @@ export function TournamentOverview({
   canManage: boolean;
   onOpen: (tab: Tab) => void;
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const policy = useQuery({
     queryKey: ["bc-policy-documents", t.id, viewerKey],
     queryFn: ({ signal }) => getPolicyDocuments(t.id, signal),
@@ -63,20 +63,20 @@ export function TournamentOverview({
     enabled: !!account,
   });
   const results = useQueries({
-    queries: t.modalities.map(modality => ({
-      queryKey: ["competition", t.id, modality.modality, viewerKey, "public"],
-      queryFn: ({ signal }: { signal: AbortSignal }) => getCompetition(t.id, modality.modality, signal),
-      refetchInterval: PUBLIC_COMPETITION_REFRESH_INTERVAL_MS,
+    queries: t.disciplines.map(discipline => ({
+      queryKey: ["bracket", t.id, discipline.discipline, viewerKey, "public"],
+      queryFn: ({ signal }: { signal: AbortSignal }) => getBracket(t.id, discipline.discipline, signal),
+      refetchInterval: PUBLIC_BRACKET_REFRESH_INTERVAL_MS,
     })),
   });
   const docs = [
     ...Object.entries(policy.data ?? {}).filter(([purpose]) => purpose === "rules").map(([, doc]) => ({ ...doc, purpose: "rules" as const })),
     ...(additional.data ?? []),
   ];
-  const published = t.modalities.flatMap((modality, index) => {
+  const published = t.disciplines.flatMap((discipline, index) => {
     const data = results[index]?.data;
     return data?.state.completed
-      ? [{ label: modalityLabels[modality.modality] ? tr(modalityLabels[modality.modality]) : modality.modality, rows: data.final_standings.slice(0, 3) }]
+      ? [{ label: disciplineLabels[discipline.discipline] ? tr(disciplineLabels[discipline.discipline]) : discipline.discipline, rows: data.final_standings.slice(0, 3) }]
       : [];
   });
 
@@ -131,8 +131,8 @@ export function TournamentOverview({
         </section>
       </div>
       <aside className="bc-stack bc-home-actions">
-        <h2>{tr("competitions")}</h2>
-        {competitionAreas.filter(area => area.id !== "manage" || canManage).map(area => (
+        <h2>{tr("brackets")}</h2>
+        {bracketAreas.filter(area => area.id !== "manage" || canManage).map(area => (
           <button key={area.id} type="button" className={`bc-area bc-area-${area.id} ${area.id === "manage" ? "bc-area-admin" : ""}`} onClick={() => onOpen(area.id)}>
             <span className="bc-area-symbol" aria-hidden="true">{area.symbol}</span>
             <span>

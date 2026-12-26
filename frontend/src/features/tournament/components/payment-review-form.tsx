@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { modalityLabelKeys } from "@/features/tournament/types/bracket-settings";
+import { disciplineLabelKeys } from "@/features/tournament/types/bracket-settings";
 import { useTranslation } from "react-i18next";
 import { type TranslationKey } from "@/lib/i18n";
 import { useLanguage } from "@/hooks/use-language";
@@ -103,7 +103,7 @@ export function PaymentReviewForm({ detail, userId, reload }: {
     </div><aside className="review-card"><h2>{t("paymentReview")}</h2><dl>
       {fact("registrationFee", money(detail.registration_fee_amount))}{fact("paymentDeadline", detail.payment_due_at ? new Date(detail.payment_due_at).toLocaleString(locale) : null)}
       {detail.disciplines.map(({ id, discipline, capacity, occupied }) => <Fragment key={id}>
-        {detail.disciplines.length > 1 && <div><dt>{tStaff(modalityLabelKeys[discipline])}</dt><dd>{occupied} / {capacity ?? t("unlimited")}</dd></div>}
+        {detail.disciplines.length > 1 && <div><dt>{tStaff(disciplineLabelKeys[discipline])}</dt><dd>{occupied} / {capacity ?? t("unlimited")}</dd></div>}
         {detail.disciplines.length === 1 && <>{fact("occupiedSeats", occupied)}{fact("capacity", capacity ?? t("unlimited"))}</>}
       </Fragment>)}
     </dl>{additional ? <p>{t("reviewDoesNotChangeParticipation")}</p> : cancelled ? <p>{t("cancelledAfterReview")}</p> : <p>{t("capacityWillCheckedWhenSaving")}</p>}

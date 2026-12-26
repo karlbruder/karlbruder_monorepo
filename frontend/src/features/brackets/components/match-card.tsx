@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Match, Penalty, Round } from "@/features/brackets/api/competition";
+import type { Match, Penalty, Round } from "@/features/brackets/api/bracket";
 import { AthleteIdentity } from "@/features/brackets/components/athlete-identity";
 import { matchResult } from "@/features/brackets/utils/match-result";
 import { elapsedSeconds, formatSignedClock } from "@/features/brackets/utils/match-clock";
@@ -12,7 +12,7 @@ export function MatchCard({ match, names, clubs, penalties, onClick }: {
   penalties?: Penalty[];
   onClick: () => void;
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const status = match.confirmed ? "done" : match.exchanges.length || match.started_at ? "live" : "waiting";
   const result = matchResult(match, penalties);
   const winner = result?.kind === "win" ? result.side : null;
@@ -33,7 +33,7 @@ export function MatchCard({ match, names, clubs, penalties, onClick }: {
 }
 
 export function RoundCard({ round, onClick }: { round: Round; onClick: () => void }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const done = round.matches.filter(m => m.confirmed).length;
   const total = round.matches.length;
   const status = round.closed ? "done" : round.published ? "live" : "waiting";

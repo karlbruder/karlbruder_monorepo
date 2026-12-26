@@ -1,7 +1,7 @@
 # Shared payment records
 
 **Created**: 2026-11-04
-**Last updated**: 2026-11-15
+**Last updated**: 2026-12-25
 
 Payments owns generic financial facts in BRL:
 
@@ -24,6 +24,6 @@ These functions persist facts. They do not initiate or verify a bank transfer.
 Tournaments owns settings, proof reviews, and the link from an approved review to
 its payment. Its rules require a full refund and a deadline. Generic refunds do
 not impose tournament rules on other consumers. See the
-[tournament guide](../../tournaments/README.md#financial-evidence-records).
+[tournament guide](../../tournaments/README.md#code-and-persistence-boundaries).
 Financial commands, provider integration, other currencies, and membership billing
 are not implemented.

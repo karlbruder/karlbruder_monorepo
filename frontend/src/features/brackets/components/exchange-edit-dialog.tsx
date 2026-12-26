@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EditDialog } from "@/components/edit-dialog";
-import type { MatchExchange } from "@/features/brackets/api/competition";
+import type { MatchExchange } from "@/features/brackets/api/bracket";
 import { OffsetTimeInput } from "@/features/brackets/components/offset-time-input";
-import { exchangeKinds, isScorelessExchangeKind } from "@/features/brackets/utils/competition-view";
+import { exchangeKinds, isScorelessExchangeKind } from "@/features/brackets/utils/bracket-view";
 
 export function ExchangeEditDialog({ exchange, number, names, startedAt, busy, pointsFor, onApply, onClose }: {
   exchange: MatchExchange;
@@ -15,7 +15,7 @@ export function ExchangeEditDialog({ exchange, number, names, startedAt, busy, p
   onApply: (exchange: MatchExchange) => void;
   onClose: () => void;
 }) {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
   const [draft, setDraft] = useState(exchange);
   const scoring = !isScorelessExchangeKind(draft.kind);
   return <EditDialog title={t("editExchangeTitle", { number })} closeLabel={t("cancelExchangeEdit")} busy={busy} onClose={onClose}>

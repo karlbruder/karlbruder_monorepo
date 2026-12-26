@@ -8,46 +8,51 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import AuthenticatedUser, require_authenticated_user
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
-from app.tournaments.schemas import (
-    UpgradeRequestCreate, UpgradeRequestRead, UpgradeTargetRead,
-    PersonalRegistrationSummary,
-    TagRead,
-    TagSelection,
+from app.tournaments.configuration.services.catalog import load_visible_tournament
+from app.tournaments.payments.schemas import (
+    PaymentProofSubmitCreate,
+    PaymentProofUploadUrlCreate,
+    RegistrationPaymentInstructions,
+    RegistrationRefundCollectionRead,
+    RegistrationRefundObligationRead,
+    RegistrationRefundRead,
+)
+from app.tournaments.configuration.schemas.tournaments import TagRead, TagSelection
+from app.tournaments.schemas import PaymentProofDownloadUrlRead, PaymentProofUploadUrlRead
+from app.tournaments.registrations.schemas import (
     ParentalConsentFormDownloadUrlRead,
     ParentalConsentFormUploadUrlRead,
     ParentalConsentFormSubmitCreate,
-    PaymentProofDownloadUrlRead,
-    PaymentProofSubmitCreate,
-    PaymentProofUploadUrlRead,
-    PaymentProofUploadUrlCreate,
+    PersonalRegistrationSummary,
     RegistrationCreate,
     RegistrationDetails,
-    RegistrationPaymentInstructions,
     RegistrationRead,
-    RegistrationRefundRead,
-    RegistrationRefundObligationRead,
-    RegistrationRefundCollectionRead,
     StaffRegistrationRead,
+    UpgradeRequestCreate,
+    UpgradeRequestRead,
+    UpgradeTargetRead,
 )
-from app.tournaments.services import (
+from app.tournaments.payments.services.registration_payments import (
     create_registration_payment_proof_upload_url,
-    create_tournament_registration,
     read_registration_payment_instructions,
     read_registration_payment_proof_download,
-    read_tournament_registration_parental_consent_form_download,
     submit_registration_payment_proof,
-    load_visible_tournament,
 )
-from app.tournaments.services import registration_cancellations, registration_upgrades, tournament_tags
-from app.tournaments.services.tournament_registrations import build_tournament_registration_read
-from app.tournaments.services.tournament_registrations import (
+from app.tournaments.registrations.services import registration_cancellations, registration_upgrades
+from app.tournaments.configuration.services import tournament_tags
+from app.tournaments.registrations.services.tournament_registrations import (
+    build_tournament_registration_read,
+)
+from app.tournaments.registrations.services.tournament_registrations import (
+    create_tournament_registration,
     list_personal_registrations,
     list_tournament_registrations,
     read_tournament_registration,
+    read_tournament_registration_parental_consent_form_download,
     submit_registration_parental_consent_form,
     update_tournament_registration,
 )
-from app.tournaments.services.registration_documents import (
+from app.tournaments.registrations.services.registration_documents import (
     create_parental_consent_form_upload_url,
 )
 

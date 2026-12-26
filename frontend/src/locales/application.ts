@@ -37,7 +37,7 @@ export const applicationTranslations = {
       userAccounts: "Contas de usuários",
       changeRequests: "Solicitações de alteração",
     },
-    competitionRoute: {
+    bracketRoute: {
       loading: "Carregando...",
       invalidTournament: "Torneio inválido.",
       staffOnly: "Acesso restrito à administração.",
@@ -46,6 +46,7 @@ export const applicationTranslations = {
       appearance: "Aparência",
       language: "Idioma",
       account: "Minha conta",
+      utilities: "Preferências e conta",
       navigationMenu: "Menu de navegação",
       mainNavigation: "Navegação principal",
       light: "Claro",
@@ -68,8 +69,8 @@ export const applicationTranslations = {
       viewRegistration: "Acompanhar inscrição",
     },
     staffTournaments: {
-      competitionManagement: "Gestão de competições",
-      intro: "Crie eventos, organize inscrições e gerencie suas competições.",
+      tournamentManagement: "Gestão de torneios",
+      intro: "Crie eventos, organize inscrições e gerencie seus torneios.",
       createTournament: "Criar torneio",
       administration: "Administração",
       yourTournaments: "Torneios cadastrados",
@@ -193,7 +194,7 @@ export const applicationTranslations = {
       userAccounts: "User accounts",
       changeRequests: "Registration change requests",
     },
-    competitionRoute: {
+    bracketRoute: {
       loading: "Loading...",
       invalidTournament: "Invalid tournament.",
       staffOnly: "Access is restricted to staff.",
@@ -202,6 +203,7 @@ export const applicationTranslations = {
       appearance: "Appearance",
       language: "Language",
       account: "My account",
+      utilities: "Preferences and account",
       navigationMenu: "Navigation menu",
       mainNavigation: "Main navigation",
       light: "Light",
@@ -224,8 +226,8 @@ export const applicationTranslations = {
       viewRegistration: "View registration",
     },
     staffTournaments: {
-      competitionManagement: "Competition management",
-      intro: "Create events, organize registrations and manage competitions.",
+      tournamentManagement: "Tournament management",
+      intro: "Create events, organize registrations and manage tournaments.",
       createTournament: "Create tournament",
       administration: "Administration",
       yourTournaments: "Your tournaments",

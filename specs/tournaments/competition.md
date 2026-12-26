@@ -20,7 +20,7 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 | Concept | Meaning |
 | --- | --- |
 | Tournament / torneio | The event that hosts one or more disciplines. A tournament is a kind of competition. |
-| Bracket / chave | One discipline’s complete competition, including qualification, finals and any tie-breaks. See the [tournament hierarchy](../../docs/tournament-model.md#tournament-hierarchy). |
+| Bracket / chave | All phases for one discipline, including qualification, finals and any tie-breaks. See the [tournament hierarchy](../../docs/tournament-model.md#tournament-hierarchy). |
 | Phase / fase | A stage within a bracket, such as qualification or finals. |
 | Round / rodada | A numbered group of matches and any bye within a phase. |
 | Match / luta | A contest between two competitors in a round. |
@@ -42,6 +42,7 @@ Organizer and match staff describe duties. Any guild admin can perform either du
 - **TC-005:** For registration import, offer only registrations from the selected tournament with a confirmed place in the selected discipline and a current offering that consumes competitor capacity under [CAP-011](capacity-and-waitlist.md#rules). Recheck all three conditions at import, even when staff explicitly select an offering. Preparing or refreshing participants from eligible registrations must not duplicate the same source registration, delete absent entries or erase results. Show created, updated, unchanged and conflicting entries. Cancellations require an explicit participation change. Local display-name overrides must be explicit and must not be silently overwritten. Staff may add competitors after sporting rounds exist. New entries must not enter already published rounds automatically. A competitor who has not appeared in a published round stays off the public roster. Tournament edits lock when all disciplines have completed brackets under [CAT-008](catalog.md#rules). Removing a discipline, or clearing bracket settings, is rejected once that discipline already has a bracket.
 - **TC-006:** Staff may conduct a real tournament entirely with manual or external CSV participants, without platform accounts or registrations. Combine those sources with eligible registrations from the same tournament. Preserve separate athletes with identical names and clubs. Validate a complete batch before any writes. CSV accepts UTF-8, comma or semicolon separators, optional name/club header, and optional integer practice years from 0 to 100. Blank experience means unknown. A CSV row does not identify an existing athlete by name. Registration reimport deduplicates by source identity within the bracket. Competitors share their registration’s tags across disciplines. Unlinked manual and CSV competitors have no tags. Manual tag assignment to external competitors is deferred.
 - **TC-007:** Staff check attendance by building the active roster for round one from eligible registrations, CSV entries or manual additions. Registration confirmation alone does not put someone in a match. Roster selection never changes registration status or waives [guardian and identity checks](consent-and-privacy.md#rules). A separate attendance mark is deferred.
+- **TC-035:** The tournament configuration and bracket API use `disciplines` for discipline collections and `discipline` for each discipline slug. The staff registration import filter uses the `discipline` query parameter. Reject the old `modality` filter rather than returning an unfiltered roster. Bracket and match links use `discipline` to select the discipline.
 
 ### Arenas, organization and calls
 
@@ -176,10 +177,11 @@ Use the existing tournament as context. Manual entries, external CSV and eligibl
 - **TC-AC-033:** An interrupted match keeps its last score and exchanges. Staff and permitted viewers can distinguish its sporting outcome from a match that never started.
 - **TC-AC-034:** With 60 places and 55 confirmed registrations, selecting 40 athletes permits 20 manual additions. Selecting all 55 permits five. Neither choice changes registration status.
 - **TC-AC-035:** A new tournament starts with repeat-free pairing on and both club preferences off. Turn repeat-free pairing off and reload. Staff can generate or edit draws across disciplines without rematch approval. A generated draw avoids repeats when possible and otherwise minimizes them. Re-enable the setting and verify published rounds and club preferences stay unchanged.
+- **TC-AC-036:** Configure two disciplines with `disciplines` and `discipline` and read them back. Filter registration import by one `discipline` and confirm that a `modality` filter is rejected. Open a match link for the selected discipline.
 
 ## Feedback and exceptions
 
-Explain competition errors in the selected language, Portuguese or English. Distinguish a request for rematch permission from other conflicts. Show a safe fallback for unfamiliar errors. Leave exceptional outcomes pending under MONO-022 until staff resolve them.
+Explain bracket errors in the selected language, Portuguese or English. Distinguish a request for rematch permission from other conflicts. Show a safe fallback for unfamiliar errors. Leave exceptional outcomes pending under MONO-022 until staff resolve them.
 
 External correction notifications remain deferred under [RES-Q4](results.md#deferred-questions).
 

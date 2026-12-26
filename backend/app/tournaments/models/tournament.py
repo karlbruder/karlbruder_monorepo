@@ -23,9 +23,11 @@ from app.core.db.base import BaseModel
 from app.core.files.models import ArchivedFile
 
 if TYPE_CHECKING:
-    from .tournament_bracket_settings import TournamentBracketSettings
-    from .tournament_discipline import TournamentDiscipline
-    from app.tournaments.models.tournament_registration import TournamentRegistration
+    from app.tournaments.configuration.models import (
+        TournamentBracketSettings,
+        TournamentDiscipline,
+    )
+    from app.tournaments.registrations.models.tournament_registration import TournamentRegistration
 
 
 class Tournament(BaseModel):
@@ -56,9 +58,6 @@ class Tournament(BaseModel):
     is_internal: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
-    competition_started_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True)
-    )
     location: Mapped[str | None] = mapped_column(String(300))
     schedule: Mapped[str | None] = mapped_column(Text)
     equipment_requirements: Mapped[str | None] = mapped_column(Text)
@@ -79,7 +78,7 @@ class Tournament(BaseModel):
         ForeignKey("public.archived_files.id", ondelete="RESTRICT")
     )
 
-    sporting_settings: Mapped["TournamentBracketSettings | None"] = relationship(
+    bracket_settings: Mapped["TournamentBracketSettings | None"] = relationship(
         cascade="all, delete-orphan", passive_deletes=True
     )
     disciplines: Mapped[list["TournamentDiscipline"]] = relationship(

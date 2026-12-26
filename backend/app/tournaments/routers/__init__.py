@@ -3,11 +3,10 @@
 from fastapi import APIRouter
 
 from . import anonymous, authenticated, staff
-from . import bracket_competition, penalties
+from . import brackets
 
 router = APIRouter(tags=["tournaments"])
 for access_router in (staff.router, authenticated.router, anonymous.router):
     router.include_router(access_router)
 
-router.include_router(bracket_competition.router)
-router.include_router(penalties.router)
+router.include_router(brackets.router)

@@ -29,7 +29,7 @@ export function ScoringSettings({
   disabled = false,
   showControl = true,
 }: Props) {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
   const groupId = useId();
 
   const unsupportedMethod =

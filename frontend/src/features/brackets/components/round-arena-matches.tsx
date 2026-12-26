@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { type Match, type Round } from "@/features/brackets/api/competition";
+import { type Match, type Round } from "@/features/brackets/api/bracket";
 import "@/features/brackets/styles/round-arenas.css";
 
 export function RoundArenaMatches({
@@ -12,7 +12,7 @@ export function RoundArenaMatches({
   staff?: boolean;
   renderMatch: (match: Match) => ReactNode;
 }) {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
   const [filter, setFilter] = useState("all");
   const filterId = useId();
   const arenas = round.arenas ?? [];

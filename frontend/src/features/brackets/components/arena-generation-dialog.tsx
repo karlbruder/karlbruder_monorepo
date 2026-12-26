@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { competitionErrorKey } from "@/features/brackets/utils/competition-errors";
+import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import { EditDialog } from "@/components/edit-dialog";
-import { CompetitionRequestError, type CompetitionArena } from "@/features/brackets/api/competition";
+import { BracketRequestError, type BracketArena } from "@/features/brackets/api/bracket";
 import "@/features/brackets/styles/round-arenas.css";
 
 const arenaErrorKeys: Record<string, "arenaSelectionConflict" | "invalidArenaSelection" | "arenasNotConfigured" | "invalidArenaCount"> = {
@@ -23,7 +23,7 @@ export function ArenaGenerationDialog({
   onConfirm,
 }: {
   title: string;
-  arenas: CompetitionArena[];
+  arenas: BracketArena[];
   initialArenaNumbers: number[];
   matchCount?: number;
   batch?: boolean;
@@ -31,9 +31,9 @@ export function ArenaGenerationDialog({
   onClose: () => void;
   onConfirm: (arenaNumbers: number[]) => Promise<void>;
 }) {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
   const { t: tCommon } = useTranslation("common");
-  const { t: tErrors } = useTranslation("competitionErrors");
+  const { t: tErrors } = useTranslation("bracketErrors");
   const [numbers, setNumbers] = useState(() => initialArenaNumbers.filter(number => arenas.some(arena => arena.number === number)));
   const [error, setError] = useState<unknown>(null);
   const inFlight = useRef(false);
@@ -56,9 +56,9 @@ export function ArenaGenerationDialog({
     }
   }
 
-  const errorCode = error instanceof CompetitionRequestError ? error.code ?? "" : "";
+  const errorCode = error instanceof BracketRequestError ? error.code ?? "" : "";
   const arenaErrorKey = arenaErrorKeys[errorCode];
-  const errorMessage = arenaErrorKey ? t(arenaErrorKey) : tErrors(competitionErrorKey(error));
+  const errorMessage = arenaErrorKey ? t(arenaErrorKey) : tErrors(bracketErrorKey(error));
 
   return (
     <EditDialog title={title} closeLabel={tCommon("close")} busy={busy} onClose={onClose}>

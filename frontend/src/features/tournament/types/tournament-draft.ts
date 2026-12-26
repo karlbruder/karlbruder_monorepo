@@ -28,7 +28,7 @@ export type TournamentDraft = {
   refunds_allowed: boolean;
   avoid_club_opponents?: boolean;
   avoid_club_judges?: boolean;
-  modalities: BracketSettings["modalities"];
+  disciplines: BracketSettings["disciplines"];
   qualification_format: BracketSettings["qualification_format"];
   finals_format: BracketSettings["finals_format"];
   scoring: NonNullable<BracketSettings["scoring"]>;

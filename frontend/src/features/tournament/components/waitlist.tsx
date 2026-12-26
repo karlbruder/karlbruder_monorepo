@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { modalityLabelKeys } from "@/features/tournament/types/bracket-settings";
+import { disciplineLabelKeys } from "@/features/tournament/types/bracket-settings";
 import { useTranslation } from "react-i18next";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useState } from "react";
@@ -69,7 +69,7 @@ export function Waitlist({ userId, tournamentId }: Props) {
     {query.data && <>
       <div className="waitlist-facts">
         {query.data.disciplines.map(({ id, discipline, occupied, capacity }, _, all) => <Fragment key={id}>
-          <div><strong>{occupied}{capacity !== null && ` / ${capacity}`}</strong><span>{all.length > 1 && tStaff(modalityLabelKeys[discipline]) + " · "}{t("occupiedSeats")}</span></div>
+          <div><strong>{occupied}{capacity !== null && ` / ${capacity}`}</strong><span>{all.length > 1 && tStaff(disciplineLabelKeys[discipline]) + " · "}{t("occupiedSeats")}</span></div>
           <div><strong>{capacity === null ? t("unlimited") : Math.max(0, capacity - occupied)}</strong><span>{t("availableSeats")}</span></div>
         </Fragment>)}
         <div><strong>{query.data.registrations.length}</strong><span>{t("participantsWaiting")}</span></div>

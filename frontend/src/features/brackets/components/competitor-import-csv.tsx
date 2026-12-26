@@ -23,7 +23,7 @@ export function CompetitorImportCsv({
   onFile: (file: File | undefined) => void;
   onImport: () => void;
 }) {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
 
   return (
     <div className="bc-import-body">

@@ -18,3 +18,7 @@ class AuthenticationUnavailableException(AuthenticationError):
 class AdminAccessRequiredException(AuthenticationError):
     def __init__(self) -> None:
         super().__init__("Admin access required")
+
+
+class AccountEmailReadError(Exception):
+    """The current account has no usable delivery address or lookup failed."""

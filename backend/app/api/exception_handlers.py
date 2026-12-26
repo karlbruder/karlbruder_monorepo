@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
 from app.auth.exceptions import (
+    AccountEmailReadError,
     AdminAccessRequiredException,
     AuthenticationError,
     AuthenticationUnavailableException,
@@ -23,6 +24,10 @@ from app.karlmart.catalog.exceptions import (
     ProductNotFoundError,
 )
 from app.messaging.exceptions import (
+    MessageConflictError,
+    MessageError,
+    MessageNotFoundError,
+    MessageRejectedError,
     MessagingFileError,
     MessagingFileInvalidError,
     MessagingFileNotFoundError,
@@ -30,8 +35,6 @@ from app.messaging.exceptions import (
     MessagingFileTypeError,
 )
 from app.tournaments.exceptions import (
-    ParentalConsentFormNotAllowedError,
-    ParentalConsentFormRequiredError,
     RegistrationConflictError,
     RegistrationDocumentInvalidError,
     RegistrationDocumentTooLargeError,
@@ -40,10 +43,17 @@ from app.tournaments.exceptions import (
     RegistrationResourceNotFoundError,
     TournamentError,
 )
+from app.tournaments.registrations.exceptions import (
+    ParentalConsentFormNotAllowedError,
+    ParentalConsentFormRequiredError,
+)
 
 logger = logging.getLogger(__name__)
 
 _ERROR_STATUS = {
+    MessageRejectedError: 422,
+    MessageConflictError: 409,
+    MessageNotFoundError: 404,
     MessagingFileNotFoundError: 404,
     MessagingFileTooLargeError: 413,
     MessagingFileTypeError: 415,
@@ -79,10 +89,11 @@ def register_api_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(AuthenticationError)
     @app.exception_handler(CatalogError)
+    @app.exception_handler(MessageError)
     @app.exception_handler(MessagingFileError)
     @app.exception_handler(TournamentError)
     def handle_domain_error(
-        _request: Request, error: AuthenticationError | TournamentError | CatalogError | MessagingFileError
+        _request: Request, error: AuthenticationError | TournamentError | CatalogError | MessageError | MessagingFileError
     ) -> JSONResponse:
         headers = (
             {"WWW-Authenticate": "Bearer"}
@@ -93,6 +104,14 @@ def register_api_exception_handlers(app: FastAPI) -> None:
             status_code=_ERROR_STATUS[type(error)],
             content={"detail": str(error)},
             headers=headers,
+        )
+
+    @app.exception_handler(AccountEmailReadError)
+    def handle_account_email_error(
+        _request: Request, _error: AccountEmailReadError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=503, content={"detail": "Account emails unavailable"}
         )
 
     @app.exception_handler(FileStorageError)

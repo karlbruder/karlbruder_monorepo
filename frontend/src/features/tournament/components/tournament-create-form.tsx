@@ -26,20 +26,20 @@ type Props = {
   children?: ReactNode;
 };
 
-const createErrorKeys: Record<string, { namespace: "competition" | "staffTournament"; key: string }> = {
-  access_denied: { namespace: "competition", key: "accessDeniedStaff" },
-  invalid_file_size: { namespace: "competition", key: "invalidFileSize" },
-  invalid_file_name: { namespace: "competition", key: "invalidFileName" },
-  invalid_products: { namespace: "competition", key: "invalidProducts" },
-  product_unavailable: { namespace: "competition", key: "productUnavailable" },
-  unsupported_competition_format: { namespace: "competition", key: "selectSwissAndRoundRobin" },
-  unsupported_scoring_method: { namespace: "competition", key: "onlyCleanScoring" },
-  unsupported_control_points: { namespace: "competition", key: "selectControlPointsOfThree" },
+const createErrorKeys: Record<string, { namespace: "bracket" | "staffTournament"; key: string }> = {
+  access_denied: { namespace: "bracket", key: "accessDeniedStaff" },
+  invalid_file_size: { namespace: "bracket", key: "invalidFileSize" },
+  invalid_file_name: { namespace: "bracket", key: "invalidFileName" },
+  invalid_products: { namespace: "bracket", key: "invalidProducts" },
+  product_unavailable: { namespace: "bracket", key: "productUnavailable" },
+  unsupported_bracket_format: { namespace: "bracket", key: "selectSwissAndRoundRobin" },
+  unsupported_scoring_method: { namespace: "bracket", key: "onlyCleanScoring" },
+  unsupported_control_points: { namespace: "bracket", key: "selectControlPointsOfThree" },
   refunds_require_policy: { namespace: "staffTournament", key: "publishCancellationPolicyBeforeRefunds" },
   slug_in_use: { namespace: "staffTournament", key: "slugInUse" },
 };
 
-function fileError(file: File, allowedTypes: string[], t: TFunction<"competition">, label: string) {
+function fileError(file: File, allowedTypes: string[], t: TFunction<"bracket">, label: string) {
   if (!file.size || file.size > maxFileBytes) return t("fileTooLarge", { label });
   if ([...file.name].length > 255) return t("invalidFileName");
   if (!allowedTypes.includes(file.type)) return t("invalidFileFormat", { label });
@@ -51,7 +51,7 @@ export function TournamentCreateForm({
   onCancel,
   children,
 }: Props) {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
   const { t: tStaff } = useTranslation("staffTournament");
   const { t: tCommon } = useTranslation("common");
   const { t: tRegistration } = useTranslation("registration");
@@ -180,7 +180,7 @@ export function TournamentCreateForm({
         refunds_allowed: values.refundsAllowed,
         avoid_club_opponents: bracketSettings.avoid_club_opponents,
         avoid_club_judges: bracketSettings.avoid_club_judges,
-        modalities: withDisciplineCapacity(bracketSettings.modalities, participantCapacity),
+        disciplines: withDisciplineCapacity(bracketSettings.disciplines, participantCapacity),
         qualification_format: bracketSettings.qualification_format,
         finals_format: bracketSettings.finals_format,
         scoring,
@@ -209,7 +209,7 @@ export function TournamentCreateForm({
         <fieldset disabled={saving} className="staff-bracket-edit">
           <p>{tStaff("datesUseBrowserTimeZone", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}</p>
 
-          <StaffTournamentAdministrativeFields multipleDisciplines={(bracketSettings?.modalities.length ?? 0) > 1} values={values} onChange={setValues} />
+          <StaffTournamentAdministrativeFields multipleDisciplines={(bracketSettings?.disciplines.length ?? 0) > 1} values={values} onChange={setValues} />
 
           <StaffBracketSettings
             value={bracketSettings}

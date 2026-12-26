@@ -108,7 +108,7 @@ access across dedicated public and internal tournaments.
 
 The external-roster journey imports CSV athletes without registrations, preserves
 name and school homonyms after reload, and rejects an invalid file before import.
-See [competition scenarios](competition-scenarios.md) for additional cases and
+See [bracket scenarios](bracket-scenarios.md) for additional cases and
 [implementation gaps](../docs/implementation-gaps.md) for outstanding work.
 
 ## Maintaining feature seeds

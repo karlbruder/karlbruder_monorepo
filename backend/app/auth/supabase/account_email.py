@@ -7,7 +7,7 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.auth.account_email import AccountEmailReadError
+from app.auth.exceptions import AccountEmailReadError
 from app.core.mail import validate_email_address
 
 

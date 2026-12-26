@@ -30,7 +30,7 @@ export function StaffTournamentForm({
   saveSlotId?: string;
 }) {
   const { t } = useTranslation("staffTournament");
-  const { t: tCompetition } = useTranslation("competition");
+  const { t: tBracket } = useTranslation("bracket");
   const [originalBracketSettings] = useState<BracketSettings | null>(
     () => event.bracket_settings ?? null,
   );
@@ -39,10 +39,10 @@ export function StaffTournamentForm({
   );
   const [originalValues] = useState(() => staffTournamentFieldValuesFromEvent(event));
   const [values, setValues] = useState(originalValues);
-  const competitionSettingsChanged =
+  const bracketSettingsChanged =
     values.competitorCapacity !== originalValues.competitorCapacity ||
     JSON.stringify(bracketSettings) !== JSON.stringify(originalBracketSettings);
-  const validateCompetitionSettings = competitionSettingsChanged;
+  const validateBracketSettings = bracketSettingsChanged;
   const unsupportedScoring = !staffScoringIsSupported(bracketSettings);
 
   const [pending, setPending] = useState(false);
@@ -56,10 +56,10 @@ export function StaffTournamentForm({
   }, [saveSlotId]);
   const saveDisabled =
     pending
-    || (validateCompetitionSettings && (Boolean(bracketError) || unsupportedScoring));
+    || (validateBracketSettings && (Boolean(bracketError) || unsupportedScoring));
   const saveTitle =
-    validateCompetitionSettings && unsupportedScoring
-      ? tCompetition("unsupportedScoringFull")
+    validateBracketSettings && unsupportedScoring
+      ? tBracket("unsupportedScoringFull")
       : undefined;
   const saveBar = (
     <p className="staff-tournament-save">
@@ -80,9 +80,9 @@ export function StaffTournamentForm({
     e.preventDefault();
     if (inFlight.current) return;
     setSaved(false);
-    if (validateCompetitionSettings && bracketError) return;
-    if (validateCompetitionSettings && !staffScoringIsSupported(bracketSettings)) {
-      setError(tCompetition("unsupportedScoringFull"));
+    if (validateBracketSettings && bracketError) return;
+    if (validateBracketSettings && !staffScoringIsSupported(bracketSettings)) {
+      setError(tBracket("unsupportedScoringFull"));
       return;
     }
 
@@ -93,11 +93,11 @@ export function StaffTournamentForm({
 
     try {
       const payload = tournamentPayloadFromFields(values, originalValues, event);
-      if (bracketSettings && competitionSettingsChanged) {
+      if (bracketSettings && bracketSettingsChanged) {
         const capacity = values.competitorCapacity.trim();
         payload.bracket_settings = {
           ...bracketSettings,
-          modalities: withDisciplineCapacity(bracketSettings.modalities, capacity ? Number(capacity) : null),
+          disciplines: withDisciplineCapacity(bracketSettings.disciplines, capacity ? Number(capacity) : null),
         };
       }
       const saved = await saveStaffTournament(
@@ -128,7 +128,7 @@ export function StaffTournamentForm({
         {t("datesUseBrowserTimeZone", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}
       </p>
 
-      <StaffTournamentAdministrativeFields multipleDisciplines={(bracketSettings?.modalities.length ?? 0) > 1} values={values} onChange={setValues} />
+      <StaffTournamentAdministrativeFields multipleDisciplines={(bracketSettings?.disciplines.length ?? 0) > 1} values={values} onChange={setValues} />
 
       <StaffBracketSettings
         value={bracketSettings}

@@ -16,7 +16,7 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { captureSessionScope } from "@/lib/session-scope";
 
 export default function BracketsCreateRoute() {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
   const { t: tCommon } = useTranslation("common");
   const { t: tStaffNavigation } = useTranslation("staffNavigation");
   const navigate = useNavigate();

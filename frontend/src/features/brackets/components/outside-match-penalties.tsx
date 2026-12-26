@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Competition, Penalty, PenaltyColor, Phase } from "@/features/brackets/api/competition";
+import type { Bracket, Penalty, PenaltyColor, Phase } from "@/features/brackets/api/bracket";
 import { phaseKindForId } from "@/features/brackets/utils/penalty-effects";
-import { phaseLabel } from "@/features/brackets/utils/competition-view";
+import { phaseLabel } from "@/features/brackets/utils/bracket-view";
 import type { PenaltyChange } from "@/features/brackets/components/match-penalty-list";
 import { PenaltyEditDialog } from "@/features/brackets/components/penalty-edit-dialog";
 import { ActionTime } from "@/features/brackets/components/action-time";
@@ -14,11 +14,11 @@ export function OutsideMatchPenalties({
   busy,
   mutatePenalty,
 }: {
-  data: Competition;
+  data: Bracket;
   busy: boolean;
   mutatePenalty: (change: PenaltyChange) => Promise<unknown>;
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const { state } = data;
   const names = Object.fromEntries(state.participants.map(person => [person.id, person.name]));
   const outside = (state.penalties ?? []).filter(penalty => penalty.match_id == null);
@@ -119,7 +119,7 @@ function OutsidePenaltyRow({
   busy: boolean;
   mutatePenalty: (change: PenaltyChange) => Promise<unknown>;
 }) {
-  const { t: tr } = useTranslation("competition");
+  const { t: tr } = useTranslation("bracket");
   const [editing, setEditing] = useState(false);
   return (
     <div className={`bc-penalty-card bc-penalty-${penalty.color}`}>

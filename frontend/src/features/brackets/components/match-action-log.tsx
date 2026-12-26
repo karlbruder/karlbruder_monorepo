@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Match, MatchExchange, Penalty } from "@/features/brackets/api/competition";
+import type { Match, MatchExchange, Penalty } from "@/features/brackets/api/bracket";
 import { ActionTime } from "@/features/brackets/components/action-time";
 import { ExchangeEditDialog } from "@/features/brackets/components/exchange-edit-dialog";
 import { PenaltyEditDialog } from "@/features/brackets/components/penalty-edit-dialog";
 import type { PenaltyChange } from "@/features/brackets/components/match-penalty-list";
-import { exchangeKinds } from "@/features/brackets/utils/competition-view";
+import { exchangeKinds } from "@/features/brackets/utils/bracket-view";
 import { matchPenalties } from "@/features/brackets/utils/penalty-effects";
 import { parseInstant } from "@/features/brackets/utils/exchange-time";
 
@@ -25,7 +25,7 @@ export function MatchActionLog({ match, exchanges, names, penalties, staff, edit
   onRemove: (index: number) => void;
   mutatePenalty?: (change: PenaltyChange) => Promise<unknown>;
 }) {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
   const [editing, setEditing] = useState<LogEntry | null>(null);
   const entries: LogEntry[] = [
     ...exchanges.map((exchange, index): LogEntry => ({ type: "exchange", exchange, index, time: exchange.occurred_at })),

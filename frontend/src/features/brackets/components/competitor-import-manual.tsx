@@ -22,7 +22,7 @@ export function CompetitorImportManual({
   onExperienceChange: (value: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
 
   return (
     <form className="bc-import-body" onSubmit={onSubmit}>

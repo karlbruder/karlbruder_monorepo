@@ -1,7 +1,7 @@
 # Taxonomy
 
 **Created**: 2026-11-01
-**Last updated**: 2026-12-23
+**Last updated**: 2026-12-25
 
 These names are the shared vocabulary for the rest of the specifications.
 
@@ -27,7 +27,7 @@ These names are the shared vocabulary for the rest of the specifications.
 | Match | One contest between two competitors. Use *match* in English and *luta* in Portuguese. A source may call a match a *bout*. |
 | Exchange | One recorded action within a match. Use *exchange* in English and *assalto* in Portuguese. Every recorded exchange counts toward the limit, including doubles, afterblows, inconclusive actions and ringouts. |
 | Ruleset | Scoring, duration, and ending conditions for matches in a tournament discipline |
-| Bracket | The arrangement of phases, rounds, pairing, standings, and advancement for one tournament discipline |
+| Bracket | The arrangement of phases, rounds, pairing, standings, and advancement for one tournament discipline. Use *bracket* in English and *chave* in Portuguese. Do not name parts of a tournament *competition*, because the tournament is itself a competition |
 | Arena | A competition area with a required number and optional name. Use Arena in product copy. Matches are balanced across selected Arenas under [TC-008/009](tournaments/competition.md#arenas-organization-and-calls) |
 | Check-in | Staff verify who will compete while preparing the first-round roster. No separate attendance mark is required. |
 | Organizer / match staff | Operational functions of guild staff (admins). They do not introduce authorization roles or event-specific or match-specific grants |

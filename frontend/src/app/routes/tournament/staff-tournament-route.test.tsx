@@ -23,7 +23,7 @@ beforeEach(() => {
   fetchMock.mockReset().mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.endsWith("/policy-documents")) return json({});
     if (url.endsWith("/documents")) return json([]);
-    if (url.endsWith("/competition-cover")) return json({ url: null });
+    if (url.endsWith("/bracket-cover")) return json({ url: null });
     if (url.endsWith("/tags")) return json([]);
     if (url.includes("/products")) return json([]);
     if (init?.method === "DELETE") return json({ detail: "Tournament with registrations cannot be deleted" }, 409);
@@ -106,8 +106,11 @@ it("opens the saved tournament for document uploads after creating it", async ()
   fireEvent.click(screen.getByRole("button", { name: "Criar torneio" }));
   await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true));
   const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "POST")!;
-  expect(JSON.parse(init.body)).not.toHaveProperty("competitor_capacity");
-  expect(JSON.parse(init.body)).toMatchObject({ name: "New event", bracket_settings: { modalities: [{ competitor_capacity: 8 }] }, is_internal: false, refunds_allowed: false });
+  const payload = JSON.parse(init.body);
+  expect(payload).not.toHaveProperty("competitor_capacity");
+  expect(payload.bracket_settings).not.toHaveProperty("modalities");
+  expect(payload.bracket_settings.disciplines[0]).not.toHaveProperty("modality");
+  expect(payload).toMatchObject({ name: "New event", bracket_settings: { disciplines: [{ discipline: "longsword", competitor_capacity: 8 }] }, is_internal: false, refunds_allowed: false });
   await waitFor(() => expect(screen.getAllByRole("button", { name: "Enviar arquivo" })).toHaveLength(3));
 });
 it("publishes both policies independently and keeps the current file on a failed replacement", async () => {
@@ -476,7 +479,7 @@ it("removes a policy only after confirmation and leaves its upload action availa
 });
 
 it.each([
-  ["unsupported_competition_format", "Use Sistema suíço ou nenhuma fase de qualificação", "Use Swiss or no qualification"],
+  ["unsupported_bracket_format", "Use Sistema suíço ou nenhuma fase de qualificação", "Use Swiss or no qualification"],
   ["unsupported_scoring_method", "Apenas Ponto limpo", "Only clean scoring"],
   ["unsupported_control_points", "Informe um número inteiro não negativo", "Enter a nonnegative whole number"],
 ])("translates the %s validation code without displaying the server message", async (code, pt, en) => {
@@ -498,7 +501,7 @@ it.each([
 
 it("shows staff operations, products, tags, and administrative fields on tournament detail", async () => {
   render(tree("/staff/tournaments/1"));
-  expect(await screen.findByRole("link", { name: "Gerenciar lutas" })).toHaveAttribute("href", "/staff/tournaments/1/competition");
+  expect(await screen.findByRole("link", { name: "Gerenciar lutas" })).toHaveAttribute("href", "/staff/tournaments/1/brackets");
   expect(screen.getByRole("link", { name: "Gerenciar atletas" })).toHaveAttribute("href", "/staff/tournaments/1/athletes");
   expect(screen.getByRole("link", { name: "Comunicação" })).toHaveAttribute("href", "/staff/tournaments/1/messaging");
   expect(screen.getByRole("link", { name: "Lista de espera" })).toHaveAttribute("href", "/staff/tournaments/1/waitlist");
@@ -520,7 +523,7 @@ it("shows staff operations, products, tags, and administrative fields on tournam
 
 it("saves an administrative change without rewriting unchanged unsupported bracket settings", async () => {
   const unsupported = {
-    modalities: [{ modality: "longsword", points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 180 }],
+    disciplines: [{ discipline: "longsword", points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 180 }],
     qualification_format: "single_elimination",
     finals_format: "round_robin",
   };

@@ -9,9 +9,14 @@ from seeds.disciplines import seed_tournament, seed_offering
 from app.auth.models import User
 from app.karlmart.catalog.models import Price, Product
 from app.tournaments.models import TournamentPaymentSettings
-from app.tournaments.schemas import RegistrationCreate
-from app.tournaments.services.registration_acceptances import build_registration_acceptance_content, calculate_registration_acceptance_digest
-from app.tournaments.services.tournament_registrations import create_tournament_registration
+from app.tournaments.registrations.schemas import RegistrationCreate
+from app.tournaments.registrations.services.registration_acceptances import (
+    build_registration_acceptance_content,
+    calculate_registration_acceptance_digest,
+)
+from app.tournaments.registrations.services.tournament_registrations import (
+    create_tournament_registration,
+)
 
 
 def seed_payment_resubmission(session: Session, accounts: dict) -> dict:

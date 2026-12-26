@@ -16,9 +16,9 @@ it("shows discipline choices before any bracket configuration exists", async () 
   render(<LanguageProvider><Settings /></LanguageProvider>);
   expect(await screen.findByRole("checkbox", { name: "Espada longa" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Configurar chaveamento" })).not.toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "Formato da competição" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Formato das chaves" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("checkbox", { name: "Espada longa" }));
-  expect(screen.getByRole("heading", { name: "Formato da competição" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Formato das chaves" })).toBeInTheDocument();
   expect(screen.getByLabelText("Duração da luta (segundos)")).toHaveValue(180);
   const opponents = screen.getByLabelText("Evitar atletas do mesmo clube na primeira rodada");
   const judges = screen.getByLabelText("Evitar juízes do clube dos atletas");
@@ -29,9 +29,9 @@ it("shows discipline choices before any bracket configuration exists", async () 
   expect(judges).not.toBeChecked();
 });
 
-it("configures a positive match duration for an existing tournament modality", async () => {
+it("configures a positive match duration for an existing tournament discipline", async () => {
   function Settings() {
-    const [settings, setSettings] = useState<BracketSettings>({ ...emptyBracketSettings(), modalities: [{ modality: "longsword", points: { limbs: 1, torso: 3, head: 3 } }] });
+    const [settings, setSettings] = useState<BracketSettings>({ ...emptyBracketSettings(), disciplines: [{ discipline: "longsword", points: { limbs: 1, torso: 3, head: 3 } }] });
     return <StaffBracketSettings value={settings} onChange={setSettings} disabled={false} />;
   }
   render(<LanguageProvider><Settings /></LanguageProvider>);

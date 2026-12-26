@@ -34,7 +34,7 @@ export function ArenaSettings({
   onChange,
   disabled = false,
 }: Props) {
-  const { t } = useTranslation("competition");
+  const { t } = useTranslation("bracket");
   const enabled = value.length > 0;
   const [dodgeActive, setDodgeActive] = useState(isArenaDodgeActive);
   const [corner, setCorner] = useState<Corner>("top-left");

@@ -32,7 +32,7 @@ describe("competitor CSV", () => {
     source => expect(() => parseCompetitorCsv(source)).toThrow(CsvParseError),
   );
 
-  it("throws competition keys that the catalog can translate", () => {
+  it("throws bracket keys that the catalog can translate", () => {
     try {
       parseCompetitorCsv("Ana,Clube,101");
       throw new Error("expected CsvParseError");
@@ -41,9 +41,9 @@ describe("competitor CSV", () => {
       const parseError = error as CsvParseError;
       expect(parseError.key).toBe("csvRowInvalidYears");
       expect(parseError.values).toEqual({ number: 1 });
-      expect(i18n.t(parseError.key, { ns: "competition", lng: "pt", ...parseError.values }))
+      expect(i18n.t(parseError.key, { ns: "bracket", lng: "pt", ...parseError.values }))
         .toBe("Registro 1: informe de 0 a 100 anos de prática (número inteiro) ou deixe em branco.");
-      expect(i18n.t(parseError.key, { ns: "competition", lng: "en", ...parseError.values }))
+      expect(i18n.t(parseError.key, { ns: "bracket", lng: "en", ...parseError.values }))
         .toBe("Row 1: enter a whole number of years from 0 to 100, or leave it blank.");
     }
   });

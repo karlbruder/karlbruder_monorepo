@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
-import type { Penalty } from "@/features/brackets/api/competition";
+import type { Penalty } from "@/features/brackets/api/bracket";
 import { PenaltyEditDialog } from "@/features/brackets/components/penalty-edit-dialog";
 
 const penalty: Penalty = { id: 1, competitor_id: 1, match_id: 1, phase_id: null, color: "warning", deduction: null, issued_at: "2027-03-01T10:00:50.000Z" };

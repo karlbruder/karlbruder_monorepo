@@ -15,16 +15,24 @@ from app.core.db import create_sync_engine
 from app.core.files.models import StoredFile
 from app.karlmart.catalog.models import Price, Product
 from app.tournaments.models import Tournament, TournamentProduct, TournamentRegistration, TournamentTag, TournamentRegistrationDocument, PaymentProofReview, RegistrationUpgradeEvent
-from app.tournaments.schemas import RegistrationCreate, PaymentReviewDecisionCreate
-from app.tournaments.services.payment_proof_reviews import record_payment_review_decision
-from app.tournaments.services.registration_cancellations import cancel_tournament_registration
-from app.tournaments.services.registration_upgrades import create_request, execute_upgrade
-from app.tournaments.services.registration_acceptances import (
+from app.tournaments.payments.schemas import PaymentReviewDecisionCreate
+from app.tournaments.registrations.schemas import RegistrationCreate
+from app.tournaments.payments.services.payment_proof_reviews import record_payment_review_decision
+from app.tournaments.registrations.services.registration_cancellations import (
+    cancel_tournament_registration,
+)
+from app.tournaments.registrations.services.registration_upgrades import (
+    create_request,
+    execute_upgrade,
+)
+from app.tournaments.registrations.services.registration_acceptances import (
     CHOICE_FIELDS,
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
 )
-from app.tournaments.services.tournament_registrations import create_tournament_registration
+from app.tournaments.registrations.services.tournament_registrations import (
+    create_tournament_registration,
+)
 from config import settings
 
 PASSWORD = 'Test#1234!'

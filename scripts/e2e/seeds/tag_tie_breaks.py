@@ -10,14 +10,14 @@ from app.tournaments.models import (
     TournamentPaymentSettings,
     TournamentTag,
 )
-from app.tournaments.schemas import RegistrationCreate
-from app.tournaments.services.bracket_settings import replace_bracket_settings
-from app.tournaments.services.discipline_entries import allocate_entries
-from app.tournaments.services.registration_acceptances import (
+from app.tournaments.registrations.schemas import RegistrationCreate
+from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
+from app.tournaments.registrations.services.discipline_entries import allocate_entries
+from app.tournaments.registrations.services.registration_acceptances import (
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
 )
-from app.tournaments.services.tournament_registrations import (
+from app.tournaments.registrations.services.tournament_registrations import (
     create_tournament_registration,
 )
 from seeds.disciplines import seed_offering, seed_tournament
@@ -44,9 +44,9 @@ def seed_tag_tie_breaks(session, accounts):
             {
                 "qualification_format": "swiss",
                 "finals_format": "none",
-                "modalities": [
+                "disciplines": [
                     {
-                        "modality": "longsword",
+                        "discipline": "longsword",
                         "competitor_capacity": 4,
                         "points": {"limbs": 1, "torso": 2, "head": 3},
                         "match_time_limit_seconds": 120,
