@@ -33,7 +33,7 @@ export function previewMessage(userId: string, subject: string, html: string, re
     attachment_ids: attachmentIds, recipients: recipients.map(({ user_id, name }) => ({ user_id, name })) }));
 }
 export function confirmMessage(userId: string, token: string) {
-  return requestJson<MessageRecord>(userId, "confirm", json({ token }));
+  return requestJson<MessageRecord>(userId, "messages", json({ token }));
 }
 export function getMessages(userId: string, signal?: AbortSignal) {
   return requestJson<MessageRecord[]>(userId, "messages", { signal });

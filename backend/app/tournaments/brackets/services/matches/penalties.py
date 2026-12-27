@@ -8,11 +8,19 @@ from sqlalchemy.orm import Session
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
-from app.tournaments.brackets.schemas.actions import PenaltyDelete, PenaltyWrite
+from app.tournaments.brackets.schemas.penalties import (
+    MatchPenaltyCreate,
+    OutsidePenaltyCreate,
+    PenaltyUpdate,
+)
+from app.tournaments.brackets.schemas.revisions import RevisionedWrite
 from app.tournaments.brackets.models import Competitor, Match, Penalty, Phase, Round
 from app.tournaments.configuration.services.bracket_settings import load_bracket_settings
 from app.tournaments.brackets.services.matches.walkovers import apply_published_walkovers
 from app.tournaments.brackets.services.publication import clear_publication
+from app.tournaments.brackets.services.resources import find_penalty_discipline
+from app.tournaments.brackets.services.matches.details import match_context, match_details
+from app.tournaments.exceptions import RegistrationResourceNotFoundError
 from app.tournaments.brackets.services.store import (
     PHASE_KINDS,
     load_bracket,
@@ -26,55 +34,37 @@ from app.tournaments.brackets.services.phases.tie_break_sets import invalidate_m
 from app.tournaments.configuration.services.catalog import load_visible_tournament
 
 
-def create_penalty(
+def create_match_penalty(
+    session: Session, tournament_id: int, match_id: int, payload: MatchPenaltyCreate, admin: User
+):
+    _, (discipline, _, _) = match_context(session, tournament_id, match_id, admin, staff=True)
+    _mutate_penalty(session, tournament_id, discipline, admin, payload, None, match_id=match_id)
+    return match_details(session, tournament_id, match_id, admin, staff=True)
+
+
+def create_outside_penalty(
     session: Session,
     tournament_id: int,
     discipline: str,
-    payload: PenaltyWrite,
+    payload: OutsidePenaltyCreate,
     admin: User,
 ):
-    return _mutate_penalty(
-        session, tournament_id, discipline, admin, payload.revision, payload, None, False
-    )
+    return _mutate_penalty(session, tournament_id, discipline, admin, payload, None)
 
 
 def update_penalty(
-    session: Session,
-    tournament_id: int,
-    discipline: str,
-    penalty_id: int,
-    payload: PenaltyWrite,
-    admin: User,
+    session: Session, tournament_id: int, penalty_id: int, payload: PenaltyUpdate, admin: User
 ):
-    return _mutate_penalty(
-        session,
-        tournament_id,
-        discipline,
-        admin,
-        payload.revision,
-        payload,
-        penalty_id,
-        False,
-    )
+    discipline = find_penalty_discipline(session, tournament_id, penalty_id)
+    return _mutate_penalty(session, tournament_id, discipline, admin, payload, penalty_id)
 
 
 def delete_penalty(
-    session: Session,
-    tournament_id: int,
-    discipline: str,
-    penalty_id: int,
-    payload: PenaltyDelete,
-    admin: User,
+    session: Session, tournament_id: int, penalty_id: int, payload: RevisionedWrite, admin: User
 ):
+    discipline = find_penalty_discipline(session, tournament_id, penalty_id)
     return _mutate_penalty(
-        session,
-        tournament_id,
-        discipline,
-        admin,
-        payload.revision,
-        None,
-        penalty_id,
-        True,
+        session, tournament_id, discipline, admin, payload, penalty_id, deleting=True
     )
 
 
@@ -83,10 +73,11 @@ def _mutate_penalty(
     tournament_id: int,
     discipline: str,
     admin: User,
-    revision: int,
-    payload: PenaltyWrite | None,
+    payload: RevisionedWrite,
     penalty_id: int | None,
-    deleting: bool,
+    *,
+    match_id: int | None = None,
+    deleting: bool = False,
 ):
     if get_application_role(admin) != "admin":
         raise AdminAccessRequiredException()
@@ -96,81 +87,26 @@ def _mutate_penalty(
     bracket = load_bracket(session, tournament.id, discipline)
     if bracket is None:
         fail("This discipline has no bracket yet.")
-    if revision != bracket.revision:
+    if payload.revision != bracket.revision:
         fail("The data changed. Refresh the page before trying again.")
     _, state = load_bracket_state(session, tournament, discipline, points)
     try:
         sporting_change = True
-        if deleting:
+        if penalty_id is None:
+            penalty = _add_penalty(session, bracket.id, state, payload, match_id, admin)
+        else:
             penalty = _scoped_penalty(session, bracket.id, penalty_id)
             if penalty is None:
-                session.commit()
-                return projection(tournament, settings, bracket, state, True)
+                raise RegistrationResourceNotFoundError("Penalty not found.")
+            if not deleting:
+                sporting_change = _edit_penalty(penalty, payload)
             if penalty.match_id is not None and _match_is_confirmed(state, penalty.match_id):
                 fail("The result is confirmed. Reopen the match before changing a penalty.")
-            match_id = penalty.match_id
-            competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
+        match_id = penalty.match_id
+        competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
+        if deleting:
             session.delete(penalty)
-            session.flush()
-        else:
-            competitor, match, phase = _validated_targets(session, bracket.id, payload)
-            if (
-                penalty_id is None
-                and match is not None
-                and not session.get(Round, match.round_id).published
-            ):
-                fail("Publish the round before recording a match penalty.")
-            if (
-                penalty_id is None
-                and match is not None
-                and _match_is_confirmed(state, match.id)
-            ):
-                fail("The result is confirmed. Reopen the match before changing a penalty.")
-            if (
-                penalty_id is None
-                and match is not None
-                and not _match_has_clock_or_result(state, match.id)
-            ):
-                fail("Start the match before recording a penalty.")
-            if penalty_id is not None and "issued_at" in payload.model_fields_set and payload.issued_at is None:
-                fail("The penalty time cannot be cleared.")
-            if (
-                penalty_id is None
-                and match is None
-                and payload.color == "black"
-                and _has_match_in_progress(state, competitor.id)
-            ):
-                fail("Record the black card in the athlete's match in progress.")
-            if penalty_id is None:
-                penalty = Penalty(issued_by_user_id=admin.id)
-                session.add(penalty)
-            else:
-                penalty = _scoped_penalty(session, bracket.id, penalty_id)
-                if penalty is None:
-                    fail("Penalty not found.")
-                if (
-                    payload.color != penalty.color
-                    or competitor.id != penalty.competitor_id
-                    or (match.id if match else None) != penalty.match_id
-                    or (phase.id if phase else None) != penalty.phase_id
-                ):
-                    fail("Only the deduction and penalty reason can be edited.")
-                sporting_change = penalty.deduction != payload.deduction
-                if match is not None and _match_is_confirmed(state, match.id):
-                    fail("The result is confirmed. Reopen the match before changing a penalty.")
-            penalty.competitor_id = competitor.id
-            penalty.match_id = match.id if match is not None else None
-            penalty.phase_id = phase.id if phase is not None else None
-            penalty.color = payload.color
-            penalty.deduction = payload.deduction
-            penalty.reason = payload.reason
-            if penalty_id is None:
-                penalty.issued_at = payload.issued_at or datetime.now(UTC)
-            elif "issued_at" in payload.model_fields_set:
-                penalty.issued_at = payload.issued_at
-            session.flush()
-            match_id = penalty.match_id
-            competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
+        session.flush()
         _, state = load_bracket_state(session, tournament, discipline, points)
         # White cards have no sporting effect.
         if sporting_change and color != "white":
@@ -195,6 +131,49 @@ def _mutate_penalty(
     except Exception:
         session.rollback()
         raise
+
+
+def _add_penalty(session, bracket_id, state, payload, match_id, admin) -> Penalty:
+    phase_kind = None if match_id is not None else payload.phase
+    competitor, match, phase = _validated_targets(session, bracket_id, payload, match_id, phase_kind)
+    if match is not None:
+        if not session.get(Round, match.round_id).published:
+            fail("Publish the round before recording a match penalty.")
+        if _match_is_confirmed(state, match.id):
+            fail("The result is confirmed. Reopen the match before changing a penalty.")
+        if not _match_has_clock_or_result(state, match.id):
+            fail("Start the match before recording a penalty.")
+    elif payload.color == "black" and _has_match_in_progress(state, competitor.id):
+        fail("Record the black card in the athlete's match in progress.")
+    penalty = Penalty(
+        issued_by_user_id=admin.id,
+        competitor_id=competitor.id,
+        match_id=match.id if match is not None else None,
+        phase_id=phase.id if phase is not None else None,
+        color=payload.color,
+        deduction=payload.deduction,
+        reason=payload.reason,
+        issued_at=payload.issued_at or datetime.now(UTC),
+    )
+    session.add(penalty)
+    return penalty
+
+
+def _edit_penalty(penalty: Penalty, payload: PenaltyUpdate) -> bool:
+    """Apply supplied fields and report whether scores can change."""
+    supplied = payload.model_fields_set
+    if "issued_at" in supplied:
+        if payload.issued_at is None:
+            fail("The penalty time cannot be cleared.")
+        penalty.issued_at = payload.issued_at
+    if "reason" in supplied:
+        penalty.reason = payload.reason
+    if "deduction" not in supplied:
+        return False
+    _validate_color_and_deduction(penalty.color, payload.deduction)
+    changed = penalty.deduction != payload.deduction
+    penalty.deduction = payload.deduction
+    return changed
 
 
 def _has_match_in_progress(state, competitor_id: int) -> bool:
@@ -241,30 +220,28 @@ def _scoped_penalty(session: Session, bracket_id: int, penalty_id: int | None):
     )
 
 
-def _validated_targets(session: Session, bracket_id: int, payload: PenaltyWrite):
+def _validated_targets(
+    session: Session,
+    bracket_id: int,
+    payload: MatchPenaltyCreate,
+    match_id: int | None,
+    phase_kind: str | None,
+):
     competitor = session.get(Competitor, payload.competitor_id)
     if competitor is None or competitor.bracket_id != bracket_id:
         fail("The athlete does not belong to this discipline.")
-    _validate_color_and_deduction(payload)
+    _validate_color_and_deduction(payload.color, payload.deduction)
     match = None
     phase = None
-    if payload.match_id is not None:
-        match = session.get(Match, payload.match_id)
+    if match_id is not None:
+        match = session.get(Match, match_id)
         if match is None:
             fail("Match not found.")
-        round_row = session.get(Round, match.round_id)
-        phase_row = session.get(Phase, round_row.phase_id)
-        if phase_row.bracket_id != bracket_id:
-            fail("The match does not belong to this discipline.")
         if competitor.id not in (match.competitor_a_id, match.competitor_b_id):
             fail("The athlete is not in this match.")
-        if payload.phase is not None:
-            fail("A match penalty cannot also name a phase.")
-    elif payload.phase is not None:
+    elif phase_kind is not None:
         phase = session.scalar(
-            select(Phase).where(
-                Phase.bracket_id == bracket_id, Phase.kind == payload.phase
-            )
+            select(Phase).where(Phase.bracket_id == bracket_id, Phase.kind == phase_kind)
         )
         if phase is None:
             fail("Phase not found.")
@@ -275,12 +252,12 @@ def _validated_targets(session: Session, bracket_id: int, payload: PenaltyWrite)
     return competitor, match, phase
 
 
-def _validate_color_and_deduction(payload: PenaltyWrite) -> None:
-    if payload.color in ("yellow", "red"):
-        if payload.deduction not in (1, 2, 3):
+def _validate_color_and_deduction(color: str, deduction: int | None) -> None:
+    if color in ("yellow", "red"):
+        if deduction not in (1, 2, 3):
             fail("Yellow and red deductions must be an integer from 1 to 3.")
         return
-    if payload.deduction is not None:
+    if deduction is not None:
         fail("White and black cards have no deduction.")
 
 

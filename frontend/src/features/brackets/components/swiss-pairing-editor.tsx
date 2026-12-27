@@ -1,13 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
-import {
-  isPairingAuthorizationRequired,
-  type Participant,
-  type Round,
-} from "@/features/brackets/api/bracket";
+import { isPairingAuthorizationRequired } from "@/features/brackets/api/request";
+import type { Participant, Round } from "@/features/brackets/api/schemas";
+import type { BracketActions } from "@/features/brackets/hooks/use-bracket";
 
-type Act = (body: Record<string, unknown>) => Promise<unknown>;
 type Pair = [number, number];
 
 const pairKey = (a: number, b: number) => JSON.stringify([a, b].sort((left, right) => left - right));
@@ -47,12 +44,12 @@ export function PairingAudit({ round }: { round: Round }) {
   );
 }
 
-export function SwissPairingEditor({ round, participants, prior, busy, act, onDirtyChange }: {
+export function SwissPairingEditor({ round, participants, prior, busy, replacePairings, onDirtyChange }: {
   round: Round;
   participants: Participant[];
   prior: Round[];
   busy: boolean;
-  act: Act;
+  replacePairings: BracketActions["replacePairings"];
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const { t } = useTranslation("bracket");
@@ -78,7 +75,7 @@ export function SwissPairingEditor({ round, participants, prior, busy, act, onDi
     if (busy || !complete || (allowRematches && !authorized)) return;
     setError(null); setSaved(false);
     try {
-      await act({ action: "edit_pairing", phase: "qualification", round_number: round.number, pairs, bye: bye === "" ? null : bye, allow_rematches: allowRematches });
+      await replacePairings(round.id, { pairs, bye: bye === "" ? null : bye, allow_rematches: allowRematches });
       setBlocked(false); setAuthorized(false); setSaved(true); onDirtyChange(false);
     } catch (caught) {
       setError(caught);

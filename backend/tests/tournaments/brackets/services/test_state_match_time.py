@@ -12,6 +12,7 @@ from app.tournaments.configuration.services.bracket_settings import replace_brac
 from app.tournaments.brackets.services.store import ensure_bracket, save_bracket_state
 from tests.tournaments.brackets.match_start_helpers import start_matches
 from tests.tournaments.registrations.services.test_tournament_registrations import _create_event, _headers, setup as registration_setup
+from tests.tournaments.brackets.competition_requests import send_change
 
 
 @pytest.fixture(name="setup")
@@ -46,7 +47,7 @@ def test_exchange_time_beyond_the_discipline_limit_is_kept(setup, phase):
     path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     occurred = datetime(2027, 3, 1, 10, 9, tzinfo=UTC)
-    response = client.post(path + "/actions", headers=headers, json={
+    response = send_change(client, path, headers=headers, json={
         "action": "save_match", "revision": 0, "phase": phase, "round_number": 1,
         "match_id": match["id"], "exchanges": [{"side": "a", "kind": "limbs", "occurred_at": occurred.isoformat()}],
     })

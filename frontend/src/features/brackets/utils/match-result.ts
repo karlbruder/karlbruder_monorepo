@@ -1,4 +1,4 @@
-import type { Match, Penalty } from "@/features/brackets/api/bracket";
+import type { Match, Penalty } from "@/features/brackets/api/schemas";
 import { interruptingCompetitorIds } from "@/features/brackets/utils/penalty-effects";
 
 type MatchResult =

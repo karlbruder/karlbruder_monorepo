@@ -94,8 +94,8 @@ def preview_message(payload: PreviewRequest, request: Request,
                             settings.SUPABASE_SERVICE_ROLE_KEY, settings.SMTP_FROM, session=session)
 
 
-@router.post("/confirm", response_model=MessageRead)
-def confirm_message(payload: ConfirmationRequest, request: Request,
+@router.post("/messages", response_model=MessageRead)
+def create_message(payload: ConfirmationRequest, request: Request,
                     actor: Annotated[User, Depends(require_admin)],
                     session: Annotated[Session, Depends(get_session)],
                     storage_factory: Annotated[Callable[[], FileStorage], Depends(file_storage_factory)]):

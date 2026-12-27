@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
-import type { Participant, Registration } from "@/features/brackets/api/bracket";
+import type { Participant, Registration } from "@/features/brackets/api/schemas";
 
 type EventGroup = {
   name: string;

@@ -121,7 +121,7 @@ def test_only_reviewed_files_are_sent_saved_and_available_in_shared_history(medi
     assert session.scalar(select(Message)) is None
     assert sender.calls == []
 
-    confirmed = client.post(f"{BASE}/confirm", headers=admin, json={"token": review["token"]})
+    confirmed = client.post(f"{BASE}/messages", headers=admin, json={"token": review["token"]})
     assert confirmed.status_code == 200, confirmed.text
     result = confirmed.json()
     assert result["files"] == [image, attachment]
@@ -132,7 +132,7 @@ def test_only_reviewed_files_are_sent_saved_and_available_in_shared_history(medi
         inline, attached = call["files"]
         assert (inline.body, inline.cid, inline.name) == (png, image["cid"], "imagem.png")
         assert (attached.body, attached.cid, attached.name) == (PDF, None, "Regras.pdf")
-    replay = client.post(f"{BASE}/confirm", headers=admin, json={"token": review["token"]})
+    replay = client.post(f"{BASE}/messages", headers=admin, json={"token": review["token"]})
     assert replay.status_code == 200
     assert replay.json() == result
     assert len(sender.calls) == 2
@@ -196,12 +196,12 @@ def test_storage_outage_does_not_record_or_send_unreadable_media(media_setup, mo
 
     with monkeypatch.context() as patch:
         patch.setattr(storage, "read_object_bytes", unavailable)
-        confirm = client.post(f"{BASE}/confirm", headers=admin, json={"token": review.json()["token"]})
+        confirm = client.post(f"{BASE}/messages", headers=admin, json={"token": review.json()["token"]})
         assert confirm.status_code == 503
         assert not sender.calls
         assert session.scalar(select(Message)) is None
 
-    confirm = client.post(f"{BASE}/confirm", headers=admin, json={"token": review.json()["token"]})
+    confirm = client.post(f"{BASE}/messages", headers=admin, json={"token": review.json()["token"]})
     assert confirm.status_code == 200, confirm.text
     assert len(sender.calls) == 1
 
@@ -220,7 +220,7 @@ def test_draft_deletion_checks_ownership_and_never_removes_confirmed_files(media
 
     confirmed = _upload(client, admin, "attachment", "sent.pdf", PDF, "application/pdf").json()
     review = _preview(client, admin, attachment_ids=[confirmed["id"]]).json()
-    assert client.post(f"{BASE}/confirm", headers=admin, json={"token": review["token"]}).status_code == 200
+    assert client.post(f"{BASE}/messages", headers=admin, json={"token": review["token"]}).status_code == 200
     assert client.delete(f"{BASE}/files/{confirmed['id']}", headers=admin).status_code == 404
     assert client.get(f"{BASE}/files/{confirmed['id']}", headers=admin).content == PDF
 
@@ -262,7 +262,7 @@ def test_completion_freezes_uploaded_bytes_and_rejects_later_storage_changes(med
     review = _preview(client, admin, f'<img alt="Logo" src="cid:{completed.json()["cid"]}">').json()
     row = session.get(MessageFile, file_id)
     storage.objects[row.file.storage_key] = (b"x" * len(png), "image/png")
-    assert client.post(f"{BASE}/confirm", headers=admin, json={"token": review["token"]}).status_code == 503
+    assert client.post(f"{BASE}/messages", headers=admin, json={"token": review["token"]}).status_code == 503
     assert not sender.calls
     assert session.scalar(select(Message)) is None
 
@@ -274,7 +274,7 @@ def test_confirmation_rejects_changed_reviewed_file_metadata(media_setup):
     review = _preview(client, admin, attachment_ids=[file["id"]]).json()
     session.get(MessageFile, file["id"]).file.original_file_name = "changed.pdf"
     session.commit()
-    response = client.post(f"{BASE}/confirm", headers=admin, json={"token": review["token"]})
+    response = client.post(f"{BASE}/messages", headers=admin, json={"token": review["token"]})
     assert response.status_code == 409
     assert not sender.calls
 
@@ -296,7 +296,7 @@ def test_mime_limit_failure_does_not_create_or_send_message(media_setup, monkeyp
     file = _upload(client, admin, "attachment", "file.pdf", PDF, "application/pdf").json()
     review = _preview(client, admin, attachment_ids=[file["id"]]).json()
     monkeypatch.setattr("app.core.mail.MAX_MIME_BYTES", 100)
-    response = client.post(f"{BASE}/confirm", headers=admin, json={"token": review["token"]})
+    response = client.post(f"{BASE}/messages", headers=admin, json={"token": review["token"]})
     assert response.status_code == 409
     assert session.scalar(select(Message)) is None
     assert not sender.calls

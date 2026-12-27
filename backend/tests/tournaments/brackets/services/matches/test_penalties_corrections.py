@@ -12,6 +12,7 @@ from tests.tournaments.brackets.services.phases.test_invalidation_black_card imp
     _open_discipline,
     _post,
 )
+from tests.tournaments.brackets.competition_requests import penalty_url, send_penalty
 
 
 @pytest.fixture(name="setup")
@@ -29,19 +30,10 @@ def _draft(setup):
         return _post(client, path, headers, payload)
 
     def card(revision, **payload):
-        return client.post(
-            path + "/penalties",
-            headers=headers,
-            json={"revision": revision, **payload},
-        )
+        return send_penalty(client, path, headers, {"revision": revision, **payload})
 
     def uncard(revision, penalty_id):
-        response = client.request(
-            "DELETE",
-            f"{path}/penalties/{penalty_id}",
-            headers=headers,
-            json={"revision": revision},
-        )
+        response = client.request("DELETE", penalty_url(path, penalty_id), headers=headers, json={"revision": revision})
         assert response.status_code == 200, response.text
         return response.json()
 

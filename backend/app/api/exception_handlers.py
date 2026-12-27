@@ -34,6 +34,7 @@ from app.messaging.exceptions import (
     MessagingFileTooLargeError,
     MessagingFileTypeError,
 )
+from app.tournaments.brackets.exceptions import BracketError, PairingAuthorizationRequired
 from app.tournaments.exceptions import (
     RegistrationConflictError,
     RegistrationDocumentInvalidError,
@@ -105,6 +106,15 @@ def register_api_exception_handlers(app: FastAPI) -> None:
             content={"detail": str(error)},
             headers=headers,
         )
+
+    @app.exception_handler(BracketError)
+    def handle_bracket_error(_request: Request, error: BracketError) -> JSONResponse:
+        detail = (
+            {"code": "PAIRING_AUTHORIZATION_REQUIRED", "message": "Pairing authorization required"}
+            if isinstance(error, PairingAuthorizationRequired)
+            else str(error)
+        )
+        return JSONResponse(status_code=409, content={"detail": detail})
 
     @app.exception_handler(AccountEmailReadError)
     def handle_account_email_error(

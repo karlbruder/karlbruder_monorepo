@@ -1,6 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { apiFetch } from "@/lib/api-client";
-import { BracketRequestError, createPenalty, deletePenalty, getBracket, getRegistrations, isPairingAuthorizationRequired, mutateBracket, updatePenalty } from "@/features/brackets/api/bracket";
+import { generateRound, generateTieBreaks, getBracket, invalidatePhase, resolveTieBreak, setRoundCount } from "@/features/brackets/api/bracket";
+import { getRegistrations, setCompetitorActive } from "@/features/brackets/api/competitors";
+import { createOutsidePenalty, deletePenalty, updatePenalty } from "@/features/brackets/api/penalties";
+import { BracketRequestError, isPairingAuthorizationRequired } from "@/features/brackets/api/request";
+import { closeRound, replacePairings } from "@/features/brackets/api/rounds";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import { i18n } from "@/lib/i18n";
 
@@ -36,21 +40,31 @@ it("maps backend errors without exposing unrecognized diagnostic text", async ()
 
 it("preserves pairing authorization without showing the backend message", async () => {
   vi.mocked(apiFetch).mockResolvedValue(new Response(JSON.stringify({ detail: { code: "PAIRING_AUTHORIZATION_REQUIRED", message: "private detail" } }), { status: 409 }));
-  const error = await mutateBracket(1, "longsword", "staff", { action: "generate_round" }).catch((caught: unknown) => caught);
+  const error = await generateRound({ id: 1, discipline: "longsword", account: "staff", revision: 0 }, { allow_rematches: false }).catch((caught: unknown) => caught);
   expect(isPairingAuthorizationRequired(error)).toBe(true);
   expect(bracketErrorKey(error)).toBe("pairingAuthorizationRequired");
   expect(i18n.t(bracketErrorKey(error), { ns: "bracketErrors", lng: "en" })).toContain("authorize");
   expect(i18n.t(bracketErrorKey(error), { ns: "bracketErrors", lng: "en" })).not.toContain("private detail");
 });
 
-it("sends penalty create, edit and delete with the current revision", async () => {
-  vi.mocked(apiFetch).mockImplementation(async () => new Response(JSON.stringify({ revision: 4 }), { status: 200 }));
-  await createPenalty(1, "longsword", "staff", { revision: 3, competitor_id: 9, color: "yellow", deduction: 2, match_id: 5 });
-  expect(apiFetch).toHaveBeenCalledWith("/staff/tournaments/1/brackets/longsword/penalties", expect.objectContaining({ method: "POST" }), expect.objectContaining({ expectedAccountId: "staff" }));
-  await updatePenalty(1, "longsword", "staff", 8, { revision: 4, competitor_id: 9, color: "red", deduction: 1, match_id: 5 });
-  expect(apiFetch).toHaveBeenLastCalledWith("/staff/tournaments/1/brackets/longsword/penalties/8", expect.objectContaining({ method: "PATCH" }), expect.objectContaining({ expectedAccountId: "staff" }));
-  await deletePenalty(1, "longsword", "staff", 8, 5);
-  expect(apiFetch).toHaveBeenLastCalledWith("/staff/tournaments/1/brackets/longsword/penalties/8", expect.objectContaining({ method: "DELETE", body: JSON.stringify({ revision: 5 }) }), expect.objectContaining({ expectedAccountId: "staff" }));
+const scope = { id: 1, discipline: "longsword", account: "staff", revision: 3 };
+const bracket = "/staff/tournaments/1/brackets/longsword";
+
+it.each([
+  ["competitor status", () => setCompetitorActive(scope, 7, false), "/staff/tournaments/1/competitors/7", "PATCH", { active: false }],
+  ["round count", () => setRoundCount(scope, null), bracket, "PATCH", { qualification_round_count: null }],
+  ["tie-break round", () => generateTieBreaks(scope, { phase: "final_ties" }), `${bracket}/tie-breaks`, "POST", { phase: "final_ties" }],
+  ["tie-break placements", () => resolveTieBreak(scope, 6, [2, 1]), "/staff/tournaments/1/tie-breaks/6/placements", "PUT", { competitor_ids: [2, 1], confirm_resolution: true }],
+  ["phase invalidation", () => invalidatePhase(scope, "finals"), `${bracket}/phases/finals/invalidate`, "POST", {}],
+  ["pairings", () => replacePairings(scope, 4, { pairs: [[1, 2]], bye: null, allow_rematches: false }), "/staff/tournaments/1/rounds/4/pairings", "PUT", { pairs: [[1, 2]], bye: null, allow_rematches: false }],
+  ["round closing", () => closeRound(scope, 4), "/staff/tournaments/1/rounds/4/close", "POST", {}],
+  ["outside card", () => createOutsidePenalty(scope, { competitor_id: 9, color: "black" }), `${bracket}/penalties`, "POST", { competitor_id: 9, color: "black" }],
+  ["card edit", () => updatePenalty(scope, 8, { deduction: 1 }), "/staff/tournaments/1/penalties/8", "PATCH", { deduction: 1 }],
+  ["card removal", () => deletePenalty(scope, 8), "/staff/tournaments/1/penalties/8", "DELETE", {}],
+] as const)("sends the %s to its resource with the current revision", async (_name, send, url, method, body) => {
+  vi.mocked(apiFetch).mockResolvedValue(new Response("{}", { status: 200 }));
+  await send();
+  expect(apiFetch).toHaveBeenLastCalledWith(url, expect.objectContaining({ method, body: JSON.stringify({ ...body, revision: 3 }) }), expect.objectContaining({ expectedAccountId: "staff" }));
 });
 
 it("uses a safe fallback for validation error arrays", async () => {

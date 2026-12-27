@@ -25,6 +25,7 @@ from tests.tournaments.registrations.services.test_tournament_registrations impo
     _headers,
     setup as registration_setup,
 )
+from tests.tournaments.brackets.competition_requests import send_change
 
 
 @pytest.fixture(name="setup")
@@ -50,7 +51,7 @@ def _configure(session, tournament_id, **overrides):
 def _add_competitors(client, path, headers, count):
     revision = 0
     for index in range(count):
-        response = client.post(path + "/actions", headers=headers, json={
+        response = send_change(client, path, headers=headers, json={
             "action": "add",
             "revision": revision,
             "name": f"Athlete {index}",
@@ -69,7 +70,7 @@ def test_generated_round_stores_swiss_plan_pairings_and_a_valid_pairing_audit(se
     path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 5)
-    generated = client.post(path + "/actions", headers=headers, json={
+    generated = send_change(client, path, headers=headers, json={
         "action": "generate_round",
         "revision": revision,
         "pairing_seed": "persist-plan",
@@ -93,7 +94,7 @@ def test_pairing_edit_preserves_draw_order_and_unchanged_match_id_after_reload(s
     path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 6)
-    generated = client.post(path + "/actions", headers=headers, json={
+    generated = send_change(client, path, headers=headers, json={
         "action": "generate_round",
         "revision": revision,
         "pairing_seed": "edit-after-reload",
@@ -104,7 +105,7 @@ def test_pairing_edit_preserves_draw_order_and_unchanged_match_id_after_reload(s
     original_ids = {match["id"] for match in round_["matches"]}
     retained_id = round_["matches"][2]["id"]
     pairs[0][1], pairs[1][1] = pairs[1][1], pairs[0][1]
-    edited = client.post(path + "/actions", headers=headers, json={
+    edited = send_change(client, path, headers=headers, json={
         "action": "edit_pairing",
         "revision": generated.json()["revision"],
         "phase": "qualification",
@@ -151,13 +152,13 @@ def test_early_finish_and_published_order_use_bracket_and_competitor_columns(set
     path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 4)
-    generated = client.post(path + "/actions", headers=headers, json={
+    generated = send_change(client, path, headers=headers, json={
         "action": "generate_round",
         "revision": revision,
         "pairing_seed": "persist-finish",
     })
     assert generated.status_code == 200, generated.text
-    published = client.post(path + "/actions", headers=headers, json={
+    published = send_change(client, path, headers=headers, json={
         "action": "publish_round",
         "revision": generated.json()["revision"],
         "phase": "qualification",
@@ -168,7 +169,7 @@ def test_early_finish_and_published_order_use_bracket_and_competitor_columns(set
     revision = published.json()["revision"]
     for match in published.json()["state"]["qualification"][0]["matches"]:
         started = start_match_through_action(client, path, headers, revision, match["id"])
-        scored = client.post(path + "/actions", headers=headers, json={
+        scored = send_change(client, path, headers=headers, json={
             "action": "save_match",
             "revision": started["revision"],
             "phase": "qualification",
@@ -179,14 +180,14 @@ def test_early_finish_and_published_order_use_bracket_and_competitor_columns(set
         })
         assert scored.status_code == 200, scored.text
         revision = scored.json()["revision"]
-    closed = client.post(path + "/actions", headers=headers, json={
+    closed = send_change(client, path, headers=headers, json={
         "action": "close_round",
         "revision": revision,
         "phase": "qualification",
         "round_number": 1,
     })
     assert closed.status_code == 200, closed.text
-    finished = client.post(path + "/actions", headers=headers, json={
+    finished = send_change(client, path, headers=headers, json={
         "action": "finish_qualification_early",
         "revision": closed.json()["revision"],
         "confirm_early_finish": True,
@@ -197,7 +198,7 @@ def test_early_finish_and_published_order_use_bracket_and_competitor_columns(set
     assert bracket.qualification_early_finish_at is not None
     assert bracket.qualification_early_finish_actor is not None
     assert session.scalar(select(func.count()).select_from(SwissPlanPairing)) == 0
-    published_results = client.post(path + "/actions", headers=headers, json={
+    published_results = send_change(client, path, headers=headers, json={
         "action": "publish_results",
         "revision": finished.json()["revision"],
     })

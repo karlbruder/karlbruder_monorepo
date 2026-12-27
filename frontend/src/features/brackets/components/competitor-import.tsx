@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { type Participant } from "@/features/brackets/api/bracket";
+import type { BracketActions } from "@/features/brackets/hooks/use-bracket";
+import type { Participant } from "@/features/brackets/api/schemas";
 import { useCompetitorCandidates } from "@/features/brackets/hooks/use-competitor-candidates";
 import { CompetitorImportCsv } from "@/features/brackets/components/competitor-import-csv";
 import { CompetitorImportManual } from "@/features/brackets/components/competitor-import-manual";
@@ -14,12 +15,12 @@ type Props = {
   admin: string;
   participants: Participant[];
   busy: boolean;
-  act: (body: Record<string, unknown>) => Promise<unknown>;
+  actions: Pick<BracketActions, "addCompetitor" | "addCompetitors" | "importRegistrations">;
 };
 
 type Mode = "db" | "manual" | "csv";
 
-export function CompetitorImport({ id, discipline, admin, participants, busy, act }: Props) {
+export function CompetitorImport({ id, discipline, admin, participants, busy, actions }: Props) {
   const { t } = useTranslation("bracket");
   const [mode, setMode] = useState<Mode>("db");
   const [passIds, setPassIds] = useState<number[]>([]);
@@ -47,13 +48,13 @@ export function CompetitorImport({ id, discipline, admin, participants, busy, ac
     setSelected(old => old.filter(regId => !all.some(reg => reg.id === regId && reg.pass_id === passId)));
   }
 
-  async function submit(body: Record<string, unknown>, onSuccess: () => void) {
+  async function submit(add: () => Promise<unknown>, onSuccess: () => void) {
     if (!ready || submitLock.current) return;
     submitLock.current = true;
     setNotice("");
     setSubmitting(true);
     try {
-      await act(body);
+      await add();
       onSuccess();
       setNotice(t("competitorsAdded"));
     } catch {
@@ -89,7 +90,7 @@ export function CompetitorImport({ id, discipline, admin, participants, busy, ac
   function addManual(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!name.trim() || !club.trim()) return;
-    void submit({ action: "add", name: name.trim(), club: club.trim(), experience: experience === "" ? null : Number(experience) }, () => {
+    void submit(() => actions.addCompetitor({ name: name.trim(), club: club.trim(), experience: experience === "" ? null : Number(experience) }), () => {
       setName("");
       setClub("");
       setExperience("");
@@ -131,7 +132,7 @@ export function CompetitorImport({ id, discipline, admin, participants, busy, ac
           onTogglePass={togglePass}
           onSelectedChange={setSelected}
           onRetry={() => void registrations.refetch()}
-          onImport={registrationIds => void submit({ action: "import", registration_ids: registrationIds, pass_ids: passIds }, () => setSelected([]))}
+          onImport={registrationIds => void submit(() => actions.importRegistrations(registrationIds, passIds), () => setSelected([]))}
         />
       )}
 
@@ -159,7 +160,7 @@ export function CompetitorImport({ id, discipline, admin, participants, busy, ac
           disabled={disabled}
           ready={ready}
           onFile={file => void readFile(file)}
-          onImport={() => void submit({ action: "import_csv", competitors: csvRows }, () => {
+          onImport={() => void submit(() => actions.addCompetitors(csvRows), () => {
             setCsvRows([]);
             setFileName("");
             if (csvInput.current) csvInput.current.value = "";

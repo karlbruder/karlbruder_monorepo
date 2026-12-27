@@ -9,6 +9,7 @@ from app.tournaments.brackets.services.state import create_bracket_state, create
 from tests.tournaments.brackets.services.test_store_persistence import (
     bracket_setup as persistence_setup,
 )
+from tests.tournaments.brackets.competition_requests import penalty_url, send_penalty
 
 
 @pytest.fixture(name="setup")
@@ -164,35 +165,27 @@ def test_penalty_cannot_move_and_leave_old_score_deducted(setup):
     from tests.tournaments.brackets.services.matches.test_penalties import _published_match
 
     client, key, session, tid, path, headers, body, m = _published_match(setup)
-    created = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    created = send_penalty(client, path, headers, {
             "revision": body["revision"],
             "competitor_id": m["a"],
             "color": "yellow",
             "deduction": 3,
             "match_id": m["id"],
-        },
-    )
+        })
     assert created.status_code == 200, created.text
     body = created.json()
     pid = body["state"]["penalties"][0]["id"]
     other = next(
         x for x in body["state"]["qualification"][0]["matches"] if x["id"] != m["id"]
     )
-    moved = client.patch(
-        path + f"/penalties/{pid}",
-        headers=headers,
-        json={
+    moved = client.patch(penalty_url(path, pid), headers=headers, json={
             "revision": body["revision"],
             "competitor_id": other["a"],
             "color": "yellow",
             "deduction": 3,
             "match_id": other["id"],
-        },
-    )
-    assert moved.status_code == 409
+        })
+    assert moved.status_code == 422
     current = client.get(path, headers=headers).json()
     old = next(
         x for x in current["state"]["qualification"][0]["matches"] if x["id"] == m["id"]

@@ -1,0 +1,105 @@
+"""Add competitors and record attendance."""
+
+from sqlalchemy.orm import Session
+
+from app.auth.models import User
+from app.tournaments.brackets.exceptions import fail
+from app.tournaments.brackets.schemas.competitors import (
+    CompetitorBatchCreate,
+    CompetitorCreate,
+    CompetitorRegistrationImport,
+    CompetitorUpdate,
+)
+from app.tournaments.brackets.services.changes import BracketChange, change_bracket
+from app.tournaments.brackets.services.resources import find_competitor_discipline
+from app.tournaments.brackets.services.roster.competitors import prepare_competitors
+from app.tournaments.brackets.services.roster.eligibility import apply_disqualification_flags
+from app.tournaments.brackets.services.roster.registrations import (
+    competitor_registration_rows,
+    registration_entries,
+)
+
+
+def _add_entries(change: BracketChange, entries):
+    try:
+        additions = prepare_competitors(
+            change.state["participants"], entries, change.option["competitor_capacity"]
+        )
+    except ValueError as error:
+        fail(str(error))
+    change.state["participants"].extend(additions)
+
+
+def create_competitor(
+    session: Session, tournament_id: int, discipline: str, payload: CompetitorCreate, admin: User
+):
+    entries = [(None, payload.name, payload.club, payload.experience)]
+    return change_bracket(
+        session, tournament_id, discipline, admin, payload.revision,
+        lambda change: _add_entries(change, entries),
+    )
+
+
+def create_competitors(
+    session: Session, tournament_id: int, discipline: str, payload: CompetitorBatchCreate, admin: User
+):
+    entries = [(None, item.name, item.club, item.experience) for item in payload.competitors]
+    return change_bracket(
+        session, tournament_id, discipline, admin, payload.revision,
+        lambda change: _add_entries(change, entries),
+    )
+
+
+def import_registered_competitors(
+    session: Session,
+    tournament_id: int,
+    discipline: str,
+    payload: CompetitorRegistrationImport,
+    admin: User,
+):
+    def apply(change: BracketChange):
+        if not payload.pass_ids or not payload.registration_ids:
+            fail("Select the passes and registrations to import.")
+        registrations = competitor_registration_rows(
+            session, change.tournament, payload.registration_ids, payload.pass_ids, discipline
+        )
+        if {registration["id"] for registration in registrations} != set(payload.registration_ids):
+            fail(
+                "A registration is not confirmed or does not belong to this tournament and the selected passes."
+            )
+        _add_entries(change, registration_entries(registrations))
+
+    return change_bracket(session, tournament_id, discipline, admin, payload.revision, apply)
+
+
+def update_competitor(
+    session: Session, tournament_id: int, competitor_id: int, payload: CompetitorUpdate, admin: User
+):
+    discipline = find_competitor_discipline(session, tournament_id, competitor_id)
+
+    def apply(change: BracketChange):
+        _change_attendance(change.state, competitor_id, payload.active, change.option)
+
+    return change_bracket(session, tournament_id, discipline, admin, payload.revision, apply)
+
+
+def _change_attendance(state, competitor_id, active, option):
+    if state["finals"] or state["qualification_ties"]:
+        fail("Attendance cannot change after tie-breaks have been generated.")
+    if state["qualification"] and not state["qualification"][-1]["closed"]:
+        fail("Close the round before changing attendance.")
+    person = next((item for item in state["participants"] if item["id"] == competitor_id), None)
+    if not person:
+        fail("Athlete not found.")
+    limit = option["competitor_capacity"]
+    if (
+        active
+        and not person["active"]
+        and limit is not None
+        and sum(item["active"] for item in state["participants"]) >= limit
+    ):
+        fail("Capacity reached. No competitors from this batch were added.")
+    apply_disqualification_flags(state)
+    if active and person.get("disqualified"):
+        fail("A black card still disqualifies this athlete.")
+    person["active"] = active

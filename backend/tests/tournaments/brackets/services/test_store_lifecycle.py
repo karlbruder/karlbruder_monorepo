@@ -12,6 +12,7 @@ from tests.tournaments.registrations.services.test_tournament_registrations impo
     _headers,
     setup as registration_setup,
 )
+from tests.tournaments.brackets.competition_requests import send_change
 
 
 @pytest.fixture(name="setup")
@@ -38,7 +39,7 @@ def _configure(session, tournament_id, **overrides):
 def _add_competitors(client, path, headers, count, start_revision=0):
     revision = start_revision
     for index in range(count):
-        response = client.post(path + "/actions", headers=headers, json={
+        response = send_change(client, path, headers=headers, json={
             "action": "add",
             "revision": revision,
             "name": f"Athlete {index}",
@@ -50,13 +51,13 @@ def _add_competitors(client, path, headers, count, start_revision=0):
 
 
 def _generate_round(client, path, headers, revision, seed):
-    generated = client.post(path + "/actions", headers=headers, json={
+    generated = send_change(client, path, headers=headers, json={
         "action": "generate_round",
         "revision": revision,
         "pairing_seed": seed,
     })
     if generated.status_code == 409 and generated.json().get("detail", {}).get("code") == "PAIRING_AUTHORIZATION_REQUIRED":
-        generated = client.post(path + "/actions", headers=headers, json={
+        generated = send_change(client, path, headers=headers, json={
             "action": "generate_round",
             "revision": revision,
             "pairing_seed": seed,
@@ -76,7 +77,7 @@ def test_removing_a_started_discipline_keeps_the_bracket(setup):
     session.commit()
     path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
-    added = client.post(path + "/actions", headers=headers, json={
+    added = send_change(client, path, headers=headers, json={
         "action": "add", "revision": 0, "name": "Ana", "club": "School",
     })
     assert added.status_code == 200, added.text
@@ -111,7 +112,7 @@ def test_late_competitor_stays_off_the_public_roster_until_a_published_round(set
     assert client.get(staff_lookup, headers=headers).json()["match"]["id"] == match_id
     assert client.get(staff_lookup).status_code in (401, 403)
     assert client.get(f"/api/tournaments/{tournament_id + 100000}/matches/{match_id}").status_code == 404
-    published = client.post(path + "/actions", headers=headers, json={
+    published = send_change(client, path, headers=headers, json={
         "action": "publish_round",
         "revision": generated["revision"],
         "phase": "qualification",
@@ -120,7 +121,7 @@ def test_late_competitor_stays_off_the_public_roster_until_a_published_round(set
     })
     assert published.status_code == 200, published.text
     assert client.get(public_lookup).json()["match"]["id"] == match_id
-    added = client.post(path + "/actions", headers=headers, json={
+    added = send_change(client, path, headers=headers, json={
         "action": "add",
         "revision": published.json()["revision"],
         "name": "Late Athlete",
@@ -142,7 +143,7 @@ def test_published_round_keeps_scoring_and_duration_after_settings_change(setup)
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 4)
     generated = _generate_round(client, path, headers, revision, "snapshot")
-    published = client.post(path + "/actions", headers=headers, json={
+    published = send_change(client, path, headers=headers, json={
         "action": "publish_round",
         "revision": generated["revision"],
         "phase": "qualification",
@@ -158,7 +159,7 @@ def test_published_round_keeps_scoring_and_duration_after_settings_change(setup)
         "match_time_limit_seconds": 120,
     }])
     session.commit()
-    saved = client.post(path + "/actions", headers=headers, json={
+    saved = send_change(client, path, headers=headers, json={
         "action": "save_match",
         "revision": started["revision"],
         "phase": "qualification",
@@ -182,7 +183,7 @@ def test_qualification_only_results_use_qualification_standings(setup):
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 2)
     generated = _generate_round(client, path, headers, revision, "qualification-only")
-    published = client.post(path + "/actions", headers=headers, json={
+    published = send_change(client, path, headers=headers, json={
         "action": "publish_round",
         "revision": generated["revision"],
         "phase": "qualification",
@@ -192,7 +193,7 @@ def test_qualification_only_results_use_qualification_standings(setup):
     assert published.status_code == 200, published.text
     match = published.json()["state"]["qualification"][0]["matches"][0]
     started = start_match_through_action(client, path, headers, published.json()["revision"], match["id"])
-    scored = client.post(path + "/actions", headers=headers, json={
+    scored = send_change(client, path, headers=headers, json={
         "action": "save_match",
         "revision": started["revision"],
         "phase": "qualification",
@@ -202,14 +203,14 @@ def test_qualification_only_results_use_qualification_standings(setup):
         "confirmed": True,
     })
     assert scored.status_code == 200, scored.text
-    closed = client.post(path + "/actions", headers=headers, json={
+    closed = send_change(client, path, headers=headers, json={
         "action": "close_round",
         "revision": scored.json()["revision"],
         "phase": "qualification",
         "round_number": 1,
     })
     assert closed.status_code == 200, closed.text
-    finished = client.post(path + "/actions", headers=headers, json={
+    finished = send_change(client, path, headers=headers, json={
         "action": "publish_results",
         "revision": closed.json()["revision"],
     })
@@ -229,7 +230,7 @@ def test_qualification_only_publication_keeps_withdrawn_competitors_readable(set
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 2)
     generated = _generate_round(client, path, headers, revision, "withdrawn-results")
-    published = client.post(path + "/actions", headers=headers, json={
+    published = send_change(client, path, headers=headers, json={
         "action": "publish_round",
         "revision": generated["revision"],
         "phase": "qualification",
@@ -239,7 +240,7 @@ def test_qualification_only_publication_keeps_withdrawn_competitors_readable(set
     assert published.status_code == 200, published.text
     match = published.json()["state"]["qualification"][0]["matches"][0]
     started = start_match_through_action(client, path, headers, published.json()["revision"], match["id"])
-    scored = client.post(path + "/actions", headers=headers, json={
+    scored = send_change(client, path, headers=headers, json={
         "action": "save_match",
         "revision": started["revision"],
         "phase": "qualification",
@@ -249,7 +250,7 @@ def test_qualification_only_publication_keeps_withdrawn_competitors_readable(set
         "confirmed": True,
     })
     assert scored.status_code == 200, scored.text
-    closed = client.post(path + "/actions", headers=headers, json={
+    closed = send_change(client, path, headers=headers, json={
         "action": "close_round",
         "revision": scored.json()["revision"],
         "phase": "qualification",
@@ -257,14 +258,14 @@ def test_qualification_only_publication_keeps_withdrawn_competitors_readable(set
     })
     assert closed.status_code == 200, closed.text
     withdrawn_id = closed.json()["state"]["participants"][1]["id"]
-    withdrawn = client.post(path + "/actions", headers=headers, json={
+    withdrawn = send_change(client, path, headers=headers, json={
         "action": "active",
         "revision": closed.json()["revision"],
         "participant_id": withdrawn_id,
         "active": False,
     })
     assert withdrawn.status_code == 200, withdrawn.text
-    finished = client.post(path + "/actions", headers=headers, json={
+    finished = send_change(client, path, headers=headers, json={
         "action": "publish_results",
         "revision": withdrawn.json()["revision"],
     })
@@ -286,7 +287,7 @@ def test_match_resource_actions_use_the_match_scope_and_revision(setup):
     bracket = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     revision = _add_competitors(client, bracket, headers, 4)
     generated = _generate_round(client, bracket, headers, revision, "match-resource")
-    published = client.post(bracket + "/actions", headers=headers, json={
+    published = send_change(client, bracket, headers=headers, json={
         "action": "publish_round", "revision": generated["revision"], "phase": "qualification",
         "round_number": 1, "publication_authorized": True,
     })
@@ -294,22 +295,20 @@ def test_match_resource_actions_use_the_match_scope_and_revision(setup):
     matches = published.json()["state"]["qualification"][0]["matches"]
     match_id = matches[0]["id"]
     path = f"/api/staff/tournaments/{tournament_id}/matches/{match_id}"
-    started = client.post(path + "/actions", headers=headers, json={
-        "action": "start_match", "revision": published.json()["revision"], "match_id": matches[1]["id"],
-    })
+    started = client.post(path + "/start", headers=headers, json={"revision": published.json()["revision"]})
     assert started.status_code == 200, started.text
     assert started.json()["match"]["id"] == match_id
     assert started.json()["match"]["started_at"] is not None
-    refused = client.post(path + "/actions", headers=headers, json={
-        "action": "generate_round", "revision": started.json()["revision"],
+    refused = client.post(path + "/start", headers=headers, json={
+        "revision": started.json()["revision"], "match_id": matches[1]["id"],
     })
     assert refused.status_code == 422
     created = client.post(path + "/penalties", headers=headers, json={
-        "revision": started.json()["revision"], "competitor_id": matches[0]["a"],
-        "color": "white", "match_id": matches[1]["id"],
+        "revision": started.json()["revision"], "competitor_id": matches[0]["a"], "color": "white",
     })
     assert created.status_code == 200, created.text
     penalty = created.json()["penalties"][0]
     assert penalty["match_id"] == match_id
-    other = f"/api/staff/tournaments/{tournament_id}/matches/{matches[1]['id']}/penalties/{penalty['id']}"
-    assert client.request("DELETE", other, headers=headers, json={"revision": created.json()["revision"]}).status_code == 404
+    elsewhere = f"/api/staff/tournaments/{tournament_id + 1}/penalties/{penalty['id']}"
+    body = {"revision": created.json()["revision"]}
+    assert client.request("DELETE", elsewhere, headers=headers, json=body).status_code == 404

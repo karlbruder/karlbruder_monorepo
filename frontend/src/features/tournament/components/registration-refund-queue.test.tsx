@@ -63,7 +63,7 @@ it("finds a refund and records the fixed UTC−03 transfer time after full-amoun
 
   expect(await screen.findByText("Refund recorded. The confirmation email could not be sent.")).toBeVisible();
   expect(await screen.findByText("No outstanding refunds.")).toBeVisible();
-  expect(request).toHaveBeenCalledWith("/api/staff/tournaments/42/registrations/T42-1/refunds/7/complete", expect.objectContaining({
+  expect(request).toHaveBeenCalledWith("/api/staff/tournaments/refunds/7/complete", expect.objectContaining({
     method: "POST", body: JSON.stringify({ completed_at: "2026-10-16T18:10:30.000Z" }),
   }));
 });

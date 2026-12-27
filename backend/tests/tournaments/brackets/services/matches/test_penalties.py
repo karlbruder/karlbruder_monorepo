@@ -12,6 +12,7 @@ from tests.tournaments.brackets.services.test_store_persistence import (
     bracket_setup as persistence_setup,
 )
 from tests.tournaments.registrations.services.test_tournament_registrations import _create_event, _headers
+from tests.tournaments.brackets.competition_requests import penalty_url, send_change, send_penalty
 
 
 @pytest.fixture(name="setup")
@@ -27,34 +28,23 @@ def _published_match(setup, exchanges=None):
     path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 4)
-    generated = client.post(
-        path + "/actions",
-        headers=headers,
-        json={
+    generated = send_change(client, path, headers=headers, json={
             "action": "generate_round",
             "revision": revision,
             "pairing_seed": "penalty-api",
-        },
-    )
+        })
     assert generated.status_code == 200, generated.text
-    published = client.post(
-        path + "/actions",
-        headers=headers,
-        json={
+    published = send_change(client, path, headers=headers, json={
             "action": "publish_round",
             "revision": generated.json()["revision"],
             "phase": "qualification",
             "round_number": 1,
             "publication_authorized": True,
-        },
-    )
+        })
     assert published.status_code == 200, published.text
     start_all_matches(session)
     match = published.json()["state"]["qualification"][0]["matches"][0]
-    saved = client.post(
-        path + "/actions",
-        headers=headers,
-        json={
+    saved = send_change(client, path, headers=headers, json={
             "action": "save_match",
             "revision": published.json()["revision"],
             "phase": "qualification",
@@ -67,8 +57,7 @@ def _published_match(setup, exchanges=None):
                 {"side": "a", "kind": "limbs"},
                 {"side": "a", "kind": "limbs"},
             ],
-        },
-    )
+        })
     assert saved.status_code == 200, saved.text
     match = saved.json()["state"]["qualification"][0]["matches"][0]
     return client, key, session, tournament_id, path, headers, saved.json(), match
@@ -80,31 +69,23 @@ def test_three_yellow_penalties_persist_once_across_reload_and_stale_retry(setup
     )
     revision = saved["revision"]
     for _ in range(3):
-        created = client.post(
-            path + "/penalties",
-            headers=headers,
-            json={
+        created = send_penalty(client, path, headers, {
                 "revision": revision,
                 "competitor_id": match["a"],
                 "color": "yellow",
                 "deduction": 3,
                 "match_id": match["id"],
                 "reason": "late kit check",
-            },
-        )
+            })
         assert created.status_code == 200, created.text
         revision = created.json()["revision"]
-    stale = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    stale = send_penalty(client, path, headers, {
             "revision": revision - 1,
             "competitor_id": match["a"],
             "color": "yellow",
             "deduction": 3,
             "match_id": match["id"],
-        },
-    )
+        })
     assert stale.status_code == 409
     session.expire_all()
     assert session.scalar(select(func.count()).select_from(Penalty)) == 3
@@ -131,30 +112,19 @@ def test_editing_and_deleting_a_yellow_recalculates_the_match_score(setup):
             ],
         )
     )
-    created = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    created = send_penalty(client, path, headers, {
             "revision": saved["revision"],
             "competitor_id": match["a"],
             "color": "yellow",
             "deduction": 3,
             "match_id": match["id"],
-        },
-    )
+        })
     assert created.status_code == 200, created.text
     penalty_id = created.json()["state"]["penalties"][0]["id"]
-    edited = client.patch(
-        path + f"/penalties/{penalty_id}",
-        headers=headers,
-        json={
+    edited = client.patch(penalty_url(path, penalty_id), headers=headers, json={
             "revision": created.json()["revision"],
-            "competitor_id": match["a"],
-            "color": "yellow",
             "deduction": 1,
-            "match_id": match["id"],
-        },
-    )
+        })
     assert edited.status_code == 200, edited.text
     scored = next(
         item
@@ -162,12 +132,7 @@ def test_editing_and_deleting_a_yellow_recalculates_the_match_score(setup):
         if item["id"] == match["id"]
     )
     assert scored["score_a"] == 5
-    deleted = client.request(
-        "DELETE",
-        path + f"/penalties/{penalty_id}",
-        headers=headers,
-        json={"revision": edited.json()["revision"]},
-    )
+    deleted = client.request("DELETE", penalty_url(path, penalty_id), headers=headers, json={"revision": edited.json()["revision"]})
     assert deleted.status_code == 200, deleted.text
     restored = next(
         item
@@ -175,13 +140,9 @@ def test_editing_and_deleting_a_yellow_recalculates_the_match_score(setup):
         if item["id"] == match["id"]
     )
     assert restored["score_a"] == 6
-    missing = client.request(
-        "DELETE",
-        path + f"/penalties/{penalty_id}",
-        headers=headers,
-        json={"revision": deleted.json()["revision"]},
-    )
-    assert missing.status_code == 200, missing.text
+    missing = client.request("DELETE", penalty_url(path, penalty_id), headers=headers, json={"revision": deleted.json()["revision"]})
+    assert missing.status_code == 404
+    assert missing.json()["detail"] == "Penalty not found."
     session.expire_all()
     assert session.scalar(select(func.count()).select_from(Penalty)) == 0
 
@@ -190,46 +151,34 @@ def test_invalid_deduction_wrong_athlete_and_non_admin_leave_penalties_unchanged
     client, key, session, tournament_id, path, headers, saved, match = _published_match(
         setup
     )
-    invalid = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    invalid = send_penalty(client, path, headers, {
             "revision": saved["revision"],
             "competitor_id": match["a"],
             "color": "yellow",
             "deduction": 4,
             "match_id": match["id"],
-        },
-    )
+        })
     assert invalid.status_code == 409
     outsider = next(
         participant["id"]
         for participant in saved["state"]["participants"]
         if participant["id"] not in (match["a"], match["b"])
     )
-    wrong = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    wrong = send_penalty(client, path, headers, {
             "revision": saved["revision"],
             "competitor_id": outsider,
             "color": "yellow",
             "deduction": 1,
             "match_id": match["id"],
-        },
-    )
+        })
     assert wrong.status_code == 409
-    forbidden = client.post(
-        path + "/penalties",
-        headers=_headers(key, role="regular_user"),
-        json={
+    forbidden = send_penalty(client, path, _headers(key, role="regular_user"), {
             "revision": saved["revision"],
             "competitor_id": match["a"],
             "color": "yellow",
             "deduction": 1,
             "match_id": match["id"],
-        },
-    )
+        })
     assert forbidden.status_code == 403
     session.expire_all()
     assert session.scalar(select(func.count()).select_from(Penalty)) == 0
@@ -243,18 +192,14 @@ def test_audience_sees_sporting_penalties_without_private_context(setup):
     client, _key, _session, tournament_id, path, headers, saved, match = (
         _published_match(setup)
     )
-    created = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    created = send_penalty(client, path, headers, {
             "revision": saved["revision"],
             "competitor_id": match["a"],
             "color": "yellow",
             "deduction": 2,
             "match_id": match["id"],
             "reason": "private incident note",
-        },
-    )
+        })
     assert created.status_code == 200, created.text
     staff = created.json()["state"]["penalties"][0]
     assert staff["reason"] == "private incident note"
@@ -271,10 +216,7 @@ def test_confirmed_match_penalty_change_recalculates_the_score(setup):
     client, _key, session, _tournament_id, path, headers, saved, match = (
         _published_match(setup)
     )
-    confirmed = client.post(
-        path + "/actions",
-        headers=headers,
-        json={
+    confirmed = send_change(client, path, headers=headers, json={
             "action": "save_match",
             "revision": saved["revision"],
             "phase": "qualification",
@@ -285,32 +227,23 @@ def test_confirmed_match_penalty_change_recalculates_the_score(setup):
                 for item in match["exchanges"]
             ],
             "confirmed": True,
-        },
-    )
+        })
     assert confirmed.status_code == 200, confirmed.text
-    reopened = client.post(
-        path + "/actions",
-        headers=headers,
-        json={
+    reopened = send_change(client, path, headers=headers, json={
             "action": "reopen_match",
             "revision": confirmed.json()["revision"],
             "phase": "qualification",
             "round_number": 1,
             "match_id": match["id"],
-        },
-    )
+        })
     assert reopened.status_code == 200, reopened.text
-    changed = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    changed = send_penalty(client, path, headers, {
             "revision": reopened.json()["revision"],
             "competitor_id": match["a"],
             "color": "yellow",
             "deduction": 1,
             "match_id": match["id"],
-        },
-    )
+        })
     assert changed.status_code == 200, changed.text
     scored = next(
         item
@@ -354,32 +287,19 @@ def test_staff_can_edit_and_clear_private_context_without_changing_card(
         "color": color,
         "deduction": deduction,
     }
-    created = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={**body, "revision": saved["revision"]},
-    )
+    created = send_penalty(client, path, headers, {**body, "revision": saved["revision"]})
     assert created.status_code == 200, created.text
     penalty = created.json()["state"]["penalties"][0]
     bracket = session.scalar(select(Bracket))
     bracket.completed = True
     session.commit()
-    edited = client.patch(
-        path + f"/penalties/{penalty['id']}",
-        headers=headers,
-        json={
-            **body,
+    edited = client.patch(penalty_url(path, penalty['id']), headers=headers, json={
             "revision": created.json()["revision"],
             "reason": "private note",
-        },
-    )
+        })
     assert edited.status_code == 200, edited.text
     assert edited.json()["state"]["penalties"][0]["reason"] == "private note"
     assert edited.json()["state"]["completed"] is True
-    cleared = client.patch(
-        path + f"/penalties/{penalty['id']}",
-        headers=headers,
-        json={**body, "revision": edited.json()["revision"], "reason": None},
-    )
+    cleared = client.patch(penalty_url(path, penalty['id']), headers=headers, json={"revision": edited.json()["revision"], "reason": None})
     assert cleared.status_code == 200, cleared.text
     assert cleared.json()["state"]["penalties"][0]["reason"] is None

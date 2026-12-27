@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { PenaltyColor } from "@/features/brackets/api/bracket";
+import type { PenaltyColor } from "@/features/brackets/api/schemas";
 
 const cardLabels = { white: "whiteCard", black: "blackCard", yellow: "yellowPenaltyTitle", red: "redPenaltyTitle" };
 

@@ -9,6 +9,7 @@ from tests.tournaments.brackets.services.test_store_persistence import (
 )
 from tests.tournaments.registrations.services.test_tournament_registrations import _create_event, _headers
 from tests.tournaments.brackets.match_start_helpers import start_match_through_action
+from tests.tournaments.brackets.competition_requests import penalty_url, send_change, send_penalty
 
 
 @pytest.fixture(name="setup")
@@ -44,28 +45,20 @@ def _open_discipline(setup, discipline="longsword", count=4, finals=True):
 
 
 def _post(client, path, headers, payload):
-    response = client.post(path + "/actions", headers=headers, json=payload)
+    response = send_change(client, path, headers=headers, json=payload)
     assert response.status_code == 200, response.text
     return response.json()
 
 
 def _generate_round(client, path, headers, revision, seed):
-    generated = client.post(
-        path + "/actions",
-        headers=headers,
-        json={"action": "generate_round", "revision": revision, "pairing_seed": seed},
-    )
+    generated = send_change(client, path, headers=headers, json={"action": "generate_round", "revision": revision, "pairing_seed": seed})
     if generated.status_code == 409:
-        generated = client.post(
-            path + "/actions",
-            headers=headers,
-            json={
+        generated = send_change(client, path, headers=headers, json={
                 "action": "generate_round",
                 "revision": revision,
                 "pairing_seed": seed,
                 "allow_rematches": True,
-            },
-        )
+            })
     assert generated.status_code == 200, generated.text
     return generated.json()
 
@@ -168,16 +161,12 @@ def test_black_card_excludes_athlete_from_later_pairing_and_activation(setup):
             "match_id": match["id"],
         },
     )
-    black = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    black = send_penalty(client, path, headers, {
             "revision": started["revision"],
             "competitor_id": match["a"],
             "color": "black",
             "match_id": match["id"],
-        },
-    )
+        })
     assert black.status_code == 200, black.text
     athlete = next(
         person
@@ -185,16 +174,12 @@ def test_black_card_excludes_athlete_from_later_pairing_and_activation(setup):
         if person["id"] == match["a"]
     )
     assert athlete["disqualified"] is True
-    blocked = client.post(
-        path + "/actions",
-        headers=headers,
-        json={
+    blocked = send_change(client, path, headers=headers, json={
             "action": "active",
             "revision": black.json()["revision"],
             "participant_id": match["a"],
             "active": True,
-        },
-    )
+        })
     assert blocked.status_code == 409
 
 
@@ -202,17 +187,13 @@ def test_black_card_in_one_discipline_leaves_the_other_discipline_unchanged(setu
     client, session, tournament_id, path, headers, revision = _open_discipline(setup)
     sabre = f"/api/staff/tournaments/{tournament_id}/brackets/sabre"
     sabre_revision = _add_competitors(client, sabre, headers, 2)
-    created = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    created = send_penalty(client, path, headers, {
             "revision": revision,
             "competitor_id": client.get(path, headers=headers).json()["state"][
                 "participants"
             ][0]["id"],
             "color": "black",
-        },
-    )
+        })
     assert created.status_code == 200, created.text
     other = client.get(sabre, headers=headers).json()
     assert other["revision"] == sabre_revision
@@ -242,15 +223,11 @@ def test_published_future_match_receives_a_walkover_after_a_black_card(setup):
         },
     )
     match = published["state"]["finals"][0]["matches"][0]
-    black = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    black = send_penalty(client, path, headers, {
             "revision": published["revision"],
             "competitor_id": match["a"],
             "color": "black",
-        },
-    )
+        })
     assert black.status_code == 200, black.text
     walkover = next(
         item
@@ -261,12 +238,7 @@ def test_published_future_match_receives_a_walkover_after_a_black_card(setup):
     assert walkover["confirmed"] is True
     standings = {row["id"]: row for row in black.json()["final_standings"]}
     assert standings[match["b"]]["units"] == 42
-    deleted = client.request(
-        "DELETE",
-        path + f"/penalties/{black.json()['state']['penalties'][0]['id']}",
-        headers=headers,
-        json={"revision": black.json()["revision"]},
-    )
+    deleted = client.request("DELETE", penalty_url(path, black.json()['state']['penalties'][0]['id']), headers=headers, json={"revision": black.json()["revision"]})
     assert deleted.status_code == 200, deleted.text
     restored = next(
         item
@@ -307,16 +279,12 @@ def test_black_card_keeps_a_started_match_instead_of_converting_it_to_a_walkover
             "exchanges": [{"side": "a", "kind": "head"}],
         },
     )
-    black = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    black = send_penalty(client, path, headers, {
             "revision": saved["revision"],
             "competitor_id": match["a"],
             "color": "black",
             "match_id": match["id"],
-        },
-    )
+        })
     assert black.status_code == 200, black.text
     started = next(
         item
@@ -358,17 +326,13 @@ def test_later_final_stays_until_staff_invalidate_and_regenerate(setup):
             "match_id": last_match["id"],
         },
     )
-    changed = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    changed = send_penalty(client, path, headers, {
             "revision": reopened["revision"],
             "competitor_id": last_match["a"],
             "color": "red",
             "deduction": 3,
             "match_id": last_match["id"],
-        },
-    )
+        })
     assert changed.status_code == 200, changed.text
     remaining_finalists = {
         competitor_id
@@ -377,14 +341,10 @@ def test_later_final_stays_until_staff_invalidate_and_regenerate(setup):
         for competitor_id in (match["a"], match["b"])
     }
     assert remaining_finalists == original_finalists
-    blocked = client.post(
-        path + "/actions",
-        headers=headers,
-        json={
+    blocked = send_change(client, path, headers=headers, json={
             "action": "publish_results",
             "revision": changed.json()["revision"],
-        },
-    )
+        })
     assert blocked.status_code == 409
     invalidated = _post(
         client,
@@ -438,17 +398,13 @@ def test_outside_qualification_red_does_not_change_final_points(setup):
     client, _session, _tournament_id, path, headers, revision = _open_discipline(setup)
     body = _complete_qualification(client, path, headers, revision)
     athlete_id = body["standings"][0]["id"]
-    red = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    red = send_penalty(client, path, headers, {
             "revision": body["revision"],
             "competitor_id": athlete_id,
             "color": "red",
             "deduction": 2,
             "phase": "qualification",
-        },
-    )
+        })
     assert red.status_code == 200, red.text
     qualification = {row["id"]: row for row in red.json()["standings"]}
     assert qualification[athlete_id]["units"] == body["standings"][0]["units"] - 84

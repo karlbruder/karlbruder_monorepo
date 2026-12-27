@@ -449,6 +449,7 @@ def _rounds_from_phase(session: Session, phase: Phase) -> list[dict]:
             .order_by(Match.display_order, Match.id)
         ).all()
         round_data = {
+            "id": round_row.id,
             "number": round_row.number,
             "bye": round_row.bye_competitor_id,
             "closed": round_row.closed,

@@ -1,7 +1,7 @@
 # Tournament model and feature map
 
 **Created**: 2026-12-23
-**Last updated**: 2026-12-25
+**Last updated**: 2026-12-27
 
 One registration covers the purchase. A discipline entry tracks a seat. A competitor records participation in one bracket. See the [competition requirements](../specs/tournaments/competition.md) and [implementation gaps](implementation-gaps.md) for outstanding workflows.
 
@@ -267,7 +267,7 @@ A guild can price one, two and three disciplines at R$ 50, R$ 200 and R$ 500 by 
 
 ### Sporting responsibilities
 
-[Staff actions](../backend/app/tournaments/brackets/services/actions.py) coordinate changes. [Roster](../backend/app/tournaments/brackets/services/roster), [pairing](../backend/app/tournaments/brackets/services/pairing), [phases](../backend/app/tournaments/brackets/services/phases), and [matches](../backend/app/tournaments/brackets/services/matches) own their respective workflows. [Viewer projections](../backend/app/tournaments/brackets/services/views.py) control what each audience sees. [Scoring](../backend/app/tournaments/brackets/services/matches/scoring.py) and [standings](../backend/app/tournaments/brackets/services/standings.py) apply sporting rules. The [store](../backend/app/tournaments/brackets/services/store.py) reuses existing phases, rounds, matches and exchange positions. Editing a video preserves their identifiers.
+[Staff changes](../backend/app/tournaments/brackets/services/changes.py) share one lock and revision check. [Roster](../backend/app/tournaments/brackets/services/roster), [pairing](../backend/app/tournaments/brackets/services/pairing), [phases](../backend/app/tournaments/brackets/services/phases), and [matches](../backend/app/tournaments/brackets/services/matches) own their respective workflows. [Viewer projections](../backend/app/tournaments/brackets/services/views.py) control what each audience sees. [Scoring](../backend/app/tournaments/brackets/services/matches/scoring.py) and [standings](../backend/app/tournaments/brackets/services/standings.py) apply sporting rules. The [store](../backend/app/tournaments/brackets/services/store.py) reuses existing phases, rounds, matches and exchange positions. Editing a video preserves their identifiers.
 
 | Owner | Responsibility |
 | --- | --- |

@@ -4,9 +4,6 @@ from sqlalchemy import select
 
 from app.tournaments.brackets.models.bracket import Bracket
 from app.tournaments.brackets.models.match import Match
-from app.tournaments.brackets.models.penalty import Penalty
-from app.tournaments.brackets.services.actions import apply_bracket_action
-from app.tournaments.brackets.services.matches.penalties import create_penalty, delete_penalty, update_penalty
 from app.tournaments.brackets.models.phase import Phase
 from app.tournaments.brackets.models.round import Round
 from app.tournaments.brackets.services.store import load_bracket_state
@@ -59,27 +56,3 @@ def match_details(session, tournament_id, match_id, user, *, staff=False):
         "points": round_data.get("points") or state["points"],
         "time_limit": round_data.get("match_time_limit_seconds") or next((item.get("match_time_limit_seconds", 180) for item in data["disciplines"] if item["discipline"] == discipline), 180),
     }
-
-
-def apply_match_action(session, tournament_id, match_id, payload, admin):
-    _, (discipline, phase, number) = match_context(session, tournament_id, match_id, admin, staff=True)
-    action = payload.model_copy(update={"match_id": match_id, "phase": phase, "round_number": number})
-    apply_bracket_action(tournament_id, discipline, action, session, admin)
-    return match_details(session, tournament_id, match_id, admin, staff=True)
-
-
-def apply_match_penalty(session, tournament_id, match_id, payload, admin, *, penalty_id=None, delete=False):
-    _, (discipline, _, _) = match_context(session, tournament_id, match_id, admin, staff=True)
-    if penalty_id is not None:
-        penalty = session.get(Penalty, penalty_id)
-        if penalty is None or penalty.match_id != match_id:
-            raise RegistrationResourceNotFoundError("Penalty not found")
-    if delete:
-        delete_penalty(session, tournament_id, discipline, penalty_id, payload, admin)
-    else:
-        payload = payload.model_copy(update={"match_id": match_id, "phase": None})
-        if penalty_id is None:
-            create_penalty(session, tournament_id, discipline, payload, admin)
-        else:
-            update_penalty(session, tournament_id, discipline, penalty_id, payload, admin)
-    return match_details(session, tournament_id, match_id, admin, staff=True)

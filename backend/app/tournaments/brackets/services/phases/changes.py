@@ -1,0 +1,255 @@
+"""Change which phases a bracket has and what it publishes."""
+
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app.auth.models import User
+from app.tournaments.brackets.exceptions import fail
+from app.tournaments.brackets.models import Phase, TieBreak, TieBreakMatch, TieBreakPlacement
+from app.tournaments.brackets.schemas.brackets import (
+    ArenaSelection,
+    BracketUpdate,
+    FinalsCreate,
+    QualificationFinish,
+    QualificationRoundCreate,
+    ResultsPublication,
+    TieBreakCreate,
+    TieBreakPlacementsWrite,
+)
+from app.tournaments.brackets.schemas.revisions import RevisionedWrite
+from app.tournaments.brackets.services.arena_allocation import select_arenas
+from app.tournaments.brackets.services.changes import BracketChange, change_bracket
+from app.tournaments.brackets.services.phases import (
+    finals,
+    qualification,
+    qualification_pairings,
+    tie_break_sets,
+)
+from app.tournaments.brackets.services.phases.invalidation import (
+    LATER_PHASES,
+    detach_discarded_penalties,
+    discarded_match_ids,
+    invalidate_later_phase,
+)
+from app.tournaments.brackets.services.publication import clear_publication
+from app.tournaments.brackets.services.resources import find_tie_break_discipline
+from app.tournaments.configuration.models import TournamentTag
+
+
+def _selected_arenas(change: BracketChange, payload: ArenaSelection):
+    try:
+        return select_arenas(change.settings, payload.arena_count, payload.arena_numbers)
+    except ValueError as error:
+        fail(str(error))
+
+
+def _require_qualification(change: BracketChange):
+    if change.settings["qualification_format"] == "none":
+        fail("The qualification phase is not configured.")
+
+
+def set_round_count(
+    session: Session, tournament_id: int, discipline: str, payload: BracketUpdate, admin: User
+):
+    count = payload.qualification_round_count
+
+    def apply(change: BracketChange):
+        _require_qualification(change)
+        state = change.state
+        if state["finals"] or state.get("qualification_ties") or state.get("qualification_early_finish"):
+            fail("Qualification has already ended.")
+        if state["qualification"] and not state["qualification"][-1]["closed"]:
+            fail("Close the current round before changing the number of rounds.")
+        if state["qualification"] and (count is None or count <= len(state["qualification"])):
+            fail(
+                "Enter a number greater than the rounds already generated. To finish now, use early completion."
+            )
+        state["qualification_round_count"] = count
+        state.pop("swiss_plan", None)
+
+    return change_bracket(session, tournament_id, discipline, admin, payload.revision, apply)
+
+
+def finish_qualification(
+    session: Session, tournament_id: int, discipline: str, payload: QualificationFinish, admin: User
+):
+    def apply(change: BracketChange):
+        _require_qualification(change)
+        qualification.finish_qualification_early(
+            change.state, confirmed=payload.confirm_early_finish, actor=change.actor
+        )
+
+    return change_bracket(session, tournament_id, discipline, admin, payload.revision, apply)
+
+
+def generate_qualification_round(
+    session: Session,
+    tournament_id: int,
+    discipline: str,
+    payload: QualificationRoundCreate,
+    admin: User,
+):
+    def apply(change: BracketChange):
+        arenas = _selected_arenas(change, payload)
+        _require_qualification(change)
+        qualification_pairings.generate_round(
+            change.state,
+            allow_rematches=payload.allow_rematches,
+            actor=change.actor,
+            seed=payload.pairing_seed,
+            arenas=arenas,
+            require_finalists=change.settings["finals_format"] != "none",
+        )
+
+    return change_bracket(session, tournament_id, discipline, admin, payload.revision, apply)
+
+
+def generate_finals(
+    session: Session, tournament_id: int, discipline: str, payload: FinalsCreate, admin: User
+):
+    def apply(change: BracketChange):
+        arenas = _selected_arenas(change, payload)
+        if change.settings["finals_format"] == "none":
+            fail("The finals phase is not configured.")
+        finals.generate_finals(
+            change.state,
+            arenas=arenas,
+            qualification_configured=change.settings["qualification_format"] != "none",
+            resolved_ids=payload.resolved_ids,
+        )
+
+    return change_bracket(
+        session, tournament_id, discipline, admin, payload.revision, apply, correction=True
+    )
+
+
+def generate_tie_breaks(
+    session: Session, tournament_id: int, discipline: str, payload: TieBreakCreate, admin: User
+):
+    def apply(change: BracketChange):
+        arenas = _selected_arenas(change, payload)
+        if payload.phase == "final_ties" and change.settings["finals_format"] != "round_robin":
+            fail("The configured final format does not allow extra matches.")
+        plans = tie_break_sets.schedule(change.state, payload.phase, arenas)
+        if payload.phase == "final_ties" and change.state.get("completed"):
+            clear_publication(change.state)
+        return lambda row: _save_tie_breaks(session, row, change.tournament.id, payload.phase, plans)
+
+    return change_bracket(
+        session, tournament_id, discipline, admin, payload.revision, apply, correction=True
+    )
+
+
+def _save_tie_breaks(session, row, tournament_id, phase_kind, plans):
+    """Record which saved matches decide each tie."""
+    tie_phase = session.scalar(select(Phase).where(Phase.bracket_id == row.id, Phase.kind == phase_kind))
+    for plan in plans:
+        tag_id = None
+        if plan["tag"] is not None:
+            tags = session.scalars(
+                select(TournamentTag).where(
+                    TournamentTag.tournament_id == tournament_id, TournamentTag.name == plan["tag"]
+                )
+            ).all()
+            if len(tags) != 1:
+                fail("The tag is missing or ambiguous.")
+            tag_id = tags[0].id
+        tie_set = TieBreak(
+            bracket_id=row.id,
+            phase_id=tie_phase.id,
+            tag_id=tag_id,
+            previous_tie_break_id=plan["previous_id"],
+            set_number=plan["set_number"],
+        )
+        session.add(tie_set)
+        session.flush()
+        session.add_all(TieBreakMatch(tie_break_id=tie_set.id, match_id=match["id"]) for match in plan["matches"])
+
+
+def resolve_tie_break(
+    session: Session,
+    tournament_id: int,
+    tie_break_id: int,
+    payload: TieBreakPlacementsWrite,
+    admin: User,
+):
+    discipline = find_tie_break_discipline(session, tournament_id, tie_break_id)
+    order = list(payload.competitor_ids)
+
+    def apply(change: BracketChange):
+        state = change.state
+        if not payload.confirm_resolution:
+            fail("Confirm the tie-break order before saving.")
+        tie_set = next((item for item in state["tie_break_sets"] if item["id"] == tie_break_id), None)
+        if tie_set is None or tie_set["phase"] not in ("final_ties", "tag_ties"):
+            fail("Tie-break not found.")
+        pending = tie_break_sets.pending_groups(state, tie_set["phase"])
+        if not any(previous_id == tie_set["id"] for _, _, previous_id, _ in pending):
+            fail("There is no deciding tie in this phase.")
+        groups = tie_break_sets.groups_for_set(state, tie_set)
+        expected = {competitor for group in groups for competitor in group}
+        if len(order) != len(expected) or set(order) != expected:
+            fail("The tie-break ended in a tie. Staff must record the remaining order.")
+        indexes = {competitor: index for index, competitor in enumerate(order)}
+        if any(
+            max(indexes[i] for i in left) >= min(indexes[i] for i in right)
+            for left, right in zip(groups, groups[1:])
+        ):
+            fail("The tie-break order cannot change already decided positions.")
+        if tie_set["phase"] == "final_ties":
+            clear_publication(state)
+        return lambda _row: _save_placements(session, tie_break_id, order)
+
+    return change_bracket(
+        session, tournament_id, discipline, admin, payload.revision, apply, correction=True
+    )
+
+
+def _save_placements(session, tie_break_id, order):
+    session.get(TieBreak, tie_break_id).manual_resolution_confirmed = True
+    session.add_all(
+        TieBreakPlacement(tie_break_id=tie_break_id, competitor_id=competitor_id, position=position)
+        for position, competitor_id in enumerate(order, 1)
+    )
+
+
+def publish_results(
+    session: Session, tournament_id: int, discipline: str, payload: ResultsPublication, admin: User
+):
+    def apply(change: BracketChange):
+        finals.publish_results(
+            change.state,
+            finals_configured=change.settings["finals_format"] != "none",
+            resolved_ids=payload.resolved_ids,
+        )
+
+    return change_bracket(
+        session, tournament_id, discipline, admin, payload.revision, apply, correction=True
+    )
+
+
+def invalidate_phase(
+    session: Session,
+    tournament_id: int,
+    discipline: str,
+    phase: str,
+    payload: RevisionedWrite,
+    admin: User,
+):
+    """Discard a later phase and every phase that depends on it."""
+
+    def apply(change: BracketChange):
+        state, row = change.state, change.row
+        match_ids = discarded_match_ids(state, phase)
+        invalidate_later_phase(state, phase)
+        phase_ids = [state["phase_ids"][kind] for kind in LATER_PHASES[phase] if kind in state["phase_ids"]]
+        if row is not None and phase_ids:
+            session.execute(delete(TieBreak).where(TieBreak.bracket_id == row.id, TieBreak.phase_id.in_(phase_ids)))
+            state["tie_break_sets"] = [
+                item for item in state.get("tie_break_sets", []) if item["phase"] not in LATER_PHASES[phase]
+            ]
+        detach_discarded_penalties(session, state, match_ids)
+
+    return change_bracket(
+        session, tournament_id, discipline, admin, payload.revision, apply, correction=True
+    )

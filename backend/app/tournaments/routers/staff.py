@@ -192,24 +192,20 @@ def list_pending_registration_refunds(
     )
 
 
-@router.post("/{tournament_id}/registrations/{registration_number}/refund/complete")
-@router.post("/{tournament_id}/registrations/{registration_number}/refunds/{refund_id}/complete")
+@router.post("/refunds/{refund_id}/complete")
 def record_registration_refund_completion(
-    tournament_id: int,
-    registration_number: str,
+    refund_id: int,
     payload: RefundCompletionCreate,
     request: Request,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-    refund_id: int | None = None,
 ) -> RefundCompletionRead:
     result = registration_cancellations.record_registration_refund_completion(
-        session, tournament_id, registration_number, admin, payload.completed_at,
+        session, refund_id, admin, payload.completed_at,
         accounts=request.app.state.account_email_reader,
         sender=request.app.state.mail_sender,
         application_base_url=str(settings.APP_BASE_URL) if settings.APP_BASE_URL else None,
         from_address=settings.SMTP_FROM,
-        refund_id=refund_id,
     )
     return RefundCompletionRead(notification_result=result)
 

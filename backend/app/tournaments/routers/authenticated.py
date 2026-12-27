@@ -15,7 +15,6 @@ from app.tournaments.payments.schemas import (
     RegistrationPaymentInstructions,
     RegistrationRefundCollectionRead,
     RegistrationRefundObligationRead,
-    RegistrationRefundRead,
 )
 from app.tournaments.configuration.schemas.tournaments import TagRead, TagSelection
 from app.tournaments.schemas import PaymentProofDownloadUrlRead, PaymentProofUploadUrlRead
@@ -166,22 +165,6 @@ def cancel_registration(
     registration_cancellations.cancel_tournament_registration(
         session, tournament_id, registration_number, user
     )
-
-
-@router.get(
-    "/tournaments/{tournament_id}/registrations/{registration_number}/refund",
-    response_model=RegistrationRefundRead | None,
-)
-def get_registration_refund(
-    tournament_id: int,
-    registration_number: str,
-    user: AuthenticatedUser,
-    session: Annotated[Session, Depends(get_session)],
-) -> RegistrationRefundRead | None:
-    refund = registration_cancellations.read_registration_refund(
-        session, tournament_id, registration_number, user
-    )
-    return RegistrationRefundRead.model_validate(refund, from_attributes=True) if refund else None
 
 
 @router.get("/tournaments/{tournament_id}/registrations/{registration_number}/refunds")

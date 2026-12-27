@@ -1,7 +1,7 @@
 # Implementation gaps
 
 **Created**: 2026-12-22
-**Last updated**: 2026-12-26
+**Last updated**: 2026-12-27
 
 This register groups gaps by topic. It compares the reviewed source at `cc19729` with the [requirements](../specs/README.md). When you pick a gap, recheck the code and tests, then link an existing issue or create one for that work. Remove the entry once the fix is verified.
 
@@ -77,7 +77,7 @@ These follow-ups reflect staff feedback reviewed against `0268a88`. Organizer cl
 
 ### Cards and interrupted matches
 
-Start with the [match editor](../frontend/src/features/brackets/components/match-detail.tsx), [accepted outcomes and roster actions](../backend/app/tournaments/brackets/services/actions.py), [scoring](../backend/app/tournaments/brackets/services/matches/scoring.py), and [standings](../backend/app/tournaments/brackets/services/standings.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
+Start with the [match editor](../frontend/src/features/brackets/components/match-detail.tsx), [accepted outcomes](../backend/app/tournaments/brackets/services/matches/changes.py), [roster changes](../backend/app/tournaments/brackets/services/roster/changes.py), [scoring](../backend/app/tournaments/brackets/services/matches/scoring.py), and [standings](../backend/app/tournaments/brackets/services/standings.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
 
 - **Withdrawal or injury.** A pre-match absence cannot represent a mid-match withdrawal. Record the withdrawal separately and keep the recorded score. MONO-015, MONO-AC-028.
 

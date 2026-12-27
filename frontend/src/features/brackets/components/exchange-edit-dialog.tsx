@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EditDialog } from "@/components/edit-dialog";
-import type { MatchExchange } from "@/features/brackets/api/bracket";
+import type { MatchExchange } from "@/features/brackets/api/schemas";
 import { OffsetTimeInput } from "@/features/brackets/components/offset-time-input";
 import { exchangeKinds, isScorelessExchangeKind } from "@/features/brackets/utils/bracket-view";
 

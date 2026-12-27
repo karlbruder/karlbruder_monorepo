@@ -9,6 +9,7 @@ from app.tournaments.configuration.services.bracket_settings import replace_brac
 from tests.tournaments.registrations.services.test_tournament_registrations import (
     _create_event, _headers, setup as registration_setup,
 )
+from tests.tournaments.brackets.competition_requests import send_change
 
 
 @pytest.fixture(name="setup")
@@ -27,14 +28,14 @@ def test_external_roster_preserves_homonyms_and_rejects_invalid_batch_atomically
     session.flush()
     path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
-    manual = client.post(path + "/actions", headers=headers, json={
+    manual = send_change(client, path, headers=headers, json={
         "action": "add", "revision": 0, "name": "Ana", "club": "School", "experience": 0,
     })
     assert manual.status_code == 200, manual.text
     snapshot = session.scalar(select(Competitor).where(Competitor.display_name == "Ana"))
     assert snapshot is not None
     assert snapshot.user_id is None
-    invalid = client.post(path + "/actions", headers=headers, json={
+    invalid = send_change(client, path, headers=headers, json={
         "action": "import_csv", "revision": 1, "competitors": [
             {"name": "Valid", "club": "Other"}, {"name": "Invalid", "club": "   "},
         ],
@@ -43,7 +44,7 @@ def test_external_roster_preserves_homonyms_and_rejects_invalid_batch_atomically
     unchanged = client.get(path, headers=headers).json()
     assert unchanged["revision"] == 1
     assert unchanged["state"]["participants"] == manual.json()["state"]["participants"]
-    imported = client.post(path + "/actions", headers=headers, json={
+    imported = send_change(client, path, headers=headers, json={
         "action": "import_csv", "revision": 1, "competitors": [
             {"name": "Ana", "club": "School", "experience": 3},
             {"name": "Ana", "club": "School"},
@@ -56,7 +57,7 @@ def test_external_roster_preserves_homonyms_and_rejects_invalid_batch_atomically
     assert [p["experience"] for p in participants] == [0, 3, None]
     assert all(p["registration_id"] is None for p in participants)
     assert saved["revision"] == 2
-    stale = client.post(path + "/actions", headers=headers, json={
+    stale = send_change(client, path, headers=headers, json={
         "action": "import_csv", "revision": 1,
         "competitors": [{"name": "Ana", "club": "School"}],
     })
@@ -75,19 +76,19 @@ def test_staff_can_add_a_competitor_after_the_first_round_exists(setup):
     path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     for index in range(4):
-        response = client.post(path + "/actions", headers=headers, json={
+        response = send_change(client, path, headers=headers, json={
             "action": "add", "revision": index, "name": f"Athlete {index}", "club": f"Club {index}",
         })
         assert response.status_code == 200, response.text
-    generated = client.post(path + "/actions", headers=headers, json={
+    generated = send_change(client, path, headers=headers, json={
         "action": "generate_round", "revision": 4, "pairing_seed": "late-entry",
     })
     if generated.status_code == 409 and generated.json().get("detail", {}).get("code") == "PAIRING_AUTHORIZATION_REQUIRED":
-        generated = client.post(path + "/actions", headers=headers, json={
+        generated = send_change(client, path, headers=headers, json={
             "action": "generate_round", "revision": 4, "pairing_seed": "late-entry", "allow_rematches": True,
         })
     assert generated.status_code == 200, generated.text
-    added = client.post(path + "/actions", headers=headers, json={
+    added = send_change(client, path, headers=headers, json={
         "action": "add", "revision": 5, "name": "Late Athlete", "club": "Late Club",
     })
     assert added.status_code == 200, added.text
@@ -106,16 +107,16 @@ def test_staff_can_generate_a_round_for_an_odd_integer_field(setup):
     path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     for index in range(5):
-        response = client.post(path + "/actions", headers=headers, json={
+        response = send_change(client, path, headers=headers, json={
             "action": "add", "revision": index, "name": f"Athlete {index}", "club": f"Club {index}",
         })
         assert response.status_code == 200, response.text
         assert isinstance(response.json()["state"]["participants"][-1]["id"], int)
-    generated = client.post(path + "/actions", headers=headers, json={
+    generated = send_change(client, path, headers=headers, json={
         "action": "generate_round", "revision": 5, "pairing_seed": "odd-field",
     })
     if generated.status_code == 409 and generated.json().get("detail", {}).get("code") == "PAIRING_AUTHORIZATION_REQUIRED":
-        generated = client.post(path + "/actions", headers=headers, json={
+        generated = send_change(client, path, headers=headers, json={
             "action": "generate_round", "revision": 5, "pairing_seed": "odd-field", "allow_rematches": True,
         })
     assert generated.status_code == 200, generated.text

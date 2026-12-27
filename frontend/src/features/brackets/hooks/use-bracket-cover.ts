@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getBracketCover } from "@/features/brackets/api/bracket";
+import { getBracketCover } from "@/features/brackets/api/documents";
 
 export function useBracketCover(id: number, viewerKey: string) {
   return useQuery({

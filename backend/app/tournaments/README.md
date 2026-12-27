@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-25
+**Last updated**: 2026-12-27
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -459,14 +459,14 @@ association must be reconciled before cancellation. A pending proof can still
 be reviewed after cancellation. Approval records the payment without restoring
 participation and creates a refund obligation when applicable.
 
-The owner or staff can read `GET .../registrations/{registration_number}/refund`.
-It returns null when no obligation exists. Staff list outstanding obligations at
+The owner or staff can read `GET .../registrations/{registration_number}/refunds`.
+The obligation list is empty when no refund is owed. Staff list outstanding obligations at
 `GET /api/staff/tournaments/refunds`, with pagination and an optional exact
 registration number.
 
 After transferring the full amount outside the application, staff record the
 actual offset-aware `completed_at` with
-`POST /api/staff/tournaments/{tournament_id}/registrations/{registration_number}/refund/complete`.
+`POST /api/staff/tournaments/refunds/{refund_id}/complete`.
 The service rejects a missing or completed obligation and a timestamp outside
 the interval from cancellation to the current time. It records the actor and
 attempts an email after commit. Turning refund eligibility off does not remove
@@ -490,7 +490,7 @@ Follow the [tournament hierarchy](../../../docs/tournament-model.md#tournament-h
 
 The discipline defines `max_exchanges_per_match`. A value in `max_exchanges_per_match_by_phase` overrides it for that phase. Publication freezes the effective limit on the round. `Round.pairing_audit` holds the Swiss draw evidence and authorization history. Match rows identify the actual opponents.
 
-Keep bracket and Arena error identifiers stable in English for translation. The bracket router distinguishes a rematch decision with `PAIRING_AUTHORIZATION_REQUIRED`. The application explains the conflict in the selected language.
+Keep bracket and Arena error identifiers stable in English for translation. The shared exception handlers return 409 for them and mark a rematch decision with `PAIRING_AUTHORIZATION_REQUIRED`. The application explains the conflict in the selected language.
 
 Staff send and receive `bracket_settings` on the tournament API. The
 shared `TournamentBracketSettings` stores `qualification_format` and
@@ -547,6 +547,47 @@ published round stays off the public roster. Qualification-only results
 keep withdrawn competitors readable after publication. Confirmed match
 results stay locked.
 
+## Competition routes
+
+All paths start with `/api/staff/tournaments/{tournament_id}`. `B` is
+`/brackets/{discipline}`.
+
+| Route | Input besides `revision` | Result |
+| --- | --- | --- |
+| `GET B` | No body | Bracket |
+| `PATCH B` | `qualification_round_count` | Bracket |
+| `POST B/competitors` | `name`, `club`, `experience` | Bracket |
+| `POST B/competitors/batch` | `competitors` | Bracket |
+| `POST B/competitors/import-registrations` | `pass_ids`, `registration_ids` | Bracket |
+| `PATCH /competitors/{competitor_id}` | `active` | Bracket |
+| `POST B/qualification-rounds` | Arena selection, `pairing_seed`, `allow_rematches` | Bracket |
+| `POST B/finish-qualification` | `confirm_early_finish` | Bracket |
+| `POST B/finals` | Arena selection, `resolved_ids` | Bracket |
+| `POST B/tie-breaks` | `phase` (`final_ties` or `tag_ties`), Arena selection | Bracket |
+| `PUT /tie-breaks/{tie_break_id}/placements` | `competitor_ids`, `confirm_resolution` | Bracket |
+| `PUT /rounds/{round_id}/pairings` | `pairs`, `bye`, `allow_rematches` | Bracket |
+| `POST /rounds/{round_id}/publish` | `publication_authorized` | Bracket |
+| `POST /rounds/{round_id}/close` | None | Bracket |
+| `POST B/publish-results` | `resolved_ids` | Bracket |
+| `POST B/phases/{phase}/invalidate` | None | Bracket |
+| `GET /matches/{match_id}` | No body | Match |
+| `POST /matches/{match_id}/start` | None | Match |
+| `PUT /matches/{match_id}/result` | `exchanges`, `outcome`, `confirmed`, `video`, `publication_authorized` | Match |
+| `PUT /matches/{match_id}/video` | `video`, `publication_authorized` | Match |
+| `POST /matches/{match_id}/reopen` | None | Match |
+| `POST /matches/{match_id}/restart` | None | Match |
+| `POST /matches/{match_id}/penalties` | Card for one athlete | Match |
+| `POST B/penalties` | Card outside a match, with its `phase` | Bracket |
+| `PATCH /penalties/{penalty_id}` | `deduction`, `reason`, `issued_at` | Bracket |
+| `DELETE /penalties/{penalty_id}` | None | Bracket |
+
+Arena selection is `arena_count` or `arena_numbers`. Request bodies reject unknown fields. A penalty update changes only the fields
+it sends. Its athlete, card color, match and phase cannot change.
+
+Every change locks the tournament and checks the revision. A retry with the old
+revision returns 409, so it cannot apply twice. Read the resource again before
+retrying.
+
 ## Code and persistence boundaries
 
 `configuration/` owns event settings and documents. `offerings/` owns event product
@@ -572,10 +613,12 @@ Within `brackets/services/`:
   also discards later phases.
 - `matches/` owns scoring, penalties, walkovers, and round and match actions.
 
-`actions.py` keeps the tournament lock, revision check, and transaction around
-the selected workflow. Those workflows do not commit. Penalty writes are the
-exception. `matches/penalties.py` owns its own lock, revision check, and commit.
-`store.py` maps bracket state to
+`changes.py` keeps the tournament lock, revision check, and transaction around
+the selected change. The `changes.py` modules in `phases/`, `matches/` and
+`roster/` call it, as does `phases/round_changes.py`. `resources.py` finds the
+discipline that owns a round, competitor, tie-break or penalty. Penalty writes
+are the exception. `matches/penalties.py` owns its own lock, revision check, and
+commit. `store.py` maps bracket state to
 the database records. `publication.py` withdraws published results.
 
 `routers/__init__.py` assembles the routes. `routers/anonymous.py` owns catalog

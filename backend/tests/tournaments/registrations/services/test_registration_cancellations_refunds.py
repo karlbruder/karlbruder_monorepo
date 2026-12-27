@@ -63,10 +63,10 @@ def test_two_receipts_create_distinct_full_refunds_and_complete_independently(se
     refunds = client.get(f"{path}/refunds", headers=owner).json()["obligations"]
     assert len(refunds) == 2
     assert [item["amount_owed"] for item in refunds] == ["50.00", "50.00"]
-    staff_path = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}"
     payload = {"completed_at": datetime.now(UTC).isoformat()}
-    assert client.post(f"{staff_path}/refund/complete", headers=admin, json=payload).status_code == 409
-    assert client.post(f"{staff_path}/refunds/{refunds[0]['id']}/complete", headers=admin, json=payload).status_code == 200
+    complete_path = f"/api/staff/tournaments/refunds/{refunds[0]['id']}/complete"
+    assert client.post(complete_path, headers=admin, json=payload).status_code == 200
+    assert client.post(complete_path, headers=admin, json=payload).status_code == 409
     result = client.get(f"{path}/refunds", headers=owner).json()
     assert result["refund_status"] == "awaiting_refund"
     statuses = [item["refund_status"] for item in result["obligations"]]
@@ -101,7 +101,7 @@ def test_unpaid_cancellation_has_no_refund_and_rejects_another_user(setup):
     assert client.post(f"{path}/cancel", headers=_headers(key)).status_code == 404
     owner = _headers(key, user_id=registration.user_id)
     assert client.post(f"{path}/cancel", headers=owner).status_code == 204
-    assert client.get(f"{path}/refund", headers=owner).json() is None
+    assert client.get(f"{path}/refunds", headers=owner).json()["obligations"] == []
     assert client.post(f"{path}/cancel", headers=owner).status_code == 409
     assert session.scalars(select(Refund)).all() == []
 
@@ -129,13 +129,14 @@ def test_paid_cancellation_records_full_refund_and_completion_notifies_current_e
     session.get(Tournament, registration.tournament_id).refunds_allowed = False
     session.commit()
     assert sender.send.call_count == 0
-    assert client.get(f"{path}/refund", headers=_headers(key)).status_code == 404
-    assert client.get(f"{path}/refund", headers=owner).json() == {
+    assert client.get(f"{path}/refunds", headers=_headers(key)).status_code == 404
+    assert client.get(f"{path}/refunds", headers=owner).json()["obligations"] == [{
+        "id": refund.id,
         "amount_owed": "123.45",
         "refund_status": "awaiting_refund",
         "due_on": refund.due_on.isoformat(),
         "completed_at": None,
-    }
+    }]
     assert client.get(QUEUE).status_code == 401
     assert client.get(QUEUE, headers=owner).status_code == 403
     queue = client.get(QUEUE, headers=admin, params={
@@ -149,7 +150,7 @@ def test_paid_cancellation_records_full_refund_and_completion_notifies_current_e
     assert client.get(
         QUEUE, headers=admin, params={"registration_number": "no-match"}
     ).json()["total"] == 0
-    staff_path = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/refund/complete"
+    staff_path = f"/api/staff/tournaments/refunds/{refund.id}/complete"
     payload = {"completed_at": datetime.now(UTC).isoformat()}
     assert client.post(staff_path, headers=owner, json=payload).status_code == 403
     premature = {"completed_at": "2000-01-01T12:00:00-03:00"}
@@ -160,7 +161,7 @@ def test_paid_cancellation_records_full_refund_and_completion_notifies_current_e
     assert client.get(athletes_path, headers=admin).json()[0]["payment_status"] == "refunded"
     assert registration.registration_status == "cancelled"
     assert client.get(QUEUE, headers=admin).json()["items"] == []
-    completed = client.get(f"{path}/refund", headers=owner).json()
+    completed = client.get(f"{path}/refunds", headers=owner).json()["obligations"][0]
     assert completed["refund_status"] == "completed"
     assert datetime.fromisoformat(completed["completed_at"]) == datetime.fromisoformat(payload["completed_at"])
     assert sender.send.call_args.kwargs["recipient"] == "current@example.test"
@@ -183,7 +184,7 @@ def test_nonrefundable_event_blocks_athlete_cancellation_and_staff_cancels_witho
     assert registration.registration_status == "confirmed"
     assert client.post(f"{path}/cancel", headers=_headers(key, role="admin")).status_code == 204
     assert registration.registration_status == "cancelled"
-    assert client.get(f"{path}/refund", headers=owner).json() is None
+    assert client.get(f"{path}/refunds", headers=owner).json()["obligations"] == []
     assert session.scalar(select(Payment)).amount_received == Decimal("123.45")
 
 
@@ -281,7 +282,7 @@ def test_existing_unlinked_refund_remains_visible_and_completable(setup):
     session.commit()
     admin = _headers(key, role="admin")
     assert client.get(QUEUE, headers=admin).json()["total"] == 1
-    path = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/refund/complete"
+    path = f"/api/staff/tournaments/refunds/{refund.id}/complete"
     assert client.post(path, headers=admin, json={"completed_at": datetime.now(UTC).isoformat()}).status_code == 200
     assert refund.refund_status == "completed"
 
@@ -291,7 +292,7 @@ def test_refund_read_service_and_route_enforce_internal_visibility_after_change(
     from app.auth.models import User
     from app.tournaments.exceptions import RegistrationResourceNotFoundError
     from app.tournaments.registrations.services.registration_cancellations import (
-        read_registration_refund,
+        read_registration_refunds,
     )
 
     registration, documents = _pending_refundable(setup)
@@ -305,13 +306,13 @@ def test_refund_read_service_and_route_enforce_internal_visibility_after_change(
     regular = User(id=owner_id)
     member = User(id=owner_id, app_metadata={"karlbruder_role": "guild_member"})
     admin = User(id=owner_id, app_metadata={"karlbruder_role": "admin"})
-    assert read_registration_refund(session, tournament_id, number, regular) is not None
+    assert read_registration_refunds(session, tournament_id, number, regular)
     session.get(Tournament, tournament_id).is_internal = True
     session.commit()
     with pytest.raises(RegistrationResourceNotFoundError):
-        read_registration_refund(session, tournament_id, number, regular)
-    assert read_registration_refund(session, tournament_id, number, member) is not None
-    assert read_registration_refund(session, tournament_id, number, admin) is not None
-    assert client.get(f"{path}/refund", headers=_headers(key, user_id=owner_id)).status_code == 404
-    assert client.get(f"{path}/refund", headers=_headers(key, user_id=owner_id, role="guild_member")).status_code == 200
-    assert client.get(f"{path}/refund", headers=_headers(key, role="admin")).status_code == 200
+        read_registration_refunds(session, tournament_id, number, regular)
+    assert read_registration_refunds(session, tournament_id, number, member)
+    assert read_registration_refunds(session, tournament_id, number, admin)
+    assert client.get(f"{path}/refunds", headers=_headers(key, user_id=owner_id)).status_code == 404
+    assert client.get(f"{path}/refunds", headers=_headers(key, user_id=owner_id, role="guild_member")).status_code == 200
+    assert client.get(f"{path}/refunds", headers=_headers(key, role="admin")).status_code == 200

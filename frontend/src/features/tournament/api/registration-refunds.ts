@@ -62,7 +62,7 @@ export async function completeRegistrationRefund(
   userId: string, refund: StaffRegistrationRefund, completedAt: string,
 ): Promise<{ notification_result: string }> {
   const response = await request(
-    userId, `/staff${registrationPath(refund.tournament_id, refund.registration_number)}/refunds/${refund.id}/complete`,
+    userId, `/staff/tournaments/refunds/${refund.id}/complete`,
     { method: "POST", body: JSON.stringify({ completed_at: completedAt }) },
   );
   return response.json();

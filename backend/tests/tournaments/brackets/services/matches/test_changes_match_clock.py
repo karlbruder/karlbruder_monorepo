@@ -11,6 +11,7 @@ from tests.tournaments.brackets.services.test_store_persistence import (
     bracket_setup as persistence_setup,
 )
 from tests.tournaments.registrations.services.test_tournament_registrations import _create_event, _headers
+from tests.tournaments.brackets.competition_requests import penalty_url, send_change, send_penalty
 
 
 @pytest.fixture(name="setup")
@@ -26,7 +27,7 @@ def _generated_round(setup, *, publish=True):
     path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 4)
-    generated = client.post(path + "/actions", headers=headers, json={
+    generated = send_change(client, path, headers=headers, json={
         "action": "generate_round",
         "revision": revision,
         "pairing_seed": "match-clock",
@@ -34,7 +35,7 @@ def _generated_round(setup, *, publish=True):
     assert generated.status_code == 200, generated.text
     body = generated.json()
     if publish:
-        published = client.post(path + "/actions", headers=headers, json={
+        published = send_change(client, path, headers=headers, json={
             "action": "publish_round",
             "revision": body["revision"],
             "phase": "qualification",
@@ -47,7 +48,7 @@ def _generated_round(setup, *, publish=True):
 
 
 def _act(client, path, headers, revision, **payload):
-    return client.post(path + "/actions", headers=headers, json={"revision": revision, **payload})
+    return send_change(client, path, headers=headers, json={"revision": revision, **payload})
 
 
 def _round_action(match_id, action, **payload):
@@ -171,11 +172,11 @@ def test_match_card_needs_a_started_match(setup):
     client, path, headers, body = _generated_round(setup)
     match = _match(body)
     card = {"competitor_id": match["a"], "color": "white", "match_id": match["id"]}
-    rejected = client.post(path + "/penalties", headers=headers, json={"revision": body["revision"], **card})
+    rejected = send_penalty(client, path, headers, {"revision": body["revision"], **card})
     assert rejected.status_code == 409
     assert rejected.json()["detail"] == "Start the match before recording a penalty."
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
-    accepted = client.post(path + "/penalties", headers=headers, json={"revision": started.json()["revision"], **card})
+    accepted = send_penalty(client, path, headers, {"revision": started.json()["revision"], **card})
     assert accepted.status_code == 200, accepted.text
 
 
@@ -183,7 +184,7 @@ def test_outside_black_card_is_rejected_while_a_match_is_started(setup):
     client, path, headers, body = _generated_round(setup)
     match = _match(body)
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
-    rejected = client.post(path + "/penalties", headers=headers, json={
+    rejected = send_penalty(client, path, headers, {
         "revision": started.json()["revision"], "competitor_id": match["a"], "color": "black",
     })
     assert rejected.status_code == 409
@@ -194,7 +195,7 @@ def test_black_card_in_a_started_match_does_not_create_a_walkover(setup):
     client, path, headers, body = _generated_round(setup)
     match = _match(body)
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
-    carded = client.post(path + "/penalties", headers=headers, json={
+    carded = send_penalty(client, path, headers, {
         "revision": started.json()["revision"],
         "competitor_id": match["a"],
         "color": "black",
@@ -268,7 +269,7 @@ def test_naive_exchange_time_is_rejected(setup):
 
 
 def _white_card(client, path, headers, revision, match, **extra):
-    return client.post(path + "/penalties", headers=headers, json={
+    return send_penalty(client, path, headers, {
         "revision": revision, "competitor_id": match["a"], "color": "white", "match_id": match["id"], **extra,
     })
 
@@ -280,8 +281,8 @@ def test_card_keeps_its_time_when_an_edit_omits_the_field(setup):
     carded = _white_card(client, path, headers, started.json()["revision"], match, issued_at=_time(2, 10))
     assert carded.status_code == 200, carded.text
     penalty = carded.json()["state"]["penalties"][0]
-    edited = client.patch(f"{path}/penalties/{penalty['id']}", headers=headers, json={
-        "revision": carded.json()["revision"], "competitor_id": match["a"], "color": "white", "match_id": match["id"],
+    edited = client.patch(penalty_url(path, penalty['id']), headers=headers, json={
+        "revision": carded.json()["revision"],
         "reason": "private note",
     })
     assert edited.status_code == 200, edited.text
@@ -299,8 +300,8 @@ def test_card_time_cannot_change_once_the_match_is_confirmed(setup):
     ))
     assert confirmed.status_code == 200, confirmed.text
     penalty = confirmed.json()["state"]["penalties"][0]
-    changed = client.patch(f"{path}/penalties/{penalty['id']}", headers=headers, json={
-        "revision": confirmed.json()["revision"], "competitor_id": match["a"], "color": "white", "match_id": match["id"],
+    changed = client.patch(penalty_url(path, penalty['id']), headers=headers, json={
+        "revision": confirmed.json()["revision"],
         "issued_at": _time(3),
     })
     assert changed.status_code == 409
@@ -358,7 +359,7 @@ def test_restart_removes_this_matches_black_card_without_a_walkover(setup):
     client, path, headers, body = _generated_round(setup)
     match = _match(body)
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
-    carded = client.post(path + "/penalties", headers=headers, json={
+    carded = send_penalty(client, path, headers, {
         "revision": started.json()["revision"], "competitor_id": match["a"], "color": "black", "match_id": match["id"],
     })
     assert carded.status_code == 200, carded.text
@@ -469,20 +470,20 @@ def test_card_edit_on_a_confirmed_match_needs_a_reopen_first(setup):
     match = _match(body)
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
     card = {"competitor_id": match["a"], "color": "yellow", "deduction": 1, "match_id": match["id"]}
-    carded = client.post(path + "/penalties", headers=headers, json={"revision": started.json()["revision"], **card})
+    carded = send_penalty(client, path, headers, {"revision": started.json()["revision"], **card})
     assert carded.status_code == 200, carded.text
     confirmed = _act(client, path, headers, carded.json()["revision"], **_round_action(
         match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], confirmed=True,
     ))
     assert confirmed.status_code == 200, confirmed.text
     penalty_id = confirmed.json()["state"]["penalties"][0]["id"]
-    edit = {**card, "deduction": 2}
-    rejected = client.patch(path + f"/penalties/{penalty_id}", headers=headers, json={"revision": confirmed.json()["revision"], **edit})
+    edit = {"deduction": 2}
+    rejected = client.patch(penalty_url(path, penalty_id), headers=headers, json={"revision": confirmed.json()["revision"], **edit})
     assert rejected.status_code == 409
     assert rejected.json()["detail"] == "The result is confirmed. Reopen the match before changing a penalty."
     reopened = _act(client, path, headers, confirmed.json()["revision"], **_round_action(match["id"], "reopen_match"))
     assert reopened.status_code == 200, reopened.text
-    accepted = client.patch(path + f"/penalties/{penalty_id}", headers=headers, json={"revision": reopened.json()["revision"], **edit})
+    accepted = client.patch(penalty_url(path, penalty_id), headers=headers, json={"revision": reopened.json()["revision"], **edit})
     assert accepted.status_code == 200, accepted.text
     assert accepted.json()["state"]["penalties"][0]["deduction"] == 2
 
@@ -492,27 +493,23 @@ def test_adding_or_deleting_a_penalty_on_a_confirmed_match_needs_a_reopen_first(
     match = _match(body)
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
     card = {"competitor_id": match["a"], "color": "yellow", "deduction": 1, "match_id": match["id"]}
-    carded = client.post(path + "/penalties", headers=headers, json={"revision": started.json()["revision"], **card})
+    carded = send_penalty(client, path, headers, {"revision": started.json()["revision"], **card})
     assert carded.status_code == 200, carded.text
     confirmed = _act(client, path, headers, carded.json()["revision"], **_round_action(
         match["id"], "save_match", exchanges=[{"side": "a", "kind": "head"}], confirmed=True,
     ))
     assert confirmed.status_code == 200, confirmed.text
     detail = "The result is confirmed. Reopen the match before changing a penalty."
-    added = client.post(path + "/penalties", headers=headers, json={"revision": confirmed.json()["revision"], **card})
+    added = send_penalty(client, path, headers, {"revision": confirmed.json()["revision"], **card})
     assert added.status_code == 409
     assert added.json()["detail"] == detail
     penalty_id = confirmed.json()["state"]["penalties"][0]["id"]
-    removed = client.request(
-        "DELETE", path + f"/penalties/{penalty_id}", headers=headers, json={"revision": confirmed.json()["revision"]},
-    )
+    removed = client.request("DELETE", penalty_url(path, penalty_id), headers=headers, json={"revision": confirmed.json()["revision"]})
     assert removed.status_code == 409
     assert removed.json()["detail"] == detail
     reopened = _act(client, path, headers, confirmed.json()["revision"], **_round_action(match["id"], "reopen_match"))
     assert reopened.status_code == 200, reopened.text
-    deleted = client.request(
-        "DELETE", path + f"/penalties/{penalty_id}", headers=headers, json={"revision": reopened.json()["revision"]},
-    )
+    deleted = client.request("DELETE", penalty_url(path, penalty_id), headers=headers, json={"revision": reopened.json()["revision"]})
     assert deleted.status_code == 200, deleted.text
     assert deleted.json()["state"]["penalties"] == []
 
@@ -585,9 +582,8 @@ def test_clearing_a_card_time_is_rejected_and_keeps_the_time(setup):
     started = _act(client, path, headers, body["revision"], **_round_action(match["id"], "start_match"))
     carded = _white_card(client, path, headers, started.json()["revision"], match, issued_at=_time(2, 10))
     penalty = carded.json()["state"]["penalties"][0]
-    cleared = client.patch(f"{path}/penalties/{penalty['id']}", headers=headers, json={
-        "revision": carded.json()["revision"], "competitor_id": match["a"], "color": "white", "match_id": match["id"],
-        "issued_at": None,
+    cleared = client.patch(penalty_url(path, penalty['id']), headers=headers, json={
+        "revision": carded.json()["revision"], "issued_at": None,
     })
     assert cleared.status_code == 409
     assert cleared.json()["detail"] == "The penalty time cannot be cleared."
@@ -598,15 +594,14 @@ def test_clearing_a_card_time_is_rejected_and_keeps_the_time(setup):
 def test_outside_match_card_time_can_be_corrected(setup):
     client, path, headers, body = _generated_round(setup)
     match = _match(body)
-    created = client.post(path + "/penalties", headers=headers, json={
+    created = send_penalty(client, path, headers, {
         "revision": body["revision"], "competitor_id": match["a"], "color": "red", "deduction": 1,
         "phase": "qualification", "issued_at": _time(2),
     })
     assert created.status_code == 200, created.text
     penalty = created.json()["state"]["penalties"][0]
-    edited = client.patch(f"{path}/penalties/{penalty['id']}", headers=headers, json={
-        "revision": created.json()["revision"], "competitor_id": match["a"], "color": "red", "deduction": 1,
-        "phase": "qualification", "issued_at": _time(5),
+    edited = client.patch(penalty_url(path, penalty['id']), headers=headers, json={
+        "revision": created.json()["revision"], "issued_at": _time(5),
     })
     assert edited.status_code == 200, edited.text
     updated = edited.json()["state"]["penalties"][0]

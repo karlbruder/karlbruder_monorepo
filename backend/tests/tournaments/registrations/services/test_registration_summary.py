@@ -81,7 +81,7 @@ def test_summary_keeps_paid_cancellation_receipt_until_refund_completion(setup):
     registration.tournament.refunds_allowed = False
     session.commit()
     complete = client.post(
-        f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/refund/complete",
+        f"/api/staff/tournaments/refunds/{refund.id}/complete",
         headers=headers, json={"completed_at": datetime.now(UTC).isoformat()},
     )
     assert complete.status_code == 200, complete.text

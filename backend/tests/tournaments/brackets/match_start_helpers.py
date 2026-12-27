@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from sqlalchemy import update
 
 from app.tournaments.models import Match
+from tests.tournaments.brackets.competition_requests import send_change
 
 
 def start_all_matches(session):
@@ -18,7 +19,7 @@ def start_matches(session, match_ids):
 
 
 def start_match_through_action(client, path, headers, revision, match_id, phase="qualification", round_number=1):
-    response = client.post(path + "/actions", headers=headers, json={
+    response = send_change(client, path, headers=headers, json={
         "action": "start_match",
         "revision": revision,
         "phase": phase,

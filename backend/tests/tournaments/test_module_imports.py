@@ -13,7 +13,6 @@ import pytest
         "app.tournaments.brackets.exceptions",
         "app.tournaments.brackets.services",
         "app.tournaments.brackets.services.club_names",
-        "app.tournaments.brackets.services.actions",
         "app.tournaments.brackets.services.publication",
         "app.tournaments.brackets.services.roster.eligibility",
         "app.tournaments.brackets.services.matches.walkovers",
@@ -23,11 +22,16 @@ import pytest
         "app.tournaments.brackets.services.matches",
         "app.tournaments.brackets.services.matches.penalties",
         "app.tournaments.brackets.services.matches.penalty_effects",
-        "app.tournaments.brackets.services.matches.round_actions",
+        "app.tournaments.brackets.services.matches.changes",
         "app.tournaments.brackets.services.matches.scoring",
         "app.tournaments.brackets.models",
         "app.tournaments.brackets.services.pairing",
         "app.tournaments.brackets.schemas.pairing_audit",
+        "app.tournaments.brackets.schemas.brackets",
+        "app.tournaments.brackets.schemas.matches",
+        "app.tournaments.brackets.schemas.penalties",
+        "app.tournaments.brackets.schemas.revisions",
+        "app.tournaments.brackets.schemas.rounds",
         "app.tournaments.brackets.services.pairing.monomachia",
         "app.tournaments.brackets.services.pairing.swiss",
         "app.tournaments.brackets.services.phases",
@@ -38,10 +42,15 @@ import pytest
         "app.tournaments.brackets.services.phases.tie_break_sets",
         "app.tournaments.brackets.services.phases.tie_breaks",
         "app.tournaments.brackets.services.roster",
-        "app.tournaments.brackets.services.roster.actions",
+        "app.tournaments.brackets.services.roster.changes",
+        "app.tournaments.brackets.services.changes",
+        "app.tournaments.brackets.services.resources",
+        "app.tournaments.brackets.services.rounds",
+        "app.tournaments.brackets.services.phases.changes",
+        "app.tournaments.brackets.services.phases.round_changes",
         "app.tournaments.brackets.services.roster.competitors",
         "app.tournaments.brackets.services.roster.registrations",
-        "app.tournaments.brackets.schemas.actions",
+        "app.tournaments.brackets.schemas.competitors",
         "app.tournaments.brackets.services.standings",
         "app.tournaments.brackets.services.state",
         "app.tournaments.configuration.services.bracket_settings",
@@ -156,17 +165,17 @@ def test_bracket_models_are_available_from_the_tournament_registry():
 
 
 def test_bracket_engine_and_penalties_share_bracket_error():
+    from app.api import exception_handlers
     from app.tournaments.brackets import exceptions
     from app.tournaments.brackets.services.matches import penalties
     from app.tournaments.brackets.services.phases import qualification_pairings
-    from app.tournaments.routers.brackets import staff
 
     assert issubclass(
         exceptions.PairingAuthorizationRequired, exceptions.BracketError
     )
     assert (
-        staff.PairingAuthorizationRequired
+        exception_handlers.PairingAuthorizationRequired
         is qualification_pairings.PairingAuthorizationRequired
     )
-    assert staff.BracketError is exceptions.BracketError
+    assert exception_handlers.BracketError is exceptions.BracketError
     assert penalties.BracketError is exceptions.BracketError

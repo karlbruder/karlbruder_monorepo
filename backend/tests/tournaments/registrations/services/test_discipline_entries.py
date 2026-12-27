@@ -24,6 +24,7 @@ from tests.tournaments.brackets.services.test_store_lifecycle import (
     _add_competitors,
     _generate_round,
 )
+from tests.tournaments.brackets.competition_requests import send_change
 
 
 @pytest.fixture(name="setup")
@@ -265,11 +266,7 @@ def test_publication_freezes_phase_limit_and_control_and_video_preserves_row_ids
     assert generated["state"]["qualification_planned_round_count"] == 6
 
     def act(previous, action, **values):
-        response = client.post(
-            path + "/actions",
-            headers=headers,
-            json={"revision": previous["revision"], "action": action, **values},
-        )
+        response = send_change(client, path, headers=headers, json={"revision": previous["revision"], "action": action, **values})
         assert response.status_code == 200, response.text
         return response.json()
 
@@ -328,12 +325,12 @@ def test_staff_can_replace_absentees_but_cannot_overfill_a_roster(setup):
         "revision": revision,
         "active": False,
     }
-    absent = client.post(path + "/actions", headers=headers, json=change)
+    absent = send_change(client, path, headers=headers, json=change)
     assert absent.status_code == 200, absent.text
     revision = _add_competitors(client, path, headers, 1, absent.json()["revision"])
     change.update(active=True, revision=revision)
     assert (
-        client.post(path + "/actions", headers=headers, json=change).status_code == 409
+        send_change(client, path, headers=headers, json=change).status_code == 409
     )
     roster = client.get(path, headers=headers).json()["state"]["participants"]
     assert len(roster) == 3 and sum(person["active"] for person in roster) == 2
@@ -353,11 +350,11 @@ def test_unlimited_requires_staff_round_count_and_capacity_change_expires_previe
         "revision": revision,
         "pairing_seed": "unlimited",
     }
-    missing = client.post(path + "/actions", headers=headers, json=request)
+    missing = send_change(client, path, headers=headers, json=request)
     assert missing.status_code == 409 and "unlimited" in missing.text
     changed = client.put(base, headers=headers, json=_event(competitor_capacity=100))
     assert changed.status_code == 200, changed.text
-    stale = client.post(path + "/actions", headers=headers, json=request)
+    stale = send_change(client, path, headers=headers, json=request)
     assert stale.status_code == 409 and "Refresh" in stale.text
     current = client.get(path, headers=headers).json()
     assert current["state"]["qualification_round_count"] == 7
@@ -374,16 +371,12 @@ def test_draft_tracks_arena_edits_until_publication(setup):
     base = f"/api/staff/tournaments/{event}"
     path = base + "/brackets/longsword"
     revision = _add_competitors(client, path, headers, 4)
-    draft = client.post(
-        path + "/actions",
-        headers=headers,
-        json={
+    draft = send_change(client, path, headers=headers, json={
             "revision": revision,
             "action": "generate_round",
             "arena_numbers": [1],
             "pairing_seed": "arena",
-        },
-    )
+        })
     assert draft.status_code == 200, draft.text
     pairs = draft.json()["state"]["qualification"][0]["matches"]
     for order, pair in enumerate(pairs):
@@ -403,15 +396,11 @@ def test_draft_tracks_arena_edits_until_publication(setup):
         arena = current["state"]["qualification"][0]["arenas"][0]
         assert arena["name"] == "East" and arena["judge_name"] == "B"
         if judge == "B":
-            response = client.post(
-                path + "/actions",
-                headers=headers,
-                json={
+            response = send_change(client, path, headers=headers, json={
                     "revision": current["revision"],
                     "action": "publish_round",
                     "publication_authorized": True,
-                },
-            )
+                })
             assert response.status_code == 200, response.text
 
 

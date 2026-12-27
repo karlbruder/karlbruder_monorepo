@@ -18,6 +18,7 @@ from tests.tournaments.brackets.services.test_store_persistence import (
     bracket_setup as persistence_setup,
 )
 from tests.tournaments.brackets.services.matches.test_penalties import _published_match
+from tests.tournaments.brackets.competition_requests import send_penalty
 
 
 @pytest.fixture(name="setup")
@@ -147,17 +148,13 @@ def test_qualification_penalty_clears_only_affected_manual_tie_decision(setup):
         )
         decisions.append(tie_set.id)
     session.commit()
-    response = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
+    response = send_penalty(client, path, headers, {
             "revision": saved["revision"],
             "competitor_id": source_match["a"],
             "match_id": source_match["id"],
             "color": "yellow",
             "deduction": 1,
-        },
-    )
+        })
     assert response.status_code == 200, response.text
     session.expire_all()
     assert not session.get(TieBreak, decisions[0]).manual_resolution_confirmed

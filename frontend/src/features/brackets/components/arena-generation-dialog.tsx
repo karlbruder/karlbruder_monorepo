@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import { EditDialog } from "@/components/edit-dialog";
-import { BracketRequestError, type BracketArena } from "@/features/brackets/api/bracket";
+import { BracketRequestError } from "@/features/brackets/api/request";
+import type { BracketArena } from "@/features/brackets/api/schemas";
 import "@/features/brackets/styles/round-arenas.css";
 
 const arenaErrorKeys: Record<string, "arenaSelectionConflict" | "invalidArenaSelection" | "arenasNotConfigured" | "invalidArenaCount"> = {
