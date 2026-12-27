@@ -1,7 +1,7 @@
 # Specifications
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-27
 
 These living specifications describe required product behavior, architecture, and platform constraints. [Documentation](../docs/README.md) explains current implementation and operational procedures. [Decisions](decisions/README.md) retain significant choices and their rationale. Read only the relevant sections and decisions.
 
@@ -12,6 +12,7 @@ These living specifications describe required product behavior, architecture, an
 | [Product](product.md) | Users, application boundaries, initial scope, and future capabilities |
 | [Taxonomy](taxonomy.md) | Application vocabulary, shared-capability ownership, modes, and cloud environments |
 | [Architecture](architecture.md) | Service responsibilities, data flow, integrations, and observed implementation gaps |
+| [Future plans](future-plans.md) | Planned product expansion into leagues, duels and rankings, with the changes it needs. Not current behavior |
 | [Open-question index](open-questions.md) | Deduplicated current-scope questions, deferred questions, and technical follow-up owners |
 | [Decisions](decisions/README.md) | Significant choices and superseded directions |
 | [Web and application design](design/README.md) | Shared foundations, components, public-site experience and historical application wireframes linked to owning rules |

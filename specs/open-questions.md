@@ -1,9 +1,9 @@
 # Open-question index
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-27
 
-There are **no open current-scope decisions** and **10 deferred entries**. Each deferred question is defined in its owning specification.
+There are **no open current-scope decisions** and **13 deferred entries**. Each deferred question is defined in its owning specification.
 
 ## Current-scope questions
 
@@ -21,7 +21,8 @@ Tournament fees, Pix destination, dates, venue, equipment, regulation and eligib
 | [Exports](tournaments/administration.md#deferred-questions) | ADM-Q2 | 1 |
 | [Results](tournaments/results.md#deferred-questions) | RES-Q4, external correction notifications | 1 |
 | [Association membership](membership/overview.md#deferred-questions) | MEM-Q1–MEM-Q5 | 5 |
-| **Total** | | **10** |
+| [Future plans](future-plans.md#deferred-questions) | FUT-Q1–FUT-Q3 | 3 |
+| **Total** | | **13** |
 
 RES-Q4 concerns only external notices. [Review and republication](tournaments/results.md#confirmed-direction) are already required.
 
