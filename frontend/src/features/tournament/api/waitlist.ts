@@ -1,10 +1,5 @@
-import type { DisciplineCapacity } from "@/features/tournament/types/bracket-settings";
 import { apiFetch } from "@/lib/api-client";
-import type { StaffRegistrationSummary } from "@/features/tournament/api/staff-registrations";
-export type Waitlist = {
-  disciplines: DisciplineCapacity[];
-  registrations: StaffRegistrationSummary[];
-};
+import type { Waitlist } from "@/features/tournament/api/schemas";
 
 export class WaitlistError extends Error {
   readonly status: number;

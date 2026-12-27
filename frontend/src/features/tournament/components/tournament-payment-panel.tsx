@@ -7,8 +7,6 @@ import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { PaymentProofRequestError, downloadPaymentProof, uploadPaymentProof } from "@/features/tournament/api/payment-proofs";
-import type { OwnerRegistration } from "@/features/tournament/api/registrations";
-import type { Tournament } from "@/features/tournament/api/tournament-event";
 import { ownTournamentRegistrationsQueryKey } from "@/features/tournament/hooks/use-own-tournament-registrations";
 import {
   tournamentRegistrationPaymentQueryKey,
@@ -17,6 +15,7 @@ import {
 import { validateParentalConsentFormFile } from "@/features/tournament/utils/validate-parental-consent-form-file";
 import { useOpenFetchedBlob } from "@/hooks/use-open-fetched-blob";
 import { captureSessionScope } from "@/lib/session-scope";
+import type { OwnerRegistration, Tournament } from "@/features/tournament/api/schemas";
 
 type Props = {
   tournament: Tournament;

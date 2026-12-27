@@ -1,31 +1,8 @@
 import { apiFetch } from "@/lib/api-client";
 import { captureSessionScope } from "@/lib/session-scope";
-import { isOwnerRegistration, type OwnerRegistration } from "@/features/tournament/api/registrations";
-import { uploadFileToPresignedUrl, type PresignedUploadUrl } from "@/features/tournament/api/presigned-upload";
-
-export type PaymentProofSummary = {
-  original_file_name: string;
-  content_type: string;
-  size_bytes: number;
-  submitted_at: string;
-};
-
-export type RegistrationPaymentInstructions = {
-  registration_number: string;
-  registration_fee_amount: string | number | null;
-  amount_received?: string | number | null;
-  payment_due_at: string | null;
-  payment_options: {
-    pix: {
-      pix_key: string | null;
-    };
-  };
-  latest_payment_proof: PaymentProofSummary | null;
-  proof_history?: (PaymentProofSummary & { id: number; review: { decision: "approved" | "rejected"; rejection_reason: string | null } | null })[];
-  current_review?: { document_id: number; decision: "approved" | "rejected"; rejection_reason: string | null; reviewed_at: string } | null;
-};
-
-export type PaymentProofUploadUrl = PresignedUploadUrl;
+import { isOwnerRegistration } from "@/features/tournament/api/registrations";
+import { uploadFileToPresignedUrl } from "@/features/tournament/api/presigned-upload";
+import type { OwnerRegistration, RegistrationPaymentInstructions, PaymentProofUploadUrl } from "@/features/tournament/api/schemas";
 
 export class PaymentProofRequestError extends Error {
   readonly status: number;

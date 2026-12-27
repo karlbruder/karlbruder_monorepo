@@ -1,5 +1,5 @@
-import type { AdditionalTournamentDocument } from "@/features/tournament/api/tournament-event";
 import { apiFetch } from "@/lib/api-client";
+import type { AdditionalTournamentDocument } from "@/features/tournament/api/schemas";
 
 export async function listAdditionalTournamentDocuments(userId: string, tournamentId: number, signal?: AbortSignal): Promise<AdditionalTournamentDocument[]> {
   const response = await apiFetch(`/tournaments/${tournamentId}/documents`, { signal }, { authentication: "required", expectedAccountId: userId });

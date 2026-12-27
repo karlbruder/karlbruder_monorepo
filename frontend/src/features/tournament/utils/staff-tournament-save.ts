@@ -1,8 +1,5 @@
 import type { TFunction } from "i18next";
-import {
-  StaffTournamentError,
-  type StaffTournament,
-} from "@/features/tournament/api/staff-tournaments";
+import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
 import {
   staffTournamentAdministrativeFields,
 } from "@/features/tournament/utils/staff-tournament-field-model";
@@ -14,6 +11,7 @@ import {
   isTournamentTimestampField,
   tournamentInstantFromDateInput,
 } from "@/features/tournament/utils/staff-tournament-dates";
+import type { StaffTournament } from "@/features/tournament/api/schemas";
 
 export function saveErrorMessage(error: unknown, t: TFunction<"staffTournament">): string {
   const generic = t("couldNotSaveTournament");

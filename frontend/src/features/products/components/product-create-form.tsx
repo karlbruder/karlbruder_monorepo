@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState, type FormEvent } from "react";
-import { createProduct, type CatalogProduct } from "@/features/products/api/staff-catalog";
+import { createProduct } from "@/features/products/api/staff-catalog";
 import { captureSessionScope } from "@/lib/session-scope";
 import { isValidBrlAmount, normalizeBrlAmount } from "@/utils/brl-amount";
+import type { CatalogProduct } from "@/features/products/api/schemas";
 
 type Props = { userId: string; onCreated: (product: CatalogProduct) => Promise<void>; onCancel: () => void };
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { BracketArena } from "@/features/tournament/types/bracket-settings";
 import "@/features/tournament/components/arena-settings.css";
+import type { BracketArena } from "@/features/tournament/api/schemas";
 
 export const MAX_ARENAS = 60;
 

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import type { TournamentTag } from "@/features/tournament/api/tournament-tags";
 import "@/features/tournament/components/tournament-tags.css";
+import type { TournamentTag } from "@/features/tournament/api/schemas";
 
 export function TagChoices({ tags, selected, onChange, disabled, staff = false }: { tags: TournamentTag[]; selected: number[]; onChange: (ids: number[]) => void; disabled?: boolean; staff?: boolean }) {
   const { t } = useTranslation("registration");

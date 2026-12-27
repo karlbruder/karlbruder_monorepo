@@ -1,27 +1,5 @@
 import { apiFetch } from "@/lib/api-client";
-
-export type RegistrationRefund = {
-  id: number;
-  amount_owed: string;
-  refund_status: "awaiting_refund" | "completed";
-  due_on: string;
-  completed_at: string | null;
-};
-
-export type StaffRegistrationRefund = RegistrationRefund & {
-  tournament_id: number;
-  tournament_name: string;
-  registration_number: string;
-  full_name: string;
-  obligated_at: string;
-};
-
-type RefundQueue = {
-  items: StaffRegistrationRefund[];
-  total: number;
-  limit: number;
-  offset: number;
-};
+import type { RegistrationRefund, StaffRegistrationRefund, RefundQueue } from "@/features/tournament/api/schemas";
 
 function registrationPath(tournamentId: number, number: string) {
   return `/tournaments/${tournamentId}/registrations/${encodeURIComponent(number)}`;

@@ -1,4 +1,4 @@
-import type { AthletePaymentStatus } from "@/features/tournament/api/registrations";
+import type { AthletePaymentStatus } from "@/features/tournament/api/schemas";
 export const paymentLabelKeys: Record<
   AthletePaymentStatus,
   "awaitingPayment" | "underReview" | "newProofNeeded" | "paymentConfirmed" | "refundPending" | "refunded"

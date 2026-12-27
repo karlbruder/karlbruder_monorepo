@@ -4,7 +4,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createUpgradeRequest, getUpgradeRequests, getUpgradeTargets } from "@/features/tournament/api/registration-upgrades";
 import { useTournamentRegistrationPayment } from "@/features/tournament/hooks/use-tournament-registration-payment";
-import type { OwnerRegistration } from "@/features/tournament/api/registrations";
+import type { OwnerRegistration } from "@/features/tournament/api/schemas";
 export function RegistrationUpgrades({ registration, userId, onChanged }: {
   registration: OwnerRegistration; userId: string; onChanged: () => void;
 }) {

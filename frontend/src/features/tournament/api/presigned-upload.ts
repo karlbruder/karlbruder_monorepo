@@ -1,12 +1,5 @@
 import { captureSessionScope } from "@/lib/session-scope";
 
-export type PresignedUploadUrl = {
-  storage_key: string;
-  upload_url: string;
-  expires_in_seconds: number;
-  required_headers: Record<string, string>;
-};
-
 export async function uploadFileToPresignedUrl(
   uploadUrl: string,
   file: File,

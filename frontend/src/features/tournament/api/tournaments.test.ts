@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createRegistration, listOwnRegistrations, type RegistrationCreate } from "@/features/tournament/api/registrations";
+import { createRegistration, listOwnRegistrations } from "@/features/tournament/api/registrations";
 import { listPersonalRegistrations, listStaffRegistrations } from "@/features/tournament/api/staff-registrations";
 import { requestParentalConsentFormUploadUrl } from "@/features/tournament/api/parental-consent";
 import { uploadFileToPresignedUrl } from "@/features/tournament/api/presigned-upload";
+import type { RegistrationCreate } from "@/features/tournament/api/schemas";
 import { setApiUnauthorizedHandler } from '@/lib/api-client'
 import { endSessionScope } from '@/lib/session-scope'
 

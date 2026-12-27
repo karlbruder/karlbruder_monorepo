@@ -1,16 +1,5 @@
 import { apiFetch } from "@/lib/api-client";
-
-export type TournamentProduct = {
-  consumes_capacity?: boolean;
-  capacity_full?: boolean;
-  id: number;
-  product_id: number;
-  name: string;
-  description: string;
-  price_id: number | null;
-  amount: string | number | null;
-  currency: string | null;
-};
+import type { TournamentProduct } from "@/features/tournament/api/schemas";
 
 export async function getTournamentProducts(id: number, userId?: string, signal?: AbortSignal): Promise<TournamentProduct[]> {
   const response = await apiFetch(`/tournaments/${id}/products`, { signal }, { authentication: "optional", expectedAccountId: userId });

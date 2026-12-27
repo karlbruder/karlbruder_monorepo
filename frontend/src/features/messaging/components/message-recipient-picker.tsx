@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Recipient } from "@/features/messaging/api/messages";
+import type { Recipient } from "@/features/messaging/api/schemas";
 
 export function MessageRecipientPicker({
   recipients,

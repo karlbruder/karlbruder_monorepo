@@ -2,8 +2,6 @@ import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "@supabase/supabase-js";
-import type { OwnerRegistration } from "@/features/tournament/api/registrations";
-import type { Tournament } from "@/features/tournament/api/tournament-event";
 import { ownTournamentRegistrationsQueryKey } from "@/features/tournament/hooks/use-own-tournament-registrations";
 import {
   ownerRegistrationQueryKey,
@@ -17,6 +15,7 @@ import { RegistrationUpgrades } from "@/features/tournament/components/registrat
 import { RegistrationEdit } from "@/features/tournament/components/registration-edit";
 import { RegistrationParentalConsent } from "@/features/tournament/components/registration-parental-consent";
 import { RegistrationCancellation } from "@/features/tournament/components/registration-cancellation";
+import type { OwnerRegistration, Tournament } from "@/features/tournament/api/schemas";
 
 function isTransientRefreshError(error: unknown): boolean {
   if (error instanceof TypeError) return true;

@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { disciplineLabelKeys } from "@/features/tournament/types/bracket-settings";
+import { disciplineLabelKeys } from "@/features/tournament/utils/discipline-labels";
 import { useTranslation } from "react-i18next";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useState } from "react";

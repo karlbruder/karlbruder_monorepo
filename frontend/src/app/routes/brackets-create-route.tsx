@@ -8,12 +8,12 @@ import { TournamentCreateForm } from "@/features/tournament/components/tournamen
 import type { TournamentDraft } from "@/features/tournament/types/tournament-draft";
 import { useActiveVisit } from "@/hooks/use-active-visit";
 import { createStaffTournament } from "@/features/tournament/api/create-staff-tournament";
-import { type OfferingSelection } from "@/features/tournament/api/staff-products";
 import { useStaffProducts } from "@/features/tournament/hooks/use-staff-products";
 import { TournamentProductSelection } from "@/features/tournament/components/tournament-product-selection";
 import "@/features/tournament/components/staff-bracket-settings.css";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { captureSessionScope } from "@/lib/session-scope";
+import type { OfferingSelection } from "@/features/tournament/api/schemas";
 
 export default function BracketsCreateRoute() {
   const { t } = useTranslation("bracket");

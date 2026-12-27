@@ -1,23 +1,7 @@
-import type { BracketSettings } from "@/features/tournament/types/bracket-settings";
 import { captureSessionScope } from "@/lib/session-scope";
 import { apiFetch } from "@/lib/api-client";
 import { uploadFileToPresignedUrl } from "@/features/tournament/api/presigned-upload";
-import { type AdditionalTournamentDocument, type DocumentPurpose } from "@/features/tournament/api/tournament-event";
-import { type ParentalConsentFormUploadUrl } from "@/features/tournament/api/parental-consent";
-export type StaffTournament = {
-  bracket_settings?: BracketSettings | null;
-  id: number;
-  name: string;
-  slug: string;
-  starts_at: string;
-  ends_at: string | null;
-  is_internal: boolean;
-  registration_opens_on: string | null;
-  registration_closes_on: string | null;
-  is_registration_closed: boolean;
-  refunds_allowed?: boolean;
-  [key: string]: unknown;
-};
+import type { AdditionalTournamentDocument, DocumentPurpose, ParentalConsentFormUploadUrl, StaffTournament, StaffPolicyDocument, StaffPolicyDocuments } from "@/features/tournament/api/schemas";
 
 export class StaffTournamentError extends Error {
   readonly status: number;
@@ -54,16 +38,6 @@ export function saveStaffTournament(userId: string, values: Record<string, unkno
 export function deleteStaffTournament(userId: string, id: string) {
   return request<void>(userId, `/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
-
-export type StaffPolicyDocument = {
-  id: number;
-  document_id: number;
-  title: string;
-  original_file_name: string;
-  is_public: boolean;
-};
-
-export type StaffPolicyDocuments = Partial<Record<DocumentPurpose, StaffPolicyDocument>>;
 
 export async function getStaffPolicyDocuments(userId: string, tournamentId: number, signal?: AbortSignal): Promise<StaffPolicyDocuments> {
   const response = await apiFetch(`/tournaments/${tournamentId}/policy-documents`, { signal }, { authentication: "required", expectedAccountId: userId });

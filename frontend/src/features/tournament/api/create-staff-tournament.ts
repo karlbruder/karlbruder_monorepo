@@ -4,16 +4,13 @@ import {
   publishTournamentFile,
   saveStaffTournament,
 } from "@/features/tournament/api/staff-tournaments";
-import {
-  normalizedDraft,
-  validProductDraft,
-  type OfferingSelection,
-} from "@/features/tournament/api/staff-products";
+import { normalizedDraft, validProductDraft } from "@/features/tournament/api/staff-products";
 import { saveTag } from "@/features/tournament/api/tournament-tags";
 import type { TournamentDraft } from "@/features/tournament/types/tournament-draft";
 import { isScoringSupported } from "@/features/tournament/utils/staff-bracket-scoring";
 import { tournamentInstantFromDateInput } from "@/features/tournament/utils/staff-tournament-dates";
 import { captureSessionScope } from "@/lib/session-scope";
+import type { OfferingSelection } from "@/features/tournament/api/schemas";
 
 export type CreateStaffTournamentResult = {
   tournamentId: number;

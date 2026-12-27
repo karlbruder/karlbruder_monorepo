@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "@/hooks/use-language";
 import { useMutation } from "@tanstack/react-query";
-import { getReviewDocument, PaymentReviewRequestError, type ReviewDetail } from "@/features/tournament/api/payment-reviews";
+import { getReviewDocument, PaymentReviewRequestError } from "@/features/tournament/api/payment-reviews";
+import type { ReviewDetail } from "@/features/tournament/api/schemas";
 
 export function PaymentReviewDocument({ userId, number, document }: {
   userId: string; number: string; document: ReviewDetail["documents"][number];

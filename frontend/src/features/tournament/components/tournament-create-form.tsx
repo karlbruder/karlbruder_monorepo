@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import "@/features/tournament/components/staff-bracket-settings.css";
 import "@/features/tournament/components/tournament-documents.css";
 import { StaffBracketSettings } from "@/features/tournament/components/staff-bracket-settings";
-import type { BracketSettings } from "@/features/tournament/types/bracket-settings";
 import type { AdditionalDocumentDraft, TournamentDraft, TournamentTagDraft } from "@/features/tournament/types/tournament-draft";
 import { withDisciplineCapacity, preserveDisciplineSettings, bracketSettingsError, emptyBracketSettings } from "@/features/tournament/utils/staff-bracket-settings";
 import { staffScoringIsSupported } from "@/features/tournament/utils/staff-bracket-scoring";
@@ -15,6 +14,7 @@ import { AdditionalDocumentDraftPanel } from "@/features/tournament/components/a
 import { DraftCoverPicker } from "@/features/tournament/components/draft-cover-picker";
 import { DraftDocumentRow } from "@/features/tournament/components/draft-document-row";
 import { DraftTagConfiguration } from "@/features/tournament/components/draft-tag-configuration";
+import type { BracketSettings } from "@/features/tournament/api/schemas";
 
 const maxFileBytes = 10 * 1024 * 1024;
 const coverTypes = ["image/png", "image/jpeg"];

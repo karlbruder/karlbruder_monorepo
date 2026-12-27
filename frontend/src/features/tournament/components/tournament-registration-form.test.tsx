@@ -7,8 +7,8 @@ import { setTestLanguage } from '@/testing/set-test-language'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { Session } from '@supabase/supabase-js'
 import TournamentRegistrationForm from '@/features/tournament/components/tournament-registration-form'
-import type { Tournament } from "@/features/tournament/api/tournament-event";
 import { getTournamentProducts } from "@/features/tournament/api/tournament-offered-products";
+import type { Tournament } from "@/features/tournament/api/schemas";
 import { getTags } from '@/features/tournament/api/tournament-tags'
 
 vi.mock('@/features/tournament/api/tournament-offered-products', async (importOriginal) => ({
@@ -17,7 +17,6 @@ vi.mock('@/features/tournament/api/tournament-offered-products', async (importOr
 }))
 
 const product = { id: 1, product_id: 2, name: 'Inscrição Plena', description: 'Participação', price_id: 3, amount: '100.00', currency: 'BRL' }
-
 
 const tournament: Tournament = {
   id: 42,
@@ -498,7 +497,6 @@ describe('Athlete submits their own registration and sees the result', () => {
   })
 
 })
-
 
 it('retries a failed policy file request and opens the exact version without changing form values', async () => {
   const downloadUrl = 'blob:http://localhost/rules-17'

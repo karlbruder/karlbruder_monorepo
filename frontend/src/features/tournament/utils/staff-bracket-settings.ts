@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { DEFAULT_SCORING } from "@/features/tournament/utils/staff-bracket-scoring";
-import type { BracketSettings } from "@/features/tournament/types/bracket-settings";
+import type { BracketSettings } from "@/features/tournament/api/schemas";
 
 export function emptyBracketSettings(): BracketSettings {
   return { disciplines: [], qualification_format: "swiss", finals_format: "round_robin", scoring: { ...DEFAULT_SCORING }, arenas: [] };

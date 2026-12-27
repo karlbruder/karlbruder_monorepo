@@ -8,7 +8,7 @@ import { StaffRegistrationUpgrades } from "@/features/tournament/components/staf
 import { StaffRegistrationPayments } from "@/features/tournament/components/staff-registration-payments";
 import { RegistrationUpgrades } from "@/features/tournament/components/registration-upgrades";
 import { applyUpgrade, createUpgradeRequest, getUpgradeRequests, getUpgradeTargets } from "@/features/tournament/api/registration-upgrades";
-import type { OwnerRegistration } from "@/features/tournament/api/registrations";
+import type { OwnerRegistration } from "@/features/tournament/api/schemas";
 function render(ui: ReactElement) { return renderWithQuery(<MemoryRouter>{ui}</MemoryRouter>); }
 
 vi.mock("@/features/tournament/hooks/use-tournament-registration-payment", () => ({ useTournamentRegistrationPayment: () => ({ data: { amount_received: "50.00" } }) }));

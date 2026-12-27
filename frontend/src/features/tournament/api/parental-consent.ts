@@ -1,8 +1,7 @@
 import { apiFetch } from "@/lib/api-client";
 import { captureSessionScope } from "@/lib/session-scope";
-import { uploadFileToPresignedUrl, type PresignedUploadUrl } from "@/features/tournament/api/presigned-upload";
-
-export type ParentalConsentFormUploadUrl = PresignedUploadUrl;
+import { uploadFileToPresignedUrl } from "@/features/tournament/api/presigned-upload";
+import type { ParentalConsentFormUploadUrl } from "@/features/tournament/api/schemas";
 
 export async function requestParentalConsentFormUploadUrl(
   tournamentId: number,

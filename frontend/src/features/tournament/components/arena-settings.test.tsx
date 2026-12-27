@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { LanguageProvider } from "@/components/language-provider";
 import { ArenaSettings } from "@/features/tournament/components/arena-settings";
-import type { BracketArena } from "@/features/tournament/types/bracket-settings";
+import type { BracketArena } from "@/features/tournament/api/schemas";
 
 function Harness({ initial = [] }: { initial?: BracketArena[] }) {
   const [arenas, setArenas] = useState(initial);

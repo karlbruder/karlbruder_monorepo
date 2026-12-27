@@ -1,4 +1,4 @@
-import type { BracketControlPoints, BracketScoring } from "@/features/tournament/types/bracket-settings";
+import type { BracketControlPoints, BracketScoring } from "@/features/tournament/api/schemas";
 
 export const DEFAULT_CONTROL_POINTS: BracketControlPoints = {
   mode: "specific",

@@ -2,10 +2,9 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { Session } from "@supabase/supabase-js";
 import { renderWithQuery } from "@/testing/render-with-query";
-import type { OwnerRegistration } from "@/features/tournament/api/registrations";
-import type { Tournament } from "@/features/tournament/api/tournament-event";
 import { RegistrationEdit } from "@/features/tournament/components/registration-edit";
 import { i18n } from "@/lib/i18n";
+import type { OwnerRegistration, Tournament } from "@/features/tournament/api/schemas";
 
 vi.mock("@/features/tournament/api/tournament-tags", async original => ({ ...await original<typeof import("@/features/tournament/api/tournament-tags")>(), getTags: async () => [], getSelection: async () => [] }));
 vi.mock("@/lib/supabase-client", () => ({ supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: { access_token: "token", user: { id: "owner" } } }, error: null })) } } }));
@@ -89,7 +88,6 @@ it("opens the accepted rules version from the read-only declarations", async () 
   expect((request.mock.calls[0][1]?.headers as Headers).get("Authorization")).toBe("Bearer token");
   expect(request).toHaveBeenNthCalledWith(2, signedUrl, expect.objectContaining({ credentials: "omit" }));
 });
-
 
 it.each([true, false])("staff confirms cancellation when refunds allowed is %s", async refundsAllowed => {
   const request = vi.fn(async () => ({ ok: true, status: 204 }));

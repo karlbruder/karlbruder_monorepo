@@ -1,19 +1,7 @@
 import { apiFetch } from "@/lib/api-client";
 import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
 import { formatBrlAmount, isValidBrlAmount, normalizeBrlAmount } from "@/utils/brl-amount";
-
-export type StaffProduct = {
-  id: number;
-  name: string;
-  description: string;
-  is_active: boolean;
-  price_id: number | null;
-  amount: string | number | null;
-  currency: string | null;
-  tournaments: { id: number; name: string; offering_id?: number; consumes_capacity?: boolean; capacity_editable?: boolean }[];
-};
-export type ProductDraft = { name: string; description: string; amount: string; consumes_capacity?: boolean };
-export type OfferingSelection = { existing_product_ids: number[]; new_products: ProductDraft[] };
+import type { StaffProduct, ProductDraft, OfferingSelection } from "@/features/tournament/api/schemas";
 
 async function request<T>(userId: string, path: string, init: RequestInit = {}): Promise<T> {
   const response = await apiFetch(`${path}`, {

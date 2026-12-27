@@ -3,9 +3,10 @@ import { type TranslationKey } from "@/lib/i18n";
 import { useLanguage } from "@/hooks/use-language";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { listPendingRefunds, type StaffRegistrationRefund } from "@/features/tournament/api/registration-refunds";
+import { listPendingRefunds } from "@/features/tournament/api/registration-refunds";
 import { formatRefundAmount, formatRefundDeadline } from "@/features/tournament/utils/format-refund";
 import { RefundCompletionForm } from "@/features/tournament/components/refund-completion-form";
+import type { StaffRegistrationRefund } from "@/features/tournament/api/schemas";
 
 export function RegistrationRefundQueue({ userId }: {
   userId: string;

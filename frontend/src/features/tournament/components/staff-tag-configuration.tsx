@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { deleteTag, saveTag, TagRequestError, type TournamentTag } from "@/features/tournament/api/tournament-tags";
+import { deleteTag, saveTag, TagRequestError } from "@/features/tournament/api/tournament-tags";
 import { tagsKey, useTournamentTags } from "@/features/tournament/hooks/use-tournament-tags";
 import { StaffTagDefinition } from "@/features/tournament/components/staff-tag-definition";
 import "@/features/tournament/components/tournament-tags.css";
 import type { registrationTranslations } from "@/locales/registration";
+import type { TournamentTag } from "@/features/tournament/api/schemas";
 
 type RegistrationKey = keyof typeof registrationTranslations.pt;
 

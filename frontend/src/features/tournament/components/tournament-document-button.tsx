@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { downloadTournamentDocument } from "@/features/tournament/api/tournament-document-download";
-import { type DocumentPurpose } from "@/features/tournament/api/tournament-event";
 import { useOpenFetchedBlob } from "@/hooks/use-open-fetched-blob";
+import type { DocumentPurpose } from "@/features/tournament/api/schemas";
 
 export function TournamentDocumentButton({ label, children, className, tournamentId, purpose, versionId, userId }: {
   label: string;

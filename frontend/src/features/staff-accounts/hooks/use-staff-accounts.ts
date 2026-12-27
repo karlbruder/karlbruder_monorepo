@@ -1,12 +1,7 @@
 import { captureSessionScope } from "@/lib/session-scope";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  listStaffAccounts,
-  staffAccountsKey,
-  updateStaffAccountRole,
-  type ApplicationRole,
-  type StaffAccount,
-} from "@/features/staff-accounts/api/staff-accounts";
+import { listStaffAccounts, staffAccountsKey, updateStaffAccountRole } from "@/features/staff-accounts/api/staff-accounts";
+import type { ApplicationRole, StaffAccount } from "@/features/staff-accounts/api/schemas";
 
 export function useStaffAccounts(actorId: string) {
   return useQuery({

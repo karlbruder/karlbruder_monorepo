@@ -1,12 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
-import {
-  applicationRoles,
-  StaffAccountError,
-  type ApplicationRole,
-  type StaffAccount,
-} from "@/features/staff-accounts/api/staff-accounts";
+import { StaffAccountError } from "@/features/staff-accounts/api/staff-accounts";
 import { useUpdateStaffAccountRole } from "@/features/staff-accounts/hooks/use-staff-accounts";
+import { applicationRoles, type ApplicationRole, type StaffAccount } from "@/features/staff-accounts/api/schemas";
 
 const roleLabelKeys = {
   regular_user: "regularUser",

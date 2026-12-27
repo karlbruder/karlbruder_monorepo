@@ -1,6 +1,5 @@
 import { apiFetch } from "@/lib/api-client";
-
-export type TournamentTag = { id: number; tournament_id: number; name: string; eligibility_description: string };
+import type { TournamentTag } from "@/features/tournament/api/schemas";
 
 export class TagRequestError extends Error {
   readonly status: number;
