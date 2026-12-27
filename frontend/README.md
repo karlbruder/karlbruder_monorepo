@@ -173,6 +173,10 @@ all authorized catalog pages before applying filters. Tournaments without
 an available uploaded cover show a deterministic decorative edition cover
 (CAT-017). Existing uploads take priority.
 
+Administration and tournament workspaces target a contextual sidebar on desktop
+and one contextual drawer on phones. See [the navigation contract](../specs/design/shared-ui-components.md#contextual-workspace-navigation)
+and [pending migration](../docs/implementation-gaps.md#contextual-sidebar-navigation).
+
 The header offers Light, Dark, and System appearance and Portuguese and English
 language. System follows changes to the device appearance. The app stores both
 choices in local storage on the current origin. A supported `lang` query value

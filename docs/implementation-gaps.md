@@ -1,11 +1,24 @@
 # Implementation gaps
 
 **Created**: 2026-12-22
-**Last updated**: 2026-12-26
+**Last updated**: 2026-12-27
 
 This register groups gaps by topic. It compares the reviewed source at `cc19729` with the [requirements](../specs/README.md). When you pick a gap, recheck the code and tests, then link an existing issue or create one for that work. Remove the entry once the fix is verified.
 
 The [tournament model map](tournament-model.md) describes the updated branch foundations. The remaining gaps below include workflows that still need user interfaces.
+
+## Contextual sidebar navigation
+
+Reviewed working-tree source on 2026-12-27 against [KBUI-043–049](../specs/design/shared-ui-components.md#contextual-workspace-navigation).
+
+| Area and evidence | Observed gap | How to verify the change |
+| --- | --- | --- |
+| Shared shell: [application layout](../frontend/src/app/routes/application-layout.tsx), [header](../frontend/src/components/application-header.tsx), [staff layout](../frontend/src/app/routes/tournament/staff-layout.tsx) | Global and staff navigation are separate. No shared contextual shell exists. | One desktop sidebar and one mobile drawer share route-provided context and active states. KBUI-043/046/047. |
+| Administration: [staff layout](../frontend/src/app/routes/tournament/staff-layout.tsx) | Six guild-wide destinations use a horizontal row and a separate mobile list. | Reach each area from the sidebar or main-menu drawer. Preserve role visibility, direct URLs and guild-wide queue scope. KBUI-044/046. |
+| Staff tournament: [detail route](../frontend/src/app/routes/tournament/staff-tournament-detail-route.tsx), [router](../frontend/src/app/router.tsx) | Configuration, matches, athletes, communication and waitlist use scattered shortcuts without a shared tournament frame. Payment review opens the global queue. | Retain the tournament and current section across routes. Provide main-menu, catalog and public-page paths. Keep the payment queue clearly guild-wide. KBUI-044/047. |
+| Public tournament: [overview](../frontend/src/features/brackets/components/tournament-overview.tsx), [competition view](../frontend/src/features/brackets/components/tournament-bracket.tsx), [registration route](../frontend/src/app/routes/tournament/registration-route.tsx) | Large overview buttons, competition back controls and registration have no shared contextual frame. | Keep one tournament context through overview, registration and permitted competition views. Check sign-in return, internal events, release restrictions and public/staff transitions. KBUI-045/047. |
+| Mobile drawer: [header](../frontend/src/components/application-header.tsx), [staff layout](../frontend/src/app/routes/tournament/staff-layout.tsx) | Separate menus handle expanded state and Escape, but lack unified context, modal focus containment and an inert background. | Check one trigger, context switching, close, Escape, backdrop, platform Back and focus restoration. Verify PT/EN, both themes, large text, short screens and reduced motion. KBUI-046/048. |
+| Return context: [catalog hook](../frontend/src/features/brackets/hooks/use-tournament-catalog.ts), [competition view](../frontend/src/features/brackets/components/tournament-bracket.tsx), [match view](../frontend/src/features/brackets/components/tournament-match.tsx) | Catalog filters/page and selected round are local state. View/discipline use URLs. Match return uses history or a discipline-only fallback. Full restoration after remount or reload is unverified. | Check catalog return, section changes, match deep links and Back/Forward. Restore filters, page and phase/discipline/round. Retain form edits and focused match scoring. KBUI-049. |
 
 ## Registration and access
 

@@ -7,6 +7,7 @@ Use the [README](README.md) for setup and check commands as needed. Account crea
 ## Visual design
 
 - Read the [design index](../specs/design/README.md) and applicable design guidance. Inspect the affected application screens at desktop and phone widths. Follow current branding, layout, typography, spacing and responsive guidance.
+- Administration and tournament workspaces use a contextual sidebar on desktop and one contextual drawer on phones. Follow [the navigation contract](../specs/design/shared-ui-components.md#contextual-workspace-navigation). Track pending work in [implementation gaps](../docs/implementation-gaps.md#contextual-sidebar-navigation).
 - The application wireframes and competition prototype are outdated. Do not use them as a baseline or require matching screenshots. Consult them only when explicitly requested. For that review use the local HTTP preview, never file URLs.
 
 - Owning product specs govern behavior. Design references do not authorize future features, new routes, permissions, configuration values, or business rules. Adapt the presentation to the authorized behavior and surface conflicts. When no design covers the change, extend the established visual system and report that no matching reference was available.
