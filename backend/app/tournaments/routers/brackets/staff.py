@@ -17,6 +17,11 @@ from app.tournaments.brackets.services.matches.penalties import (
     update_penalty,
 )
 from app.tournaments.brackets.services.roster.registrations import competitor_registration_rows
+from app.tournaments.brackets.services.matches.details import (
+    apply_match_action,
+    apply_match_penalty,
+    match_details,
+)
 from app.tournaments.brackets.services.store import load_bracket_state
 from app.tournaments.brackets.services.views import points_for, projection
 from app.tournaments.configuration.services.bracket_settings import load_bracket_settings
@@ -134,5 +139,44 @@ def delete(
         return delete_penalty(
             session, tournament_id, discipline, penalty_id, payload, admin
         )
+    except BracketError as error:
+        raise HTTPException(409, str(error)) from error
+
+
+@router.get("/{tournament_id}/matches/{match_id}")
+def staff_match(tournament_id: int, match_id: int, session: DB, admin: Admin):
+    return match_details(session, tournament_id, match_id, admin, staff=True)
+
+
+@router.post("/{tournament_id}/matches/{match_id}/actions")
+def mutate_match(tournament_id: int, match_id: int, payload: Action, session: DB, admin: Admin):
+    if payload.action not in {"start_match", "save_match", "video", "reopen_match", "restart_match"}:
+        raise HTTPException(422, "Not a match action")
+    try:
+        return apply_match_action(session, tournament_id, match_id, payload, admin)
+    except BracketError as error:
+        raise HTTPException(409, str(error)) from error
+
+
+@router.post("/{tournament_id}/matches/{match_id}/penalties")
+def create_match_penalty(tournament_id: int, match_id: int, payload: PenaltyWrite, session: DB, admin: Admin):
+    try:
+        return apply_match_penalty(session, tournament_id, match_id, payload, admin)
+    except BracketError as error:
+        raise HTTPException(409, str(error)) from error
+
+
+@router.patch("/{tournament_id}/matches/{match_id}/penalties/{penalty_id}")
+def update_match_penalty(tournament_id: int, match_id: int, penalty_id: int, payload: PenaltyWrite, session: DB, admin: Admin):
+    try:
+        return apply_match_penalty(session, tournament_id, match_id, payload, admin, penalty_id=penalty_id)
+    except BracketError as error:
+        raise HTTPException(409, str(error)) from error
+
+
+@router.delete("/{tournament_id}/matches/{match_id}/penalties/{penalty_id}")
+def delete_match_penalty(tournament_id: int, match_id: int, penalty_id: int, payload: PenaltyDelete, session: DB, admin: Admin):
+    try:
+        return apply_match_penalty(session, tournament_id, match_id, payload, admin, penalty_id=penalty_id, delete=True)
     except BracketError as error:
         raise HTTPException(409, str(error)) from error

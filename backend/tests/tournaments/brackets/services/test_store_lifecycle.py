@@ -104,6 +104,13 @@ def test_late_competitor_stays_off_the_public_roster_until_a_published_round(set
     headers = _headers(key, role="admin")
     revision = _add_competitors(client, path, headers, 4)
     generated = _generate_round(client, path, headers, revision, "late-public")
+    match_id = generated["state"]["qualification"][0]["matches"][0]["id"]
+    public_lookup = f"/api/tournaments/{tournament_id}/matches/{match_id}"
+    staff_lookup = f"/api/staff/tournaments/{tournament_id}/matches/{match_id}"
+    assert client.get(public_lookup).status_code == 404
+    assert client.get(staff_lookup, headers=headers).json()["match"]["id"] == match_id
+    assert client.get(staff_lookup).status_code in (401, 403)
+    assert client.get(f"/api/tournaments/{tournament_id + 100000}/matches/{match_id}").status_code == 404
     published = client.post(path + "/actions", headers=headers, json={
         "action": "publish_round",
         "revision": generated["revision"],
@@ -112,6 +119,7 @@ def test_late_competitor_stays_off_the_public_roster_until_a_published_round(set
         "publication_authorized": True,
     })
     assert published.status_code == 200, published.text
+    assert client.get(public_lookup).json()["match"]["id"] == match_id
     added = client.post(path + "/actions", headers=headers, json={
         "action": "add",
         "revision": published.json()["revision"],
@@ -267,3 +275,41 @@ def test_qualification_only_publication_keeps_withdrawn_competitors_readable(set
     reread = client.get(path, headers=headers)
     assert reread.status_code == 200, reread.text
     assert {row["name"] for row in reread.json()["final_standings"]} == {"Athlete 0", "Athlete 1"}
+
+
+def test_match_resource_actions_use_the_match_scope_and_revision(setup):
+    client, key, session, _ = setup
+    tournament_id = _create_event(client, key, competitor_capacity=8)
+    _configure(session, tournament_id)
+    session.commit()
+    headers = _headers(key, role="admin")
+    bracket = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
+    revision = _add_competitors(client, bracket, headers, 4)
+    generated = _generate_round(client, bracket, headers, revision, "match-resource")
+    published = client.post(bracket + "/actions", headers=headers, json={
+        "action": "publish_round", "revision": generated["revision"], "phase": "qualification",
+        "round_number": 1, "publication_authorized": True,
+    })
+    assert published.status_code == 200, published.text
+    matches = published.json()["state"]["qualification"][0]["matches"]
+    match_id = matches[0]["id"]
+    path = f"/api/staff/tournaments/{tournament_id}/matches/{match_id}"
+    started = client.post(path + "/actions", headers=headers, json={
+        "action": "start_match", "revision": published.json()["revision"], "match_id": matches[1]["id"],
+    })
+    assert started.status_code == 200, started.text
+    assert started.json()["match"]["id"] == match_id
+    assert started.json()["match"]["started_at"] is not None
+    refused = client.post(path + "/actions", headers=headers, json={
+        "action": "generate_round", "revision": started.json()["revision"],
+    })
+    assert refused.status_code == 422
+    created = client.post(path + "/penalties", headers=headers, json={
+        "revision": started.json()["revision"], "competitor_id": matches[0]["a"],
+        "color": "white", "match_id": matches[1]["id"],
+    })
+    assert created.status_code == 200, created.text
+    penalty = created.json()["penalties"][0]
+    assert penalty["match_id"] == match_id
+    other = f"/api/staff/tournaments/{tournament_id}/matches/{matches[1]['id']}/penalties/{penalty['id']}"
+    assert client.request("DELETE", other, headers=headers, json={"revision": created.json()["revision"]}).status_code == 404

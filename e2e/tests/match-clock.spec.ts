@@ -129,7 +129,7 @@ test('staff time entries and cards when they happen and keep those times through
   await expect(page.getByRole('button', { name: 'Cabeça +3' }).first()).toBeEnabled()
 
   let saves = 0
-  await page.route('**/brackets/longsword/actions', async route => {
+  await page.route('**/matches/*/actions', async route => {
     if (!route.request().postData()?.includes('save_match')) return route.continue()
     saves += 1
     await new Promise(resolve => setTimeout(resolve, 1500))
@@ -142,7 +142,7 @@ test('staff time entries and cards when they happen and keep those times through
   await page.waitForTimeout(3000)
   await page.getByRole('button', { name: 'Tentar salvar novamente', exact: true }).click()
   await expect(page.getByText('Salvo', { exact: true })).toBeVisible()
-  await page.unroute('**/brackets/longsword/actions')
+  await page.unroute('**/matches/*/actions')
 
   let current = await readMatch(request, token, path, match.id)
   const firstEntry = current.match.exchanges[0]
@@ -361,7 +361,7 @@ test('automatic saves persist scoring and every zero-point action across reload 
   const expectedKinds = ['head', 'double', 'afterblow', 'inconclusive', 'ringout']
   await expect(page.getByText('Salvo', { exact: true })).toBeVisible()
   expect((await readMatch(request, token, path, match.id)).match.exchanges).toHaveLength(4)
-  await page.route('**/brackets/longsword/actions', route => {
+  await page.route('**/matches/*/actions', route => {
     if (route.request().postDataJSON()?.action !== 'save_match') return route.continue()
     return route.fulfill({ status: 500, contentType: 'text/plain', body: 'Internal Server Error' })
   })
@@ -386,8 +386,8 @@ test('automatic saves persist scoring and every zero-point action across reload 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
   await capture(page, testInfo, '07-save-failure-visible-phone')
   await page.setViewportSize(desktopViewport)
-  await page.unroute('**/brackets/longsword/actions')
-  const saveResponse = page.waitForResponse(response => response.url().endsWith(`${path}/actions`) && response.request().postDataJSON()?.action === 'save_match')
+  await page.unroute('**/matches/*/actions')
+  const saveResponse = page.waitForResponse(response => response.url().endsWith(`/api/staff/tournaments/${id}/matches/${match.id}/actions`) && response.request().postDataJSON()?.action === 'save_match')
   await page.getByRole('button', { name: 'Tentar salvar novamente', exact: true }).click()
   expect((await saveResponse).ok()).toBeTruthy()
   await expect(page.getByRole('alert')).toHaveCount(0)
@@ -425,7 +425,7 @@ test('automatic saves persist scoring and every zero-point action across reload 
   try {
     await audience.addInitScript(() => localStorage.setItem('registrationLanguage', 'pt'))
     const guest = await audience.newPage()
-    await guest.goto(`/tournaments/${id}/matches/${match.id}?discipline=longsword`)
+    await guest.goto(`/tournaments/${id}/matches/${match.id}`)
     await expect(guest.locator('.bc-score-side.bc-side-a strong')).toHaveText('3')
     await expect(guest.getByRole('table', { name: 'Registro da luta' }).getByRole('row')).toHaveCount(6)
     await expect(guest.getByText('Placar provisório', { exact: true })).toBeVisible()
@@ -472,13 +472,13 @@ test('match action feedback uses floating themed toasts that dismiss automatical
   const { id, path, body } = await createDiscipline(request, token, 'E2E Match Action Feedback', 'e2e-match-action-feedback')
   const { match } = await openPublishedMatch(request, token, path, body.revision)
   await signIn(page)
-  await page.goto(`/staff/tournaments/${id}/brackets/matches/${match.id}?discipline=longsword`)
+  await page.goto(`/staff/tournaments/${id}/brackets/matches/${match.id}`)
   await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
   await page.getByRole('button', { name: 'Iniciar luta', exact: true }).click()
   await expect(page.getByRole('timer')).toBeVisible()
   let releaseSave!: () => void
   const saveGate = new Promise<void>(resolve => { releaseSave = resolve })
-  await page.route('**/brackets/longsword/actions', async route => {
+  await page.route('**/matches/*/actions', async route => {
     if (route.request().postDataJSON()?.action === 'save_match') await saveGate
     await route.continue()
   })
@@ -490,7 +490,7 @@ test('match action feedback uses floating themed toasts that dismiss automatical
   await capture(page, testInfo, '10-saving-toast-with-loader')
   releaseSave()
   await expect(page.getByText('Salvo', { exact: true })).toBeVisible()
-  await page.unroute('**/brackets/longsword/actions')
+  await page.unroute('**/matches/*/actions')
   await expect(page.locator('.bc-match-finish')).not.toContainText('Salvo')
   const liveScore = page.getByRole('status', { name: 'Placar da luta', exact: true })
   await expect(liveScore).toHaveText('3:0')
@@ -529,7 +529,7 @@ test('staff confirm early only after accepting a warning and finish at seven exc
   const { id, path, body } = await createDiscipline(request, token, 'E2E Early Match Finish', 'e2e-early-match-finish')
   const opened = await openPublishedMatch(request, token, path, body.revision)
   await signIn(page)
-  await page.goto(`/staff/tournaments/${id}/brackets/matches/${opened.match.id}?discipline=longsword`)
+  await page.goto(`/staff/tournaments/${id}/brackets/matches/${opened.match.id}`)
   await page.getByRole('button', { name: 'Iniciar luta', exact: true }).click()
   await page.getByRole('button', { name: 'Cabeça +3', exact: true }).first().click()
   await expect(page.getByText('Salvo', { exact: true })).toBeVisible()
@@ -559,7 +559,7 @@ test('staff confirm early only after accepting a warning and finish at seven exc
   expect(early).not.toHaveProperty('time_expired')
 
   const second = opened.body.state.qualification[0].matches.find((match: { id: number }) => match.id !== opened.match.id)
-  await page.goto(`/staff/tournaments/${id}/brackets/matches/${second.id}?discipline=longsword`)
+  await page.goto(`/staff/tournaments/${id}/brackets/matches/${second.id}`)
   await page.getByRole('button', { name: 'Iniciar luta', exact: true }).click()
   for (let count = 0; count < 7; count++) await page.getByRole('button', { name: 'Inconclusivo', exact: true }).click()
   await expect(page.getByText('7 de 7 assaltos', { exact: true })).toBeVisible()

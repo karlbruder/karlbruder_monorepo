@@ -9,6 +9,7 @@ from app.auth.dependencies import get_current_user
 from app.auth.models import AnonymousUser, User
 from app.core.db.session import get_session
 from app.core.files import FileStorage, get_file_storage
+from app.tournaments.brackets.services.matches.details import match_details
 from app.tournaments.brackets.services.store import load_bracket_state
 from app.tournaments.brackets.services.views import bracket_options, points_for, projection
 from app.tournaments.configuration.services.bracket_settings import load_bracket_settings
@@ -53,3 +54,8 @@ def public_bracket(tournament_id: int, discipline: str, session: DB, user: Viewe
         session, t, discipline, points_for(settings, discipline)
     )
     return projection(t, settings, row, state)
+
+
+@router.get("/{tournament_id}/matches/{match_id}")
+def public_match(tournament_id: int, match_id: int, session: DB, user: Viewer):
+    return match_details(session, tournament_id, match_id, user)

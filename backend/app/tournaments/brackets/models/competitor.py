@@ -1,4 +1,4 @@
-"""A snapshot of a person entered in one bracket.
+"""A snapshot of an athlete entered in one bracket.
 
 Display name, club, and experience belong to this entry. A later public
 profile lives on the optional account, not on this snapshot.

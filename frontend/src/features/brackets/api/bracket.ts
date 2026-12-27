@@ -210,6 +210,33 @@ async function request<T>(
 export const getOverview = (id: number, signal?: AbortSignal) =>
   request<Overview>(`/tournaments/${id}/brackets`, signal);
 
+export type MatchDetails = {
+  revision: number;
+  discipline: string;
+  phase: Phase;
+  round: Round;
+  match: Match;
+  participants: Participant[];
+  penalties: Penalty[];
+  points: Discipline["points"];
+  time_limit: number;
+};
+
+const matchPath = (id: number, matchId: number, staff = false) =>
+  `${staff ? "/staff" : ""}/tournaments/${id}/matches/${matchId}`;
+
+export const getMatch = (id: number, matchId: number, signal?: AbortSignal, account?: string) =>
+  request<MatchDetails>(matchPath(id, matchId, !!account), signal, account);
+
+export const mutateMatch = (id: number, matchId: number, account: string, body: object) =>
+  request<MatchDetails>(`${matchPath(id, matchId, true)}/actions`, undefined, account, body);
+
+export const mutateMatchPenalty = (id: number, matchId: number, account: string, change: { action: "create" | "update" | "delete"; penaltyId?: number; body?: object }, revision: number) => {
+  const suffix = change.penaltyId === undefined ? "" : `/${change.penaltyId}`;
+  const method = change.action === "update" ? "PATCH" : change.action === "delete" ? "DELETE" : "POST";
+  return request<MatchDetails>(`${matchPath(id, matchId, true)}/penalties${suffix}`, undefined, account, { ...change.body, revision }, method);
+};
+
 const path = (id: number, discipline: string, staff = false) =>
   `${staff ? "/staff" : ""}/tournaments/${id}/brackets/${encodeURIComponent(discipline)}`;
 

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { type Phase } from "@/features/brackets/api/bracket";
 import { tournamentDisplayName } from "@/features/brackets/utils/tournament-display-name";
 import { BracketManage } from "@/features/brackets/components/bracket-manage";
 import { BracketRanking } from "@/features/brackets/components/bracket-ranking";
 import { MatchCard, RoundCard } from "@/features/brackets/components/match-card";
-import { MatchDetail } from "@/features/brackets/components/match-detail";
+import { TournamentMatch } from "@/features/brackets/components/tournament-match";
 import { TournamentOverview } from "@/features/brackets/components/tournament-overview";
 import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
 import { bracketAreas, disciplineLabels, type Selection, type Tab } from "@/features/brackets/utils/bracket-view";
@@ -28,31 +28,21 @@ function BracketPanel({
   admin,
   viewerKey,
   tab,
-  matchId,
 }: {
   id: number;
   discipline: string;
   admin?: string;
   viewerKey: string;
   tab: Tab;
-  matchId?: number;
 }) {
   const { t: tr } = useTranslation("bracket");
   const { t: tErrors } = useTranslation("bracketErrors");
   const [round, setRound] = useState<number | null>(null);
   const navigate = useNavigate();
-  const location = useLocation();
-  const [params] = useSearchParams();
   const bracketPath = admin ? routes.staffTournamentBracketHref(id) : routes.tournamentHref(id);
-  const back = () => {
-    if (location.state?.bracketPath === bracketPath) navigate(-1);
-    else navigate(`${bracketPath}?${params}`);
-  };
   const openMatch = (selection: Selection) => {
     const path = admin ? routes.staffTournamentMatchHref(id, selection.match) : routes.tournamentMatchHref(id, selection.match);
-    const search = new URLSearchParams(params);
-    search.set("discipline", discipline);
-    navigate(`${path}?${search}`, { state: { bracketPath } });
+    navigate(path, { state: { bracketPath } });
   };
   const query = useBracket(id, discipline, viewerKey, admin);
   const mutation = useBracketMutation(id, discipline, viewerKey, admin);
@@ -76,12 +66,7 @@ function BracketPanel({
   const tiePhase: Phase = phase === "qualification" ? "qualification_ties" : "final_ties";
   const tagTies = state.tag_ties ?? [];
   const penalties = state.penalties ?? [];
-  const roundsFor = (kind: Phase) => kind === "tag_ties" ? tagTies : state[kind];
   const selected = state[phase].find(item => item.number === round);
-  const detailPhase = (["qualification", "finals", "qualification_ties", "final_ties", "tag_ties"] as Phase[])
-    .find(kind => roundsFor(kind).some(item => item.matches.some(match => match.id === matchId)));
-  const detailRound = detailPhase ? roundsFor(detailPhase).find(item => item.matches.some(match => match.id === matchId)) : undefined;
-  const detailMatch = detailRound?.matches.find(match => match.id === matchId);
   const rows = phase === "qualification" ? data.standings : data.final_standings;
   const filtered = selected ? (data.round_standings[`${phase}-${selected.number}`] ?? []) : rows;
   // The final starts at zero, so each table only counts the cards of what it ranks.
@@ -91,28 +76,6 @@ function BracketPanel({
     selected ? undefined : state.phase_ids?.[phase],
   );
 
-  if (matchId !== undefined) {
-    if (!detailRound || !detailMatch || !detailPhase) return <section className="bc-panel"><p role="alert">{tr("matchUnavailable")}</p><button onClick={back}>{tr("backToBracket")}</button></section>;
-    return (
-        <MatchDetail
-          key={matchId}
-          m={detailMatch}
-          round={detailRound}
-          phase={detailPhase}
-          names={names}
-          clubs={clubs}
-          admin={tab === "manage" && !!admin}
-          act={mutation.mutateAsync}
-          busy={mutation.isPending}
-          close={back}
-          points={detailRound.points ?? state.points}
-          timeLimit={detailRound.match_time_limit_seconds ?? data.disciplines.find(item => item.discipline === discipline)?.match_time_limit_seconds ?? 180}
-          penalties={penalties}
-          mutatePenalty={tab === "manage" && admin ? penaltyMutation.mutateAsync : undefined}
-          penaltyBusy={penaltyMutation.isPending}
-        />
-    );
-  }
 
   return (
     <>
@@ -236,27 +199,25 @@ function BracketPanel({
   );
 }
 
-export function TournamentBracket({
+function TournamentBracketOverview({
   id,
   admin,
   account,
   viewerKey,
   canManage = false,
-  matchId,
 }: {
   id: number;
   admin?: string;
   account?: string;
   viewerKey: string;
   canManage?: boolean;
-  matchId?: number;
 }) {
   const { t: tr } = useTranslation("bracket");
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const overview = useBracketOverview(id, viewerKey);
   const requested = params.get("view");
-  const tab = admin ? "manage" : bracketAreas.find(area => area.id === requested && area.id !== "manage")?.id ?? (matchId !== undefined ? "qualification" : undefined);
+  const tab = admin ? "manage" : bracketAreas.find(area => area.id === requested && area.id !== "manage")?.id;
   const Container = admin ? "section" : "main";
   const backPath = admin ? routes.staffTournamentHref(id) : routes.tournaments;
   const choose = (view?: Tab, discipline?: string) => {
@@ -274,8 +235,7 @@ export function TournamentBracket({
   const selected = params.get("discipline");
   const current = tournament.disciplines.find(discipline => discipline.discipline === selected)?.discipline ?? tournament.disciplines[0]?.discipline;
   return (
-    <Container className={`bc-page${admin ? " bc-staff-page" : ""}${matchId !== undefined ? " bc-match-screen" : ""}`}>
-      {matchId === undefined && <>
+    <Container className={`bc-page${admin ? " bc-staff-page" : ""}`}>
       <Link className="bc-back-link" to={backPath}>
         ← {admin ? tr("manageTournament") : tr("backToTournaments")}
       </Link>
@@ -288,10 +248,7 @@ export function TournamentBracket({
         </div>
         <div className="bc-hero-emblem" aria-hidden="true">⚔</div>
       </header>
-      </>}
-      {matchId !== undefined ? (
-        current ? <BracketPanel key={`${id}-${current}-${viewerKey}-${matchId}`} id={id} discipline={current} admin={admin} viewerKey={viewerKey} tab={tab ?? "qualification"} matchId={matchId} /> : <p role="alert">{tr("matchUnavailable")}</p>
-      ) : !tab ? (
+      {!tab ? (
         <TournamentOverview
           t={tournament}
           account={account}
@@ -343,4 +300,12 @@ export function TournamentBracket({
       )}
     </Container>
   );
+}
+
+export function TournamentBracket(props: { id: number; admin?: string; account?: string; viewerKey: string; canManage?: boolean; matchId?: number }) {
+  if (props.matchId === undefined) return <TournamentBracketOverview {...props} />;
+  const Container = props.admin ? "section" : "main";
+  return <Container className={`bc-page${props.admin ? " bc-staff-page" : ""} bc-match-screen`}>
+    <TournamentMatch id={props.id} matchId={props.matchId} admin={props.admin} viewerKey={props.viewerKey} />
+  </Container>;
 }
