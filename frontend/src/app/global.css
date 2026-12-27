@@ -20,18 +20,22 @@
 }
 
 :root {
-  /* Keep the Monomachia palette and color roles through Monomachia. */
-  --ink: #202326;
-  --muted: #606568;
-  --paper: #f5f4ef;
-  --surface: #fff;
-  --surface-inset: #f8f8f5;
-  --line: #dcded8;
-  --control-line: #80877c;
+  --brand-charcoal: #19191b;
+  --brand-ivory: #f2eee5;
+  --brand-wine: #782a36;
+  --brand-gold: #b49a61;
+  --brand-steel: #777b80;
+  --ink: var(--brand-charcoal);
+  --muted: #5f6368;
+  --paper: var(--brand-ivory);
+  --surface: #faf8f3;
+  --surface-inset: #eeebe3;
+  --line: #d5d2cb;
+  --control-line: var(--brand-steel);
   --shell-muted: #bfc2c1;
-  --wine: #642226;
-  --clay: #e19861;
-  --cream: #f8e8cb;
+  --wine: var(--brand-wine);
+  --clay: var(--brand-gold);
+  --cream: var(--brand-ivory);
   --event-ink: #382620;
   --event-border: #d3b896;
   --event-muted: #714f45;
@@ -45,7 +49,7 @@
   --gray-tint: #eaedeb;
   --danger: #782e32;
   --error-tint: #f6e8e6;
-  --shell: #202326;
+  --shell: var(--brand-charcoal);
   --on-shell: #fff;
   --accent: var(--wine);
   --action-line: var(--wine);
@@ -58,6 +62,9 @@
   --green-line: #d2dfcd;
   --green-edge: #538060;
   --focus: var(--accent);
+  --primary: var(--brand-charcoal);
+  --on-primary: var(--brand-ivory);
+  --primary-hover: #343438;
   color-scheme: light;
   --font-body: "Source Sans 3", system-ui, sans-serif;
   --font-display: "Schwager W04 Black", "Roboto Slab", Georgia, serif;
@@ -80,14 +87,17 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ink: #f5f4ef;
-  --muted: #c2c4bd;
-  --paper: #202326;
-  --surface: #2b2f2c;
-  --surface-inset: #252925;
-  --line: #545c54;
-  --control-line: #92998f;
-  --accent: var(--clay);
+  --ink: var(--brand-ivory);
+  --muted: #bbbcc0;
+  --paper: var(--brand-charcoal);
+  --surface: #252528;
+  --surface-inset: #202023;
+  --line: #414146;
+  --control-line: #85888e;
+  --accent: var(--brand-gold);
+  --primary: var(--brand-ivory);
+  --on-primary: var(--brand-charcoal);
+  --primary-hover: #dfd9cc;
   --action-line: #be8678;
   --wine-tint: #48302e;
   --green: #add7b5;
@@ -102,7 +112,7 @@
   --amber-tint: #423626;
   --amber-line: #67543a;
   --amber-edge: #cba169;
-  --gray-tint: #373d38;
+  --gray-tint: #343438;
   --danger: #ffb6b1;
   --error-tint: #492f30;
   --danger-line: #a47977;

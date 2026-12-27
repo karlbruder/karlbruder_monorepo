@@ -1,3 +1,7 @@
+import { TournamentCatalogHeader } from "@/features/brackets/components/tournament-catalog-header";
+import { TournamentCatalogToolbar } from "@/features/brackets/components/tournament-catalog-toolbar";
+import { TournamentCatalogPagination } from "@/features/brackets/components/tournament-catalog-pagination";
+import { useTournamentCatalog } from "@/features/brackets/hooks/use-tournament-catalog";
 import { useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -9,7 +13,7 @@ import { useBracketsTournaments } from "@/features/brackets/hooks/use-brackets-t
 import "@/features/brackets/styles/brackets.css";
 import { EsgriminhoGame } from "@/features/brackets/components/esgriminho-game";
 import { TournamentCover } from "@/features/brackets/components/tournament-cover";
-import { listTournamentStatuses, tournamentStatusRank } from "@/features/brackets/utils/list-tournament-statuses";
+import { listTournamentStatuses } from "@/features/brackets/utils/list-tournament-statuses";
 import { tournamentDisplayName } from "@/features/brackets/utils/tournament-display-name";
 
 const mascotSrc = "/images/esgriminho_dancing.gif";
@@ -111,31 +115,15 @@ export function BracketsHome({
   const { locale } = useLanguage();
   const { t } = useTranslation("bracket");
 
-  const [search, setSearch] = useState("");
-
   const query = useBracketsTournaments(viewerId, viewerRole, authReady);
-
-  const tournaments = (query.data ?? [])
-    .filter((event) =>
-      tournamentDisplayName(event.name, event.starts_at).toLowerCase().includes(
-        search.trim().toLowerCase()
-      )
-    )
-    .sort((left, right) => {
-      const leftStatuses = listTournamentStatuses(left);
-      const rightStatuses = listTournamentStatuses(right);
-      const rankDifference = tournamentStatusRank(leftStatuses) - tournamentStatusRank(rightStatuses);
-      if (rankDifference !== 0) return rankDifference;
-      const difference = new Date(left.starts_at).getTime() - new Date(right.starts_at).getTime();
-      return leftStatuses.includes("concluded") ? -difference : difference;
-    });
+  const catalog = useTournamentCatalog(query.data ?? []);
 
   const formatDate = (date: string) =>
     new Date(date).toLocaleDateString(
       locale,
       {
         day: "numeric",
-        month: "long",
+        month: "short",
         year: "numeric",
         timeZone: "America/Sao_Paulo",
       }
@@ -145,17 +133,11 @@ export function BracketsHome({
     <main className="brackets-page">
       <div className="brackets-container">
 
-        <h1 className="visually-hidden">{t("tournaments")}</h1>
-
-        {/* SEARCH */}
-
-        <input
-          type="search"
-          className="brackets-search"
-          aria-label={t("searchTournaments")}
-          placeholder={t("searchTournamentsPlaceholder")}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
+        <TournamentCatalogHeader eyebrow={t("catalogEyebrow")} />
+        <TournamentCatalogToolbar
+          filters={catalog.filters}
+          onChange={catalog.updateFilters}
+          total={query.isSuccess ? catalog.total : undefined}
         />
 
         {/* LOADING AND ERROR */}
@@ -181,7 +163,7 @@ export function BracketsHome({
 
         {query.isSuccess && (
           <section className="brackets-grid">
-            {tournaments.map((event) => (
+            {catalog.items.map((event) => (
               <Link
                 key={event.id}
                 to={routes.tournamentHref(event.id)}
@@ -200,11 +182,12 @@ export function BracketsHome({
 
                   <h2>{tournamentDisplayName(event.name, event.starts_at)}</h2>
 
-                  <p>{formatDate(event.starts_at)}</p>
-
-                  {event.location && (
-                    <p>{event.location}</p>
-                  )}
+                  <div className="brackets-card-meta">
+                    {!Number.isNaN(new Date(event.starts_at).getTime()) && (
+                      <p><time dateTime={event.starts_at}>{formatDate(event.starts_at)}</time></p>
+                    )}
+                    <p>{event.location?.trim() || t("locationToConfirm")}</p>
+                  </div>
 
                   <div className="brackets-card-footer">
                     <span>
@@ -216,7 +199,7 @@ export function BracketsHome({
               </Link>
             ))}
 
-            {tournaments.length === 0 && (
+            {catalog.total === 0 && (
               <div className="brackets-empty">
                 <h3>
                   {t("noTournamentsFound")}
@@ -228,6 +211,7 @@ export function BracketsHome({
             )}
           </section>
         )}
+        {query.isSuccess && <TournamentCatalogPagination page={catalog.page} pages={catalog.pages} onChange={catalog.setPage} />}
 
       </div>
       <EsgriminhoRain />

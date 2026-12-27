@@ -45,6 +45,17 @@ async function request<T>(userId: string, path = "", init: RequestInit = {}): Pr
 export function listStaffTournaments(userId: string, offset: number, signal?: AbortSignal) {
   return request<{ items: StaffTournament[]; total: number }>(userId, `?limit=20&offset=${offset}`, { signal });
 }
+export async function listAllStaffTournaments(userId: string, signal?: AbortSignal) {
+  const tournaments: StaffTournament[] = [];
+  let offset = 0;
+  while (true) {
+    const page = await listStaffTournaments(userId, offset, signal);
+    tournaments.push(...page.items);
+    offset += page.items.length;
+    if (offset >= page.total || page.items.length === 0) return tournaments;
+  }
+}
+
 export function getStaffTournament(userId: string, id: string, signal?: AbortSignal) {
   return request<StaffTournament>(userId, `/${encodeURIComponent(id)}`, { signal });
 }

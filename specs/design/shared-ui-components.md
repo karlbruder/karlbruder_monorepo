@@ -1,7 +1,7 @@
 # Karlbrüder shared UI components
 
 **Created**: 2026-11-04
-**Last updated**: 2026-11-11
+**Last updated**: 2026-12-27
 
 | Field | Value |
 | --- | --- |
@@ -84,6 +84,14 @@ Developers and agents must be able to build new forms, tournament cards, menus, 
 - **KBUI-036:** Historical flourishes in reusable components should be minimal: occasional separators, title treatments or background textures, not ornamental borders on each form field, table or action.
 - **KBUI-037:** Components serving event registration, proof upload, payments or staff decisions must remain standard Karlbrüder components even when adjacent event headers/covers have their own visual brand.
 - **KBUI-038:** New component variants must not silently introduce additional domain statuses, permissions, navigation destinations or routes absent from an owning feature spec.
+
+### Tournament administration presentation
+
+- **KBUI-039:** Tournament administration follows the approved light/dark preview of 2026-12-27. Use a compact page heading and action row instead of a large wine banner. Use square cards with shallow covers, restrained dividers and aligned metadata. At desktop widths the staff catalog uses two columns. At phone widths it uses one column. Preserve the existing action labels, statuses and pagination.
+- **KBUI-040:** Use the shared charcoal/ivory canvas and surface tokens. Light cards are subtly lighter than the ivory canvas. Dark cards use a neutral charcoal surface without a green cast. Primary actions use charcoal on light surfaces and ivory on dark surfaces. Links use accessible wine in light mode and antique gold in dark mode. Steel supports the structure. Avoid repeating gold section borders, gradients, inset ornamental frames and lift animations.
+- **KBUI-041:** Ordinary cards, panels and controls use zero corner radius and one-pixel boundaries where needed. Group settings through spacing and headings rather than repeated accent decoration. Use 24px between desktop catalog cards and 20px on phones. Form controls retain at least 44px interaction height. Preserve visible keyboard focus and responsive form groups.
+
+- **KBUI-042:** The public tournament catalog shares the staff catalog's square cards, shallow covers, theme tokens and metadata hierarchy. Both catalogs share a compact header with a Grenze Gotisch title, the subtitle “Eventos, inscrições e competições.” and a status dropdown on the left with a search field on the right. Stack the controls on phones. Keep date-range fields in a disclosure below the main toolbar, alongside clear filters and the result count. Staff retain the create action and Administration eyebrow. Public browsing uses the Explore eyebrow (“Explorar” in Portuguese). Keep public visibility rules and tournament links. Both catalogs use a two-pixel hover boundary in Vinho Profundo `#782A36` in light mode and Ouro Antigo `#B49A61` in dark mode, without shifting card content or changing card dimensions. Keyboard focus remains a separate visible outline.
 
 ## User flow or contract
 

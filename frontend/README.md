@@ -1,7 +1,7 @@
 # Karlbrüder frontend
 
 **Created**: 2026-01-11
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-27
 
 React and TypeScript application built with Vite. Supabase owns authentication.
 FastAPI owns domain rules and data. The public website lives in `landing/`.
@@ -162,8 +162,16 @@ For container-based development and shared service configuration, follow the [ro
 ## Monomachia visual baseline
 
 Follow the [current design guidance](../specs/design/README.md). The wireframes are outdated. The dark guild header and light operational
-surfaces are the default. **Temporary palette exception.** The app retains
-Monomachia wine, clay, and cream until after the event (KBWD-003–006, KBUI-002).
+surfaces are the default. The shared application tokens use Karlbrüder charcoal,
+ivory, wine, antique gold and steel. Tournament administration follows the
+approved light/dark direction of 2026-12-27 with square components, restrained
+accents and shallow neutral fencing covers (KBUI-039–042). The public catalog
+uses the same cards and a thicker hover boundary without layout movement. Both
+catalogs share a Grenze Gotisch heading and a toolbar for name, status and
+start-date filters, with result counts and pages of 20. Staff filtering loads
+all authorized catalog pages before applying filters. Tournaments without
+an available uploaded cover show a deterministic decorative edition cover
+(CAT-017). Existing uploads take priority.
 
 The header offers Light, Dark, and System appearance and Portuguese and English
 language. System follows changes to the device appearance. The app stores both

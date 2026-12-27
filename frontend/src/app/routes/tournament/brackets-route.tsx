@@ -7,13 +7,11 @@ export default function BracketsRoute() {
 
   return (
     <div className="application-page">
-      <main className="brackets-page">
-        <BracketsHome
-          authReady={authReady}
-          viewerId={session?.user.id}
-          viewerRole={session?.user.app_metadata?.karlbruder_role}
-        />
-      </main>
+      <BracketsHome
+        authReady={authReady}
+        viewerId={session?.user.id}
+        viewerRole={session?.user.app_metadata?.karlbruder_role}
+      />
 
       <ApplicationFooter />
     </div>

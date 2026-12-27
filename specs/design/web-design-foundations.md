@@ -1,7 +1,7 @@
 # Karlbrüder web design foundations
 
 **Created**: 2026-11-04
-**Last updated**: 2026-11-11
+**Last updated**: 2026-12-27
 
 | Field | Value |
 | --- | --- |
@@ -99,6 +99,10 @@ The **primitive** colors are not automatically valid semantic text colors. As ca
 - **KBWD-AC-011:** Given reduced-motion preference, when the site is scrolled and navigated, then nonessential movement is suppressed or meaningfully reduced.
 - **KBWD-AC-012:** Given a tournament with its own palette and mark, when viewing details and then proceeding to registration, then the event remains identifiable but the registration controls use the shared KB interface and semantic feedback colors.
 - **KBWD-AC-013:** Given a proposed production release, when its assets are audited, then no unauthorized font files, internal manual, personal images/documents or other private source artifacts appear in publicly served assets.
+
+## Approved tournament administration refinement
+
+On 2026-12-27 the product owner approved matching light and dark tournament dashboard previews. This replaces the temporary Monomachia wine/clay/cream palette exception for the application foundation. Use the five brand primitives with accessible semantic variants. The refinement uses shallow neutral fencing covers, square cards, quiet steel boundaries and compact operational headings. The shared component spec defines the concrete administration treatment. Other page compositions still follow their owning specifications.
 
 ## Implementation baseline
 

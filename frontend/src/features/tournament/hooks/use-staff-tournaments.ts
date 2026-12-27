@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   getStaffTournament,
-  listStaffTournaments,
+  listAllStaffTournaments,
   type StaffTournament,
 } from "@/features/tournament/api/staff-tournaments";
 
-export function useStaffTournaments(userId: string, offset: number) {
+export function useStaffTournaments(userId: string) {
   return useQuery({
-    queryKey: ["staff-tournaments", userId, offset],
-    queryFn: ({ signal }) => listStaffTournaments(userId, offset, signal),
+    queryKey: ["staff-tournaments", userId, "catalog"],
+    queryFn: ({ signal }) => listAllStaffTournaments(userId, signal),
   });
 }
 

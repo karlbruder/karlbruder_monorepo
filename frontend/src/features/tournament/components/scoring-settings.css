@@ -18,7 +18,7 @@
   padding: 20px;
 
   border: 1px solid var(--scoring-border);
-  border-radius: 10px;
+  border-radius: 0;
 
   box-sizing: border-box;
 }
@@ -58,11 +58,11 @@
 .payment-reviews .staff-bracket-edit .scoring-settings legend {
   width: 100%;
 
-  padding: 0 0 13px 13px;
+  padding: 0 0 13px;
   margin: 0 0 10px;
 
   border-bottom: 1px solid var(--scoring-border);
-  border-left: 5px solid #c48a53;
+  border-left: 0;
 
   box-sizing: border-box;
 }
@@ -95,7 +95,7 @@
   margin: 0;
 
   border: 1px solid var(--scoring-border);
-  border-radius: 10px;
+  border-radius: 0;
 
   background: var(--scoring-background);
 
@@ -114,11 +114,11 @@
 }
 
 .scoring-settings label.scoring-option:hover {
-  border-color: #c48a53;
+  border-color: var(--control-line);
 }
 
 .scoring-settings label.scoring-option.selected {
-  background: var(--scoring-selected);
+  background: var(--surface-inset);
   border-color: var(--scoring-accent);
 
   box-shadow: inset 3px 0 var(--scoring-accent);
@@ -133,7 +133,7 @@
 }
 
 .scoring-settings .scoring-option:focus-within {
-  outline: 2px solid #c48a53;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -264,7 +264,7 @@
   padding: 4px 6px;
 
   border: 1px solid var(--scoring-border);
-  border-radius: 6px;
+  border-radius: 0;
 
   background: var(--surface, #ffffff);
   color: inherit;
@@ -283,15 +283,13 @@
 }
 
 .scoring-settings .scoring-control-number:hover {
-  border-color: #c48a53;
+  border-color: var(--control-line);
 }
 
 .scoring-settings .scoring-control-number:focus {
-  outline: none;
-
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
   border-color: var(--scoring-accent);
-
-  box-shadow: 0 0 0 2px rgba(114, 45, 42, 0.12);
 }
 
 
@@ -308,12 +306,12 @@
   margin: 0;
   padding: 16px 18px;
 
-  border: 1px solid #dfc299;
-  border-left: 4px solid #c48a53;
-  border-radius: 10px;
+  border: 1px solid var(--amber-line);
+  border-left: 3px solid var(--amber-edge);
+  border-radius: 0;
 
-  background: #fff4e5;
-  color: #85551c;
+  background: var(--amber-tint);
+  color: var(--amber);
 
   font-size: 0.95rem;
   line-height: 1.5;
@@ -353,7 +351,7 @@
 [data-theme="dark"] .scoring-settings,
 .dark .scoring-settings {
   --scoring-border: var(--line, #414649);
-  --scoring-accent: #c48a53;
+  --scoring-accent: var(--accent);
   --scoring-background: var(--surface-inset, #292c2e);
   --scoring-selected: rgba(196, 138, 83, 0.12);
 }
@@ -375,8 +373,8 @@
 
 [data-theme="dark"] .scoring-settings .scoring-warning,
 .dark .scoring-settings .scoring-warning {
-  background: #382b1c;
-  border-color: #805d33;
+  background: var(--amber-tint);
+  border-color: var(--amber-line);
 
   color: #eedfc0;
 }

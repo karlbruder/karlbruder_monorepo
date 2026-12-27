@@ -69,6 +69,7 @@ export const applicationTranslations = {
       viewRegistration: "Acompanhar inscrição",
     },
     staffTournaments: {
+      locationToConfirm: "A confirmar",
       tournamentManagement: "Gestão de torneios",
       intro: "Crie eventos, organize inscrições e gerencie seus torneios.",
       createTournament: "Criar torneio",
@@ -226,6 +227,7 @@ export const applicationTranslations = {
       viewRegistration: "View registration",
     },
     staffTournaments: {
+      locationToConfirm: "To be confirmed",
       tournamentManagement: "Tournament management",
       intro: "Create events, organize registrations and manage tournaments.",
       createTournament: "Create tournament",
