@@ -41,7 +41,7 @@ Developers and agents must be able to build new forms, tournament cards, menus, 
 - **KBUI-008:** Primary-action color must be **contextual** to theme and surface. Vinho/Ouro are sparing accents, not a requirement that every button use gold/wine fills. Text and icon contrast must remain accessible in all states.
 - **KBUI-009:** Interactive controls must support visually and programmatically distinguishable hover (where applicable), keyboard focus, disabled and pending/loading states without depending solely on color.
 - **KBUI-010:** Disabled actions must not be visually confused with actions currently processing. A loading/pending state must not show an unsupported success outcome.
-- **KBUI-011:** Text links must remain distinguishable from nearby static copy by more than a subtle color difference, including keyboard focus states.
+- **KBUI-011:** Text links must remain distinguishable from nearby static copy by more than a subtle color difference, including keyboard focus states. Reserve text underlines for actual text links. Buttons, menu options, navigation tabs, back navigation, dashboard shortcuts and card actions must not underline their labels, including on hover. This applies to action and navigation controls rendered as anchors as well as buttons. Use surface, border and focus treatments appropriate to the control.
 - **KBUI-012:** Action labels must communicate what the control does. Short ornamental/type-driven labels cannot replace clear accessible names.
 
 ### Navigation and shell components

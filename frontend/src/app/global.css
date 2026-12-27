@@ -226,11 +226,6 @@ button, input, select, textarea, ::file-selector-button {
   border-radius: 0;
 }
 
-button:not(:disabled):hover {
-  text-decoration: underline;
-  text-underline-offset: .17em;
-}
-
 button[aria-busy="true"] {
   cursor: progress;
 }

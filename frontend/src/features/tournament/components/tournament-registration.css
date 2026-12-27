@@ -358,7 +358,6 @@
   overflow-wrap: anywhere;
   padding: 0;
   text-align: start;
-  text-decoration: underline;
 }
 
 .registration-success {
@@ -654,7 +653,6 @@
   color: var(--accent);
   background: transparent;
   border: 0;
-  text-decoration: underline;
 }
 
 .registration-edit form + .registration-card,

@@ -27,7 +27,7 @@
   color: var(--ink);
   border-color: var(--accent);
 }
-.staff-nav a:hover { color: var(--ink); text-decoration: underline; }
+.staff-nav a:hover { color: var(--ink); }
 .payment-reviews .staff-nav-toggle { display: none; }
 
 @media (max-width: 700px) {
@@ -152,7 +152,7 @@
 }
 
 .review-table td .secondary-button:hover {
-  text-decoration: underline;
+  background: var(--surface-inset);
 }
 
 .review-table .registration-notice {

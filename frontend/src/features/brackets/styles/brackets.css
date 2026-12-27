@@ -30,7 +30,6 @@
 .brackets-status-comingSoon::before { background: var(--amber); }
 .brackets-status-upcoming::before { background: var(--blue); }
 .brackets-card-footer { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); color: var(--accent); font-size: var(--text-sm); font-weight: 700; }
-.brackets-tournament-card:hover .brackets-card-footer span:first-child { text-decoration: underline; }
 .brackets-empty { display: grid; justify-items: center; gap: 12px; grid-column: 1 / -1; min-height: 200px; padding: 32px 24px; border: 1px solid var(--line); background: var(--surface); text-align: center; }
 .brackets-empty p { margin: 0; color: var(--muted); }
 .brackets-empty button { min-height: 44px; padding: 10px 20px; background: var(--primary); border: 1px solid var(--primary); color: var(--on-primary); font-weight: 650; }
