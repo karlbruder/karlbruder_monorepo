@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { fixturePassword } from '../fixture-data'
-import { changeCompetition } from '../competition-changes'
+import { StaffClient } from '../staff-client'
 import { capture } from '../visual-evidence'
 
 test.use({ trace: 'off' })
@@ -39,26 +39,22 @@ async function createDiscipline(request: APIRequestContext, token: string, name:
   expect(created.ok()).toBeTruthy()
   const id = (await created.json()).id as number
   const path = `/api/staff/tournaments/${id}/brackets/longsword`
-  const body = await changeCompetition(request, token, path, {
-    action: 'import_csv',
-    revision: 0,
-    competitors: [
+  const staff = new StaffClient(request, token, path)
+  const body = await staff.addCompetitorBatch(0, [
       { name: 'Ana', club: 'Clube A' },
       { name: 'Bia', club: 'Clube B' },
       { name: 'Caio', club: 'Clube C' },
       { name: 'Duda', club: 'Clube D' },
-    ],
-  })
+    ])
   return { id, path, body }
 }
 
 async function openPublishedMatch(request: APIRequestContext, token: string, path: string, revision: number) {
-  let body = await changeCompetition(request, token, path, { action: 'set_round_count', revision, qualification_round_count: 1 })
-  body = await changeCompetition(request, token, path, { action: 'generate_round', revision: body.revision, pairing_seed: 'match-clock' })
+  const staff = new StaffClient(request, token, path)
+  let body = await staff.setRoundCount(revision, 1)
+  body = await staff.generateRound(body.revision, 'match-clock')
   const round = body.state.qualification[0]
-  body = await changeCompetition(request, token, path, {
-    action: 'publish_round', revision: body.revision, phase: 'qualification', round_number: 1, publication_authorized: true,
-  })
+  body = await staff.publishRound(await staff.roundId('qualification', 1), body.revision)
   return { body, match: round.matches[0], names: Object.fromEntries(body.state.participants.map((person: { id: number; name: string }) => [person.id, person.name])) }
 }
 

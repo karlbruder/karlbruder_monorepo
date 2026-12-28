@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { fixtureData, fixturePassword } from '../fixture-data'
-import { changeCompetition } from '../competition-changes'
+import { StaffClient } from '../staff-client'
 import { capture } from '../visual-evidence'
 
 test.use({ trace: 'off' })
@@ -39,26 +39,22 @@ async function createDiscipline(request: APIRequestContext, token: string, name:
   expect(created.ok()).toBeTruthy()
   const id = (await created.json()).id as number
   const path = `/api/staff/tournaments/${id}/brackets/longsword`
-  const body = await changeCompetition(request, token, path, {
-    action: 'import_csv',
-    revision: 0,
-    competitors: [
+  const staff = new StaffClient(request, token, path)
+  const body = await staff.addCompetitorBatch(0, [
       { name: 'Ana', club: 'Clube A' },
       { name: 'Bia', club: 'Clube B' },
       { name: 'Caio', club: 'Clube C' },
       { name: 'Duda', club: 'Clube D' },
-    ],
-  })
+    ])
   return { id, path, body }
 }
 
 async function openPublishedMatch(request: APIRequestContext, token: string, path: string, revision: number) {
-  let body = await changeCompetition(request, token, path, { action: 'set_round_count', revision, qualification_round_count: 1 })
-  body = await changeCompetition(request, token, path, { action: 'generate_round', revision: body.revision, pairing_seed: 'disciplinary-cards' })
+  const staff = new StaffClient(request, token, path)
+  let body = await staff.setRoundCount(revision, 1)
+  body = await staff.generateRound(body.revision, 'disciplinary-cards')
   const round = body.state.qualification[0]
-  body = await changeCompetition(request, token, path, {
-    action: 'publish_round', revision: body.revision, phase: 'qualification', round_number: 1, publication_authorized: true,
-  })
+  body = await staff.publishRound(await staff.roundId('qualification', 1), body.revision)
   return { body, match: round.matches[0], names: Object.fromEntries(body.state.participants.map((person: { id: number; name: string }) => [person.id, person.name])) }
 }
 
@@ -185,29 +181,19 @@ test('staff invalidate a later phase after a correction and publish again', asyn
   test.setTimeout(180000)
   const token = await staffToken(request)
   const { id, path, body } = await createDiscipline(request, token, 'E2E Disciplinary Correction', 'e2e-disciplinary-correction')
-  let current = await changeCompetition(request, token, path, { action: 'set_round_count', revision: body.revision, qualification_round_count: 1 })
-  current = await changeCompetition(request, token, path, { action: 'generate_round', revision: current.revision, pairing_seed: 'correction-round' })
-  current = await changeCompetition(request, token, path, {
-    action: 'publish_round', revision: current.revision, phase: 'qualification', round_number: 1, publication_authorized: true,
-  })
+  const staff = new StaffClient(request, token, path)
+  let current = await staff.setRoundCount(body.revision, 1)
+  current = await staff.generateRound(current.revision, 'correction-round')
+  current = await staff.publishRound(await staff.roundId('qualification', 1), current.revision)
   for (const match of current.state.qualification[0].matches) {
-    current = await changeCompetition(request, token, path, { action: 'start_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: match.id })
-    current = await changeCompetition(request, token, path, {
-      action: 'save_match',
-      revision: current.revision,
-      phase: 'qualification',
-      round_number: 1,
-      match_id: match.id,
-      exchanges: [
+    current = await staff.startMatch(match.id, current.revision)
+    current = await staff.saveResult(match.id, current.revision, [
         { side: 'a', kind: 'head' },
         { side: 'a', kind: 'torso' },
-      ],
-      confirmed: true,
-      outcome: 'normal',
-    })
+      ])
   }
-  current = await changeCompetition(request, token, path, { action: 'close_round', revision: current.revision, phase: 'qualification', round_number: 1 })
-  current = await changeCompetition(request, token, path, { action: 'generate_finals', revision: current.revision })
+  current = await staff.closeRound(await staff.roundId('qualification', 1), current.revision)
+  current = await staff.generateFinals(current.revision)
   expect(current.state.finals.length).toBeGreaterThan(0)
 
   await signIn(page)
@@ -225,15 +211,16 @@ for (const resolution of ['repeat', 'manual'] as const) {
     test.setTimeout(180000)
     const token = await staffToken(request)
     const { id, path, body } = await createDiscipline(request, token, `E2E Final Tie ${resolution}`, `e2e-final-tie-${resolution}`)
-    let current = await changeCompetition(request, token, path, { action: 'set_round_count', revision: body.revision, qualification_round_count: 1 })
-    current = await changeCompetition(request, token, path, { action: 'generate_round', revision: current.revision, pairing_seed: `final-tie-${resolution}` })
-    current = await changeCompetition(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'qualification', round_number: 1, publication_authorized: true })
+    const staff = new StaffClient(request, token, path)
+    let current = await staff.setRoundCount(body.revision, 1)
+    current = await staff.generateRound(current.revision, `final-tie-${resolution}`)
+    current = await staff.publishRound(await staff.roundId('qualification', 1), current.revision)
     for (const fight of current.state.qualification[0].matches) {
-      current = await changeCompetition(request, token, path, { action: 'start_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id })
-      current = await changeCompetition(request, token, path, { action: 'save_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id, exchanges: [{ side: 'a', kind: 'head' }], confirmed: true, outcome: 'normal' })
+      current = await staff.startMatch(fight.id, current.revision)
+      current = await staff.saveResult(fight.id, current.revision, [{ side: 'a', kind: 'head' }])
     }
-    current = await changeCompetition(request, token, path, { action: 'close_round', revision: current.revision, phase: 'qualification', round_number: 1 })
-    current = await changeCompetition(request, token, path, { action: 'generate_finals', revision: current.revision })
+    current = await staff.closeRound(await staff.roundId('qualification', 1), current.revision)
+    current = await staff.generateFinals(current.revision)
     const [a, b, c, d] = current.state.participants.map((person: { id: number }) => person.id)
     const circularWinner = (x: number, y: number) => {
       if (x === d || y === d) return x === d ? y : x
@@ -243,13 +230,13 @@ for (const resolution of ['repeat', 'manual'] as const) {
     }
     async function finishRounds(phase: 'finals' | 'final_ties', roundNumbers: number[], winner: (a: number, b: number) => number) {
       for (const roundNumber of roundNumbers) {
-        current = await changeCompetition(request, token, path, { action: 'publish_round', revision: current.revision, phase, round_number: roundNumber, publication_authorized: true })
+        current = await staff.publishRound(await staff.roundId(phase, roundNumber), current.revision)
         const fights = current.state[phase].find((round: { number: number }) => round.number === roundNumber).matches
         for (const fight of fights) {
-          current = await changeCompetition(request, token, path, { action: 'start_match', revision: current.revision, phase, round_number: roundNumber, match_id: fight.id })
-          current = await changeCompetition(request, token, path, { action: 'save_match', revision: current.revision, phase, round_number: roundNumber, match_id: fight.id, exchanges: [{ side: fight.a === winner(fight.a, fight.b) ? 'a' : 'b', kind: 'head' }], confirmed: true, outcome: 'normal' })
+          current = await staff.startMatch(fight.id, current.revision)
+          current = await staff.saveResult(fight.id, current.revision, [{ side: fight.a === winner(fight.a, fight.b) ? 'a' : 'b', kind: 'head' }])
         }
-        current = await changeCompetition(request, token, path, { action: 'close_round', revision: current.revision, phase, round_number: roundNumber })
+        current = await staff.closeRound(await staff.roundId(phase, roundNumber), current.revision)
       }
     }
     await finishRounds('finals', [1, 2, 3], circularWinner)
@@ -305,7 +292,8 @@ for (const resolution of ['repeat', 'manual'] as const) {
     if (resolution === 'manual') {
       current = await (await request.get(path, { headers: { Authorization: `Bearer ${token}` } })).json()
       const first = current.state.final_ties[0]
-      current = await changeCompetition(request, token, path, { action: 'reopen_match', revision: current.revision, phase: 'final_ties', round_number: first.number, match_id: first.matches[0].id })
+      await staff.reopenMatch(first.matches[0].id, current.revision)
+      current = await staff.readBracket()
       expect(current.state.tie_break_sets[0].manual_order).toBeNull()
       expect(current.state.completed).toBe(false)
     }
@@ -318,18 +306,19 @@ for (const resolution of ['repeat', 'manual'] as const) {
     const token = await staffToken(request)
     const fixture = fixtureData().tag_tie_breaks[resolution]
     const path = `/api/staff/tournaments/${fixture.tournament_id}/brackets/longsword`
-    let current = await changeCompetition(request, token, path, { action: 'import', revision: 0, pass_ids: [fixture.pass_id], registration_ids: fixture.registration_ids })
+    const staff = new StaffClient(request, token, path)
+    let current = await staff.importRegistrations(0, { pass_ids: [fixture.pass_id], registration_ids: fixture.registration_ids })
     const tagged = current.state.participants.filter((person: { tags: string[] }) => person.tags.includes('Veteran fixture')).map((person: { id: number }) => person.id)
     expect(tagged).toHaveLength(3)
     const [a, b, c] = tagged
-    current = await changeCompetition(request, token, path, { action: 'set_round_count', revision: current.revision, qualification_round_count: 1 })
-    current = await changeCompetition(request, token, path, { action: 'generate_round', revision: current.revision, pairing_seed: `tag-tie-${resolution}` })
-    current = await changeCompetition(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'qualification', round_number: 1, publication_authorized: true })
+    current = await staff.setRoundCount(current.revision, 1)
+    current = await staff.generateRound(current.revision, `tag-tie-${resolution}`)
+    current = await staff.publishRound(await staff.roundId('qualification', 1), current.revision)
     for (const fight of current.state.qualification[0].matches) {
-      current = await changeCompetition(request, token, path, { action: 'start_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id })
-      current = await changeCompetition(request, token, path, { action: 'save_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id, exchanges: [{ side: 'a', kind: 'head' }, { side: 'b', kind: 'head' }], confirmed: true, outcome: 'normal' })
+      current = await staff.startMatch(fight.id, current.revision)
+      current = await staff.saveResult(fight.id, current.revision, [{ side: 'a', kind: 'head' }, { side: 'b', kind: 'head' }])
     }
-    current = await changeCompetition(request, token, path, { action: 'close_round', revision: current.revision, phase: 'qualification', round_number: 1 })
+    current = await staff.closeRound(await staff.roundId('qualification', 1), current.revision)
     const ordinaryPoints = Object.fromEntries(current.standings.map((standing: { id: number; units: number }) => [standing.id, standing.units]))
     const circularWinner = (x: number, y: number) => {
       if ([x, y].includes(a) && [x, y].includes(b)) return a
@@ -338,13 +327,13 @@ for (const resolution of ['repeat', 'manual'] as const) {
     }
     async function finishTies(roundNumbers: number[], winner: (a: number, b: number) => number) {
       for (const roundNumber of roundNumbers) {
-        current = await changeCompetition(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'tag_ties', round_number: roundNumber, publication_authorized: true })
+        current = await staff.publishRound(await staff.roundId('tag_ties', roundNumber), current.revision)
         const fights = current.state.tag_ties.find((round: { number: number }) => round.number === roundNumber).matches
         for (const fight of fights) {
-          current = await changeCompetition(request, token, path, { action: 'start_match', revision: current.revision, phase: 'tag_ties', round_number: roundNumber, match_id: fight.id })
-          current = await changeCompetition(request, token, path, { action: 'save_match', revision: current.revision, phase: 'tag_ties', round_number: roundNumber, match_id: fight.id, exchanges: [{ side: fight.a === winner(fight.a, fight.b) ? 'a' : 'b', kind: 'head' }], confirmed: true, outcome: 'normal' })
+          current = await staff.startMatch(fight.id, current.revision)
+          current = await staff.saveResult(fight.id, current.revision, [{ side: fight.a === winner(fight.a, fight.b) ? 'a' : 'b', kind: 'head' }])
         }
-        current = await changeCompetition(request, token, path, { action: 'close_round', revision: current.revision, phase: 'tag_ties', round_number: roundNumber })
+        current = await staff.closeRound(await staff.roundId('tag_ties', roundNumber), current.revision)
       }
     }
     await signIn(page)
@@ -395,7 +384,8 @@ for (const resolution of ['repeat', 'manual'] as const) {
     await capture(page, testInfo, `08-tag-tie-${resolution}-resolved`)
     if (resolution === 'manual') {
       const first = reloaded.state.tag_ties[0]
-      current = await changeCompetition(request, token, path, { action: 'reopen_match', revision: reloaded.revision, phase: 'tag_ties', round_number: first.number, match_id: first.matches[0].id })
+      await staff.reopenMatch(first.matches[0].id, reloaded.revision)
+      current = await staff.readBracket()
       expect(current.state.tie_break_sets[0].manual_order).toBeNull()
       const unresolved = await (await request.get(`/api/tournaments/${fixture.tournament_id}/brackets/longsword`)).json()
       expect(unresolved.tag_standings['Veteran fixture'].slice(0, 3).map((row: { display_rank: number }) => row.display_rank)).toEqual([1, 1, 1])
@@ -407,31 +397,29 @@ test('staff publish a final with a disqualified finalist and order the tied repl
   test.setTimeout(180000)
   const token = await staffToken(request)
   const { id, path, body } = await createDiscipline(request, token, 'E2E Promoted Finalist', 'e2e-promoted-finalist')
-  let current = await changeCompetition(request, token, path, {
-    action: 'import_csv', revision: body.revision,
-    competitors: [{ name: 'Enzo', club: 'Clube E' }, { name: 'Fabi', club: 'Clube F' }],
-  })
-  current = await changeCompetition(request, token, path, { action: 'set_round_count', revision: current.revision, qualification_round_count: 1 })
-  current = await changeCompetition(request, token, path, { action: 'generate_round', revision: current.revision, pairing_seed: 'promoted-finalist' })
-  current = await changeCompetition(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'qualification', round_number: 1, publication_authorized: true })
+  const staff = new StaffClient(request, token, path)
+  let current = await staff.addCompetitorBatch(body.revision, [{ name: 'Enzo', club: 'Clube E' }, { name: 'Fabi', club: 'Clube F' }])
+  current = await staff.setRoundCount(current.revision, 1)
+  current = await staff.generateRound(current.revision, 'promoted-finalist')
+  current = await staff.publishRound(await staff.roundId('qualification', 1), current.revision)
   const fights = current.state.qualification[0].matches
   // Different margins decide the fourth finalist. The other two losers stay level on ranking points.
   for (const [index, fight] of fights.entries()) {
     const exchanges = Array.from({ length: index + 1 }, (_, number) => ({ side: 'a', kind: 'head' }))
-    current = await changeCompetition(request, token, path, { action: 'start_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id })
-    current = await changeCompetition(request, token, path, { action: 'save_match', revision: current.revision, phase: 'qualification', round_number: 1, match_id: fight.id, exchanges, confirmed: true, outcome: 'normal' })
+    current = await staff.startMatch(fight.id, current.revision)
+    current = await staff.saveResult(fight.id, current.revision, exchanges)
   }
-  current = await changeCompetition(request, token, path, { action: 'close_round', revision: current.revision, phase: 'qualification', round_number: 1 })
-  current = await changeCompetition(request, token, path, { action: 'generate_finals', revision: current.revision })
+  current = await staff.closeRound(await staff.roundId('qualification', 1), current.revision)
+  current = await staff.generateFinals(current.revision)
   const seeds: number[] = [fights[2].a, fights[1].a, fights[0].a, fights[0].b]
   for (const roundNumber of [1, 2, 3]) {
-    current = await changeCompetition(request, token, path, { action: 'publish_round', revision: current.revision, phase: 'finals', round_number: roundNumber, publication_authorized: true })
+    current = await staff.publishRound(await staff.roundId('finals', roundNumber), current.revision)
     for (const fight of current.state.finals[roundNumber - 1].matches) {
       const side = seeds.indexOf(fight.a) < seeds.indexOf(fight.b) ? 'a' : 'b'
-      current = await changeCompetition(request, token, path, { action: 'start_match', revision: current.revision, phase: 'finals', round_number: roundNumber, match_id: fight.id })
-      current = await changeCompetition(request, token, path, { action: 'save_match', revision: current.revision, phase: 'finals', round_number: roundNumber, match_id: fight.id, exchanges: [{ side, kind: 'head' }], confirmed: true, outcome: 'normal' })
+      current = await staff.startMatch(fight.id, current.revision)
+      current = await staff.saveResult(fight.id, current.revision, [{ side, kind: 'head' }])
     }
-    current = await changeCompetition(request, token, path, { action: 'close_round', revision: current.revision, phase: 'finals', round_number: roundNumber })
+    current = await staff.closeRound(await staff.roundId('finals', roundNumber), current.revision)
   }
   const names: Record<number, string> = Object.fromEntries(current.state.participants.map((person: { id: number; name: string }) => [person.id, person.name]))
   const disqualified = names[seeds[0]]

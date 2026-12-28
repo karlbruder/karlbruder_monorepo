@@ -15,7 +15,8 @@ def competition_setup(monkeypatch, db_session):
 
 @pytest.fixture
 def competition(setup):
-    client, path, headers, body = _generated_round(setup)
+    staff, body = _generated_round(setup)
+    client, path, headers = staff.client, staff.path, staff.headers
     tournament = path.rsplit("/brackets/", 1)[0]
     return client, path, tournament, headers, body
 

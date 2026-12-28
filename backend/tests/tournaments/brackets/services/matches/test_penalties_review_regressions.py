@@ -9,7 +9,6 @@ from app.tournaments.brackets.services.state import create_bracket_state, create
 from tests.tournaments.brackets.services.test_store_persistence import (
     bracket_setup as persistence_setup,
 )
-from tests.tournaments.brackets.competition_requests import penalty_url, send_penalty
 
 
 @pytest.fixture(name="setup")
@@ -164,29 +163,30 @@ def test_penalty_cannot_move_and_leave_old_score_deducted(setup):
     # R5: TC-033 deduction-only edit; at minimum don't keep a removed deduction.
     from tests.tournaments.brackets.services.matches.test_penalties import _published_match
 
-    client, key, session, tid, path, headers, body, m = _published_match(setup)
-    created = send_penalty(client, path, headers, {
-            "revision": body["revision"],
-            "competitor_id": m["a"],
-            "color": "yellow",
-            "deduction": 3,
-            "match_id": m["id"],
-        })
+    staff, key, session, tid, body, m = _published_match(setup)
+    created = staff.add_match_penalty(
+        m["id"],
+        body["revision"],
+        competitor_id=m["a"],
+        color="yellow",
+        deduction=3,
+    )
     assert created.status_code == 200, created.text
-    body = created.json()
-    pid = body["state"]["penalties"][0]["id"]
+    pid = created.json()["penalties"][0]["id"]
+    body = staff.read_bracket()
     other = next(
         x for x in body["state"]["qualification"][0]["matches"] if x["id"] != m["id"]
     )
-    moved = client.patch(penalty_url(path, pid), headers=headers, json={
-            "revision": body["revision"],
-            "competitor_id": other["a"],
-            "color": "yellow",
-            "deduction": 3,
-            "match_id": other["id"],
-        })
+    moved = staff.edit_penalty(
+        pid,
+        body["revision"],
+        competitor_id=other["a"],
+        color="yellow",
+        deduction=3,
+        match_id=other["id"],
+    )
     assert moved.status_code == 422
-    current = client.get(path, headers=headers).json()
+    current = staff.read_bracket()
     old = next(
         x for x in current["state"]["qualification"][0]["matches"] if x["id"] == m["id"]
     )
