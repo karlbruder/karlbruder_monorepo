@@ -22,8 +22,8 @@ from app.tournaments.registrations.services.registration_cancellations import (
     cancel_tournament_registration,
 )
 from app.tournaments.registrations.services.registration_upgrades import (
-    create_request,
-    execute_upgrade,
+    create_upgrade_request,
+    execute_registration_upgrade,
 )
 from app.tournaments.registrations.services.registration_acceptances import (
     CHOICE_FIELDS,
@@ -223,12 +223,12 @@ def seed_scenario(session, registration, alias, slug, accounts, storage):
     request = None
     if scenario == 'paid_upgrade':
         owner = accounts[alias]
-        request = create_request(session, User(id=owner['id'], email=owner['email'], app_metadata=owner['app_metadata']),
+        request = create_upgrade_request(session, User(id=owner['id'], email=owner['email'], app_metadata=owner['app_metadata']),
             registration.tournament_id, registration.registration_number, target.id, 0)
         difference = price.amount - amount
         extra = _seed_proof(session, registration, storage, difference, additional=True)
         _approve_seed_proof(session, admin, registration, extra, difference)
-    execute_upgrade(session, admin, registration.tournament_id, registration.registration_number,
+    execute_registration_upgrade(session, admin, registration.tournament_id, registration.registration_number,
         target_id=target.id, expected_version=0, mode='paid' if request else 'complimentary',
         request_id=request.id if request else None, requirements_checked=True,
         expected_price_amount=price.amount, expected_received=amount if not request else price.amount)

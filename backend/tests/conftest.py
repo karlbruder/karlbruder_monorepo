@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import create_sync_engine, get_session
 from app.main import karlbruder_app
-from app.tournaments.configuration.services.bracket_settings import ensure_discipline_catalog
+from app.tournaments.configuration.services.bracket_settings import ensure_disciplines_exist
 from config import settings
 from config.settings.logging import LoggingSettings
 
@@ -27,7 +27,7 @@ def migrated_database():
         config.attributes["connection"] = connection
         command.upgrade(config, "head")
     with Session(engine) as session:
-        ensure_discipline_catalog(session)
+        ensure_disciplines_exist(session)
         session.commit()
     yield engine
     engine.dispose()

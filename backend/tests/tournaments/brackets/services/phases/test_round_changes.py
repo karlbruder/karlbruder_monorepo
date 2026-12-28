@@ -28,7 +28,7 @@ def test_invalid_round_change_is_rejected_without_changes(monkeypatch, change, p
     monkeypatch.setattr(round_changes, "find_round_location", lambda *a: ("longsword", "qualification", number))
     monkeypatch.setattr(
         round_changes,
-        "change_bracket",
+        "apply_bracket_change",
         lambda _session, _tid, _discipline, _admin, _revision, apply, **k: apply(
             SimpleNamespace(state=state, option={}, settings={})
         ),

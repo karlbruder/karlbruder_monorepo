@@ -72,9 +72,9 @@ def _event_and_payload(engine):
             Price(product_id=product.id, amount=Decimal("100.00")),
         ])
         from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
-        from app.tournaments.offerings.services.discipline_configuration import configure_offering
+        from app.tournaments.offerings.services.discipline_configuration import replace_offering_disciplines
         replace_bracket_settings(session,tournament,{"disciplines":[{"discipline":"longsword"}]})
-        configure_offering(session,session.scalar(select(TournamentProduct).where(TournamentProduct.tournament_id == tournament.id)))
+        replace_offering_disciplines(session,session.scalar(select(TournamentProduct).where(TournamentProduct.tournament_id == tournament.id)))
         session.commit()
         token = calculate_registration_acceptance_digest(build_registration_acceptance_content(tournament, "pt"))
         payload = TournamentCreate(
@@ -416,7 +416,7 @@ def committed_policy_tournament(migrated_database):
 def test_policy_publications_serialize_on_tournament(committed_policy_tournament):
     """Concurrent replacements archive in the order they acquire the tournament lock."""
     from app.tournaments.models import TournamentDocument, TournamentDocumentVersion
-    from app.tournaments.configuration.services.tournament_documents import publish
+    from app.tournaments.configuration.services.tournament_documents import publish_tournament_document_version
 
     engine, tournament_id = committed_policy_tournament
     actor = User(id=uuid4(), app_metadata={"karlbruder_role": "admin"})
@@ -438,7 +438,7 @@ def test_policy_publications_serialize_on_tournament(committed_policy_tournament
                 second_entered.set()
         storage.store_file.side_effect = store
         with Session(engine) as session:
-            return publish(session, storage, tournament_id, "rules", actor, key, "rules.pdf").id
+            return publish_tournament_document_version(session, storage, tournament_id, "rules", actor, key, "rules.pdf").id
 
     try:
         with ThreadPoolExecutor(max_workers=2) as executor:
@@ -459,9 +459,9 @@ def test_policy_publications_serialize_on_tournament(committed_policy_tournament
 def test_policy_archive_survives_lost_commit_acknowledgment(committed_policy_tournament):
     """A durable replacement remains readable when its caller receives a commit error."""
     from app.tournaments.configuration.services.tournament_documents import (
-        current_documents,
-        download,
-        publish,
+        list_current_policy_documents,
+        create_tournament_document_download,
+        publish_tournament_document_version,
     )
 
     engine, tournament_id = committed_policy_tournament
@@ -478,7 +478,7 @@ def test_policy_archive_survives_lost_commit_acknowledgment(committed_policy_tou
     def publish_file(session, body):
         key = f"tournaments/{tournament_id}/staging/{actor.id}/policy/rules/{uuid4()}"
         objects[key] = body
-        return publish(session, storage, tournament_id, "rules", actor, key, "rules.pdf")
+        return publish_tournament_document_version(session, storage, tournament_id, "rules", actor, key, "rules.pdf")
 
     class UnacknowledgedCommitSession(Session):
         def commit(self):
@@ -493,10 +493,10 @@ def test_policy_archive_survives_lost_commit_acknowledgment(committed_policy_tou
         with pytest.raises(OSError, match="commit acknowledgment lost"):
             publish_file(session, new_bytes)
     with Session(engine) as session:
-        current_id = current_documents(session, tournament_id, actor)["rules"].id
+        current_id = list_current_policy_documents(session, tournament_id, actor)["rules"].id
         assert current_id > prior_id
         for version_id, expected in [(current_id, new_bytes), (prior_id, prior_bytes)]:
-            issued = download(session, storage, tournament_id, "rules", version_id, actor)
+            issued = create_tournament_document_download(session, storage, tournament_id, "rules", version_id, actor)
             assert objects[issued["download_url"].removeprefix(archive_url)] == expected
 
 

@@ -11,10 +11,10 @@ from app.tournaments.exceptions import (
 )
 from app.tournaments.models import Tournament
 from app.tournaments.registrations.models import TournamentRegistration
-from app.tournaments.registrations.services.discipline_entries import allocate_entries
+from app.tournaments.registrations.services.discipline_entries import allocate_discipline_entry_seats
 from app.tournaments.registrations.services.capacity import (
-    discipline_capacities,
-    registration_consumes_capacity,
+    list_discipline_capacities,
+    does_registration_consume_capacity,
 )
 from app.tournaments.registrations.services.tournament_registrations import (
     list_tournament_registrations_for_staff,
@@ -31,7 +31,7 @@ def read_waitlist(session: Session, tournament_id: int, actor: User) -> dict:
     _require_admin(actor)
     registrations = list_tournament_registrations_for_staff(session, tournament_id, actor)
     return {
-        "disciplines": discipline_capacities(session, tournament_id),
+        "disciplines": list_discipline_capacities(session, tournament_id),
         "registrations": [row for row in registrations if row["registration_status"] == "waitlist"],
     }
 
@@ -53,8 +53,8 @@ def confirm_waitlist_registration(
     if registration is None or registration.registration_status != "waitlist":
         raise RegistrationConflictError("Registration is no longer on the waitlist")
     require_registration_eligibility(session, tournament, registration)
-    if registration_consumes_capacity(session, registration):
-        allocate_entries(session, registration, require_space=True, discipline_id=discipline_id, waitlist_only=True)
+    if does_registration_consume_capacity(session, registration):
+        allocate_discipline_entry_seats(session, registration, require_space=True, discipline_id=discipline_id, waitlist_only=True)
     else:
         registration.registration_status = "confirmed"
     session.commit()

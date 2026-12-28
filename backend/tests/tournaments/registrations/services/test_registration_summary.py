@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
-from app.tournaments.offerings.services.discipline_configuration import configure_offering
+from app.tournaments.offerings.services.discipline_configuration import replace_offering_disciplines
 from sqlalchemy import select
 
 from app.karlmart.catalog.models import Product
@@ -199,8 +199,8 @@ def test_summary_aggregates_upgrade_values_discounts_and_receipts_once(setup):
     social = create(1)
     concession = create(2)
     for registration in (social, concession):
-        from app.tournaments.registrations.services.discipline_entries import allocate_entries
-        allocate_entries(session,registration)
+        from app.tournaments.registrations.services.discipline_entries import allocate_discipline_entry_seats
+        allocate_discipline_entry_seats(session,registration)
         session.add(Payment(order_id=registration.order_item.order_id, amount_received=Decimal("50.00"),
                             verified_by_user_id=uuid4(), verified_at=datetime.now(UTC)))
     session.commit()
@@ -243,7 +243,7 @@ def test_summary_keeps_successive_discounts_once(setup):
     session.add(Price(product_id=plus_product.id, amount=Decimal("200.00"), currency="BRL", is_active=True))
     plus = TournamentProduct(tournament_id=registration.tournament_id, product_id=plus_product.id, consumes_capacity=True)
     session.add(plus)
-    configure_offering(session, plus)
+    replace_offering_disciplines(session, plus)
     session.commit()
     staff = _headers(key, role="admin")
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"

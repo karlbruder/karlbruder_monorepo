@@ -11,7 +11,7 @@ from app.tournaments.models import (
     RoundArena,
     TournamentDiscipline,
 )
-from app.tournaments.brackets.services.roster.competitors import prepare_competitors
+from app.tournaments.brackets.services.roster.competitors import build_new_competitors
 from tests.tournaments.registrations.services.test_tournament_registrations import (
     _create_event,
     _event,
@@ -134,7 +134,7 @@ def test_selected_entries_confirm_independently_and_do_not_duplicate_price(
     setup, initial_places
 ):
     from app.tournaments.models import Discipline, TournamentRegistration
-    from app.tournaments.registrations.services.discipline_entries import allocate_entries
+    from app.tournaments.registrations.services.discipline_entries import allocate_discipline_entry_seats
 
     client, key, session, _ = setup
     event = _create_event(
@@ -164,7 +164,7 @@ def test_selected_entries_confirm_independently_and_do_not_duplicate_price(
             TournamentRegistration.tournament_id == event
         )
     )
-    allocate_entries(session, registration)
+    allocate_discipline_entry_seats(session, registration)
     session.commit()
     headers = _headers(key, role="admin")
     base = f"/api/staff/tournaments/{event}"
@@ -232,10 +232,10 @@ def test_selected_entries_confirm_independently_and_do_not_duplicate_price(
 def test_only_selected_competitors_use_roster_capacity():
     existing = [{"registration_id": i, "active": i < 40} for i in range(55)]
     external = [(None, f"External {i}", "Club", None) for i in range(21)]
-    assert len(prepare_competitors(existing, external[:20], 60)) == 20
+    assert len(build_new_competitors(existing, external[:20], 60)) == 20
     with pytest.raises(ValueError, match="Capacity reached"):
-        prepare_competitors(existing, external, 60)
-    assert len(prepare_competitors(existing, external * 4, None)) == 84
+        build_new_competitors(existing, external, 60)
+    assert len(build_new_competitors(existing, external * 4, None)) == 84
 
 
 def test_publication_freezes_phase_limit_and_control_and_video_preserves_row_ids(setup):

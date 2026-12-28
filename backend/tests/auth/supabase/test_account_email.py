@@ -81,7 +81,7 @@ def test_sender_ownership_lookup_excludes_current_user_and_compares_case_insensi
     connection = engine.connect.return_value.__enter__.return_value
     connection.execute.return_value.scalar_one.return_value = owned
     actor_id = uuid4()
-    assert SupabaseAccountEmailReader(engine).email_owned_by_another_user(
+    assert SupabaseAccountEmailReader(engine).is_email_owned_by_another_user(
         "Support@karlbruder.com", actor_id
     ) is owned
     statement, parameters = connection.execute.call_args.args
@@ -94,4 +94,4 @@ def test_sender_ownership_lookup_fails_closed_when_auth_is_unavailable():
     engine = MagicMock()
     engine.connect.side_effect = OperationalError("private", {}, Exception("timeout"))
     with pytest.raises(AccountEmailReadError, match="Account email ownership unavailable"):
-        SupabaseAccountEmailReader(engine).email_owned_by_another_user("support@example.test", uuid4())
+        SupabaseAccountEmailReader(engine).is_email_owned_by_another_user("support@example.test", uuid4())

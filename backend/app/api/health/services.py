@@ -8,7 +8,7 @@ from app.core.db.engine import create_sync_engine
 from config import settings
 
 
-def _check_database(database_engine: Engine, schema: str, connection_key: str) -> dict:
+def _check_database_schema_reachable(database_engine: Engine, schema: str, connection_key: str) -> dict:
     with database_engine.connect() as connection:
         result = connection.execute(text("SELECT 1")).scalar_one()
         found_schema = connection.execute(
@@ -27,15 +27,15 @@ def _check_database(database_engine: Engine, schema: str, connection_key: str) -
         }
 
 
-def check_domain_database() -> dict:
+def check_domain_database_connection() -> dict:
     if db.sync_engine is None:
         raise RuntimeError("Database engine is not initialized.")
-    return _check_database(db.sync_engine, "public", "database")
+    return _check_database_schema_reachable(db.sync_engine, "public", "database")
 
 
-def check_auth_database() -> dict:
+def check_auth_database_connection() -> dict:
     auth_engine = create_sync_engine(settings.get_auth_database_url())
     try:
-        return _check_database(auth_engine, "auth", "auth")
+        return _check_database_schema_reachable(auth_engine, "auth", "auth")
     finally:
         auth_engine.dispose()

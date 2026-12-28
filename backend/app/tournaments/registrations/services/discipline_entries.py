@@ -7,10 +7,10 @@ from app.tournaments.exceptions import RegistrationConflictError
 from app.tournaments.configuration.models import TournamentDiscipline
 from app.tournaments.offerings.models import TournamentProduct
 from app.tournaments.registrations.models import TournamentDisciplineEntry, TournamentRegistration
-from app.tournaments.offerings.services.discipline_configuration import offering_disciplines
+from app.tournaments.offerings.services.discipline_configuration import load_offering_disciplines
 
 
-def select_entries(
+def create_discipline_entries(
     session: Session,
     registration: TournamentRegistration,
     offering: TournamentProduct,
@@ -22,7 +22,7 @@ def select_entries(
                 "An exempt offering cannot include disciplines."
             )
         return
-    available = offering_disciplines(session, offering)
+    available = load_offering_disciplines(session, offering)
     selected = list(choices or (available if len(available) == 1 else ()))
     if (
         not selected
@@ -41,7 +41,7 @@ def select_entries(
     )
 
 
-def occupied_seats(session: Session, discipline_id: int) -> int:
+def count_occupied_discipline_seats(session: Session, discipline_id: int) -> int:
     return session.scalar(
         select(func.count())
         .select_from(TournamentDisciplineEntry)
@@ -52,7 +52,7 @@ def occupied_seats(session: Session, discipline_id: int) -> int:
     )
 
 
-def allocate_entries(
+def allocate_discipline_entry_seats(
     session: Session,
     registration: TournamentRegistration,
     *,
@@ -87,7 +87,7 @@ def allocate_entries(
         if entry.status == "confirmed":
             continue
         limit = discipline.competitor_capacity
-        if limit is not None and occupied_seats(session, discipline.id) >= limit:
+        if limit is not None and count_occupied_discipline_seats(session, discipline.id) >= limit:
             if require_space:
                 raise RegistrationConflictError("No seat is available")
             entry.status = "waitlist"

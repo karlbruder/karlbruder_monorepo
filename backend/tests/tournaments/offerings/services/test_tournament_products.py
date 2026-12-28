@@ -211,16 +211,16 @@ def test_staff_services_reject_non_admin_actor(setup):
     _, _, session, _ = setup
     actor = User(id=uuid4(), app_metadata={'karlbruder_role': 'guild_member'})
     with pytest.raises(AdminAccessRequiredException):
-        catalog.list_products(session, actor)
+        catalog.list_catalog_products(session, actor)
     with pytest.raises(AdminAccessRequiredException):
         tournament_products.attach_tournament_products(session, actor, 1, OfferingInput())
     with pytest.raises(AdminAccessRequiredException):
-        catalog.change_product(session, actor, 1, deactivate=True)
+        catalog.update_catalog_product(session, actor, 1, deactivate=True)
     with pytest.raises(AdminAccessRequiredException):
         catalog.create_catalog_product(session, actor, ProductDraft(name='Entry', description='Entry', amount=Decimal('10')))
     with pytest.raises(AdminAccessRequiredException):
-        catalog.reactivate_product(session, actor, 1)
+        catalog.reactivate_catalog_product(session, actor, 1)
     with pytest.raises(AdminAccessRequiredException):
-        catalog.list_price_history(session, actor, 1)
+        catalog.list_product_price_history(session, actor, 1)
     with pytest.raises(AdminAccessRequiredException):
-        tournament_registrations.registration_totals(session, actor, 1)
+        tournament_registrations.count_tournament_registrations(session, actor, 1)

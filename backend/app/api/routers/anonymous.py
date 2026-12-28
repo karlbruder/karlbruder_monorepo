@@ -8,5 +8,5 @@ router = APIRouter(prefix="/api")
 
 
 @router.get("/metadata")
-def metadata():
+def read_api_metadata():
     return {"git_sha": settings.GIT_SHA, "released_at": settings.RELEASED_AT}

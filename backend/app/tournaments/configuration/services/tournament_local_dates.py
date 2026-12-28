@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 TOURNAMENT_LOCAL_TIMEZONE = timezone(timedelta(hours=-3))
 
 
-def local_calendar_date(aware_instant: datetime) -> date:
+def convert_to_local_calendar_date(aware_instant: datetime) -> date:
     """Map one aware instant to its date in ``TOURNAMENT_LOCAL_TIMEZONE``."""
 
     if aware_instant.tzinfo is None:
@@ -16,14 +16,14 @@ def local_calendar_date(aware_instant: datetime) -> date:
     return aware_instant.astimezone(TOURNAMENT_LOCAL_TIMEZONE).date()
 
 
-def current_local_calendar_date(now: datetime | None = None) -> date:
+def get_current_local_calendar_date(now: datetime | None = None) -> date:
     """Return the local date used to evaluate registration windows."""
 
     instant = now or datetime.now(timezone.utc)
-    return local_calendar_date(instant)
+    return convert_to_local_calendar_date(instant)
 
 
-def eighteenth_birthday(birth_date: date) -> date:
+def calculate_eighteenth_birthday(birth_date: date) -> date:
     """Return the date the person turns 18.
 
     For a 29 February birth date in a non-leap 18th year, the result is 1 March.
@@ -39,13 +39,13 @@ def eighteenth_birthday(birth_date: date) -> date:
 def is_minor_at_tournament_start(birth_date: date, tournament_starts_at: datetime) -> bool:
     """Return whether the competitor is under 18 on the tournament's local start day."""
 
-    start_day = local_calendar_date(tournament_starts_at)
-    return start_day < eighteenth_birthday(birth_date)
+    start_day = convert_to_local_calendar_date(tournament_starts_at)
+    return start_day < calculate_eighteenth_birthday(birth_date)
 
 
-def refund_due_date(cancelled_at: datetime) -> date:
+def calculate_refund_due_date(cancelled_at: datetime) -> date:
     """Return the tenth weekday after cancellation, ignoring holidays."""
-    due_on = local_calendar_date(cancelled_at)
+    due_on = convert_to_local_calendar_date(cancelled_at)
     weekdays = 0
     while weekdays < 10:
         due_on += timedelta(days=1)

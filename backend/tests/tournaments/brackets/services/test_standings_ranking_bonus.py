@@ -1,6 +1,6 @@
 import pytest
 
-from app.tournaments.brackets.services.standings import standings
+from app.tournaments.brackets.services.standings import calculate_standings
 from app.tournaments.brackets.services.state import create_bracket_state, create_match_state
 
 
@@ -26,7 +26,7 @@ def test_victory_bonus_floors_negative_scores_and_is_capped(score_a, score_b, wi
     match.update(confirmed=True, score_a=score_a, score_b=score_b)
     state["qualification"] = [{"matches": [match], "bye": None}]
 
-    rows = {row["id"]: row for row in standings(state)}
+    rows = {row["id"]: row for row in calculate_standings(state)}
 
     assert rows[winner]["units"] == winner_units
     assert rows[winner]["wins"] == 1
@@ -47,7 +47,7 @@ def test_draw_credit_distinguishes_zero_from_other_equal_scores(score, units):
     match = create_match_state("a", "b")
     match.update(confirmed=True, score_a=score, score_b=score)
     state["qualification"] = [{"matches": [match], "bye": None}]
-    for row in standings(state):
+    for row in calculate_standings(state):
         assert row["units"] == units
         assert row["draws"] == 1
         assert row["wins"] == row["losses"] == 0

@@ -22,7 +22,7 @@ from app.tournaments.configuration.services.bracket_settings import (
     load_bracket_settings,
     replace_bracket_settings,
 )
-from app.tournaments.brackets.services.store import tournament_is_finished
+from app.tournaments.brackets.services.store import is_tournament_finished
 from app.tournaments.offerings.schemas import OfferingInput
 from app.tournaments.configuration.schemas.tournaments import (
     StaffTournamentList,
@@ -33,9 +33,9 @@ from app.tournaments.configuration.schemas.tournaments import (
 )
 from app.tournaments.registrations.services.registration_acceptances import (
     PolicyVersions,
-    current_policy_versions,
+    load_current_policy_versions,
 )
-from app.tournaments.offerings.services.tournament_products import add_offerings
+from app.tournaments.offerings.services.tournament_products import add_tournament_offerings
 from app.tournaments.configuration.services.catalog import build_tournament_read
 from app.tournaments.payments.services.tournament_payment_settings import (
     create_tournament_payment_settings,
@@ -48,7 +48,7 @@ def _require_admin(actor: User) -> None:
         raise RegistrationNotAllowedError("Guild staff access is required")
 
 
-def _staff_projection(
+def _build_staff_tournament_read(
     session: Session, tournament: Tournament, pix_key: str | None, versions: PolicyVersions
 ) -> StaffTournamentRead:
     values = build_tournament_read(tournament, versions).model_dump()
@@ -77,9 +77,9 @@ def list_staff_tournaments(
         .limit(limit)
         .offset(offset)
     ).all()
-    snapshots = current_policy_versions(session, [event.id for event, _ in rows])
+    snapshots = load_current_policy_versions(session, [event.id for event, _ in rows])
     return StaffTournamentList(
-        items=[_staff_projection(session, event, pix_key, snapshots[event.id]) for event, pix_key in rows],
+        items=[_build_staff_tournament_read(session, event, pix_key, snapshots[event.id]) for event, pix_key in rows],
         total=total,
         limit=limit,
         offset=offset,
@@ -102,8 +102,8 @@ def read_staff_tournament(
     if row is None:
         raise RegistrationResourceNotFoundError("Tournament not found")
     tournament, pix_key = row
-    versions = current_policy_versions(session, [tournament_id])[tournament_id]
-    return _staff_projection(session, tournament, pix_key, versions)
+    versions = load_current_policy_versions(session, [tournament_id])[tournament_id]
+    return _build_staff_tournament_read(session, tournament, pix_key, versions)
 
 
 def update_tournament(
@@ -132,7 +132,7 @@ def update_tournament(
         )
         if tournament is None:
             raise RegistrationResourceNotFoundError("Tournament not found")
-        if tournament_is_finished(session, tournament_id):
+        if is_tournament_finished(session, tournament_id):
             raise RegistrationConflictError("Tournament is finished and cannot be edited")
         payment = session.scalar(
             select(TournamentPaymentSettings)
@@ -146,13 +146,13 @@ def update_tournament(
         )
         if duplicate is not None:
             raise RegistrationConflictError("Tournament slug already exists")
-        versions = current_policy_versions(session, [tournament.id])[tournament.id]
+        versions = load_current_policy_versions(session, [tournament.id])[tournament.id]
         if payload.refunds_allowed and "cancellation_policy" not in versions:
             raise ValueError("Refunds require a cancellation policy")
         for name, value in values.items():
             setattr(tournament, name, value)
         previous_settings = load_bracket_settings(session, tournament)
-        _apply_disciplines(session, tournament, payload)
+        _apply_tournament_disciplines(session, tournament, payload)
         if previous_settings != load_bracket_settings(session, tournament):
             # A staff member may still have the previous draft rules open.
             session.execute(
@@ -170,7 +170,7 @@ def update_tournament(
         elif payment is not None:
             payment.pix_key = pix_key
         session.flush()
-        result = _staff_projection(session, tournament, pix_key, versions)
+        result = _build_staff_tournament_read(session, tournament, pix_key, versions)
         session.commit()
         return result
     except Exception as error:
@@ -231,9 +231,9 @@ def create_tournament_configuration(
     try:
         session.add(tournament)
         session.flush()
-        _apply_disciplines(session, tournament, payload)
+        _apply_tournament_disciplines(session, tournament, payload)
         create_tournament_payment_settings(session, tournament.id, payload.pix_key)
-        add_offerings(session, actor, tournament, OfferingInput(
+        add_tournament_offerings(session, actor, tournament, OfferingInput(
             existing_product_ids=payload.existing_product_ids, new_products=payload.new_products
         ))
         response = build_tournament_read(tournament)
@@ -249,7 +249,7 @@ def create_tournament_configuration(
         raise
     return response
 
-def _apply_disciplines(session: Session, tournament: Tournament, payload: TournamentCreate) -> None:
+def _apply_tournament_disciplines(session: Session, tournament: Tournament, payload: TournamentCreate) -> None:
     settings = payload.bracket_settings
     if settings is None:
         if "bracket_settings" in payload.model_fields_set:

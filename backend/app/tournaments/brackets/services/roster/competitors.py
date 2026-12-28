@@ -4,7 +4,7 @@ from datetime import date
 from uuid import uuid4
 
 
-def practice_years_from_start(year: int | None) -> int | None:
+def calculate_practice_years_from_start(year: int | None) -> int | None:
     """Convert a registration or CSV start year without guessing missing data."""
     current_year = date.today().year
     if (
@@ -16,7 +16,7 @@ def practice_years_from_start(year: int | None) -> int | None:
     return None
 
 
-def prepare_competitors(existing, entries, capacity: int | None):
+def build_new_competitors(existing, entries, capacity: int | None):
     """Return additions atomically, deduplicating only known registration IDs."""
     if not entries:
         raise ValueError("No competitors selected.")

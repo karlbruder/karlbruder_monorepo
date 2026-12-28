@@ -17,18 +17,18 @@ from app.tournaments.configuration.services import tournament_local_dates
 from app.tournaments.configuration.services.catalog import load_visible_tournament
 
 
-def _admin(actor: User) -> None:
+def _require_admin(actor: User) -> None:
     if get_application_role(actor) != "admin":
         raise RegistrationNotAllowedError("Guild staff access is required")
 
 
-def list_tags(session: Session, tournament_id: int, actor: User) -> list[TournamentTag]:
+def list_tournament_tags(session: Session, tournament_id: int, actor: User) -> list[TournamentTag]:
     load_visible_tournament(session, tournament_id, actor)
     return list(session.scalars(select(TournamentTag).where(TournamentTag.tournament_id == tournament_id).order_by(TournamentTag.id)))
 
 
-def save_tag(session: Session, tournament_id: int, actor: User, name: str, description: str, tag_id: int | None = None) -> TournamentTag:
-    _admin(actor)
+def save_tournament_tag(session: Session, tournament_id: int, actor: User, name: str, description: str, tag_id: int | None = None) -> TournamentTag:
+    _require_admin(actor)
     load_visible_tournament(session, tournament_id, actor, lock=True)
     tag = session.get(TournamentTag, tag_id) if tag_id is not None else None
     if tag_id is not None and (tag is None or tag.tournament_id != tournament_id):
@@ -44,8 +44,8 @@ def save_tag(session: Session, tournament_id: int, actor: User, name: str, descr
     return tag
 
 
-def delete_tag(session: Session, tournament_id: int, tag_id: int, actor: User) -> None:
-    _admin(actor)
+def delete_tournament_tag(session: Session, tournament_id: int, tag_id: int, actor: User) -> None:
+    _require_admin(actor)
     load_visible_tournament(session, tournament_id, actor, lock=True)
     tag = session.get(TournamentTag, tag_id)
     if tag is None or tag.tournament_id != tournament_id:
@@ -58,7 +58,7 @@ def delete_tag(session: Session, tournament_id: int, tag_id: int, actor: User) -
     session.commit()
 
 
-def validate_tags(session: Session, tournament_id: int, tag_ids: list[int]) -> None:
+def validate_tournament_tag_ids(session: Session, tournament_id: int, tag_ids: list[int]) -> None:
     if len(set(tag_ids)) != len(tag_ids):
         raise RegistrationNotAllowedError("Duplicate tags are not allowed")
     found = set(session.scalars(select(TournamentTag.id).where(TournamentTag.tournament_id == tournament_id, TournamentTag.id.in_(tag_ids))))
@@ -66,19 +66,19 @@ def validate_tags(session: Session, tournament_id: int, tag_ids: list[int]) -> N
         raise RegistrationNotAllowedError("Tags must belong to the tournament")
 
 
-def registration_tags(session: Session, tournament_id: int, number: str, actor: User, tag_ids: list[int] | None = None, *, staff: bool = False) -> list[TournamentTag]:
+def read_or_replace_registration_tags(session: Session, tournament_id: int, number: str, actor: User, tag_ids: list[int] | None = None, *, staff: bool = False) -> list[TournamentTag]:
     if staff:
-        _admin(actor)
+        _require_admin(actor)
     tournament = load_visible_tournament(session, tournament_id, actor, lock=tag_ids is not None)
     registration = session.scalar(select(TournamentRegistration).where(TournamentRegistration.tournament_id == tournament_id, TournamentRegistration.registration_number == number))
     if registration is None or (not staff and registration.user_id != actor.id):
         raise RegistrationResourceNotFoundError("Registration not found")
     if tag_ids is not None:
         if not staff:
-            today = tournament_local_dates.current_local_calendar_date()
+            today = tournament_local_dates.get_current_local_calendar_date()
             if (registration.registration_status == "cancelled" or tournament.is_registration_closed or tournament.registration_opens_on is None or tournament.registration_closes_on is None or not tournament.registration_opens_on <= today <= tournament.registration_closes_on):
                 raise RegistrationNotAllowedError("Registration is closed")
-        validate_tags(session, tournament_id, tag_ids)
+        validate_tournament_tag_ids(session, tournament_id, tag_ids)
         session.execute(delete(RegistrationTag).where(RegistrationTag.registration_id == registration.id))
         session.add_all(RegistrationTag(registration_id=registration.id, tournament_id=tournament_id, tag_id=tag_id) for tag_id in tag_ids)
         session.commit()

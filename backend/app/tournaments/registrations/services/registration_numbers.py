@@ -18,7 +18,7 @@ def format_tournament_registration_number(tournament_id: int, serial: int) -> st
             "Tournament ID and serial must be positive; serial is six digits"
         )
     digits = f"{tournament_id}{serial:06d}"
-    return f"T{tournament_id}-{serial:06d}-{_registration_check_digit(digits)}"
+    return f"T{tournament_id}-{serial:06d}-{_calculate_registration_check_digit(digits)}"
 
 
 def is_valid_tournament_registration_number(value: str) -> bool:
@@ -30,10 +30,10 @@ def is_valid_tournament_registration_number(value: str) -> bool:
     tournament_id, serial, check = match.groups()
     if int(serial) < 1:
         return False
-    return _registration_check_digit(tournament_id + serial) == int(check)
+    return _calculate_registration_check_digit(tournament_id + serial) == int(check)
 
 
-def _registration_check_digit(digits: str) -> int:
+def _calculate_registration_check_digit(digits: str) -> int:
     total = 0
     for position, character in enumerate(reversed(digits), start=1):
         value = int(character)

@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 import pytest
-from app.tournaments.offerings.services.discipline_configuration import configure_offering
+from app.tournaments.offerings.services.discipline_configuration import replace_offering_disciplines
 from sqlalchemy import select
 
 from app.karlmart.catalog.models import Price, Product
@@ -29,7 +29,7 @@ def _confirmed(setup, *, target_amount="100.00", target_consumes=True):
     session.add(Price(product_id=product.id, amount=Decimal(target_amount), currency="BRL", is_active=True))
     target = TournamentProduct(tournament_id=registration.tournament_id, product_id=product.id, consumes_capacity=target_consumes)
     session.add(target)
-    configure_offering(session, target)
+    replace_offering_disciplines(session, target)
     session.flush()
     registration.order_item.unit_amount = Decimal("50.00")
     session.commit()
@@ -137,7 +137,7 @@ def test_upgrade_checks_capacity_before_changing_offering(setup):
     from app.tournaments.models import TournamentDisciplineEntry
     session.delete(session.scalar(select(TournamentDisciplineEntry).where(TournamentDisciplineEntry.registration_id==registration.id)))
     source.consumes_capacity = False
-    configure_offering(session, source)
+    replace_offering_disciplines(session, source)
     registration.tournament.disciplines[0].competitor_capacity = 0
     session.commit()
     path = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
@@ -177,7 +177,7 @@ def test_successive_complimentary_upgrades_record_only_new_discount(setup):
     session.add(Price(product_id=product.id, amount=Decimal("200.00"), currency="BRL", is_active=True))
     plus = TournamentProduct(tournament_id=registration.tournament_id, product_id=product.id, consumes_capacity=True)
     session.add(plus)
-    configure_offering(session, plus)
+    replace_offering_disciplines(session, plus)
     session.flush()
     staff = _headers(key, role="admin")
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
@@ -331,7 +331,7 @@ def test_paid_upgrade_preserves_previous_complimentary_discount(setup):
     session.add(Price(product_id=product.id, amount=Decimal("200.00"), currency="BRL", is_active=True))
     plus = TournamentProduct(tournament_id=registration.tournament_id, product_id=product.id, consumes_capacity=True)
     session.add(plus)
-    configure_offering(session, plus)
+    replace_offering_disciplines(session, plus)
     session.commit()
     staff = _headers(key, role="admin")
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"

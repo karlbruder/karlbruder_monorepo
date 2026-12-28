@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
-from app.tournaments.registrations.services.discipline_entries import allocate_entries
+from app.tournaments.registrations.services.discipline_entries import allocate_discipline_entry_seats
 from sqlalchemy.orm import Session
 from seeds.disciplines import seed_tournament, seed_offering
 
@@ -60,7 +60,7 @@ def seed_tournament_administration(session: Session, accounts: dict) -> dict:
         )
         registration = create_tournament_registration(session, capacity_event.id, owner, payload, '127.0.0.1')
         if account != 'capacity-unpaid':
-            allocate_entries(session, registration)
+            allocate_discipline_entry_seats(session, registration)
             session.commit()
         registrations.append(registration.registration_number)
     return {'sentinel_tournament_id': tournament.id, 'capacity_tournament_id': capacity_event.id,

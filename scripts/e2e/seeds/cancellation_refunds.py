@@ -19,7 +19,7 @@ from app.tournaments.payments.services.payment_proof_reviews import record_payme
 from app.tournaments.registrations.services.registration_acceptances import (
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
-    current_policy_versions,
+    load_current_policy_versions,
 )
 from app.tournaments.registrations.services.tournament_registrations import (
     create_tournament_registration,
@@ -57,7 +57,7 @@ def seed_cancellation_refunds(session: Session, accounts: dict) -> dict:
         session.add(TournamentDocumentVersion(document_id=document.id, archive_id=archive.id))
         session.commit()
         owner = User(id=accounts[account]['id'], email=accounts[account]['email'], app_metadata={'karlbruder_role': 'regular_user'})
-        payload = RegistrationCreate(tournament_product_id=option.id, price_id=price.id, acceptance_language='pt', acceptance_token=calculate_registration_acceptance_digest(build_registration_acceptance_content(tournament, 'pt', current_policy_versions(session, [tournament.id])[tournament.id])), full_name=f'Fixture {account}', birth_date='2000-01-01', identity_document_type='passport', identity_document_number=f'E2E-{account}', email=owner.email, phone='+55 11 0000-0000', city='Fixture City', country='Brazil', hema_experience_description='3 years', previous_tournament_count=0, emergency_contact_name='Fixture Contact', emergency_contact_phone='+55 11 0000-0001', declares_truthful_information=True, declares_has_required_equipment=True, declares_physically_fit=True, accepts_rules=True, accepts_data_processing=True, acknowledges_inherent_risks=True, accepts_cancellation_policy=True)
+        payload = RegistrationCreate(tournament_product_id=option.id, price_id=price.id, acceptance_language='pt', acceptance_token=calculate_registration_acceptance_digest(build_registration_acceptance_content(tournament, 'pt', load_current_policy_versions(session, [tournament.id])[tournament.id])), full_name=f'Fixture {account}', birth_date='2000-01-01', identity_document_type='passport', identity_document_number=f'E2E-{account}', email=owner.email, phone='+55 11 0000-0000', city='Fixture City', country='Brazil', hema_experience_description='3 years', previous_tournament_count=0, emergency_contact_name='Fixture Contact', emergency_contact_phone='+55 11 0000-0001', declares_truthful_information=True, declares_has_required_equipment=True, declares_physically_fit=True, accepts_rules=True, accepts_data_processing=True, acknowledges_inherent_risks=True, accepts_cancellation_policy=True)
         registration = create_tournament_registration(session, tournament.id, owner, payload, '127.0.0.1')
         key = f'fixtures/cancellation-{account}-proof.pdf'
         s3.put_object(Bucket=settings.S3_BUCKET_NAME, Key=key, Body=PROOF, ContentType='application/pdf')

@@ -13,7 +13,7 @@ from app.auth.supabase.schemas import ApplicationRole, StaffAccount, StaffAccoun
 logger = logging.getLogger(__name__)
 
 
-def _staff_account(user: User) -> StaffAccount:
+def _build_staff_account(user: User) -> StaffAccount:
     return StaffAccount(
         id=user.id, email=user.email or None, role=get_application_role(user)
     )
@@ -29,7 +29,7 @@ def list_staff_accounts(actor: User, page: int, per_page: int) -> StaffAccountPa
     with admin.admin_client() as client:
         users, next_page = admin.list_users(client, page, per_page)
     return StaffAccountPage(
-        users=[_staff_account(user) for user in users], next_page=next_page
+        users=[_build_staff_account(user) for user in users], next_page=next_page
     )
 
 
@@ -47,4 +47,4 @@ def change_account_role(
         logger.warning(
             "Application admin promotion actor=%s target=%s", actor.id, user_id
         )
-    return _staff_account(updated)
+    return _build_staff_account(updated)

@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.tournaments.models import Tournament, TournamentProduct
 from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
-from app.tournaments.offerings.services.discipline_configuration import configure_offering
+from app.tournaments.offerings.services.discipline_configuration import replace_offering_disciplines
 
 
 def seed_tournament(session: Session, *, competitor_capacity=None, **values) -> Tournament:
@@ -20,5 +20,5 @@ def seed_tournament(session: Session, *, competitor_capacity=None, **values) -> 
 def seed_offering(session: Session, **values) -> TournamentProduct:
     offering = TournamentProduct(**values)
     session.add(offering)
-    configure_offering(session, offering)
+    replace_offering_disciplines(session, offering)
     return offering

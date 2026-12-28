@@ -2,33 +2,33 @@
 
 from itertools import combinations, groupby
 
-from app.tournaments.brackets.services.arena_allocation import allocate_round
+from app.tournaments.brackets.services.arena_allocation import assign_arenas_and_judges_to_round
 from app.tournaments.brackets.exceptions import BracketError, fail
-from app.tournaments.brackets.services.roster.eligibility import disqualified_ids
+from app.tournaments.brackets.services.roster.eligibility import find_disqualified_competitor_ids
 from app.tournaments.brackets.services.pairing.monomachia import (
     FINALIST_COUNT,
     build_four_finalist_round_robin_pairings,
 )
 from app.tournaments.brackets.services.state import create_match_state
-from app.tournaments.brackets.services.standings import standings
+from app.tournaments.brackets.services.standings import calculate_standings
 from app.tournaments.brackets.services.phases.qualification import (
-    qualification_complete,
-    qualification_cut_order,
-    update_round_target,
+    is_qualification_complete,
+    order_competitors_for_qualification_cut,
+    update_qualification_round_target,
 )
-from app.tournaments.brackets.services.phases.tie_breaks import resolved_order
+from app.tournaments.brackets.services.phases.tie_breaks import order_standings_with_resolved_ties
 
 
-def generate_finals(
+def add_finals_to_state(
     state, *, arenas=None, qualification_configured=True, resolved_ids=None
 ):
     if state["finals"]:
         fail("The final phase has already been generated.")
     if qualification_configured:
-        update_round_target(state)
-        if not qualification_complete(state):
+        update_qualification_round_target(state)
+        if not is_qualification_complete(state):
             fail("Complete all qualification rounds.")
-        rows = resolved_order(state, "qualification", resolved_ids)
+        rows = order_standings_with_resolved_ties(state, "qualification", resolved_ids)
         rows = (
             sorted(
                 rows[:FINALIST_COUNT],
@@ -39,7 +39,7 @@ def generate_finals(
     else:
         rows = [
             row
-            for row in standings(state)
+            for row in calculate_standings(state)
             if row["active"] and not row.get("disqualified")
         ]
     if len(rows) < FINALIST_COUNT:
@@ -58,7 +58,7 @@ def generate_finals(
         for i, pairs in enumerate(finals_pairings)
     ]
     for draft in state["finals"]:
-        allocate_round(
+        assign_arenas_and_judges_to_round(
             draft,
             state["participants"],
             arenas,
@@ -66,7 +66,7 @@ def generate_finals(
         )
 
 
-def finalist_ids(state):
+def collect_finalist_ids(state):
     return {
         competitor_id
         for round_data in state["finals"]
@@ -75,7 +75,7 @@ def finalist_ids(state):
     }
 
 
-def generated_finalists_still_match_qualification(state):
+def do_finalists_still_match_qualification(state):
     """Check the final against the cut. A finalist's black card changes nothing here.
 
     A card on a qualification match may predate the final or be recorded after it.
@@ -94,21 +94,21 @@ def generated_finalists_still_match_qualification(state):
                 {**penalty, "match_id": None} if index in ignored else penalty
                 for index, penalty in enumerate(penalties)
             ]
-            if _finalists_match_cut({**state, "penalties": adjusted}):
+            if _are_finalists_matching_qualification_cut({**state, "penalties": adjusted}):
                 return True
     return False
 
 
-def _finalists_match_cut(state):
-    finalists = finalist_ids(state)
+def _are_finalists_matching_qualification_cut(state):
+    finalists = collect_finalist_ids(state)
     try:
-        decided = qualification_cut_order(state, keep_ids=finalists)
+        decided = order_competitors_for_qualification_cut(state, keep_ids=finalists)
         return {row["id"] for row in decided[: len(finalists)]} == finalists
     except BracketError:
         # The cut needs a staff order. Accept any choice among the tied athletes.
         rows = [
             row
-            for row in standings(state, "qualification")
+            for row in calculate_standings(state, "qualification")
             if row["active"]
             and (not row.get("disqualified") or row["id"] in finalists)
         ]
@@ -118,15 +118,15 @@ def _finalists_match_cut(state):
         return must_qualify <= finalists <= must_qualify | tied
 
 
-def promotion_groups(state):
+def find_finalist_promotion_groups(state):
     """Return the tied-on-points groups that can fill disqualified finalists' places."""
-    finalists = finalist_ids(state)
-    vacancies = len(finalists & disqualified_ids(state))
+    finalists = collect_finalist_ids(state)
+    vacancies = len(finalists & find_disqualified_competitor_ids(state))
     groups = []
     if vacancies:
         rows = [
             row
-            for row in standings(state, "qualification")
+            for row in calculate_standings(state, "qualification")
             if row["active"]
             and not row.get("disqualified")
             and row["id"] not in finalists
@@ -138,8 +138,8 @@ def promotion_groups(state):
     return groups, vacancies
 
 
-def promoted_order(state, resolved_ids=None):
-    groups, vacancies = promotion_groups(state)
+def order_promoted_finalists(state, resolved_ids=None):
+    groups, vacancies = find_finalist_promotion_groups(state)
     promoted = []
     for group in groups:
         if len(group) > 1:
@@ -151,31 +151,31 @@ def promoted_order(state, resolved_ids=None):
     return promoted[:vacancies]
 
 
-def publish_results(state, *, finals_configured=True, resolved_ids=None):
+def record_final_results_in_state(state, *, finals_configured=True, resolved_ids=None):
     if finals_configured:
         if not state["finals"] or not all(r["closed"] for r in state["finals"]):
             fail("Close all three final rounds.")
-        if state["qualification"] and not generated_finalists_still_match_qualification(
+        if state["qualification"] and not do_finalists_still_match_qualification(
             state
         ):
             fail(
                 "Current qualifiers no longer match the generated final. Invalidate the final and generate it again."
             )
-        rows = standings(state, "finals")
+        rows = calculate_standings(state, "finals")
         if any(not r["active"] and not r.get("disqualified") for r in rows):
             fail(
                 "A finalist is inactive or disqualified. Review their status before publication."
             )
         state["final_order"] = [
-            row["id"] for row in resolved_order(state, "finals", resolved_ids)
-        ] + promoted_order(state, resolved_ids)
+            row["id"] for row in order_standings_with_resolved_ties(state, "finals", resolved_ids)
+        ] + order_promoted_finalists(state, resolved_ids)
     else:
-        if not qualification_complete(state):
+        if not is_qualification_complete(state):
             fail("Complete all qualification rounds.")
-        active_rows = resolved_order(state, "qualification", resolved_ids)
+        active_rows = order_standings_with_resolved_ties(state, "qualification", resolved_ids)
         inactive_rows = [
             row
-            for row in standings(state, "qualification")
+            for row in calculate_standings(state, "qualification")
             if not row["active"] and not row.get("disqualified")
         ]
         state["final_order"] = [row["id"] for row in active_rows] + [

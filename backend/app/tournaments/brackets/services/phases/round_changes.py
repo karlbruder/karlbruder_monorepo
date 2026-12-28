@@ -6,27 +6,27 @@ from app.auth.models import User
 from app.tournaments.brackets.exceptions import fail
 from app.tournaments.brackets.schemas.revisions import RevisionedWrite
 from app.tournaments.brackets.schemas.rounds import PairingsWrite, RoundPublication
-from app.tournaments.brackets.services.arena_allocation import refresh_draft_arenas
-from app.tournaments.brackets.services.changes import BracketChange, change_bracket
+from app.tournaments.brackets.services.arena_allocation import reassign_draft_round_arenas
+from app.tournaments.brackets.services.changes import BracketChange, apply_bracket_change
 from app.tournaments.brackets.services.matches.walkovers import apply_published_walkovers
 from app.tournaments.brackets.services.phases import qualification, qualification_pairings
-from app.tournaments.brackets.services.phases.invalidation import detach_discarded_penalties
+from app.tournaments.brackets.services.phases.invalidation import detach_penalties_from_discarded_matches
 from app.tournaments.brackets.services.resources import find_round_location
-from app.tournaments.brackets.services.rounds import find_round, require_prior_rounds_closed
+from app.tournaments.brackets.services.rounds import find_round_in_state, require_prior_rounds_closed
 from app.tournaments.brackets.services.store import freeze_published_round_settings
 
 
-def replace_pairings(
+def replace_round_pairings(
     session: Session, tournament_id: int, round_id: int, payload: PairingsWrite, admin: User
 ):
     discipline, phase, number = find_round_location(session, tournament_id, round_id)
 
-    def apply(change: BracketChange):
+    def apply_pairing_replacement(change: BracketChange):
         if phase != "qualification":
             fail("Pairing review is only available during qualification.")
         rounds = change.state["qualification"]
         before = {m["id"] for r in rounds for m in r["matches"]}
-        qualification_pairings.edit_pairing(
+        qualification_pairings.replace_draft_round_pairing(
             change.state,
             number,
             payload.pairs,
@@ -35,9 +35,9 @@ def replace_pairings(
             actor=change.actor,
         )
         kept = {m["id"] for r in change.state["qualification"] for m in r["matches"]}
-        detach_discarded_penalties(session, change.state, before - kept)
+        detach_penalties_from_discarded_matches(session, change.state, before - kept)
 
-    return change_bracket(session, tournament_id, discipline, admin, payload.revision, apply)
+    return apply_bracket_change(session, tournament_id, discipline, admin, payload.revision, apply_pairing_replacement)
 
 
 def publish_round(
@@ -45,16 +45,16 @@ def publish_round(
 ):
     discipline, phase, number = find_round_location(session, tournament_id, round_id)
 
-    def apply(change: BracketChange):
+    def apply_round_publication(change: BracketChange):
         state, option = change.state, change.option
-        round_data = find_round(state, phase, number)
+        round_data = find_round_in_state(state, phase, number)
         require_prior_rounds_closed(state, phase, number)
         if not payload.publication_authorized:
             fail("Confirm authorization to publish names and results.")
         if phase == "qualification":
             qualification_pairings.validate_pairing_publication(state, round_data)
         if not round_data["published"]:
-            refresh_draft_arenas(round_data, state, change.settings)
+            reassign_draft_round_arenas(round_data, state, change.settings)
             freeze_published_round_settings(
                 round_data,
                 option["points"],
@@ -68,8 +68,8 @@ def publish_round(
         state["published"] = True
         apply_published_walkovers(state)
 
-    return change_bracket(
-        session, tournament_id, discipline, admin, payload.revision, apply, correction=True
+    return apply_bracket_change(
+        session, tournament_id, discipline, admin, payload.revision, apply_round_publication, correction=True
     )
 
 
@@ -78,15 +78,15 @@ def close_round(
 ):
     discipline, phase, number = find_round_location(session, tournament_id, round_id)
 
-    def apply(change: BracketChange):
-        round_data = find_round(change.state, phase, number)
+    def apply_round_closing(change: BracketChange):
+        round_data = find_round_in_state(change.state, phase, number)
         require_prior_rounds_closed(change.state, phase, number)
         if not round_data["published"] or not all(match["confirmed"] for match in round_data["matches"]):
             fail("Publish the round and confirm all matches.")
         round_data["closed"] = True
         if phase == "qualification":
-            qualification.update_round_target(change.state)
+            qualification.update_qualification_round_target(change.state)
 
-    return change_bracket(
-        session, tournament_id, discipline, admin, payload.revision, apply, correction=True
+    return apply_bracket_change(
+        session, tournament_id, discipline, admin, payload.revision, apply_round_closing, correction=True
     )

@@ -13,8 +13,8 @@ from app.core.db.session import get_session
 from app.core.files import FileStorage
 from app.messaging.services import dispatch, messages as services
 from app.messaging.services.files import (
-    file_storage_factory,
-    prepare_message_file,
+    provide_file_storage_factory,
+    prepare_message_file_upload,
     complete_message_file,
     delete_draft_file,
     read_message_file,
@@ -34,31 +34,31 @@ router = APIRouter(prefix="/api/staff/messaging")
 
 
 @router.post("/files", status_code=status.HTTP_201_CREATED, response_model=MessageFileUpload)
-def upload_file(
+def create_message_file_upload(
     payload: MessageFilePrepare,
     actor: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-    storage_factory: Annotated[Callable[[], FileStorage], Depends(file_storage_factory)],
+    storage_factory: Annotated[Callable[[], FileStorage], Depends(provide_file_storage_factory)],
 ):
-    return prepare_message_file(session, actor, storage_factory, payload)
+    return prepare_message_file_upload(session, actor, storage_factory, payload)
 
 
 @router.post("/files/{file_id}/complete", response_model=MessageFileRead)
-def complete_file(
+def complete_message_file_upload(
     file_id: int,
     actor: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-    storage_factory: Annotated[Callable[[], FileStorage], Depends(file_storage_factory)],
+    storage_factory: Annotated[Callable[[], FileStorage], Depends(provide_file_storage_factory)],
 ):
     return complete_message_file(session, actor, file_id, storage_factory)
 
 
 @router.get("/files/{file_id}")
-def get_file(
+def download_message_file(
     file_id: int,
     actor: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-    storage_factory: Annotated[Callable[[], FileStorage], Depends(file_storage_factory)],
+    storage_factory: Annotated[Callable[[], FileStorage], Depends(provide_file_storage_factory)],
 ) -> Response:
     file, body = read_message_file(session, actor, file_id, storage_factory)
     disposition = "inline" if file.kind == "inline" else "attachment"
@@ -70,47 +70,47 @@ def get_file(
 
 
 @router.delete("/files/{file_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_file(
+def delete_draft_message_file(
     file_id: int,
     actor: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-    storage_factory: Annotated[Callable[[], FileStorage], Depends(file_storage_factory)],
+    storage_factory: Annotated[Callable[[], FileStorage], Depends(provide_file_storage_factory)],
 ) -> Response:
     delete_draft_file(session, actor, file_id, storage_factory)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/default-sender")
-def get_default_sender(request: Request, actor: Annotated[User, Depends(require_admin)]) -> dict[str, str]:
+def read_default_message_sender(request: Request, actor: Annotated[User, Depends(require_admin)]) -> dict[str, str]:
     accounts = request.app.state.account_email_reader
-    return {"sender": services.read_default_sender(actor, accounts, settings.SMTP_FROM)}
+    return {"sender": services.read_default_sender_address(actor, accounts, settings.SMTP_FROM)}
 
 
 @router.post("/preview", response_model=PreviewResponse)
-def preview_message(payload: PreviewRequest, request: Request,
+def preview_staff_message(payload: PreviewRequest, request: Request,
                     actor: Annotated[User, Depends(require_admin)],
                     session: Annotated[Session, Depends(get_session)]):
-    return services.preview(actor, payload, request.app.state.account_email_reader,
+    return services.create_message_preview(actor, payload, request.app.state.account_email_reader,
                             settings.SUPABASE_SERVICE_ROLE_KEY, settings.SMTP_FROM, session=session)
 
 
 @router.post("/messages", response_model=MessageRead)
-def create_message(payload: ConfirmationRequest, request: Request,
+def send_previewed_staff_message(payload: ConfirmationRequest, request: Request,
                     actor: Annotated[User, Depends(require_admin)],
                     session: Annotated[Session, Depends(get_session)],
-                    storage_factory: Annotated[Callable[[], FileStorage], Depends(file_storage_factory)]):
-    return dispatch.confirm(session, actor, payload.token, settings.SUPABASE_SERVICE_ROLE_KEY,
+                    storage_factory: Annotated[Callable[[], FileStorage], Depends(provide_file_storage_factory)]):
+    return dispatch.send_previewed_message(session, actor, payload.token, settings.SUPABASE_SERVICE_ROLE_KEY,
                             request.app.state.account_email_reader, request.app.state.mail_sender,
                             storage_factory=storage_factory)
 
 
 @router.get("/messages", response_model=list[MessageRead])
-def list_messages(actor: Annotated[User, Depends(require_admin)],
+def list_sent_staff_messages(actor: Annotated[User, Depends(require_admin)],
                   session: Annotated[Session, Depends(get_session)]):
-    return dispatch.history(session, actor)
+    return dispatch.read_sent_messages(session, actor)
 
 
 @router.get("/messages/{message_id}", response_model=MessageRead)
-def read_message(message_id: int, actor: Annotated[User, Depends(require_admin)],
+def read_sent_staff_message(message_id: int, actor: Annotated[User, Depends(require_admin)],
                  session: Annotated[Session, Depends(get_session)]):
-    return dispatch.history(session, actor, message_id)
+    return dispatch.read_sent_messages(session, actor, message_id)

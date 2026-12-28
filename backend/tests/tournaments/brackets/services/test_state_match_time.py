@@ -9,7 +9,7 @@ from app.tournaments.models import Tournament
 from app.tournaments.configuration.schemas.bracket_settings import TournamentDisciplineSettings
 from app.tournaments.brackets.services.state import create_bracket_state, create_match_state
 from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
-from app.tournaments.brackets.services.store import ensure_bracket, save_bracket_state
+from app.tournaments.brackets.services.store import get_or_create_bracket, save_bracket_state
 from tests.tournaments.brackets.staff_client import StaffClient, start_matches
 from tests.tournaments.registrations.services.test_tournament_registrations import _create_event, _headers, setup as registration_setup
 
@@ -39,7 +39,7 @@ def test_exchange_time_beyond_the_discipline_limit_is_kept(setup, phase):
     match = create_match_state("a", "b")
     state[phase] = [{"number": 1, "matches": [match], "bye": None, "closed": False, "published": True}]
     state["published"] = True
-    bracket = ensure_bracket(session, tournament, "longsword")
+    bracket = get_or_create_bracket(session, tournament, "longsword")
     save_bracket_state(session, bracket, state)
     session.commit()
     start_matches(session, [match["id"]])

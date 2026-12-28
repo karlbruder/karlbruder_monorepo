@@ -18,55 +18,55 @@ from app.auth.supabase.roles import get_application_role
 from app.core.files import FileStorage, FileStorageError, get_file_storage
 from app.core.mail import MailDeliveryError, MailSender, validate_mail_size
 from app.messaging.services.files import (
-    confirmed_message_files,
-    describe_file,
-    load_mail_files,
-    select_draft_files,
+    load_files_by_message_id,
+    build_message_file_read,
+    load_mail_attachments,
+    load_draft_files_for_message,
 )
 from app.messaging.exceptions import MessageConflictError, MessageNotFoundError
 from app.messaging.models import Message, MessageFile, MessageRecipient
-from app.messaging.services.messages import token_key, validate_message_sender
+from app.messaging.services.messages import derive_review_token_key, validate_message_sender
 
 
-def _authorize(actor: User):
+def _require_admin(actor: User):
     if get_application_role(actor) != "admin":
         raise AdminAccessRequiredException()
 
 
-def _read(session: Session, message: Message, files: list[MessageFile]) -> dict:
+def _build_message_read(session: Session, message: Message, files: list[MessageFile]) -> dict:
     rows = session.scalars(select(MessageRecipient).where(
         MessageRecipient.message_id == message.id).order_by(MessageRecipient.id)).all()
     return {"id": message.id, "author_id": str(message.author_id), "sender": message.sender,
             "subject": unescape(message.subject), "text": unescape(message.body_text),
             "html": message.body_html, "created_at": message.created_at,
-            "files": [describe_file(row) for row in files],
+            "files": [build_message_file_read(row) for row in files],
             "recipients": [{"user_id": str(r.user_id), "name": unescape(r.name),
                             "destination": r.destination, "outcome": r.outcome,
                             "attempted_at": r.attempted_at, "completed_at": r.completed_at}
                            for r in rows]}
 
 
-def history(session: Session, actor: User, message_id: int | None = None):
-    _authorize(actor)
+def read_sent_messages(session: Session, actor: User, message_id: int | None = None):
+    _require_admin(actor)
     query = select(Message)
     if message_id is not None:
         message = session.scalar(query.where(Message.id == message_id))
         if message is None:
             raise MessageNotFoundError("Message not found")
-        files = confirmed_message_files(session, [message_id])
-        return _read(session, message, files.get(message_id, []))
+        files = load_files_by_message_id(session, [message_id])
+        return _build_message_read(session, message, files.get(message_id, []))
     messages = session.scalars(query.order_by(Message.id.desc())).all()
-    files = confirmed_message_files(session, [message.id for message in messages])
-    return [_read(session, message, files.get(message.id, [])) for message in messages]
+    files = load_files_by_message_id(session, [message.id for message in messages])
+    return [_build_message_read(session, message, files.get(message.id, [])) for message in messages]
 
 
-def confirm(session: Session, actor: User, token: str,
+def send_previewed_message(session: Session, actor: User, token: str,
             secret: str, accounts: AccountEmailReader, sender: MailSender,
             *, storage_factory: Callable[[], FileStorage] = get_file_storage):
-    _authorize(actor)
+    _require_admin(actor)
     mail_files = None
     try:
-        data = jwt.decode(token, token_key(secret), algorithms=["HS256"],
+        data = jwt.decode(token, derive_review_token_key(secret), algorithms=["HS256"],
                           options={"verify_exp": False, "require": ["exp"]})
         if data["actor"] != str(actor.id):
             raise ValueError("Review belongs to another user")
@@ -82,7 +82,7 @@ def confirm(session: Session, actor: User, token: str,
                               body_text=escape(data["text"]), body_html=data["html"])
             session.add(message)
             session.flush()
-            rows = select_draft_files(
+            rows = load_draft_files_for_message(
                 session, actor, data.get("inline_ids", []), data.get("attachment_ids", []), lock=True,
             )
             snapshot = [{"id": row.id, "sha256": row.sha256,
@@ -90,7 +90,7 @@ def confirm(session: Session, actor: User, token: str,
                          "size": row.file.size_bytes, "kind": row.kind} for row in rows]
             if snapshot != data.get("file_snapshot", []):
                 raise ValueError("Files changed; review the message again")
-            mail_files = load_mail_files(rows, storage_factory)
+            mail_files = load_mail_attachments(rows, storage_factory)
             validate_mail_size(from_address=data["sender"], subject=data["subject"], body=data["text"],
                                html_body=data["html"], files=mail_files)
             for row in rows:
@@ -124,8 +124,8 @@ def confirm(session: Session, actor: User, token: str,
             MessageRecipient.message_id == message_id, MessageRecipient.outcome == "pending",
         ).limit(1))
         if pending is not None:
-            files = confirmed_message_files(session, [message_id])
-            mail_files = load_mail_files(files.get(message_id, []), storage_factory)
+            files = load_files_by_message_id(session, [message_id])
+            mail_files = load_mail_attachments(files.get(message_id, []), storage_factory)
     file_options = {"files": mail_files} if mail_files else {}
     while True:
         # Keep the row locked until the lookup succeeds so an outage is retryable.
@@ -161,5 +161,5 @@ def confirm(session: Session, actor: User, token: str,
             row.outcome = "failed"
         row.completed_at = datetime.now(UTC)
         session.commit()
-    files = confirmed_message_files(session, [message_id])
-    return _read(session, message, files.get(message_id, []))
+    files = load_files_by_message_id(session, [message_id])
+    return _build_message_read(session, message, files.get(message_id, []))

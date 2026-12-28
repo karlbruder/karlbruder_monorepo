@@ -2,8 +2,8 @@
 
 from app.tournaments.brackets.services.matches.penalty_effects import (
     apply_yellow_deductions,
-    interrupting_competitors,
-    yellow_deduction,
+    find_match_interrupting_competitors,
+    sum_match_yellow_card_deductions,
 )
 from app.tournaments.brackets.exceptions import fail
 
@@ -11,7 +11,7 @@ from app.tournaments.brackets.exceptions import fail
 SCORELESS_KINDS = frozenset({"none", "inconclusive", "double", "afterblow", "ringout"})
 
 
-def first_blood_competitor(match):
+def find_first_blood_competitor(match):
     exchanges = sorted(
         match.get("exchanges") or [],
         key=lambda item: item.get("number") or 0,
@@ -24,7 +24,7 @@ def first_blood_competitor(match):
     return None
 
 
-def score_match(state, m, data):
+def score_match_exchanges(state, m, data):
     if m["confirmed"]:
         fail("This result is confirmed. Reopen the match before editing.")
     limit = state.get("max_exchanges_per_match", 7)
@@ -54,10 +54,10 @@ def score_match(state, m, data):
             if points and first is None:
                 first = m[item["side"]]
         item["number"] = index + 1
-    interrupted = interrupting_competitors(state, m)
+    interrupted = find_match_interrupting_competitors(state, m)
     net_a, net_b = apply_yellow_deductions(state, m, scores[0], scores[1])
     if deciding:
-        _reject_extra_deciding_play(state, m, exchanges, limit)
+        _reject_exchanges_after_match_decided(state, m, exchanges, limit)
         if (
             data["confirmed"]
             and data["outcome"] == "normal"
@@ -75,11 +75,11 @@ def score_match(state, m, data):
     )
 
 
-def _reject_extra_deciding_play(state, match, exchanges, limit):
+def _reject_exchanges_after_match_decided(state, match, exchanges, limit):
     # Card timing is not stored. Any current yellow may or may not have applied yet,
     # so only reject a lead that no combination of them could have cancelled.
     slack_a, slack_b = (
-        yellow_deduction(state, match.get("id"), match[side]) for side in ("a", "b")
+        sum_match_yellow_card_deductions(state, match.get("id"), match[side]) for side in ("a", "b")
     )
     scores = [0, 0]
     valid = 0

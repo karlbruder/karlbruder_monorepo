@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from app.core.files import FileStorageError
 from app.main import karlbruder_app
-from app.messaging.services.files import MAX_FILE_BYTES, file_storage_factory
+from app.messaging.services.files import MAX_FILE_BYTES, provide_file_storage_factory
 from app.messaging.models import Message, MessageFile
 from tests.messaging.services.test_dispatch import Accounts, Sender
 from tests.tournaments.registrations.services.test_tournament_registrations import _headers, setup as registration_setup
@@ -42,11 +42,11 @@ def media_setup(monkeypatch, db_session):
     sender = Sender()
     monkeypatch.setattr(karlbruder_app.state, "account_email_reader", Accounts())
     monkeypatch.setattr(karlbruder_app.state, "mail_sender", sender)
-    karlbruder_app.dependency_overrides[file_storage_factory] = lambda: lambda: storage
+    karlbruder_app.dependency_overrides[provide_file_storage_factory] = lambda: lambda: storage
     try:
         yield client, key, session, storage, sender
     finally:
-        karlbruder_app.dependency_overrides.pop(file_storage_factory, None)
+        karlbruder_app.dependency_overrides.pop(provide_file_storage_factory, None)
         next(resources, None)
 
 
@@ -64,7 +64,7 @@ def _upload(client, headers, kind, name, body, mime):
     if response.status_code != 201:
         return response
     upload = response.json()
-    storage = karlbruder_app.dependency_overrides[file_storage_factory]()()
+    storage = karlbruder_app.dependency_overrides[provide_file_storage_factory]()()
     storage.objects[upload["upload_url"].split("/upload/", 1)[1]] = (body, mime)
     return client.post(f"{BASE}/files/{upload['id']}/complete", headers=headers)
 

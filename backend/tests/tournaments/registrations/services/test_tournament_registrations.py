@@ -104,9 +104,9 @@ def _post_registration(
             offering = TournamentProduct(tournament_id=tournament_id, product_id=product.id)
             session.add(offering)
             from app.tournaments.offerings.services.discipline_configuration import (
-                configure_offering,
+                replace_offering_disciplines,
             )
-            configure_offering(session, offering)
+            replace_offering_disciplines(session, offering)
             session.add(Price(product_id=product.id, amount=Decimal("100.00")))
             session.flush()
         price = session.scalar(select(Price).where(Price.product_id == offering.product_id))
@@ -210,7 +210,7 @@ def setup(monkeypatch, db_session):
     )
     monkeypatch.setattr(
         tournament_local_dates,
-        "current_local_calendar_date",
+        "get_current_local_calendar_date",
         lambda now=None: date(2026, 10, 19),
     )
     storage = RecordingFileStorage()
@@ -451,7 +451,7 @@ def test_registration_window_and_staff_closure(setup, monkeypatch):
     for today, expected in ((date(2026, 9, 30), 400), (date(2026, 10, 1), 201)):
         monkeypatch.setattr(
             tournament_local_dates,
-            "current_local_calendar_date",
+            "get_current_local_calendar_date",
             lambda now=None, day=today: day,
         )
         assert _post_registration(client, event_id, owner).status_code == expected
@@ -462,7 +462,7 @@ def test_registration_window_and_staff_closure(setup, monkeypatch):
     for today, expected in ((date(2026, 10, 31), 201), (date(2026, 11, 1), 400)):
         monkeypatch.setattr(
             tournament_local_dates,
-            "current_local_calendar_date",
+            "get_current_local_calendar_date",
             lambda now=None, day=today: day,
         )
         assert (
@@ -478,7 +478,7 @@ def test_registration_window_and_staff_closure(setup, monkeypatch):
             db_session.commit()
     monkeypatch.setattr(
         tournament_local_dates,
-        "current_local_calendar_date",
+        "get_current_local_calendar_date",
         lambda now=None: date(2026, 10, 19),
     )
     for changes in (
@@ -1207,7 +1207,7 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
         session.add(event)
         session.flush()
         from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
-        from app.tournaments.offerings.services.discipline_configuration import configure_offering
+        from app.tournaments.offerings.services.discipline_configuration import replace_offering_disciplines
         replace_bracket_settings(session,event,{"disciplines":[{"discipline":"longsword","competitor_capacity":0}]})
         product = Product(name="Concurrent entry", description="Tournament entry")
         session.add(product)
@@ -1216,7 +1216,7 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
         price = Price(product_id=product.id, amount=Decimal("100.00"))
         session.add_all([offering, price])
         session.flush()
-        configure_offering(session,offering)
+        replace_offering_disciplines(session,offering)
         offering_id, price_id = offering.id, price.id
         session.commit()
         event_id = event.id
@@ -1541,8 +1541,8 @@ def test_staff_capacity_and_deletion_preserve_closed_registered_tournament(setup
     event_id = _create_event(client, key)
     assert _post_registration(client, event_id, _headers(key)).status_code == 201
     registration = session.scalar(select(TournamentRegistration))
-    from app.tournaments.registrations.services.discipline_entries import allocate_entries
-    allocate_entries(session, registration)
+    from app.tournaments.registrations.services.discipline_entries import allocate_discipline_entry_seats
+    allocate_discipline_entry_seats(session, registration)
     session.commit()
     admin = _headers(key, role="admin")
     rejected = _staff_update_payload(client, event_id, key, competitor_capacity=0)
@@ -1806,12 +1806,12 @@ def test_tag_editing_closes_after_inclusive_deadline_and_staff_can_still_edit(
     number = response.json()["registration_number"]
     path = f"/api/tournaments/{tournament_id}/registrations/{number}/tags"
     staff_path = f"/api/staff/tournaments/{tournament_id}/registrations/{number}/tags"
-    monkeypatch.setattr(tournament_local_dates, "current_local_calendar_date", lambda: date(2026, 10, 31))
+    monkeypatch.setattr(tournament_local_dates, "get_current_local_calendar_date", lambda: date(2026, 10, 31))
     assert client.put(path, headers=owner, json={"tag_ids": [tag_id]}).status_code == 200
-    monkeypatch.setattr(tournament_local_dates, "current_local_calendar_date", lambda: date(2026, 11, 1))
+    monkeypatch.setattr(tournament_local_dates, "get_current_local_calendar_date", lambda: date(2026, 11, 1))
     assert client.put(path, headers=owner, json={"tag_ids": []}).status_code == 400
     assert client.put(staff_path, headers=admin, json={"tag_ids": []}).status_code == 200
-    monkeypatch.setattr(tournament_local_dates, "current_local_calendar_date", lambda: date(2026, 10, 19))
+    monkeypatch.setattr(tournament_local_dates, "get_current_local_calendar_date", lambda: date(2026, 10, 19))
     tournament = session.get(Tournament, tournament_id)
     tournament.is_registration_closed = True
     session.flush()
@@ -1833,7 +1833,7 @@ def test_owner_corrects_registration_without_changing_evidence_or_identity(setup
     details = {key: value for key, value in created.json().items() if key in RegistrationDetails.model_fields}
     details["full_name"] = "Corrected name"
     details["birth_date"] = "2010-01-01"
-    monkeypatch.setattr(tournament_local_dates, "current_local_calendar_date", lambda: date(2026, 12, 1))
+    monkeypatch.setattr(tournament_local_dates, "get_current_local_calendar_date", lambda: date(2026, 12, 1))
     assert client.put(path, headers=other, json=details).status_code == 404
     assert client.put(path, headers=owner, json={**details, "registration_status": "confirmed"}).status_code == 422
     updated = client.put(path, headers=owner, json=details)

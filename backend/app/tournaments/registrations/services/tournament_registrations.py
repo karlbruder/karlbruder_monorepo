@@ -123,7 +123,7 @@ def list_tournament_registrations_for_staff(session: Session, tournament_id: int
     tags_by_registration: dict[int, list[TournamentTag]] = {}
     for registration_id, tag in selections:
         tags_by_registration.setdefault(registration_id, []).append(tag)
-    payment_statuses = _registration_payment_statuses(session, [registration for registration, _ in registrations])
+    payment_statuses = _load_registration_payment_statuses(session, [registration for registration, _ in registrations])
 
     return [
         {
@@ -141,7 +141,7 @@ def list_tournament_registrations_for_staff(session: Session, tournament_id: int
     ]
 
 
-def _registration_payment_statuses(session: Session, registrations: list[TournamentRegistration]) -> dict[int, str]:
+def _load_registration_payment_statuses(session: Session, registrations: list[TournamentRegistration]) -> dict[int, str]:
     reviews = session.execute(
         select(PaymentProofReview.document_id, PaymentProofReview.decision, Payment.id, Refund.refund_status)
         .join(TournamentRegistrationDocument, TournamentRegistrationDocument.id == PaymentProofReview.document_id)
@@ -156,7 +156,7 @@ def _registration_payment_statuses(session: Session, registrations: list[Tournam
     for document_id, decision, payment_id, refund_status in reviews:
         latest_reviews.setdefault(document_id, (decision, payment_id, refund_status))
 
-    def payment_status(registration: TournamentRegistration) -> str:
+    def get_registration_payment_status(registration: TournamentRegistration) -> str:
         proof = max((doc for doc in registration.documents if doc.document_type == "payment_proof"), key=lambda doc: doc.id, default=None)
         if proof is None:
             return "awaiting_payment"
@@ -172,7 +172,7 @@ def _registration_payment_statuses(session: Session, registrations: list[Tournam
             return "refunded"
         return refund_status or "confirmed"
 
-    return {registration.id: payment_status(registration) for registration in registrations}
+    return {registration.id: get_registration_payment_status(registration) for registration in registrations}
 
 
 def update_tournament_registration(
@@ -238,18 +238,18 @@ def create_tournament_registration(
         raise RegistrationNotAllowedError("Registration email must match account email")
 
     tournament = load_visible_tournament(session, tournament_id, user, lock=True)
-    from app.tournaments.configuration.services.tournament_tags import validate_tags
-    validate_tags(session, tournament_id, payload.tag_ids)
+    from app.tournaments.configuration.services.tournament_tags import validate_tournament_tag_ids
+    validate_tournament_tag_ids(session, tournament_id, payload.tag_ids)
     offering = session.scalar(select(TournamentProduct).where(
         TournamentProduct.id == payload.tournament_product_id,
         TournamentProduct.tournament_id == tournament.id,
     ))
     product = catalog.get_product(session, offering.product_id, lock=True) if offering else None
-    price = catalog.current_price(session, product.id) if product else None
+    price = catalog.find_active_price(session, product.id) if product else None
     if product is None or not product.is_active or price is None or price.id != payload.price_id:
         raise RegistrationNotAllowedError("Registration option is unavailable")
     tournament_product = offering
-    today = tournament_local_dates.current_local_calendar_date()
+    today = tournament_local_dates.get_current_local_calendar_date()
     if (
         tournament.registration_opens_on is None
         or tournament.registration_closes_on is None
@@ -330,8 +330,8 @@ def create_tournament_registration(
     final_storage_key: str | None = None
     try:
         session.flush()
-        from app.tournaments.registrations.services.discipline_entries import select_entries
-        select_entries(session, tournament_registration, tournament_product, payload.disciplines)
+        from app.tournaments.registrations.services.discipline_entries import create_discipline_entries
+        create_discipline_entries(session, tournament_registration, tournament_product, payload.disciplines)
         from app.tournaments.registrations.models import RegistrationTag
         session.add_all(RegistrationTag(registration_id=tournament_registration.id, tournament_id=tournament.id, tag_id=tag_id) for tag_id in payload.tag_ids)
         if has_staged_parental_consent_form:
@@ -512,7 +512,7 @@ def is_registration_parental_consent_required(registration: TournamentRegistrati
     )
 
 
-def _discipline_statuses(session: Session, ids: list[int]) -> dict[int, dict[str, str]]:
+def _load_discipline_entry_statuses(session: Session, ids: list[int]) -> dict[int, dict[str, str]]:
     statuses = {key: {} for key in ids}
     if ids:
         for key, slug, status in session.execute(
@@ -544,10 +544,10 @@ def build_tournament_registration_read(
     }
     session = object_session(registration)
     if entries is None:
-        entries = _discipline_statuses(session, [registration.id])[registration.id]
+        entries = _load_discipline_entry_statuses(session, [registration.id])[registration.id]
     values["discipline_entries"] = entries
     if staff:
-        values["payment_status"] = _registration_payment_statuses(session, [registration])[registration.id]
+        values["payment_status"] = _load_registration_payment_statuses(session, [registration])[registration.id]
         values["verified_amount_received"] = session.scalar(select(func.coalesce(func.sum(Payment.amount_received), 0)).where(
             Payment.order_id == registration.order_item.order_id))
     values["product_name"] = registration.order_item.product_name if registration.order_item else None
@@ -581,7 +581,7 @@ def list_tournament_registrations(
     if not staff:
         query = query.where(TournamentRegistration.user_id == user.id)
     registrations = session.scalars(query).all()
-    entries = _discipline_statuses(session, [r.id for r in registrations])
+    entries = _load_discipline_entry_statuses(session, [r.id for r in registrations])
     return [build_tournament_registration_read(r, staff=staff, entries=entries[r.id]) for r in registrations]
 
 
@@ -599,7 +599,7 @@ def read_tournament_registration(
     return build_tournament_registration_read(registration, staff=staff)
 
 
-def registration_totals(session: Session, actor: User, tournament_id: int):
+def count_tournament_registrations(session: Session, actor: User, tournament_id: int):
     """Count every registration and confirmed seat for one tournament."""
     if get_application_role(actor) != "admin":
         raise AdminAccessRequiredException()

@@ -10,19 +10,19 @@ from app.tournaments.brackets.schemas.competitors import (
     CompetitorRegistrationImport,
     CompetitorUpdate,
 )
-from app.tournaments.brackets.services.changes import BracketChange, change_bracket
+from app.tournaments.brackets.services.changes import BracketChange, apply_bracket_change
 from app.tournaments.brackets.services.resources import find_competitor_discipline
-from app.tournaments.brackets.services.roster.competitors import prepare_competitors
+from app.tournaments.brackets.services.roster.competitors import build_new_competitors
 from app.tournaments.brackets.services.roster.eligibility import apply_disqualification_flags
 from app.tournaments.brackets.services.roster.registrations import (
-    competitor_registration_rows,
-    registration_entries,
+    load_competitor_registration_rows,
+    build_competitor_entries_from_registrations,
 )
 
 
-def _add_entries(change: BracketChange, entries):
+def _add_competitor_entries(change: BracketChange, entries):
     try:
-        additions = prepare_competitors(
+        additions = build_new_competitors(
             change.state["participants"], entries, change.option["competitor_capacity"]
         )
     except ValueError as error:
@@ -30,23 +30,23 @@ def _add_entries(change: BracketChange, entries):
     change.state["participants"].extend(additions)
 
 
-def create_competitor(
+def create_single_competitor(
     session: Session, tournament_id: int, discipline: str, payload: CompetitorCreate, admin: User
 ):
     entries = [(None, payload.name, payload.club, payload.experience)]
-    return change_bracket(
+    return apply_bracket_change(
         session, tournament_id, discipline, admin, payload.revision,
-        lambda change: _add_entries(change, entries),
+        lambda change: _add_competitor_entries(change, entries),
     )
 
 
-def create_competitors(
+def create_competitor_batch(
     session: Session, tournament_id: int, discipline: str, payload: CompetitorBatchCreate, admin: User
 ):
     entries = [(None, item.name, item.club, item.experience) for item in payload.competitors]
-    return change_bracket(
+    return apply_bracket_change(
         session, tournament_id, discipline, admin, payload.revision,
-        lambda change: _add_entries(change, entries),
+        lambda change: _add_competitor_entries(change, entries),
     )
 
 
@@ -57,33 +57,33 @@ def import_registered_competitors(
     payload: CompetitorRegistrationImport,
     admin: User,
 ):
-    def apply(change: BracketChange):
+    def apply_registration_import(change: BracketChange):
         if not payload.pass_ids or not payload.registration_ids:
             fail("Select the passes and registrations to import.")
-        registrations = competitor_registration_rows(
+        registrations = load_competitor_registration_rows(
             session, change.tournament, payload.registration_ids, payload.pass_ids, discipline
         )
         if {registration["id"] for registration in registrations} != set(payload.registration_ids):
             fail(
                 "A registration is not confirmed or does not belong to this tournament and the selected passes."
             )
-        _add_entries(change, registration_entries(registrations))
+        _add_competitor_entries(change, build_competitor_entries_from_registrations(registrations))
 
-    return change_bracket(session, tournament_id, discipline, admin, payload.revision, apply)
+    return apply_bracket_change(session, tournament_id, discipline, admin, payload.revision, apply_registration_import)
 
 
-def update_competitor(
+def update_competitor_attendance(
     session: Session, tournament_id: int, competitor_id: int, payload: CompetitorUpdate, admin: User
 ):
     discipline = find_competitor_discipline(session, tournament_id, competitor_id)
 
-    def apply(change: BracketChange):
-        _change_attendance(change.state, competitor_id, payload.active, change.option)
+    def apply_attendance_update(change: BracketChange):
+        _apply_attendance_change(change.state, competitor_id, payload.active, change.option)
 
-    return change_bracket(session, tournament_id, discipline, admin, payload.revision, apply)
+    return apply_bracket_change(session, tournament_id, discipline, admin, payload.revision, apply_attendance_update)
 
 
-def _change_attendance(state, competitor_id, active, option):
+def _apply_attendance_change(state, competitor_id, active, option):
     if state["finals"] or state["qualification_ties"]:
         fail("Attendance cannot change after tie-breaks have been generated.")
     if state["qualification"] and not state["qualification"][-1]["closed"]:

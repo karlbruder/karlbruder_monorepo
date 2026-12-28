@@ -23,7 +23,7 @@ UNKNOWN_CLUBS = {
 }
 
 
-def similar_clubs(a, b):
+def are_club_names_similar(a, b):
     """Compare substantial names conservatively and deterministically."""
     if not a or not b:
         return False
@@ -35,7 +35,7 @@ def similar_clubs(a, b):
     return SequenceMatcher(None, a, b, autojunk=False).ratio() >= CLUB_SIMILARITY
 
 
-def normalize_club(club):
+def normalize_club_name(club):
     """Resolve known aliases without modifying the athlete's stored club."""
     if not club:
         return ""
@@ -50,6 +50,6 @@ def normalize_club(club):
     candidates = {
         canonical for canonical, aliases in CLUB_ALIASES.items()
         if f" {canonical} " in f" {name} "
-        or any(similar_clubs(name, alias) for alias in aliases)
+        or any(are_club_names_similar(name, alias) for alias in aliases)
     }
     return next(iter(candidates)) if len(candidates) == 1 else name

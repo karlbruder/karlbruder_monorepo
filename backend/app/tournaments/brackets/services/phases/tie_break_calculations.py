@@ -2,15 +2,15 @@
 
 from itertools import combinations
 
-from app.tournaments.brackets.services.arena_allocation import allocate_round
+from app.tournaments.brackets.services.arena_allocation import assign_arenas_and_judges_to_round
 from app.tournaments.brackets.exceptions import fail
 from app.tournaments.brackets.services.state import create_match_state
-from app.tournaments.brackets.services.standings import standings
+from app.tournaments.brackets.services.standings import calculate_standings
 
 
-def tie_groups(state, phase):
+def find_tied_groups(state, phase):
     rows = [
-        r for r in standings(state, phase) if r["active"] and not r.get("disqualified")
+        r for r in calculate_standings(state, phase) if r["active"] and not r.get("disqualified")
     ]
     grouped = {}
     for i, row in enumerate(rows):
@@ -20,7 +20,7 @@ def tie_groups(state, phase):
     return [group for group in grouped.values() if len(group) > 1]
 
 
-def tag_tie_groups(state):
+def find_tag_tie_groups(state):
     groups = []
     tag_names = sorted(
         {
@@ -31,7 +31,7 @@ def tag_tie_groups(state):
     )
     qualification_rows = {
         row["id"]: row
-        for row in standings(state, "qualification")
+        for row in calculate_standings(state, "qualification")
         if row["active"] and not row.get("disqualified")
     }
     for tag in tag_names:
@@ -52,7 +52,7 @@ def tag_tie_groups(state):
     return groups
 
 
-def tie_set_groups(state, phase, competitor_ids, matches):
+def rank_tie_set_groups(state, phase, competitor_ids, matches):
     """Rank a single complete set without adding its points to other phases."""
     competitor_ids = list(competitor_ids)
     if len(competitor_ids) < 2 or len(set(competitor_ids)) != len(competitor_ids):
@@ -63,7 +63,7 @@ def tie_set_groups(state, phase, competitor_ids, matches):
         fail("The tie-break matches do not match the tied athletes.")
     if not all(match.get("confirmed") for match in matches):
         fail("Complete all matches in the tie-break first.")
-    result = standings({**state, phase: [{"matches": matches}]}, phase)
+    result = calculate_standings({**state, phase: [{"matches": matches}]}, phase)
     groups = []
     last_units = None
     for row in result:
@@ -96,7 +96,7 @@ def build_tie_rounds_from_groups(state, groups, arenas):
                     rounds[n]["matches"].append(create_match_state(a, b))
             ids = [ids[0], ids[-1], *ids[1:-1]]
     for draft in rounds:
-        allocate_round(
+        assign_arenas_and_judges_to_round(
             draft,
             state["participants"],
             arenas,

@@ -268,7 +268,7 @@ def test_unlinked_receipt_cannot_cancel_until_reconciled(setup):
 def test_existing_unlinked_refund_remains_visible_and_completable(setup):
     from app.karlmart.orders.models import OrderItem
     from app.karlmart.payments.services.records import add_payment_record, add_refund_record
-    from app.tournaments.configuration.services.tournament_local_dates import refund_due_date
+    from app.tournaments.configuration.services.tournament_local_dates import calculate_refund_due_date
 
     registration, _ = _pending_refundable(setup)
     client, key, session, _ = setup
@@ -278,7 +278,7 @@ def test_existing_unlinked_refund_remains_visible_and_completable(setup):
                                  verified_by_user_id=registration.user_id, verified_at=now)
     registration.registration_status = "cancelled"
     refund = add_refund_record(session, payment_id=payment.id, amount_owed=payment.amount_received,
-                               obligated_at=now, due_on=refund_due_date(now))
+                               obligated_at=now, due_on=calculate_refund_due_date(now))
     session.commit()
     admin = _headers(key, role="admin")
     assert client.get(QUEUE, headers=admin).json()["total"] == 1

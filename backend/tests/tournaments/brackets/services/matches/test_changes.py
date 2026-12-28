@@ -29,10 +29,10 @@ def make_state(phase="qualification", **round_values):
 @pytest.fixture(name="assert_rejected")
 def rejection_check(monkeypatch):
     def check(state, change, message, *, payload=None, phase="qualification", number=1, match_id=10):
-        monkeypatch.setattr(changes, "match_context", lambda *a, **k: (None, ("longsword", phase, number)))
+        monkeypatch.setattr(changes, "load_visible_match_context", lambda *a, **k: (None, ("longsword", phase, number)))
         monkeypatch.setattr(
             changes,
-            "change_bracket",
+            "apply_bracket_change",
             lambda _session, _tid, _discipline, _admin, _revision, apply, **k: apply(SimpleNamespace(state=state, option={})),
         )
         before = deepcopy(state)

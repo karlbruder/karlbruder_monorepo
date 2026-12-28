@@ -7,10 +7,10 @@ from app.tournaments.configuration.models import TournamentDiscipline, Disciplin
 from app.tournaments.registrations.models import TournamentDisciplineEntry
 from app.tournaments.offerings.models.tournament_product import TournamentProduct
 from app.tournaments.registrations.models.tournament_registration import TournamentRegistration
-from app.tournaments.brackets.services.roster.competitors import practice_years_from_start
+from app.tournaments.brackets.services.roster.competitors import calculate_practice_years_from_start
 
 
-def competitor_registration_rows(
+def load_competitor_registration_rows(
     session, tournament, registration_ids=None, pass_ids=None, discipline=None
 ):
     query = (
@@ -66,13 +66,13 @@ def competitor_registration_rows(
     ]
 
 
-def registration_entries(rows):
+def build_competitor_entries_from_registrations(rows):
     return [
         (
             row["id"],
             row["name"],
             row["club"],
-            practice_years_from_start(row["hema_started_year"]),
+            calculate_practice_years_from_start(row["hema_started_year"]),
         )
         for row in rows
     ]

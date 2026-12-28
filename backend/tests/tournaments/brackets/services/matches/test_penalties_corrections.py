@@ -131,7 +131,7 @@ def test_yellow_after_a_continued_deciding_match_still_saves():
             "match_id": 1,
         }
     ]
-    match_scoring.score_match(
+    match_scoring.score_match_exchanges(
         {**s, "deciding_match": True, "max_exchanges_per_match": 7},
         m,
         {

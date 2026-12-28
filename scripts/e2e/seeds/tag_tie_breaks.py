@@ -12,7 +12,7 @@ from app.tournaments.models import (
 )
 from app.tournaments.registrations.schemas import RegistrationCreate
 from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
-from app.tournaments.registrations.services.discipline_entries import allocate_entries
+from app.tournaments.registrations.services.discipline_entries import allocate_discipline_entry_seats
 from app.tournaments.registrations.services.registration_acceptances import (
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
@@ -116,7 +116,7 @@ def seed_tag_tie_breaks(session, accounts):
             registration = create_tournament_registration(
                 session, event.id, user, payload, "127.0.0.1"
             )
-            allocate_entries(session, registration)
+            allocate_discipline_entry_seats(session, registration)
             if index < 3:
                 session.add(
                     RegistrationTag(

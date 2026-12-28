@@ -7,7 +7,7 @@ from app.tournaments.brackets.models.match import Match
 from app.tournaments.brackets.models.phase import Phase
 from app.tournaments.brackets.models.round import Round
 from app.tournaments.brackets.services.store import load_bracket_state
-from app.tournaments.brackets.services.views import points_for, projection
+from app.tournaments.brackets.services.views import get_discipline_points, build_bracket_view
 from app.tournaments.configuration.models.discipline import Discipline
 from app.tournaments.configuration.models.tournament_discipline import TournamentDiscipline
 from app.tournaments.configuration.services.bracket_settings import load_bracket_settings
@@ -15,7 +15,7 @@ from app.tournaments.configuration.services.catalog import load_visible_tourname
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
 
 
-def match_context(session, tournament_id, match_id, user, *, staff=False):
+def load_visible_match_context(session, tournament_id, match_id, user, *, staff=False):
     tournament = load_visible_tournament(session, tournament_id, user)
     query = (
         select(Discipline.slug, Phase.kind, Round.number)
@@ -35,13 +35,13 @@ def match_context(session, tournament_id, match_id, user, *, staff=False):
     return tournament, context
 
 
-def match_details(session, tournament_id, match_id, user, *, staff=False):
-    tournament, (discipline, phase, number) = match_context(
+def read_match_details(session, tournament_id, match_id, user, *, staff=False):
+    tournament, (discipline, phase, number) = load_visible_match_context(
         session, tournament_id, match_id, user, staff=staff
     )
     settings = load_bracket_settings(session, tournament)
-    row, state = load_bracket_state(session, tournament, discipline, points_for(settings, discipline))
-    data = projection(tournament, settings, row, state, staff)
+    row, state = load_bracket_state(session, tournament, discipline, get_discipline_points(settings, discipline))
+    data = build_bracket_view(tournament, settings, row, state, staff)
     round_data = next(item for item in data["state"][phase] if item["number"] == number)
     match = next(item for item in round_data["matches"] if item["id"] == match_id)
     participants = [item for item in data["state"]["participants"] if item["id"] in (match["a"], match["b"])]

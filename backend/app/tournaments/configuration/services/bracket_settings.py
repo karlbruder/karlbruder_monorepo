@@ -28,7 +28,7 @@ DISCIPLINE_SLUGS = (
 )
 
 
-def ensure_discipline_catalog(session: Session) -> dict[str, Discipline]:
+def ensure_disciplines_exist(session: Session) -> dict[str, Discipline]:
     existing = {row.slug: row for row in session.scalars(select(Discipline)).all()}
     for slug in DISCIPLINE_SLUGS:
         if slug not in existing:
@@ -96,7 +96,7 @@ def load_bracket_settings(session: Session, tournament: Tournament) -> dict | No
     }
 
 
-def tournament_discipline_has_bracket(
+def has_tournament_discipline_bracket(
     session: Session, tournament_discipline_id: int
 ) -> bool:
     return (
@@ -124,7 +124,7 @@ def reject_removing_started_discipline(
         )
     ):
         raise RegistrationConflictError("A discipline in use cannot be removed.")
-    if tournament_discipline_has_bracket(session, tournament_discipline.id):
+    if has_tournament_discipline_bracket(session, tournament_discipline.id):
         raise RegistrationConflictError(
             "A discipline with a started bracket cannot be removed from tournament settings."
         )
@@ -169,7 +169,7 @@ def replace_bracket_settings(
     control = scoring.get("control_points") or {}
     shared.qualification_format = payload.get("qualification_format", "swiss")
     shared.finals_format = payload.get("finals_format", "round_robin")
-    catalog = ensure_discipline_catalog(session)
+    catalog = ensure_disciplines_exist(session)
 
     session.execute(
         delete(TournamentArena).where(TournamentArena.tournament_id == tournament.id)
@@ -264,7 +264,7 @@ def replace_bracket_settings(
     session.expire(tournament, ["disciplines"])
 
 
-def tournament_discipline_for_slug(
+def find_tournament_discipline_by_slug(
     session: Session, tournament_id: int, slug: str
 ) -> TournamentDiscipline | None:
     return session.scalar(

@@ -4,7 +4,7 @@ import pytest
 from app.tournaments.brackets.exceptions import BracketError
 from app.tournaments.brackets.services.matches import scoring as match_scoring
 from app.tournaments.brackets.services.phases import finals, tie_break_calculations
-from app.tournaments.brackets.services.standings import standings
+from app.tournaments.brackets.services.standings import calculate_standings
 from app.tournaments.brackets.services.state import create_bracket_state, create_match_state
 from tests.tournaments.brackets.services.test_store_persistence import (
     bracket_setup as persistence_setup,
@@ -83,7 +83,7 @@ def test_black_final_can_publish_remaining_athletes():
             "deduction": None,
         }
     ]
-    finals.publish_results(s)
+    finals.record_final_results_in_state(s)
     assert s["completed"] and s["final_order"] == [1, 2, 3]
 
 
@@ -110,7 +110,7 @@ def test_black_finalist_does_not_invalidate_existing_qualifiers():
             "deduction": None,
         }
     ]
-    finals.publish_results(s)
+    finals.record_final_results_in_state(s)
     assert s["final_order"] == [1, 2, 3]
 
 
@@ -132,7 +132,7 @@ def test_manual_award_order_accepts_ui_whole_ranking():
     ]
     # Their three decisive extra matches again form a circular tie.
     s["final_ties"] = [round_([match(7, 1, 2), match(8, 2, 3), match(9, 3, 1)])]
-    finals.publish_results(s, resolved_ids=[3, 2, 1, 4])
+    finals.record_final_results_in_state(s, resolved_ids=[3, 2, 1, 4])
     assert s["final_order"] == [3, 2, 1, 4]
 
 
@@ -152,9 +152,9 @@ def test_deciding_match_can_confirm_early_only_with_a_decisive_score(tied):
     if tied:
         payload["exchanges"].append({"side": "b", "kind": "head"})
         with pytest.raises(BracketError, match="continues until the scores differ"):
-            match_scoring.score_match(s, m, payload)
+            match_scoring.score_match_exchanges(s, m, payload)
     else:
-        match_scoring.score_match(s, m, payload)
+        match_scoring.score_match_exchanges(s, m, payload)
         assert m["confirmed"] is True
         assert m["score_a"] > m["score_b"]
 
@@ -203,7 +203,7 @@ def test_two_interrupting_cards_allow_explicit_neither_can_continue():
         {"id": i, "competitor_id": i, "color": "red", "deduction": 1, "match_id": 1}
         for i in (1, 2)
     ]
-    match_scoring.score_match(
+    match_scoring.score_match_exchanges(
         s,
         m,
         {
@@ -215,7 +215,7 @@ def test_two_interrupting_cards_allow_explicit_neither_can_continue():
     )
     assert m["confirmed"] and m["outcome"] == "both_absent"
     s["qualification"] = [round_([m])]
-    rows = {row["id"]: row for row in standings(s)}
+    rows = {row["id"]: row for row in calculate_standings(s)}
     assert [(rows[i]["units"], rows[i]["wins"], rows[i]["draws"]) for i in (1, 2)] == [
         (-42, 0, 0),
         (-42, 0, 0),
@@ -231,7 +231,7 @@ def test_deciding_tied_score_can_end_with_red_defeat():
     s["penalties"] = [
         {"id": 1, "competitor_id": 1, "color": "red", "deduction": 1, "match_id": 1}
     ]
-    match_scoring.score_match(
+    match_scoring.score_match_exchanges(
         s,
         m,
         {
@@ -278,15 +278,15 @@ def test_completed_tag_tie_changes_projected_tag_order():
         p["tags"] = ["Veteran"]
     s["qualification_round_count"] = 1
     s["qualification"] = [round_([match(1, 1, 3), match(2, 2, 4)])]
-    qualification_before = standings(s, "qualification")
-    finals_before = standings(s, "finals")
+    qualification_before = calculate_standings(s, "qualification")
+    finals_before = calculate_standings(s, "finals")
     s["tag_ties"] = [round_([match(3, 2, 1)])]
-    assert standings(s, "qualification") == qualification_before
-    assert standings(s, "finals") == finals_before
+    assert calculate_standings(s, "qualification") == qualification_before
+    assert calculate_standings(s, "finals") == finals_before
     from types import SimpleNamespace
-    from app.tournaments.brackets.services.views import projection
+    from app.tournaments.brackets.services.views import build_bracket_view
 
-    projected = projection(
+    projected = build_bracket_view(
         SimpleNamespace(id=1, name="Synthetic", description="", location=""),
         {"finals_format": "round_robin"},
         SimpleNamespace(revision=1),
@@ -299,27 +299,27 @@ def test_completed_tag_tie_changes_projected_tag_order():
 def test_tie_break_set_ranking_keeps_a_circular_tie_unresolved():
     s = state()
     matches = [match(21, 1, 2), match(22, 2, 3), match(23, 3, 1)]
-    assert tie_break_calculations.tie_set_groups(s, "final_ties", [1, 2, 3], matches) == [[1, 2, 3]]
-    assert all(row["units"] == 0 for row in standings(s, "qualification"))
+    assert tie_break_calculations.rank_tie_set_groups(s, "final_ties", [1, 2, 3], matches) == [[1, 2, 3]]
+    assert all(row["units"] == 0 for row in calculate_standings(s, "qualification"))
 
 
 def test_tie_break_set_ranking_separates_the_winner():
     s = state()
-    assert tie_break_calculations.tie_set_groups(s, "tag_ties", [1, 2], [match(21, 2, 1)]) == [[2], [1]]
+    assert tie_break_calculations.rank_tie_set_groups(s, "tag_ties", [1, 2], [match(21, 2, 1)]) == [[2], [1]]
 
 
 def test_tie_break_set_rejects_missing_or_unconfirmed_matches():
     s = state()
     with pytest.raises(BracketError):
-        tie_break_calculations.tie_set_groups(s, "final_ties", [1, 2, 3], [match(21, 1, 2)])
+        tie_break_calculations.rank_tie_set_groups(s, "final_ties", [1, 2, 3], [match(21, 1, 2)])
     unconfirmed = match(22, 1, 2)
     unconfirmed["confirmed"] = False
     with pytest.raises(BracketError):
-        tie_break_calculations.tie_set_groups(s, "final_ties", [1, 2], [unconfirmed])
+        tie_break_calculations.rank_tie_set_groups(s, "final_ties", [1, 2], [unconfirmed])
 
 
 def test_unresolved_final_tie_can_generate_a_second_round_robin():
-    from app.tournaments.brackets.services.phases.tie_break_sets import schedule
+    from app.tournaments.brackets.services.phases.tie_break_sets import schedule_tie_break_matches
 
     s = final_state()
     s["finals"] = [
@@ -334,7 +334,7 @@ def test_unresolved_final_tie_can_generate_a_second_round_robin():
             ]
         )
     ]
-    plans = schedule(s, "final_ties", None)
+    plans = schedule_tie_break_matches(s, "final_ties", None)
     assert len(plans) == 1
     for index, item in enumerate(plans[0]["matches"], 100):
         winner = {frozenset((1, 2)): 1, frozenset((2, 3)): 2, frozenset((1, 3)): 3}[
@@ -359,7 +359,7 @@ def test_unresolved_final_tie_can_generate_a_second_round_robin():
             "manual_order": None,
         }
     ]
-    follow_up = schedule(s, "final_ties", None)
+    follow_up = schedule_tie_break_matches(s, "final_ties", None)
     assert len(follow_up) == 1
     assert follow_up[0]["previous_id"] == 7
     assert follow_up[0]["set_number"] == 2
@@ -368,21 +368,21 @@ def test_unresolved_final_tie_can_generate_a_second_round_robin():
 
 def test_invalidating_tag_tie_preserves_published_final_and_fixtures():
     from copy import deepcopy
-    from app.tournaments.brackets.services.phases.invalidation import invalidate_later_phase
+    from app.tournaments.brackets.services.phases.invalidation import remove_later_phase_from_state
 
     s = final_state()
     s["completed"] = True
     s["final_order"] = [1, 2, 3, 4]
     s["tag_ties"] = [round_([match(90, 1, 2)])]
     original_finals = deepcopy(s["finals"])
-    invalidate_later_phase(s, "tag_ties")
+    remove_later_phase_from_state(s, "tag_ties")
     assert s["tag_ties"] == []
     assert s["finals"] == original_finals
     assert s["completed"] and s["final_order"] == [1, 2, 3, 4]
 
 
 def test_changed_tag_tie_is_marked_for_review_instead_of_awarding_a_winner():
-    from app.tournaments.brackets.services.views import tag_standings
+    from app.tournaments.brackets.services.views import calculate_tag_standings
 
     s = state()
     s["participants"][0]["tags"] = ["Veteran"]
@@ -400,12 +400,12 @@ def test_changed_tag_tie_is_marked_for_review_instead_of_awarding_a_winner():
             "manual_order": None,
         }
     ]
-    rows = tag_standings(s, "Veteran")
+    rows = calculate_tag_standings(s, "Veteran")
     assert all(row["display_rank"] is None and row["tie_needs_review"] for row in rows)
 
 
 def test_independent_completed_tie_can_be_resolved_while_another_is_open():
-    from app.tournaments.brackets.services.phases.tie_break_sets import pending_groups
+    from app.tournaments.brackets.services.phases.tie_break_sets import find_pending_tie_groups
 
     s = state()
     for competitor_id in (5, 6):
@@ -459,15 +459,15 @@ def test_independent_completed_tie_can_be_resolved_while_another_is_open():
             "manual_order": None,
         },
     ]
-    pending = pending_groups(s, "tag_ties")
+    pending = find_pending_tie_groups(s, "tag_ties")
     assert ("Second", [4, 5, 6], 8, 2) in pending
     first[1]["b"] = 4
-    pending = pending_groups(s, "tag_ties")
+    pending = find_pending_tie_groups(s, "tag_ties")
     assert ("Second", [4, 5, 6], 8, 2) in pending
 
 
 def test_manual_tie_order_cannot_override_a_decided_score_group():
-    from app.tournaments.brackets.services.phases.tie_break_sets import groups_for_set
+    from app.tournaments.brackets.services.phases.tie_break_sets import rank_groups_for_tie_set
 
     s = state()
     matches = [
@@ -485,11 +485,11 @@ def test_manual_tie_order_cannot_override_a_decided_score_group():
         "manual_order": [2, 1, 3, 4],
     }
     with pytest.raises(BracketError):
-        groups_for_set(s, tie_set)
+        rank_groups_for_tie_set(s, tie_set)
 
 
 def test_changed_earlier_tie_set_cannot_silently_ignore_later_matches():
-    from app.tournaments.brackets.services.phases.tie_break_sets import resolved_group_order
+    from app.tournaments.brackets.services.phases.tie_break_sets import find_resolved_group_order
 
     s = state()
     first = [match(11, 1, 2, 4, 0), match(12, 2, 3), match(13, 3, 1)]
@@ -516,7 +516,7 @@ def test_changed_earlier_tie_set_cannot_silently_ignore_later_matches():
         },
     ]
     with pytest.raises(BracketError, match="Current ties no longer match"):
-        resolved_group_order(s, "final_ties", None, [1, 2, 3])
+        find_resolved_group_order(s, "final_ties", None, [1, 2, 3])
 
 
 def test_outside_red_uses_the_same_phase_deduction_in_each_tie_break_set():
@@ -532,16 +532,16 @@ def test_outside_red_uses_the_same_phase_deduction_in_each_tie_break_set():
             "phase_id": 42,
         }
     ]
-    qualification_before = standings(s, "qualification")
+    qualification_before = calculate_standings(s, "qualification")
     for match_id in (31, 32):
         fight = match(match_id, 2, 1)
-        assert tie_break_calculations.tie_set_groups(s, "tag_ties", [1, 2], [fight]) == [[1], [2]]
+        assert tie_break_calculations.rank_tie_set_groups(s, "tag_ties", [1, 2], [fight]) == [[1], [2]]
         assert (fight["score_a"], fight["score_b"], fight["outcome"]) == (
             3,
             0,
             "normal",
         )
-    assert standings(s, "qualification") == qualification_before
+    assert calculate_standings(s, "qualification") == qualification_before
 
 
 def test_red_during_a_tie_break_imposes_defeat_despite_a_lead():
@@ -557,5 +557,5 @@ def test_red_during_a_tie_break_imposes_defeat_despite_a_lead():
             "phase_id": None,
         }
     ]
-    assert tie_break_calculations.tie_set_groups(s, "final_ties", [1, 2], [fight]) == [[2], [1]]
+    assert tie_break_calculations.rank_tie_set_groups(s, "final_ties", [1, 2], [fight]) == [[2], [1]]
     assert (fight["score_a"], fight["score_b"]) == (3, 0)

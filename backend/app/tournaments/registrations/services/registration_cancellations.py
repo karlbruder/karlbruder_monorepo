@@ -24,7 +24,7 @@ from app.tournaments.models import Tournament
 from app.tournaments.payments.models import PaymentProofPayment, PaymentProofReview
 from app.tournaments.registrations.models import TournamentRegistration, TournamentRegistrationDocument
 from app.tournaments.payments.schemas import StaffRegistrationRefundQueue, StaffRegistrationRefundRead
-from app.tournaments.configuration.services.tournament_local_dates import refund_due_date
+from app.tournaments.configuration.services.tournament_local_dates import calculate_refund_due_date
 from app.tournaments.configuration.services.catalog import load_visible_tournament
 
 
@@ -151,7 +151,7 @@ def cancel_tournament_registration(session: Session, tournament_id: int, number:
             registration.refundable_cancelled_at = now
         for payment in payments:
             add_refund_record(session, payment_id=payment.id, amount_owed=payment.amount_received,
-                              obligated_at=now, due_on=refund_due_date(now))
+                              obligated_at=now, due_on=calculate_refund_due_date(now))
         session.commit()
     except (SQLAlchemyError, RegistrationConflictError, RegistrationResourceNotFoundError):
         session.rollback()

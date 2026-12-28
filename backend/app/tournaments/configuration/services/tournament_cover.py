@@ -40,14 +40,14 @@ def _require_admin(user: User) -> None:
         raise AdminAccessRequiredException()
 
 
-def _prefix(tournament_id: int, user: User) -> str:
+def _build_staged_cover_prefix(tournament_id: int, user: User) -> str:
     return f"tournaments/{tournament_id}/staging/{user.id}/cover/"
 
 
-def create_upload(session: Session, storage: FileStorage, tournament_id: int, user: User):
+def create_tournament_cover_upload(session: Session, storage: FileStorage, tournament_id: int, user: User):
     _require_admin(user)
     load_visible_tournament(session, tournament_id, user)
-    key = _prefix(tournament_id, user) + str(uuid4())
+    key = _build_staged_cover_prefix(tournament_id, user) + str(uuid4())
     content_type = "application/octet-stream"
     return {
         "storage_key": key,
@@ -57,7 +57,7 @@ def create_upload(session: Session, storage: FileStorage, tournament_id: int, us
     }
 
 
-def publish(
+def publish_tournament_cover(
     session: Session,
     storage: FileStorage,
     tournament_id: int,
@@ -67,7 +67,7 @@ def publish(
 ) -> Tournament:
     _require_admin(user)
     tournament = load_visible_tournament(session, tournament_id, user, lock=True)
-    prefix = _prefix(tournament_id, user)
+    prefix = _build_staged_cover_prefix(tournament_id, user)
     if not key.startswith(prefix) or "/" in key[len(prefix):] or not key[len(prefix):]:
         raise RegistrationDocumentInvalidError("Invalid document storage key")
     archive_key = None
@@ -115,14 +115,14 @@ def publish(
     )
 
 
-def remove(session: Session, tournament_id: int, user: User) -> None:
+def remove_tournament_cover(session: Session, tournament_id: int, user: User) -> None:
     _require_admin(user)
     tournament = load_visible_tournament(session, tournament_id, user, lock=True)
     tournament.cover_archive_id = None
     session.commit()
 
 
-def current_cover(session: Session, tournament_id: int, user: User | AnonymousUser) -> ArchivedFile | None:
+def load_current_tournament_cover(session: Session, tournament_id: int, user: User | AnonymousUser) -> ArchivedFile | None:
     tournament = load_visible_tournament(session, tournament_id, user)
     if tournament.cover_archive_id is None:
         return None
@@ -133,13 +133,13 @@ def current_cover(session: Session, tournament_id: int, user: User | AnonymousUs
     )
 
 
-def cover_url(
+def create_tournament_cover_download_url(
     session: Session,
     storage: FileStorage,
     tournament_id: int,
     user: User | AnonymousUser,
 ) -> str | None:
-    archive = current_cover(session, tournament_id, user)
+    archive = load_current_tournament_cover(session, tournament_id, user)
     if archive is None or archive.file.content_type not in COVER_CONTENT_TYPES:
         return None
     return storage.create_presigned_get_url(archive.file.storage_key, expires_in=URL_EXPIRY)

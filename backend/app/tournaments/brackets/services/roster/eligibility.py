@@ -1,7 +1,7 @@
 """Decide which competitors black cards remove from a bracket."""
 
 
-def disqualified_ids(state):
+def find_disqualified_competitor_ids(state):
     return {
         penalty["competitor_id"]
         for penalty in state.get("penalties") or []
@@ -10,13 +10,13 @@ def disqualified_ids(state):
 
 
 def apply_disqualification_flags(state):
-    blocked = disqualified_ids(state)
+    blocked = find_disqualified_competitor_ids(state)
     for person in state.get("participants") or []:
         person["disqualified"] = person["id"] in blocked
     return blocked
 
 
-def eligible_competitors(state):
+def list_eligible_competitors(state):
     apply_disqualification_flags(state)
     return [
         person

@@ -8,7 +8,7 @@ from app.tournaments.configuration.models import Discipline, TournamentDisciplin
 from app.tournaments.offerings.models import TournamentProduct, TournamentProductDiscipline
 
 
-def configure_offering(
+def replace_offering_disciplines(
     session: Session, offering: TournamentProduct, choices=(), limit=1
 ) -> None:
     session.flush()
@@ -51,7 +51,7 @@ def configure_offering(
     )
 
 
-def offering_disciplines(
+def load_offering_disciplines(
     session: Session, offering: TournamentProduct
 ) -> dict[str, TournamentDiscipline]:
     return dict(

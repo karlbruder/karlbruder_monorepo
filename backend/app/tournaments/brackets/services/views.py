@@ -4,15 +4,15 @@ from copy import deepcopy
 from itertools import combinations
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
 from app.tournaments.brackets.services.store import PHASE_KINDS
-from app.tournaments.brackets.services.arena_allocation import refresh_draft_arenas
+from app.tournaments.brackets.services.arena_allocation import reassign_draft_round_arenas
 from app.tournaments.brackets.exceptions import BracketError
 from app.tournaments.brackets.services.phases import finals, qualification, tie_break_calculations
 from app.tournaments.brackets.services.phases.tie_break_sets import (
-    groups_for_set,
-    pending_groups,
-    resolved_group_order,
+    rank_groups_for_tie_set,
+    find_pending_tie_groups,
+    find_resolved_group_order,
 )
-from app.tournaments.brackets.services.standings import standings
+from app.tournaments.brackets.services.standings import calculate_standings
 
 
 FIGHT_FIGURES = (
@@ -29,7 +29,7 @@ FIGHT_FIGURES = (
 )
 
 
-def bracket_options(settings):
+def list_bracket_discipline_options(settings):
     settings = settings or {}
     return [
         {
@@ -40,10 +40,10 @@ def bracket_options(settings):
     ]
 
 
-def tag_standings(state, tag):
+def calculate_tag_standings(state, tag):
     rows = [
         row
-        for row in standings(state, "qualification")
+        for row in calculate_standings(state, "qualification")
         if row["active"] and not row.get("disqualified") and tag in row.get("tags", [])
     ]
     if not rows:
@@ -64,7 +64,7 @@ def tag_standings(state, tag):
     ids = {row["id"] for row in top}
     if any(item.get("phase") == "tag_ties" and item.get("tag") == tag for item in state.get("tie_break_sets", [])):
         try:
-            resolved = resolved_group_order(state, "tag_ties", tag, ids)
+            resolved = find_resolved_group_order(state, "tag_ties", tag, ids)
         except BracketError as error:
             resolved = None
             if str(error).startswith("Current ties no longer match"):
@@ -101,14 +101,14 @@ def tag_standings(state, tag):
         for row in top:
             row["display_rank"] = 1
         return rows
-    groups = tie_break_calculations.tie_set_groups(state, "tag_ties", ids, matches)
+    groups = tie_break_calculations.rank_tie_set_groups(state, "tag_ties", ids, matches)
     order = {competitor_id: index for index, group in enumerate(groups) for competitor_id in group}
     for row in top:
         row["display_rank"] = 1 + sum(len(group) for group in groups[:order[row["id"]]])
     return sorted(top, key=lambda row: order[row["id"]]) + rows[len(top) :]
 
 
-def projection(tournament, settings, row, state, staff=False):
+def build_bracket_view(tournament, settings, row, state, staff=False):
     safe = deepcopy(state)
     tie_break_sets = safe.get("tie_break_sets", [])
     # The feasibility certificate is not an actual future fixture list.
@@ -121,12 +121,12 @@ def projection(tournament, settings, row, state, staff=False):
         # The reset control needs the explicit choice before we preview the default.
         if not safe["qualification"] and safe["qualification_round_count"] is not None:
             safe["configured_round_count"] = safe["qualification_round_count"]
-        qualification.update_round_target(safe)
+        qualification.update_qualification_round_target(safe)
         option = get_discipline_settings(settings, state["discipline"])
         for phase in PHASE_KINDS:
             for draft in safe[phase]:
                 if not draft["published"]:
-                    refresh_draft_arenas(draft, safe, settings)
+                    reassign_draft_round_arenas(draft, safe, settings)
                     draft.update(
                         points=option["points"],
                         match_time_limit_seconds=option["match_time_limit_seconds"],
@@ -192,7 +192,7 @@ def projection(tournament, settings, row, state, staff=False):
             p.pop("publication_authorized", None)
             p.pop("birth_date", None)
     finals_configured = (settings or {}).get("finals_format") != "none"
-    final_rows = standings(
+    final_rows = calculate_standings(
         safe, "finals" if finals_configured else "qualification"
     )
     if safe["completed"] and safe.get("final_order"):
@@ -201,7 +201,7 @@ def projection(tournament, settings, row, state, staff=False):
             # Promoted athletes fought no final, so their final-phase figures are zero.
             final_rows += [
                 {**row, **dict.fromkeys(FIGHT_FIGURES, 0)}
-                for row in standings(safe, "qualification")
+                for row in calculate_standings(safe, "qualification")
                 if row["id"] in safe["final_order"] and row["id"] not in finalists
             ]
         published_order = {
@@ -222,19 +222,19 @@ def projection(tournament, settings, row, state, staff=False):
             "description": tournament.description,
             "location": tournament.location,
         },
-        "disciplines": bracket_options(settings),
+        "disciplines": list_bracket_discipline_options(settings),
         "qualification_format": (settings or {}).get("qualification_format"),
         "finals_format": (settings or {}).get("finals_format"),
         "discipline": state.get("discipline"),
         "revision": row.revision if row else 0,
         **({"available_arenas": (settings or {}).get("arenas") or []} if staff else {}),
         "state": safe,
-        "standings": standings(safe),
+        "standings": calculate_standings(safe),
         "final_standings": final_rows,
         "round_standings": {
             f"{phase}-{r['number']}": [
                 entry
-                for entry in standings({**safe, phase: [r]}, phase)
+                for entry in calculate_standings({**safe, phase: [r]}, phase)
                 if entry["id"]
                 in ({r["bye"]} | {i for m in r["matches"] for i in (m["a"], m["b"])})
             ]
@@ -253,18 +253,18 @@ def projection(tournament, settings, row, state, staff=False):
         can_generate = {"final_ties": False, "tag_ties": False}
         for phase in ("final_ties", "tag_ties"):
             try:
-                pending = pending_groups(safe, phase)
+                pending = find_pending_tie_groups(safe, phase)
             except BracketError:
                 continue
             can_generate[phase] = bool(pending)
             pending_ids = {previous_id for _, _, previous_id, _ in pending if previous_id is not None}
             for item in safe.get("tie_break_sets", []):
                 if item["id"] in pending_ids:
-                    groups = groups_for_set(safe, item)
+                    groups = rank_groups_for_tie_set(safe, item)
                     manual_options.append({"id": item["id"], "phase": phase, "tag": item["tag"], "competitor_ids": [competitor_id for group in groups for competitor_id in group]})
         projected["manual_tie_options"] = manual_options
         finals_closed = safe["finals"] and all(r["closed"] for r in safe["finals"])
-        groups = finals.promotion_groups(safe)[0] if finals_closed else []
+        groups = finals.find_finalist_promotion_groups(safe)[0] if finals_closed else []
         projected["promotion_tied_ids"] = [
             competitor_id
             for group in groups
@@ -282,12 +282,12 @@ def projection(tournament, settings, row, state, staff=False):
     public_match_ids = {match["id"] for round_data in safe["tag_ties"] for match in round_data["matches"]}
     visible_sets = [item for item in tie_break_sets if staff or set(item["match_ids"]) <= public_match_ids]
     tag_state = {**safe, "tie_break_sets": visible_sets}
-    projected["tag_standings"] = {tag: tag_standings(tag_state, tag) for tag in tag_names}
+    projected["tag_standings"] = {tag: calculate_tag_standings(tag_state, tag) for tag in tag_names}
     return projected
 
 
 def get_discipline_settings(settings, discipline):
-    for option in bracket_options(settings):
+    for option in list_bracket_discipline_options(settings):
         if option["discipline"] == discipline:
             return option
     raise RegistrationResourceNotFoundError(
@@ -295,5 +295,5 @@ def get_discipline_settings(settings, discipline):
     )
 
 
-def points_for(settings, discipline):
+def get_discipline_points(settings, discipline):
     return get_discipline_settings(settings, discipline)["points"]

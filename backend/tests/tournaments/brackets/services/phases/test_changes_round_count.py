@@ -8,7 +8,7 @@ from app.tournaments.models import Tournament
 from app.tournaments.brackets.services.state import create_bracket_state, create_match_state
 from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
 from app.tournaments.brackets.services.store import (
-    ensure_bracket,
+    get_or_create_bracket,
     load_bracket_state,
     save_bracket_state,
 )
@@ -39,7 +39,7 @@ def test_final_generation_uses_only_the_selected_arena(setup):
     first.update(confirmed=True, score_a=3, score_b=0)
     second.update(confirmed=True, score_a=1, score_b=0)
     state.update(qualification_round_count=1, qualification=[{"number": 1, "closed": True, "published": True, "bye": None, "matches": [first, second]}])
-    bracket = ensure_bracket(session, tournament, "longsword")
+    bracket = get_or_create_bracket(session, tournament, "longsword")
     save_bracket_state(session, bracket, state)
     session.commit()
     path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"

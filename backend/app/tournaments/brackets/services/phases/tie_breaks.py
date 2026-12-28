@@ -1,31 +1,31 @@
 """Generate tie-break rounds and resolve phase rankings."""
 
 from app.tournaments.brackets.exceptions import fail
-from app.tournaments.brackets.services.standings import standings
+from app.tournaments.brackets.services.standings import calculate_standings
 from app.tournaments.brackets.services.phases.tie_break_sets import (
-    resolved_group_order,
+    find_resolved_group_order,
     validate_source_groups,
 )
 from app.tournaments.brackets.services.phases.qualification import (
-    qualification_complete,
-    qualification_cut_order,
+    is_qualification_complete,
+    order_competitors_for_qualification_cut,
 )
 from app.tournaments.brackets.services.phases.tie_break_calculations import (
     build_tie_rounds_from_groups,
-    tag_tie_groups,
-    tie_groups,
+    find_tag_tie_groups,
+    find_tied_groups,
 )
 
 
-def generate_ties(state, phase, *, arenas=None):
+def add_tie_rounds_to_state(state, phase, *, arenas=None):
     if phase == "qualification":
         fail("Qualification-cut ties are decided without extra matches.")
     if phase == "tag_ties":
         if state.get("tag_ties"):
             fail("Tie-break matches have already been generated.")
-        if not qualification_complete(state):
+        if not is_qualification_complete(state):
             fail("Complete all qualification rounds.")
-        groups = tag_tie_groups(state)
+        groups = find_tag_tie_groups(state)
         if not groups:
             fail("There is no deciding tie in this phase.")
         state["tag_ties"] = build_tie_rounds_from_groups(state, groups, arenas)
@@ -35,7 +35,7 @@ def generate_ties(state, phase, *, arenas=None):
         fail("Tie-break matches have already been generated.")
     if not state[phase] or not all(r["closed"] for r in state[phase]):
         fail("Close the regular matches first.")
-    groups = tie_groups(state, phase)
+    groups = find_tied_groups(state, phase)
     if any(item.get("phase") == "final_ties" for item in state.get("tie_break_sets", [])):
         validate_source_groups(state, "final_ties")
     if not groups:
@@ -43,19 +43,19 @@ def generate_ties(state, phase, *, arenas=None):
     state[key] = build_tie_rounds_from_groups(state, groups, arenas)
 
 
-def resolved_order(state, phase, resolved_ids=None):
+def order_standings_with_resolved_ties(state, phase, resolved_ids=None):
     if phase == "qualification":
-        return qualification_cut_order(state, resolved_ids)
+        return order_competitors_for_qualification_cut(state, resolved_ids)
     rows = [
-        r for r in standings(state, phase) if r["active"] and not r.get("disqualified")
+        r for r in calculate_standings(state, phase) if r["active"] and not r.get("disqualified")
     ]
-    groups = tie_groups(state, phase)
+    groups = find_tied_groups(state, phase)
     if not groups:
         return rows
     if any(item.get("phase") == "final_ties" for item in state.get("tie_break_sets", [])):
         for group in groups:
             ids = [competitor_id for _, competitor_id in group]
-            ordered_ids = resolved_group_order(state, "final_ties", None, ids)
+            ordered_ids = find_resolved_group_order(state, "final_ties", None, ids)
             if ordered_ids is None:
                 fail("The tie-break is still tied. Resolve it before publication.")
             ordered = [next(row for row in rows if row["id"] == competitor_id) for competitor_id in ordered_ids]
@@ -78,7 +78,7 @@ def resolved_order(state, phase, resolved_ids=None):
         fail(
             "Current ties no longer match the generated tie-break. Invalidate the tie-break and generate it again."
         )
-    tie_rows = {r["id"]: r for r in standings(state, key)}
+    tie_rows = {r["id"]: r for r in calculate_standings(state, key)}
     manual = list(resolved_ids or [])
     for group in groups:
         ids = [i for _, i in group]

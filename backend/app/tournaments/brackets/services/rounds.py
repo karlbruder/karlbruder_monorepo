@@ -3,7 +3,7 @@
 from app.tournaments.brackets.exceptions import fail
 
 
-def find_round(state, phase, number):
+def find_round_in_state(state, phase, number):
     round_data = next((item for item in state[phase] if item["number"] == number), None)
     if not round_data:
         fail("Round not found.")

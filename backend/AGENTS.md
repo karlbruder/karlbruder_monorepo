@@ -88,9 +88,82 @@ Create folders with their first file. Split models, schemas, or services when se
 
 Use snake_case modules and packages. A `models/` package has one mapped class per module, such as `tournament_registration.py` exporting `TournamentRegistration`. Follow the [application vocabulary](../specs/taxonomy.md#application-vocabulary).
 
-Name functions by action and subject, such as `create_tournament_registration`, and predicates as questions, such as `is_minor_at_tournament_start`. Private helpers need not repeat the domain prefix. Prefer concrete names over `Manager`, `Handler`, or `Utils`.
+Name functions, routes, and variables as described in [Naming](#naming).
 
 `__init__.py` may expose a small public API, including mapped classes and service entry points. Keep business logic out. Do not re-export every helper or hide cycles. Prefer direct submodule imports when they clarify ownership.
+
+## Naming
+
+Prefer a long name that says what happens over a short one the reader has to
+open. A name must make sense where it is imported, without its module.
+
+### Service functions
+
+Name a function by its action and subject. Private helpers follow the same rule,
+and need not repeat the domain prefix.
+
+| Kind | Write | Not |
+| --- | --- | --- |
+| Action | `publish_tournament_cover` | `publish` |
+| Load one | `load_visible_match_context` | `match_context` |
+| List | `list_upgrade_target_offerings` | `list_targets` |
+| Build a value | `build_bracket_view` | `projection` |
+| Calculate | `calculate_standings` | `standings` |
+| Predicate | `is_minor_at_tournament_start` | `minor` |
+| Guard that raises | `require_prior_rounds_closed` | `check_rounds` |
+| Authorization helper | `_require_admin` | `_admin` |
+| Locking | `_lock_tournament_and_registration_for_upgrade` | `_lock` |
+
+- Start with a verb. `_target` and `_version` are nouns and say nothing about the work.
+- Say when a function changes something. A name that starts with `load`, `list`, `build`, `calculate`, `is`, or `has` must not write.
+- Name singular and plural variants apart, such as `create_single_competitor` and `create_competitor_batch`.
+- Name nested functions too, such as `apply_match_restart` rather than `apply`.
+- Keep the name a library or protocol requires, such as `handle_starttag`.
+- Prefer concrete names over `Manager`, `Handler`, or `Utils`.
+
+### Route functions
+
+A route function is named for what the caller asks for. It becomes the OpenAPI
+summary. Add the audience when the service or another route has the same name.
+
+| Route | Write | Not |
+| --- | --- | --- |
+| `GET /brackets/{discipline}` for staff | `read_staff_discipline_bracket` | `staff_bracket` |
+| `GET /brackets` | `read_tournament_bracket_overview` | `overview` |
+| `POST .../competitors/batch` | `add_bracket_competitor_batch` | `create_competitors` |
+| `PATCH /users/{user_id}` | `update_user_account_role` | `update_account_role` |
+| `GET /health` | `read_api_liveness` | `health` |
+
+A route function declares the contract, calls one service, and maps the result to
+a response schema. It holds no domain or business logic. Deciding a status,
+filtering fields, combining several services, or joining records belongs in a
+service. Some existing routes still do this. Do not copy them.
+
+```python
+@router.post(MATCH + "/restart")
+def restart_match(tournament_id: int, match_id: int, payload: RevisionedWrite, session: DB, admin: Admin):
+    return match_changes.restart_match(session, tournament_id, match_id, payload, admin)
+```
+
+### Route paths
+
+[HTTP route design](#http-route-design) sets the rules.
+
+| Kind | Write | Not |
+| --- | --- | --- |
+| Collection | `/api/staff/tournaments/{tournament_id}/registrations` | `/api/staff/tournaments/{tournament_id}/registration` |
+| Record with its own identity | `/{tournament_id}/penalties/{penalty_id}` | `/{tournament_id}/brackets/{discipline}/penalties/{penalty_id}` |
+| Custom action | `POST .../matches/{match_id}/restart` | `POST .../matches/{match_id}/actions` |
+| Words in a segment | `/payment-reviews` | `/paymentReviews` or `/payment_reviews` |
+| Path parameter | `{tie_break_id}` | `{id}` |
+
+### Variables and parameters
+
+- Name the thing held, such as `tournament_registration` or `staged_storage_key`. Avoid `t`, `row`, `data`, and `obj` when a domain word exists.
+- Use plural names for collections and `<things>_by_<key>` for lookups, such as `tags_by_registration`.
+- Name booleans as questions or states, such as `is_public` or `requirements_checked`.
+- Include the unit when the type does not show it, such as `expires_in_seconds` or `match_time_limit_seconds`.
+- Keep the shared names: `session` for the database session, `payload` for the request body, `admin` for a verified staff user, and `actor` for the user a workflow acts for.
 
 ## Dependency direction and shared capabilities
 
@@ -228,8 +301,8 @@ These existing paths and behaviors are migration gaps, not precedents for new bo
 
 - Tournament routes still raise `HTTPException` for some failures. Some also
   catch errors or build responses.
-- Only bracket routes use `routers/<subdomain>/`. Other tournament subdomain
-  routes are still in the domain audience files.
+- `tournaments/routers/anonymous.py` still holds configuration and offering
+  routes that belong under `routers/<subdomain>/`.
 - Health routes have no router prefix. Their full paths come from settings.
 - Some test modules import helpers from other test modules.
 - Auth settings still live in `config/`. Moving them into auth requires preserving startup validation and environment-specific defaults. Leave them there during unrelated work.

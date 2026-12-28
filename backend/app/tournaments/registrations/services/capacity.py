@@ -8,7 +8,7 @@ from app.tournaments.offerings.models import TournamentProduct
 from app.tournaments.registrations.models import TournamentDisciplineEntry, TournamentRegistration
 
 
-def registration_consumes_capacity(
+def does_registration_consume_capacity(
     session: Session, registration: TournamentRegistration
 ) -> bool:
     return session.scalar(
@@ -18,7 +18,7 @@ def registration_consumes_capacity(
     )
 
 
-def discipline_capacities(session: Session, tournament_id: int) -> list[dict]:
+def list_discipline_capacities(session: Session, tournament_id: int) -> list[dict]:
     rows = session.execute(
         select(
             TournamentDiscipline.id,

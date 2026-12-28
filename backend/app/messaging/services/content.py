@@ -40,7 +40,7 @@ for _name in ("border", "border-top", "border-right", "border-bottom", "border-l
     _STYLE[_name] = r"0|none|[0-9.]+px\s+(?:solid|dashed|dotted)\s+(?:#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\([0-9.,% ]+\))"
 
 
-def _attribute(tag: str, attribute: str, value: str) -> str | None:
+def _filter_allowed_attribute_value(tag: str, attribute: str, value: str) -> str | None:
     if attribute == "src":
         return value if tag == "img" and _CID.fullmatch(value) else None
     if attribute == "href":
@@ -84,7 +84,7 @@ _CLEANER = nh3.Cleaner(
         "td": {"width", "height", "align", "valign", "colspan", "rowspan"},
         "th": {"width", "height", "align", "valign", "colspan", "rowspan"},
     },
-    attribute_filter=_attribute,
+    attribute_filter=_filter_allowed_attribute_value,
     url_schemes={"https", "mailto", "cid"},
 )
 
@@ -126,7 +126,7 @@ class _PlainText(HTMLParser):
     def handle_data(self, data):
         self.parts.append(data)
 
-    def as_text(self) -> str:
+    def build_plain_text(self) -> str:
         return re.sub(r"\n{3,}", "\n\n", "".join(self.parts)).strip()
 
 
@@ -135,7 +135,7 @@ def render_rich_content(source: str) -> tuple[str, str, list[int]]:
     parser = _PlainText()
     parser.feed(html)
     parser.close()
-    plain = parser.as_text()
+    plain = parser.build_plain_text()
     if not plain:
         raise ValueError("Message body is required")
     if len(plain) > 100000 or len(html) > 200000:

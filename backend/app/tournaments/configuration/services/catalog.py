@@ -16,7 +16,7 @@ from app.tournaments.registrations.services.registration_acceptances import (
     PolicyVersions,
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
-    current_policy_versions,
+    load_current_policy_versions,
 )
 from app.tournaments.configuration.services.tournament_local_dates import TOURNAMENT_LOCAL_TIMEZONE
 
@@ -111,7 +111,7 @@ def list_visible_tournaments(
     items = session.scalars(
         query.order_by(Tournament.starts_at, Tournament.id).limit(limit).offset(offset)
     ).all()
-    snapshots = current_policy_versions(
+    snapshots = load_current_policy_versions(
         session, [item.id for item in items], public_only=isinstance(user, AnonymousUser)
     )
     return TournamentList(

@@ -11,12 +11,12 @@ from app.auth.supabase.roles import get_application_role
 from app.tournaments.brackets.exceptions import BracketError, fail
 from app.tournaments.brackets.models import Bracket
 from app.tournaments.brackets.services.store import (
-    ensure_bracket,
+    get_or_create_bracket,
     load_bracket_state,
     save_bracket_state,
-    tournament_is_finished,
+    is_tournament_finished,
 )
-from app.tournaments.brackets.services.views import get_discipline_settings, projection
+from app.tournaments.brackets.services.views import get_discipline_settings, build_bracket_view
 from app.tournaments.configuration.services.bracket_settings import load_bracket_settings
 from app.tournaments.configuration.services.catalog import load_visible_tournament
 from app.tournaments.models import Tournament
@@ -38,7 +38,7 @@ class BracketChange:
 Apply = Callable[[BracketChange], Callable[[Bracket], None] | None]
 
 
-def change_bracket(
+def apply_bracket_change(
     session: Session,
     tournament_id: int,
     discipline: str,
@@ -65,7 +65,7 @@ def change_bracket(
         raise BracketError("Configure Swiss qualification and round-robin finals.")
     if qualification_format == "none" and finals_format == "none":
         raise BracketError("Configure at least one bracket phase.")
-    if not correction and tournament_is_finished(session, tournament_id):
+    if not correction and is_tournament_finished(session, tournament_id):
         raise BracketError("Tournament is finished and cannot be edited")
     row, state = load_bracket_state(session, tournament, discipline, points)
     if revision != (row.revision if row else 0):
@@ -78,14 +78,14 @@ def change_bracket(
         change = BracketChange(session, tournament, settings, option, str(admin.id), row, state)
         after_save = apply(change)
         if row is None:
-            row = ensure_bracket(session, tournament, discipline)
+            row = get_or_create_bracket(session, tournament, discipline)
         save_bracket_state(session, row, state)
         if after_save:
             after_save(row)
         row.revision += 1
         session.flush()
         state = load_bracket_state(session, tournament, discipline, points)[1]
-        response = projection(tournament, settings, row, state, True)
+        response = build_bracket_view(tournament, settings, row, state, True)
         session.commit()
         return response
     except Exception:

@@ -19,7 +19,7 @@ class Accounts:
     def read_emails(self, user_ids):
         return {user_id: self.read_email(user_id) for user_id in user_ids}
 
-    def email_owned_by_another_user(self, email, user_id):
+    def is_email_owned_by_another_user(self, email, user_id):
         return False
 
 
@@ -114,7 +114,7 @@ def test_confirmation_rechecks_sender_account_ownership_before_sending(setup):
     class ChangingAccounts(Accounts):
         owned = False
 
-        def email_owned_by_another_user(self, email, user_id):
+        def is_email_owned_by_another_user(self, email, user_id):
             return self.owned
 
     accounts = ChangingAccounts()
@@ -201,7 +201,7 @@ def test_confirmation_fails_closed_if_sender_ownership_lookup_is_unavailable(set
     class UnavailableAccounts(Accounts):
         unavailable = False
 
-        def email_owned_by_another_user(self, email, user_id):
+        def is_email_owned_by_another_user(self, email, user_id):
             if self.unavailable:
                 raise AccountEmailReadError("unavailable")
             return False
@@ -255,14 +255,14 @@ def test_concurrent_confirmation_does_not_send_twice(migrated_database):
     from sqlalchemy.orm import Session
 
     from app.auth.models import User
-    from app.messaging.services.dispatch import confirm
+    from app.messaging.services.dispatch import send_previewed_message
     from app.messaging.schemas import PreviewRequest
-    from app.messaging.services.messages import preview
+    from app.messaging.services.messages import create_message_preview
 
     actor = User(id=uuid4(), email='staff@example.test', app_metadata={'karlbruder_role': 'admin'})
     payload = PreviewRequest.model_validate({'subject': 'Race', 'recipients': [{'user_id': str(uuid4()), 'name': 'Person'}],
                                             'paragraphs': [{'runs': [{'text': 'Hello'}]}]})
-    token = preview(actor, payload, Accounts(), 'test-secret', 'no-reply@karlbruder.com')['token']
+    token = create_message_preview(actor, payload, Accounts(), 'test-secret', 'no-reply@karlbruder.com')['token']
     entered, release = Event(), Event()
 
     class BlockingSender(Sender):
@@ -274,7 +274,7 @@ def test_concurrent_confirmation_does_not_send_twice(migrated_database):
     sender = BlockingSender()
     def execute():
         with Session(migrated_database, expire_on_commit=False) as session:
-            return confirm(session, actor, token, 'test-secret', Accounts(), sender)
+            return send_previewed_message(session, actor, token, 'test-secret', Accounts(), sender)
 
     message_id = None
     try:
@@ -301,9 +301,9 @@ def test_concurrent_confirmation_does_not_claim_recipient_during_lookup(migrated
     from sqlalchemy.orm import Session
     from app.auth.exceptions import AccountEmailReadError
     from app.auth.models import User
-    from app.messaging.services.dispatch import confirm
+    from app.messaging.services.dispatch import send_previewed_message
     from app.messaging.schemas import PreviewRequest
-    from app.messaging.services.messages import preview
+    from app.messaging.services.messages import create_message_preview
 
     actor = User(id=uuid4(), email="staff@example.test", app_metadata={"karlbruder_role": "admin"})
     recipient = uuid4()
@@ -321,12 +321,12 @@ def test_concurrent_confirmation_does_not_claim_recipient_during_lookup(migrated
             return super().read_emails(user_ids)
 
     accounts, sender = BlockingAccounts(), Sender()
-    token = preview(actor, payload, accounts, "test-secret", "no-reply@karlbruder.com")["token"]
+    token = create_message_preview(actor, payload, accounts, "test-secret", "no-reply@karlbruder.com")["token"]
     accounts.block = True
 
     def execute():
         with Session(migrated_database, expire_on_commit=False) as session:
-            return confirm(session, actor, token, "test-secret", accounts, sender)
+            return send_previewed_message(session, actor, token, "test-secret", accounts, sender)
 
     message_id = None
     try:

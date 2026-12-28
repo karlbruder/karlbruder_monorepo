@@ -48,7 +48,7 @@ class SupabaseAccountEmailReader:
                     continue
         return emails
 
-    def email_owned_by_another_user(self, email: str, user_id: UUID) -> bool:
+    def is_email_owned_by_another_user(self, email: str, user_id: UUID) -> bool:
         statement = text(
             "SELECT EXISTS (SELECT 1 FROM auth.users "
             "WHERE lower(email) = lower(:email) AND id <> :user_id)"

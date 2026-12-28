@@ -44,7 +44,7 @@ _PDF_XREF_STREAM = re.compile(rb"^[0-9]+\s+[0-9]+\s+obj\s*<<")
 _DRAFT_RETENTION = timedelta(days=7)
 
 
-def file_storage_factory() -> Callable[[], FileStorage]:
+def provide_file_storage_factory() -> Callable[[], FileStorage]:
     # Plain-text confirmation must not depend on object storage.
     return get_file_storage
 
@@ -54,7 +54,7 @@ def require_file_staff(actor: User) -> None:
         raise AdminAccessRequiredException()
 
 
-def _checked_upload(name: str, supplied_type: str | None, kind: FileKind, body: bytes) -> tuple[str, str]:
+def _validate_upload(name: str, supplied_type: str | None, kind: FileKind, body: bytes) -> tuple[str, str]:
     name = unicodedata.normalize("NFC", name).strip()
     if (
         not name or len(name.encode()) > 255 or "/" in name or "\\" in name
@@ -109,14 +109,14 @@ def _has_pdf_structure(body: bytes) -> bool:
     return bool(_PDF_XREF_STREAM.match(xref) and re.search(rb"/Type\s*/XRef\b", xref.split(b"stream", 1)[0]))
 
 
-def describe_file(row: MessageFile) -> MessageFileRead:
+def build_message_file_read(row: MessageFile) -> MessageFileRead:
     return MessageFileRead(
         id=row.id, kind=row.kind, file_name=row.file.original_file_name,
         content_type=row.file.content_type, size_bytes=row.file.size_bytes, cid=row.cid,
     )
 
 
-def prepare_message_file(
+def prepare_message_file_upload(
     session: Session, actor: User, storage_factory: Callable[[], FileStorage], payload: MessageFilePrepare,
 ) -> MessageFileUpload:
     require_file_staff(actor)
@@ -127,7 +127,7 @@ def prepare_message_file(
     content_type = _FILE_TYPES.get(PurePosixPath(name).suffix.casefold())
     if content_type != payload.content_type or (payload.kind == "inline" and content_type not in _IMAGE_FORMATS):
         raise MessagingFileTypeError("Use a valid PNG or JPEG image, or attach a PDF")
-    cleanup_expired_drafts(session, storage_factory)
+    delete_expired_draft_files(session, storage_factory)
     storage_key = f"messaging/staging/{uuid4()}"
     storage = storage_factory()
     url = storage.create_presigned_put_url(storage_key, content_type=content_type, expires_in=900)
@@ -152,7 +152,7 @@ def complete_message_file(
     if row is None:
         raise MessagingFileNotFoundError("Message file not found")
     if row.sha256 is not None:
-        return describe_file(row)
+        return build_message_file_read(row)
     storage = storage_factory()
     staged_key = row.file.storage_key
     size, declared_type = storage.head_object(staged_key)
@@ -161,7 +161,7 @@ def complete_message_file(
     body = storage.read_object_bytes(staged_key, start=0, end=size - 1)
     if len(body) != size:
         raise MessagingFileInvalidError("The uploaded file is incomplete")
-    _, content_type = _checked_upload(row.file.original_file_name, declared_type, row.kind, body)
+    _, content_type = _validate_upload(row.file.original_file_name, declared_type, row.kind, body)
     if content_type != row.file.content_type:
         raise MessagingFileTypeError("The uploaded file type does not match the selected file")
     final_key = f"messaging/{uuid4()}{_STORAGE_EXTENSION[content_type]}"
@@ -178,10 +178,10 @@ def complete_message_file(
         storage.delete_file(staged_key)
     except FileStorageError:
         logger.exception("Failed to remove staged announcement upload")
-    return describe_file(row)
+    return build_message_file_read(row)
 
 
-def _delete_draft(session: Session, storage: FileStorage, row: MessageFile) -> None:
+def _delete_draft_file_record(session: Session, storage: FileStorage, row: MessageFile) -> None:
     file = row.file
     storage.delete_file(file.storage_key)
     session.delete(row)
@@ -189,7 +189,7 @@ def _delete_draft(session: Session, storage: FileStorage, row: MessageFile) -> N
     session.delete(file)
 
 
-def cleanup_expired_drafts(session: Session, storage_factory: Callable[[], FileStorage]) -> None:
+def delete_expired_draft_files(session: Session, storage_factory: Callable[[], FileStorage]) -> None:
     rows = session.scalars(select(MessageFile).options(joinedload(MessageFile.file)).where(
         MessageFile.message_id.is_(None), MessageFile.created_at < datetime.now(UTC) - _DRAFT_RETENTION,
     ).order_by(MessageFile.id).limit(25).with_for_update(of=MessageFile, skip_locked=True)).all()
@@ -198,7 +198,7 @@ def cleanup_expired_drafts(session: Session, storage_factory: Callable[[], FileS
     try:
         storage = storage_factory()
         for row in rows:
-            _delete_draft(session, storage, row)
+            _delete_draft_file_record(session, storage, row)
         session.commit()
     except FileStorageError:
         session.rollback()
@@ -212,11 +212,11 @@ def delete_draft_file(session: Session, actor: User, file_id: int, storage_facto
     ).with_for_update(of=MessageFile))
     if row is None:
         raise MessagingFileNotFoundError("Message file not found")
-    _delete_draft(session, storage_factory(), row)
+    _delete_draft_file_record(session, storage_factory(), row)
     session.commit()
 
 
-def _read_bytes(storage: FileStorage, row: MessageFile) -> bytes:
+def _read_verified_file_bytes(storage: FileStorage, row: MessageFile) -> bytes:
     expected_size = row.file.size_bytes
     body = storage.read_object_bytes(row.file.storage_key, start=0, end=expected_size - 1)
     if len(body) != expected_size:
@@ -233,10 +233,10 @@ def read_message_file(
     row = session.scalar(select(MessageFile).options(joinedload(MessageFile.file)).where(MessageFile.id == file_id))
     if row is None or row.sha256 is None or (row.message_id is None and row.author_id != actor.id):
         raise MessagingFileNotFoundError("Message file not found")
-    return describe_file(row), _read_bytes(storage_factory(), row)
+    return build_message_file_read(row), _read_verified_file_bytes(storage_factory(), row)
 
 
-def select_draft_files(
+def load_draft_files_for_message(
     session: Session, actor: User, inline_ids: list[int], attachment_ids: list[int], *, lock: bool = False,
 ) -> list[MessageFile]:
     require_file_staff(actor)
@@ -262,7 +262,7 @@ def select_draft_files(
     return [rows[id_] for id_ in ids]
 
 
-def confirmed_message_files(session: Session, message_ids: list[int]) -> dict[int, list[MessageFile]]:
+def load_files_by_message_id(session: Session, message_ids: list[int]) -> dict[int, list[MessageFile]]:
     if not message_ids:
         return {}
     rows = session.scalars(select(MessageFile).options(joinedload(MessageFile.file)).where(
@@ -275,13 +275,13 @@ def confirmed_message_files(session: Session, message_ids: list[int]) -> dict[in
     return by_message
 
 
-def load_mail_files(
+def load_mail_attachments(
     rows: list[MessageFile], storage_factory: Callable[[], FileStorage],
 ) -> tuple[MailFile, ...]:
     if not rows:
         return ()
     storage = storage_factory()
     return tuple(
-        MailFile(row.file.original_file_name, row.file.content_type, _read_bytes(storage, row), row.cid)
+        MailFile(row.file.original_file_name, row.file.content_type, _read_verified_file_bytes(storage, row), row.cid)
         for row in rows
     )

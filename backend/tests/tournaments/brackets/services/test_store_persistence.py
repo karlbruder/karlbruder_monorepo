@@ -15,7 +15,7 @@ from app.tournaments.brackets.services.phases import qualification_pairings
 from app.tournaments.brackets.services.state import create_bracket_state
 from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
 from app.tournaments.brackets.services.store import (
-    ensure_bracket,
+    get_or_create_bracket,
     load_bracket_state,
     save_bracket_state,
 )
@@ -108,14 +108,14 @@ def test_invalid_pairing_audit_is_rejected_before_save(setup):
     tournament_id = _create_event(client, key, competitor_capacity=4)
     _configure(session, tournament_id)
     tournament = session.get(Tournament, tournament_id)
-    bracket = ensure_bracket(session, tournament, "longsword")
+    bracket = get_or_create_bracket(session, tournament, "longsword")
     state = create_bracket_state({"limbs": 1, "torso": 3, "head": 3})
     state["capacity"] = 4
     state["participants"] = [
         {"id": index, "name": f"Athlete {index}", "club": f"Club {index}", "active": True}
         for index in range(4)
     ]
-    qualification_pairings.generate_round(state, actor="admin", seed="invalid-audit", require_finalists=False)
+    qualification_pairings.add_qualification_round_to_state(state, actor="admin", seed="invalid-audit", require_finalists=False)
     state["qualification"][0]["pairing_audit"]["seed"] = ""
     with pytest.raises(BracketError, match="pairing audit is invalid"):
         save_bracket_state(session, bracket, state)

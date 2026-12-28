@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from app.tournaments.brackets.exceptions import fail
 from app.tournaments.brackets.models import Penalty
-from app.tournaments.brackets.services.publication import clear_publication
+from app.tournaments.brackets.services.publication import clear_published_results
 
 
 LATER_PHASES = {
@@ -15,7 +15,7 @@ LATER_PHASES = {
 }
 
 
-def detach_discarded_penalties(session, state, match_ids):
+def detach_penalties_from_discarded_matches(session, state, match_ids):
     """Keep black cards from removed matches. Other cards go with their match."""
     if not match_ids:
         return
@@ -37,7 +37,7 @@ def detach_discarded_penalties(session, state, match_ids):
             penalty["match_id"] = None
 
 
-def discarded_match_ids(state, phase):
+def collect_discarded_match_ids(state, phase):
     if phase not in LATER_PHASES:
         return set()
     match_ids = set()
@@ -49,7 +49,7 @@ def discarded_match_ids(state, phase):
     return match_ids
 
 
-def invalidate_later_phase(state, phase):
+def remove_later_phase_from_state(state, phase):
     if phase not in LATER_PHASES:
         fail("Only a later phase can be invalidated.")
     if not any(state.get(kind) for kind in LATER_PHASES[phase]):
@@ -57,4 +57,4 @@ def invalidate_later_phase(state, phase):
     for kind in LATER_PHASES[phase]:
         state[kind] = []
     if phase != "tag_ties":
-        clear_publication(state)
+        clear_published_results(state)

@@ -45,7 +45,7 @@ class PolicyVersionDescriptor(TypedDict):
 PolicyVersions = dict[str, PolicyVersionDescriptor]
 
 
-def current_policy_versions(
+def load_current_policy_versions(
     session: Session, tournament_ids: list[int], *, public_only: bool = False
 ) -> dict[int, PolicyVersions]:
     """Snapshot each tournament's current policy versions.
@@ -121,7 +121,7 @@ def create_registration_acceptance(
     payload: RegistrationCreate,
     source_ip: str,
 ) -> RegistrationAcceptance:
-    versions = current_policy_versions(session, [tournament.id])[tournament.id]
+    versions = load_current_policy_versions(session, [tournament.id])[tournament.id]
     content = build_registration_acceptance_content(
         tournament, payload.acceptance_language, versions
     )

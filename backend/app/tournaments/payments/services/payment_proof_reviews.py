@@ -11,7 +11,7 @@ from app.auth.services.account_email import AccountEmailReader
 from app.core.mail import MailSender
 from app.karlmart.payments.services.records import add_payment_record, add_refund_record
 from app.karlmart.orders.models import Order, OrderItem
-from app.tournaments.configuration.services.tournament_local_dates import refund_due_date
+from app.tournaments.configuration.services.tournament_local_dates import calculate_refund_due_date
 from app.tournaments.payments.services.payment_review_notifications import (
     PaymentReviewNotice,
     send_payment_review_notice,
@@ -21,8 +21,8 @@ from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
 from app.core.files import FileStorage
 from app.tournaments.registrations.services.capacity import (
-    discipline_capacities,
-    registration_consumes_capacity,
+    list_discipline_capacities,
+    does_registration_consume_capacity,
 )
 from app.tournaments.exceptions import (
     RegistrationResourceNotFoundError,
@@ -159,14 +159,14 @@ def read_payment_review(
     if document_id is not None:
         selected_id = document_id
     return StaffPaymentReviewDetail(
-        consumes_capacity=registration_consumes_capacity(session, registration),
+        consumes_capacity=does_registration_consume_capacity(session, registration),
         registration=build_tournament_registration_read(registration, staff=True),
         tournament_name=tournament.name,
         registration_fee_amount=session.scalar(
             select(OrderItem.unit_amount).where(OrderItem.id == registration.order_item_id)
         ),
         payment_due_at=tournament.payment_due_at,
-        disciplines=discipline_capacities(session, tournament.id),
+        disciplines=list_discipline_capacities(session, tournament.id),
         equipment_requirements=tournament.equipment_requirements,
         latest_document_id=selected_id,
         documents=[
@@ -312,13 +312,13 @@ def _approve_registration_payment(
             session.flush()
             add_refund_record(session, payment_id=payment.id, amount_owed=payment.amount_received,
                               obligated_at=registration.refundable_cancelled_at,
-                              due_on=refund_due_date(registration.refundable_cancelled_at))
+                              due_on=calculate_refund_due_date(registration.refundable_cancelled_at))
         return
     if not initial:
         return
-    if registration_consumes_capacity(session, registration):
-        from app.tournaments.registrations.services.discipline_entries import allocate_entries
-        allocate_entries(session, registration)
+    if does_registration_consume_capacity(session, registration):
+        from app.tournaments.registrations.services.discipline_entries import allocate_discipline_entry_seats
+        allocate_discipline_entry_seats(session, registration)
     else:
         registration.registration_status = "confirmed"
 
