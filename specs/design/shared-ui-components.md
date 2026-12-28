@@ -65,7 +65,7 @@ Approved on 2026-12-27. See [implementation gaps](../../docs/implementation-gaps
 - **KBUI-048:** The drawer has an accessible name, expanded state, a visible close control and a scrollable destination list. Move focus inside on opening, contain focus while modal and make background content inert. Escape, the platform back action and a backdrop tap dismiss it. Restore focus to the trigger on dismissal. After destination selection, close the drawer and move focus to the destination heading. Opening or closing navigation must not reset form values. Preserve a usable layout with long translated labels, large text, short screens and reduced motion.
 - **KBUI-049:** Keep stable URLs, reloadable deep links and browser Back/Forward behavior. Switching sections preserves the selected tournament and relevant discipline. Returning to a catalog restores its search, filters and page. A match returns to its originating phase, discipline and round where known. Keep the existing compact match workspace rather than adding persistent navigation around scoring controls. Navigation changes must not submit or silently discard edited form data. Keep domain authorization and status rules unchanged.
 
-  Public competition URLs may include a `round` query parameter alongside `view` and `discipline` to restore the selected round after a reload or match visit.
+  Public competition URLs may include a `round` query parameter alongside `view` and `discipline` to restore the selected round after a reload or match visit. Catalog filters and pagination are retained for the current browser session. Public and staff catalogs retain their state separately.
 
 ### Surfaces, cards and information density
 

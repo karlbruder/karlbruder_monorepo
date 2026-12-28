@@ -116,7 +116,7 @@ export function TournamentCatalog({
   const { t } = useTranslation("bracket");
 
   const query = useCatalogTournaments(viewerId, viewerRole, authReady);
-  const catalog = useTournamentCatalog(query.data ?? []);
+  const catalog = useTournamentCatalog(query.data ?? [], "public");
 
   const formatDate = (date: string) =>
     new Date(date).toLocaleDateString(
