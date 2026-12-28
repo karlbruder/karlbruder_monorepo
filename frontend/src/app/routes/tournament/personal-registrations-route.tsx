@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ApplicationFooter } from "@/components/application-footer";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
-import { listPersonalRegistrations } from "@/features/tournament/api/staff-registrations";
+import { listPersonalRegistrations } from "@/features/tournament/api/personal-registrations";
 import { useLanguage } from "@/hooks/use-language";
 import { RegistrationStatus } from "@/features/tournament/components/registration-status";
 import { routes } from "@/routes";

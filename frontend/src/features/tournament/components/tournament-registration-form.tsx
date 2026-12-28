@@ -247,7 +247,7 @@ export default function TournamentRegistrationForm({
           {(!tags.data || tags.data.length > 0) && <h3>{t("yourTags")}</h3>}
           {tags.isPending && <p role="status">{t("loadingTags")}</p>}
           {tags.isError && <p role="alert">{t("couldNotLoadTags")} <button type="button" onClick={() => void tags.refetch()}>{t("retry")}</button></p>}
-          {Boolean(tags.data?.length) && <><TagChoices tags={tags.data!} selected={selectedTags} onChange={setSelectedTags} /><p>{t("tagsChangeUntilRegistrationCloses")}</p></>}
+          {Boolean(tags.data?.length) && <><TagChoices tags={tags.data!} selected={selectedTags} onChange={setSelectedTags} hint={t("optionalSelectAny")} /><p>{t("tagsChangeUntilRegistrationCloses")}</p></>}
         </section>
 
         <TournamentDocuments policies={acceptanceContent.policies} tournamentId={tournament.id}

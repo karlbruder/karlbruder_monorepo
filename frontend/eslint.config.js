@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import importPlugin from 'eslint-plugin-import'
 import js from '@eslint/js'
@@ -13,6 +13,26 @@ const features = readdirSync(new URL('./src/features', import.meta.url), { withF
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
 const sharedFolders = ['components', 'hooks', 'lib', 'config', 'utils']
+// Staff code is reachable only from staff code. These features are staff screens as a whole.
+const staffOnlyFeatures = ['messaging', 'products', 'staff-accounts']
+const listEntries = (path) => readdirSync(new URL(path, import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.name !== 'staff')
+  .map((entry) => entry.name)
+const featuresWithStaffCode = features.filter((feature) =>
+  existsSync(new URL(`./src/features/${feature}/staff`, import.meta.url)))
+const staffZones = [
+  ...featuresWithStaffCode.flatMap((feature) => listEntries(`./src/features/${feature}`).map((entry) => (
+    { target: `./features/${feature}/${entry}`, from: `./features/${feature}/staff` }
+  ))),
+  ...listEntries('./src/app/routes').flatMap((entry) => [
+    ...featuresWithStaffCode.map((feature) => (
+      { target: `./app/routes/${entry}`, from: `./features/${feature}/staff` }
+    )),
+    ...staffOnlyFeatures.map((feature) => (
+      { target: `./app/routes/${entry}`, from: `./features/${feature}` }
+    )),
+  ]),
+]
 const zones = [
   ...sharedFolders.flatMap((folder) => [
     { target: `./${folder}`, from: './features' },
@@ -57,7 +77,7 @@ export default defineConfig([
     rules: {
       'import/no-restricted-paths': ['error', {
         basePath: sourceRoot,
-        zones: [...zones, { target: './', from: './testing' }],
+        zones: [...zones, ...staffZones, { target: './', from: './testing' }],
       }],
     },
   },

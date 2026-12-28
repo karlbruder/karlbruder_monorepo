@@ -1,22 +1,17 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import type { Phase } from "@/features/brackets/api/schemas";
-import { tournamentDisplayName } from "@/features/brackets/utils/tournament-display-name";
-import { BracketManage } from "@/features/brackets/components/bracket-manage";
+import type { Overview, Phase } from "@/features/brackets/api/schemas";
+import { BracketHero } from "@/features/brackets/components/bracket-hero";
+import { DisciplinePicker } from "@/features/brackets/components/discipline-picker";
 import { BracketRanking } from "@/features/brackets/components/bracket-ranking";
 import { MatchCard, RoundCard } from "@/features/brackets/components/match-card";
 import { TournamentMatch } from "@/features/brackets/components/tournament-match";
 import { TournamentOverview } from "@/features/brackets/components/tournament-overview";
 import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
 import { bracketAreas, disciplineLabels, type Selection, type Tab } from "@/features/brackets/utils/bracket-view";
-import {
-  useBracket,
-  useBracketActions,
-  useBracketOverview,
-  usePenaltyActions,
-} from "@/features/brackets/hooks/use-bracket";
+import { useBracket, useBracketOverview } from "@/features/brackets/hooks/use-bracket";
 import { penaltiesForRounds } from "@/features/brackets/utils/penalty-effects";
 import "@/features/brackets/styles/tournament-bracket.css";
 import "@/features/brackets/styles/match-athlete.css";
@@ -25,13 +20,11 @@ import { routes } from "@/routes";
 function BracketPanel({
   id,
   discipline,
-  admin,
   viewerKey,
   tab,
 }: {
   id: number;
   discipline: string;
-  admin?: string;
   viewerKey: string;
   tab: Tab;
 }) {
@@ -39,14 +32,10 @@ function BracketPanel({
   const { t: tErrors } = useTranslation("bracketErrors");
   const [round, setRound] = useState<number | null>(null);
   const navigate = useNavigate();
-  const bracketPath = admin ? routes.staffTournamentBracketHref(id) : routes.tournamentHref(id);
   const openMatch = (selection: Selection) => {
-    const path = admin ? routes.staffTournamentMatchHref(id, selection.match) : routes.tournamentMatchHref(id, selection.match);
-    navigate(path, { state: { bracketPath } });
+    navigate(routes.tournamentMatchHref(id, selection.match), { state: { bracketPath: routes.tournamentHref(id) } });
   };
-  const query = useBracket(id, discipline, viewerKey, admin);
-  const mutation = useBracketActions(id, discipline, viewerKey, admin);
-  const penaltyMutation = usePenaltyActions(id, discipline, viewerKey, admin);
+  const query = useBracket(id, discipline, viewerKey);
 
   if (query.isLoading) return <p role="status">{tr("loadingBracket")}</p>;
   if (query.isError || !query.data) {
@@ -79,20 +68,7 @@ function BracketPanel({
 
   return (
     <>
-      {(mutation.isError || penaltyMutation.isError) && <p role="alert" className="bc-error">{tErrors(bracketErrorKey(mutation.error ?? penaltyMutation.error))}</p>}
-      {tab === "manage" && admin ? (
-        <BracketManage
-          key={`${id}-${discipline}-${admin}`}
-          id={id}
-          admin={admin}
-          data={data}
-          actions={mutation.actions}
-          busy={mutation.isPending}
-          openMatch={openMatch}
-          penaltyActions={penaltyMutation.actions}
-          penaltyBusy={penaltyMutation.isPending}
-        />
-      ) : tab === "results" ? (
+      {tab === "results" ? (
         <section className="bc-panel bc-results">
           <div className="bc-heading-group">
             <span className="bc-kicker">{tr("podiumOfficialResults")}</span>
@@ -136,7 +112,6 @@ function BracketPanel({
                 <RoundArenaMatches
                   key={`${phase}-${selected.number}`}
                   round={selected}
-                  staff={!!admin}
                   renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} penalties={penalties} onClick={() => openMatch({ phase, round: selected.number, match: match.id })} />}
                 />
               </>
@@ -147,7 +122,6 @@ function BracketPanel({
                     <RoundCard round={item} onClick={() => setRound(item.number)} />
                     <RoundArenaMatches
                       round={item}
-                      staff={!!admin}
                       renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} penalties={penalties} onClick={() => openMatch({ phase, round: item.number, match: match.id })} />}
                     />
                   </div>
@@ -166,7 +140,6 @@ function BracketPanel({
                     <p>{tr("extraRound")} {item.number}</p>
                     <RoundArenaMatches
                       round={item}
-                      staff={!!admin}
                       renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} penalties={penalties} onClick={() => openMatch({ phase: tiePhase, round: item.number, match: match.id })} />}
                     />
                   </div>
@@ -181,7 +154,6 @@ function BracketPanel({
                     <p>{tr("extraRound")} {item.number}</p>
                     <RoundArenaMatches
                       round={item}
-                      staff={!!admin}
                       renderMatch={match => <MatchCard key={match.id} match={match} names={names} clubs={clubs} penalties={penalties} onClick={() => openMatch({ phase: "tag_ties", round: item.number, match: match.id })} />}
                     />
                   </div>
@@ -201,59 +173,50 @@ function BracketPanel({
 
 function TournamentBracketOverview({
   id,
-  admin,
   account,
   viewerKey,
   canManage = false,
+  renderCover,
 }: {
   id: number;
-  admin?: string;
   account?: string;
   viewerKey: string;
   canManage?: boolean;
+  renderCover?: (tournament: Overview) => ReactNode;
 }) {
   const { t: tr } = useTranslation("bracket");
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const overview = useBracketOverview(id, viewerKey);
   const requested = params.get("view");
-  const tab = admin ? "manage" : bracketAreas.find(area => area.id === requested && area.id !== "manage")?.id;
-  const Container = admin ? "section" : "main";
-  const backPath = admin ? routes.staffTournamentHref(id) : routes.tournaments;
+  const tab = bracketAreas.find(area => area.id === requested && area.id !== "manage")?.id;
   const choose = (view?: Tab, discipline?: string) => {
     const next = new URLSearchParams(params);
-    if (view && !admin) next.set("view", view);
+    if (view) next.set("view", view);
     else next.delete("view");
     if (discipline) next.set("discipline", discipline);
     setParams(next);
   };
 
-  if (overview.isLoading) return <Container className="bc-page"><p role="status">{tr("loadingTournament")}</p></Container>;
-  if (!overview.data || overview.isError) return <Container className="bc-page"><p role="alert">{tr("tournamentUnavailable")}</p><Link to={backPath}>{tr("back")}</Link></Container>;
+  if (overview.isLoading) return <main className="bc-page"><p role="status">{tr("loadingTournament")}</p></main>;
+  if (!overview.data || overview.isError) return <main className="bc-page"><p role="alert">{tr("tournamentUnavailable")}</p><Link to={routes.tournaments}>{tr("back")}</Link></main>;
 
   const tournament = overview.data;
   const selected = params.get("discipline");
   const current = tournament.disciplines.find(discipline => discipline.discipline === selected)?.discipline ?? tournament.disciplines[0]?.discipline;
   return (
-    <Container className={`bc-page${admin ? " bc-staff-page" : ""}`}>
-      <Link className="bc-back-link" to={backPath}>
-        ← {admin ? tr("manageTournament") : tr("backToTournaments")}
-      </Link>
-      <header className={`bc-hero ${tab ? "bc-hero-compact" : ""}`}>
-        <div className="bc-hero-copy">
-          <small>KARLBRÜDER / {admin ? tr("administration") : tr("tournament")}</small>
-          <h1>{tournamentDisplayName(tournament.name, tournament.starts_at)}</h1>
-          {tournament.location && <p>{tournament.location}</p>}
-          {!tab && <div className="bc-hero-tags">{tournament.disciplines.map(discipline => <span key={discipline.discipline}>{(disciplineLabels[discipline.discipline] ? tr(disciplineLabels[discipline.discipline]) : discipline.discipline)}</span>)}</div>}
-        </div>
-        <div className="bc-hero-emblem" aria-hidden="true">⚔</div>
-      </header>
+    <main className="bc-page">
+      <Link className="bc-back-link" to={routes.tournaments}>← {tr("backToTournaments")}</Link>
+      <BracketHero tournament={tournament} eyebrow={tr("tournament")} compact={!!tab}>
+        {!tab && <div className="bc-hero-tags">{tournament.disciplines.map(discipline => <span key={discipline.discipline}>{(disciplineLabels[discipline.discipline] ? tr(disciplineLabels[discipline.discipline]) : discipline.discipline)}</span>)}</div>}
+      </BracketHero>
       {!tab ? (
         <TournamentOverview
           t={tournament}
           account={account}
           viewerKey={viewerKey}
           canManage={canManage}
+          renderCover={renderCover}
           onOpen={view => {
             if (view === "manage") {
               if (!canManage) return;
@@ -273,39 +236,29 @@ function TournamentBracketOverview({
           <div className="bc-row bc-section-heading">
             <div className="bc-heading-group">
               <span className="bc-kicker">{tr("bracketTitle")}</span>
-              <h2>{admin ? tr("manageMatches") : tr(bracketAreas.find(area => area.id === tab)?.title ?? "")}</h2>
+              <h2>{tr(bracketAreas.find(area => area.id === tab)?.title ?? "")}</h2>
             </div>
-            {admin ? <Link to={routes.tournamentHref(id)}>{tr("viewPublicPage")}</Link> : <button type="button" onClick={() => choose(undefined, current)}>{tr("tournamentOverview")}</button>}
+            <button type="button" onClick={() => choose(undefined, current)}>{tr("tournamentOverview")}</button>
           </div>
           {!current ? (
             <section className="bc-panel">
               <p>{tr("disciplinesHaveNotBeenConfiguredYet")}</p>
-              {admin && <Link to={backPath}>{tr("configureTournament")}</Link>}
             </section>
           ) : (
             <>
-              <div className="bc-discipline">
-                <label>
-                  <span>{tr("discipline")}</span>
-                  <select value={current} onChange={event => choose(tab, event.target.value)}>
-                    {tournament.disciplines.map(discipline => <option value={discipline.discipline} key={discipline.discipline}>{(disciplineLabels[discipline.discipline] ? tr(disciplineLabels[discipline.discipline]) : discipline.discipline)}</option>)}
-                  </select>
-                </label>
-                {admin && <span className="bc-chip">{tr("administratorMode")}</span>}
-              </div>
-              <BracketPanel key={`${id}-${current}-${tab}-${viewerKey}`} id={id} discipline={current} admin={admin} viewerKey={viewerKey} tab={tab} />
+              <DisciplinePicker disciplines={tournament.disciplines} current={current} onChange={discipline => choose(tab, discipline)} />
+              <BracketPanel key={`${id}-${current}-${tab}-${viewerKey}`} id={id} discipline={current} viewerKey={viewerKey} tab={tab} />
             </>
           )}
         </>
       )}
-    </Container>
+    </main>
   );
 }
 
-export function TournamentBracket(props: { id: number; admin?: string; account?: string; viewerKey: string; canManage?: boolean; matchId?: number }) {
+export function TournamentBracket(props: { id: number; account?: string; viewerKey: string; canManage?: boolean; matchId?: number; renderCover?: (tournament: Overview) => ReactNode }) {
   if (props.matchId === undefined) return <TournamentBracketOverview {...props} />;
-  const Container = props.admin ? "section" : "main";
-  return <Container className={`bc-page${props.admin ? " bc-staff-page" : ""} bc-match-screen`}>
-    <TournamentMatch id={props.id} matchId={props.matchId} admin={props.admin} viewerKey={props.viewerKey} />
-  </Container>;
+  return <main className="bc-page bc-match-screen">
+    <TournamentMatch id={props.id} matchId={props.matchId} viewerKey={props.viewerKey} />
+  </main>;
 }

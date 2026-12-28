@@ -7,6 +7,8 @@ import AppRouter from "@/app/router";
 import { LanguageProvider } from "@/components/language-provider";
 import * as bracketApi from "@/features/brackets/api/bracket";
 import * as matchesApi from "@/features/brackets/api/matches";
+import * as staffBracketApi from "@/features/brackets/staff/api/bracket";
+import * as staffMatchesApi from "@/features/brackets/staff/api/matches";
 import { BracketRequestError } from "@/features/brackets/api/request";
 import type { Bracket, Match } from "@/features/brackets/api/schemas";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
@@ -43,7 +45,10 @@ beforeEach(() => {
   window.localStorage.setItem("registrationLanguage", "en");
   vi.spyOn(bracketApi, "getOverview").mockResolvedValue({ id: 1, name: "Event", description: null, location: null, starts_at: "2027-01-01", disciplines: [{ discipline: "longsword", points: data.state.points }] });
   vi.spyOn(bracketApi, "getBracket").mockResolvedValue(data);
-  vi.spyOn(matchesApi, "getMatch").mockImplementation(async () => ({ revision: data.revision, discipline: "longsword", phase: "qualification", round: data.state.qualification[0], match, participants: data.state.participants, penalties: [], points: data.state.points, time_limit: 180 }));
+  vi.spyOn(staffBracketApi, "getStaffBracket").mockResolvedValue(data);
+  const readMatch = async () => ({ revision: data.revision, discipline: "longsword", phase: "qualification" as const, round: data.state.qualification[0], match, participants: data.state.participants, penalties: [], points: data.state.points, time_limit: 180 });
+  vi.spyOn(matchesApi, "getMatch").mockImplementation(readMatch);
+  vi.spyOn(staffMatchesApi, "getStaffMatch").mockImplementation(readMatch);
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); window.localStorage.clear(); });
 
@@ -65,14 +70,14 @@ it("loads a direct staff match URL with scoring controls", async () => {
   open("/staff/tournaments/1/brackets/matches/91", "admin");
   expect(await screen.findByRole("heading", { name: / × / })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Start match" })).toBeInTheDocument();
-  expect(matchesApi.getMatch).toHaveBeenCalledWith(1, 91, expect.anything(), "account");
+  expect(staffMatchesApi.getStaffMatch).toHaveBeenCalledWith(1, 91, "account", expect.anything());
 });
 
 it("loads a direct public match URL without management controls", async () => {
   open("/tournaments/1/matches/91");
   expect(await screen.findByRole("heading", { name: / × / })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Start match" })).not.toBeInTheDocument();
-  expect(matchesApi.getMatch).toHaveBeenCalledWith(1, 91, expect.anything(), undefined);
+  expect(matchesApi.getMatch).toHaveBeenCalledWith(1, 91, expect.anything());
 });
 
 it("selects the discipline from a direct match link instead of the first configured discipline", async () => {
@@ -83,10 +88,10 @@ it("selects the discipline from a direct match link instead of the first configu
       { discipline: "sabre", points: data.state.points },
     ],
   });
-  vi.mocked(matchesApi.getMatch).mockImplementation(async () => ({ revision: 1, discipline: "sabre", phase: "qualification", round: data.state.qualification[0], match, participants: data.state.participants, penalties: [], points: data.state.points, time_limit: 180 }));
+  vi.mocked(matchesApi.getMatch).mockImplementation(async () => ({ revision: 1, discipline: "sabre", phase: "qualification" as const, round: data.state.qualification[0], match, participants: data.state.participants, penalties: [], points: data.state.points, time_limit: 180 }));
   open("/tournaments/1/matches/91");
   expect(await screen.findByRole("heading", { name: / × / })).toBeInTheDocument();
-  expect(matchesApi.getMatch).toHaveBeenCalledWith(1, 91, expect.anything(), undefined);
+  expect(matchesApi.getMatch).toHaveBeenCalledWith(1, 91, expect.anything());
 });
 
 it("does not interpret the legacy modality parameter on a direct match link", async () => {
@@ -99,7 +104,7 @@ it("does not interpret the legacy modality parameter on a direct match link", as
   });
   open("/tournaments/1/matches/91?modality=sabre");
   expect(await screen.findByRole("heading", { name: / × / })).toBeInTheDocument();
-  expect(matchesApi.getMatch).toHaveBeenCalledWith(1, 91, expect.anything(), undefined);
+  expect(matchesApi.getMatch).toHaveBeenCalledWith(1, 91, expect.anything());
 });
 
 it("shows an unavailable state for a match absent from the selected bracket", async () => {
@@ -112,6 +117,7 @@ it("shows an unavailable state for a match absent from the selected bracket", as
 it("denies a nonstaff account access to staff match details", async () => {
   open("/staff/tournaments/1/brackets/matches/91", "member");
   expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(staffMatchesApi.getStaffMatch).not.toHaveBeenCalled();
   expect(matchesApi.getMatch).not.toHaveBeenCalled();
 });
 
@@ -136,8 +142,8 @@ it.each(["finals", "qualification_ties", "final_ties", "tag_ties"] as const)("lo
 it("retains a failed automatic save and uses the accepted revision for the next exchange", async () => {
   const startedMatch = { ...match, started_at: new Date().toISOString() };
   const current = { ...data, state: { ...data.state, qualification: [{ ...data.state.qualification[0], matches: [startedMatch] }] } };
-  vi.mocked(matchesApi.getMatch).mockResolvedValue({ revision: 1, discipline: "longsword", phase: "qualification", round: current.state.qualification[0], match: startedMatch, participants: data.state.participants, penalties: [], points: data.state.points, time_limit: 180 });
-  const save = vi.spyOn(matchesApi, "saveMatchResult")
+  vi.mocked(staffMatchesApi.getStaffMatch).mockResolvedValue({ revision: 1, discipline: "longsword", phase: "qualification", round: current.state.qualification[0], match: startedMatch, participants: data.state.participants, penalties: [], points: data.state.points, time_limit: 180 });
+  const save = vi.spyOn(staffMatchesApi, "saveMatchResult")
     .mockRejectedValueOnce(new BracketRequestError(undefined, 500))
     .mockImplementation(async (_scope, result) => ({ revision: 2, discipline: "longsword", phase: "qualification", round: current.state.qualification[0], match: { ...startedMatch, exchanges: result.exchanges, score_a: 3 }, participants: data.state.participants, penalties: [], points: data.state.points, time_limit: 180 }));
   open("/staff/tournaments/1/brackets/matches/91", "admin");
@@ -171,7 +177,7 @@ it.each([
 
 it("keeps the live score and clock in the header while hiding main navigation", async () => {
   const startedMatch = { ...match, started_at: new Date().toISOString() };
-  vi.mocked(matchesApi.getMatch).mockResolvedValue({ revision: 1, discipline: "longsword", phase: "qualification", round: { ...data.state.qualification[0], matches: [startedMatch] }, match: startedMatch, participants: data.state.participants, penalties: [], points: data.state.points, time_limit: 180 });
+  vi.mocked(staffMatchesApi.getStaffMatch).mockResolvedValue({ revision: 1, discipline: "longsword", phase: "qualification", round: { ...data.state.qualification[0], matches: [startedMatch] }, match: startedMatch, participants: data.state.participants, penalties: [], points: data.state.points, time_limit: 180 });
   open("/staff/tournaments/1/brackets/matches/91", "admin");
   const heading = await screen.findByRole("heading", { name: "Ana × Bia" });
   const header = heading.closest("header")!;
@@ -182,7 +188,7 @@ it("keeps the live score and clock in the header while hiding main navigation", 
   expect(screen.getByLabelText("Preferences and account")).toBeInTheDocument();
   fireEvent.click(screen.getByText("Match video", { selector: "summary" }));
   expect(screen.getByRole("checkbox", { name: "Publication of the video is authorized." })).toBeChecked();
-  vi.spyOn(matchesApi, "saveMatchResult").mockImplementation(async () => new Promise(() => {}));
+  vi.spyOn(staffMatchesApi, "saveMatchResult").mockImplementation(async () => new Promise(() => {}));
   fireEvent.click(screen.getAllByRole("button", { name: "Head +3" })[0]);
   expect(within(header).getByRole("status", { name: "Match score" })).toHaveTextContent("3:0");
   expect(screen.getByText("Saving…", { exact: true })).toBeInTheDocument();

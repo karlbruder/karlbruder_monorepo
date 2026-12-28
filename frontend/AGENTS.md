@@ -50,6 +50,7 @@ Local state belongs with the component's job. Pass specific values and callbacks
 | `src/app/router.tsx` | URL-to-route mapping |
 | `src/routes.ts` | Application route inventory used by the router, route screens, features, and shared UI |
 | `src/app/routes/` | Screen composition, URL inputs, navigation, and route layouts |
+| `src/app/routes/staff/` | The same for staff screens. Screens for guests and athletes stay outside it |
 | `src/features/<name>/` | One product area, such as `auth` or `tournament` |
 | `src/components/` | Shared UI, without atoms/molecules/organisms categories |
 | `src/hooks/` | Shared hooks |
@@ -72,8 +73,26 @@ Inside a feature, use only the needed folders below. Create a folder with its fi
 | `utils/` | Plain functions only |
 | `components/` | UI only |
 | `assets/` | Images and other static feature files |
+| `staff/` | The feature's staff-only code, with its own `api/`, `components/`, `hooks/`, `types/` and `utils/` |
 
 Do not put hooks, stores, or request functions in `components/` or `utils/`.
+
+### Staff code
+
+Keep code that only staff use in `features/<name>/staff/`. It is the one extra folder level a feature may have. Code that guests or athletes also use stays outside it.
+
+| Code | May import `staff/` of the same feature |
+| --- | --- |
+| Inside `staff/` | Yes, and it may import the rest of its feature |
+| The rest of the feature | No |
+| Routes in `src/app/routes/staff/` | Yes |
+| Other routes | No |
+
+`messaging`, `products` and `staff-accounts` are staff screens as a whole. They have no `staff/` folder, and only staff routes import them. Add a new staff-only feature to the list in `eslint.config.js`.
+
+When a screen differs between staff and the audience, write two components that share the common pieces. Do not give a shared component a `staff`, `admin` or `showX` flag for staff content. Let staff code pass the content in, through a prop or a render function. For example, `staff/components/round-arena-matches.tsx` passes judges and club warnings into `components/round-arena-matches.tsx`.
+
+A stylesheet must not rely on the order in which routes import it.
 
 ### Where types live
 
@@ -102,6 +121,8 @@ Shared modules may be imported by features. Features may be imported by applicat
 - Move code into a shared folder when multiple features need it. Keep feature-specific code with its feature.
 - A route composes features. For example, it can read auth state and pass values or an auth component to tournament UI. Tournament code must not import auth hooks. Do not move auth code into shared folders to evade this boundary.
 - Production code must not import `src/testing`.
+
+The staff boundary applies to shipped code. A test may cover the public and staff screens together.
 
 Preserve the `import/no-restricted-paths` enforcement in `eslint.config.js`. When changing a boundary rule, verify a forbidden import and a permitted import. Do not disable enforcement to make a move pass.
 

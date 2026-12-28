@@ -9,24 +9,25 @@ import PasswordRecoveryRoute from "@/app/routes/auth/password-recovery-route";
 import ResetPasswordRoute from "@/app/routes/auth/reset-password-route";
 import SignInRoute from "@/app/routes/auth/sign-in-route";
 import SignUpRoute from "@/app/routes/auth/sign-up-route";
-import BracketsCreateRoute from "@/app/routes/brackets-create-route";
+import TournamentCreateRoute from "@/app/routes/staff/tournament-create-route";
 import HomeRoute from "@/app/routes/home-route";
 import { LegalDocumentRoute } from "@/app/routes/legal-document-route";
-import { StaffAccountsRoute } from "@/app/routes/staff-accounts-route";
-import { StaffCatalogRoute } from "@/app/routes/staff-catalog-route";
-import TournamentBracketRoute, { StaffTournamentBracketRoute } from "@/app/routes/tournament/tournament-bracket-route";
-import BracketsRoute from "@/app/routes/tournament/brackets-route";
-import { PaymentReviewRoute } from "@/app/routes/tournament/payment-review-route";
+import { StaffAccountsRoute } from "@/app/routes/staff/staff-accounts-route";
+import { StaffCatalogRoute } from "@/app/routes/staff/staff-catalog-route";
+import TournamentBracketRoute from "@/app/routes/tournament/tournament-bracket-route";
+import { StaffTournamentBracketRoute } from "@/app/routes/staff/staff-tournament-bracket-route";
+import TournamentCatalogRoute from "@/app/routes/tournament/tournament-catalog-route";
+import { PaymentReviewRoute } from "@/app/routes/staff/payment-review-route";
 import { PersonalRegistrationsRoute } from "@/app/routes/tournament/personal-registrations-route";
-import { RegistrationRefundRoute } from "@/app/routes/tournament/registration-refund-route";
+import { RegistrationRefundRoute } from "@/app/routes/staff/registration-refund-route";
 import RegistrationRoute, { LegacyRegistrationRedirect } from "@/app/routes/tournament/registration-route";
-import { RegistrationUpgradeQueueRoute } from "@/app/routes/tournament/registration-upgrade-queue-route";
-import { StaffAthletesRoute } from "@/app/routes/tournament/staff-athletes-route";
-import { StaffLayout } from "@/app/routes/tournament/staff-layout";
-import { StaffMessagingRoute } from "@/app/routes/tournament/staff-messaging-route";
-import { StaffTournamentDetailRoute } from "@/app/routes/tournament/staff-tournament-detail-route";
-import { StaffTournamentListRoute } from "@/app/routes/tournament/staff-tournament-list-route";
-import { StaffWaitlistRoute } from "@/app/routes/tournament/staff-waitlist-route";
+import { RegistrationUpgradeQueueRoute } from "@/app/routes/staff/registration-upgrade-queue-route";
+import { StaffAthletesRoute } from "@/app/routes/staff/staff-athletes-route";
+import { StaffLayout } from "@/app/routes/staff/staff-layout";
+import { StaffMessagingRoute } from "@/app/routes/staff/staff-messaging-route";
+import { StaffTournamentDetailRoute } from "@/app/routes/staff/staff-tournament-detail-route";
+import { StaffTournamentListRoute } from "@/app/routes/staff/staff-tournament-list-route";
+import { StaffWaitlistRoute } from "@/app/routes/staff/staff-waitlist-route";
 import { routes } from "@/routes";
 
 const AppRoutes = isInitialized()
@@ -43,7 +44,7 @@ export default function AppRouter() {
 
         <Route
           path={routes.tournaments}
-          element={<BracketsRoute />}
+          element={<TournamentCatalogRoute />}
         />
 
         <Route
@@ -131,7 +132,7 @@ export default function AppRouter() {
 
             <Route
               path={routes.staffTournamentAdd}
-              element={<BracketsCreateRoute />}
+              element={<TournamentCreateRoute />}
             />
 
             {/* Tournament administration */}

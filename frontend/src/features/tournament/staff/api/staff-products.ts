@@ -1,0 +1,40 @@
+import { apiFetch } from "@/lib/api-client";
+import { StaffTournamentError } from "@/features/tournament/staff/api/staff-tournaments";
+import { formatBrlAmount, isValidBrlAmount, normalizeBrlAmount } from "@/utils/brl-amount";
+import type { StaffProduct, ProductDraft, OfferingSelection } from "@/features/tournament/api/schemas";
+
+async function request<T>(userId: string, path: string, init: RequestInit = {}): Promise<T> {
+  const response = await apiFetch(`${path}`, {
+    ...init,
+    headers: { ...(init.body ? { "Content-Type": "application/json" } : {}), ...init.headers },
+  }, { authentication: "required", expectedAccountId: userId });
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null);
+    throw new StaffTournamentError(response.status, body && typeof body === "object" && "detail" in body ? body.detail : null);
+  }
+  return response.json();
+}
+
+export function listStaffProducts(userId: string, tournamentId?: string, signal?: AbortSignal) {
+  const path = tournamentId ? `/staff/tournaments/${encodeURIComponent(tournamentId)}/products` : "/staff/tournaments/products";
+  return request<StaffProduct[]>(userId, path, { signal });
+}
+
+export function addTournamentProducts(userId: string, tournamentId: string, selection: OfferingSelection) {
+  return request<StaffProduct[]>(userId, `/staff/tournaments/${encodeURIComponent(tournamentId)}/products`, { method: "POST", body: JSON.stringify(selection) });
+}
+
+export function changeOfferingCapacity(userId: string, tournamentId: string, offeringId: number, consumesCapacity: boolean) {
+  return request(userId, `/staff/tournaments/${encodeURIComponent(tournamentId)}/products/${offeringId}`, { method: "PATCH", body: JSON.stringify({ consumes_capacity: consumesCapacity }) });
+}
+
+export function validProductDraft(draft: ProductDraft): boolean {
+  return !!draft.name.trim() && draft.name.trim().length <= 255 && !!draft.description.trim()
+    && isValidBrlAmount(draft.amount);
+}
+export function normalizedDraft(draft: ProductDraft): ProductDraft {
+  return { name: draft.name.trim(), description: draft.description.trim(), amount: normalizeBrlAmount(draft.amount), consumes_capacity: draft.consumes_capacity ?? true };
+}
+export function formatProductPrice(amount: StaffProduct["amount"], locale: string, unavailableLabel: string): string {
+  return formatBrlAmount(amount, locale, unavailableLabel);
+}

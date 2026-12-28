@@ -1,0 +1,86 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Bracket, Phase } from "@/features/brackets/api/schemas";
+import { bracketQueryKey } from "@/features/brackets/hooks/use-bracket";
+import * as bracketApi from "@/features/brackets/staff/api/bracket";
+import * as competitorsApi from "@/features/brackets/staff/api/competitors";
+import * as penaltiesApi from "@/features/brackets/staff/api/penalties";
+import type { BracketScope } from "@/features/brackets/staff/api/request";
+import * as roundsApi from "@/features/brackets/staff/api/rounds";
+import type { ManualCompetitor } from "@/features/brackets/staff/api/schemas";
+import type { PenaltyActions } from "@/features/brackets/staff/types/penalty-actions";
+
+export function useStaffBracket(id: number, discipline: string, viewerKey: string, admin: string) {
+  return useQuery({
+    queryKey: bracketQueryKey(id, discipline, viewerKey, true),
+    queryFn: ({ signal }) => bracketApi.getStaffBracket(id, discipline, admin, signal),
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Runs one staff change against the cached revision and stores the returned bracket. */
+function useBracketWrite(id: number, discipline: string, viewerKey: string, admin: string) {
+  const client = useQueryClient();
+  const key = bracketQueryKey(id, discipline, viewerKey, true);
+  return useMutation({
+    onMutate: async () => {
+      await client.cancelQueries({ queryKey: key, exact: true });
+    },
+    mutationFn: (change: (scope: BracketScope) => Promise<Bracket>) => {
+      const current = client.getQueryData<Bracket>(key);
+      if (!current) throw new Error("unauthorizedOrUnavailable");
+      return change({ id, discipline, account: admin, revision: current.revision });
+    },
+    onSuccess: (data) => {
+      client.setQueryData(key, data);
+      void client.invalidateQueries({
+        queryKey: ["bracket", id, discipline],
+        predicate: (query) => query.queryKey[3] !== viewerKey || query.queryKey[4] !== "staff",
+      });
+    },
+    onError: () => {
+      void client.invalidateQueries({ queryKey: key, exact: true });
+    },
+  });
+}
+
+type ArenaBody<T extends (...args: never[]) => unknown> = Parameters<T>[1];
+
+export function useBracketActions(id: number, discipline: string, viewerKey: string, admin: string) {
+  const { mutateAsync: run, isPending, isError, error } = useBracketWrite(id, discipline, viewerKey, admin);
+  const actions = {
+    addCompetitor: (competitor: ManualCompetitor) => run(scope => competitorsApi.addCompetitor(scope, competitor)),
+    addCompetitors: (competitors: ManualCompetitor[]) => run(scope => competitorsApi.addCompetitors(scope, competitors)),
+    importRegistrations: (registrationIds: number[], passIds: number[]) =>
+      run(scope => competitorsApi.importRegistrations(scope, registrationIds, passIds)),
+    setCompetitorActive: (competitorId: number, active: boolean) =>
+      run(scope => competitorsApi.setCompetitorActive(scope, competitorId, active)),
+    setRoundCount: (count: number | null) => run(scope => bracketApi.setRoundCount(scope, count)),
+    finishQualification: () => run(scope => bracketApi.finishQualification(scope, true)),
+    generateRound: (body: ArenaBody<typeof bracketApi.generateRound>) => run(scope => bracketApi.generateRound(scope, body)),
+    generateFinals: (body: ArenaBody<typeof bracketApi.generateFinals>) => run(scope => bracketApi.generateFinals(scope, body)),
+    generateTieBreaks: (body: ArenaBody<typeof bracketApi.generateTieBreaks>) =>
+      run(scope => bracketApi.generateTieBreaks(scope, body)),
+    resolveTieBreak: (tieBreakId: number, competitorIds: number[]) =>
+      run(scope => bracketApi.resolveTieBreak(scope, tieBreakId, competitorIds)),
+    publishResults: (resolvedIds?: number[]) => run(scope => bracketApi.publishResults(scope, resolvedIds)),
+    invalidatePhase: (phase: Phase) => run(scope => bracketApi.invalidatePhase(scope, phase)),
+    editPairings: (roundId: number, body: Parameters<typeof roundsApi.editPairings>[2]) =>
+      run(scope => roundsApi.editPairings(scope, roundId, body)),
+    publishRound: (roundId: number) => run(scope => roundsApi.publishRound(scope, roundId)),
+    closeRound: (roundId: number) => run(scope => roundsApi.closeRound(scope, roundId)),
+  };
+  return { actions, isPending, isError, error };
+}
+
+export type BracketActions = ReturnType<typeof useBracketActions>["actions"];
+
+export function usePenaltyActions(id: number, discipline: string, viewerKey: string, admin: string) {
+  const { mutateAsync: run, isPending, isError, error } = useBracketWrite(id, discipline, viewerKey, admin);
+  const actions: PenaltyActions = {
+    create: body => run(scope => penaltiesApi.createOutsidePenalty(scope, body)),
+    update: (penaltyId, body) => run(scope => penaltiesApi.updatePenalty(scope, penaltyId, body)),
+    remove: penaltyId => run(scope => penaltiesApi.deletePenalty(scope, penaltyId)),
+  };
+  return { actions, isPending, isError, error };
+}

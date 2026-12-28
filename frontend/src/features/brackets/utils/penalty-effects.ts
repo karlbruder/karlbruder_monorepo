@@ -12,30 +12,6 @@ export function yellowDeduction(penalties: Penalty[] | undefined, matchId: numbe
     .reduce((total, penalty) => total + (penalty.deduction ?? 0), 0);
 }
 
-export function redDeductionForMatch(penalties: Penalty[] | undefined, matchId: number, competitorId: number) {
-  return matchPenalties(penalties, matchId)
-    .filter(penalty => penalty.color === "red" && penalty.competitor_id === competitorId)
-    .reduce((total, penalty) => total + (penalty.deduction ?? 0), 0);
-}
-
-export function outsideRedDeduction(
-  penalties: Penalty[] | undefined,
-  phaseIds: Partial<Record<Phase, number>> | undefined,
-  phase: Phase,
-  competitorId: number,
-) {
-  const phaseId = phaseIds?.[phase];
-  if (phaseId == null) return 0;
-  return (penalties ?? [])
-    .filter(penalty =>
-      penalty.color === "red"
-      && penalty.competitor_id === competitorId
-      && penalty.match_id == null
-      && penalty.phase_id === phaseId,
-    )
-    .reduce((total, penalty) => total + (penalty.deduction ?? 0), 0);
-}
-
 export function interruptingCompetitorIds(penalties: Penalty[] | undefined, match: Pick<Match, "id" | "a" | "b">) {
   return new Set(
     matchPenalties(penalties, match.id)

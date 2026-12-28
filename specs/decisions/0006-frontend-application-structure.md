@@ -1,7 +1,7 @@
 # 0006: Frontend application structure
 
 **Created**: 2026-11-01
-**Last updated**: 2026-12-21
+**Last updated**: 2026-12-28
 
 | Field | Value |
 | --- | --- |
@@ -49,6 +49,14 @@ The structure was compared with Bulletproof React's current Vite example and the
 Contexts follow the owner of their state. Auth remains in the auth feature, even though its provider is mounted application-wide. Language state is shared. The application provider composes these scopes rather than combining unrelated state in a generic context.
 
 Internal refactoring must assess responsibilities as well as filenames. Small local helpers can stay local. Extract distinct behavior and useful UI units. Shared abstractions require demonstrated use, and libraries still require an actual problem. The no-barrel policy remains intentional even though the AdeptDev examples include barrels.
+
+## Staff code boundary on 28 December 2026
+
+Staff and audience screens had grown inside the same components, switched by an `admin` flag. Staff-only code now lives in `features/<name>/staff/`, and staff screens in `app/routes/staff/`. Staff code may import the rest of its feature. Nothing else may import staff code, except staff routes.
+
+Sibling features such as `staff-brackets` were considered. They would have needed an exception to the rule that a feature does not import another feature. A folder inside the feature keeps that rule.
+
+ESLint enforces the boundary for shipped code. The working rules are in [frontend/AGENTS.md](../../frontend/AGENTS.md#staff-code).
 
 ## References
 

@@ -66,7 +66,6 @@
 .bc-page .bc-publish-control { display: grid; gap: 6px; }
 .bc-page .bc-publish-control > span { width: fit-content; }
 .bc-page .bc-publish-control > span:focus-visible { outline: 2px solid #c48a53; outline-offset: 3px; }
-.bc-page .bc-penalty-help { margin: 12px 0; line-height: 1.5; }
 .bc-page .bc-penalty-athletes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
 .bc-page .bc-penalty-athlete { display: grid; align-content: start; gap: 10px; padding: 14px; border: 1px solid var(--bc-line); border-radius: 9px; background: var(--bc-bg); }
 .bc-page .bc-penalty-athlete > strong { overflow-wrap: anywhere; }
@@ -148,8 +147,8 @@
 .bc-page .bc-detail .bc-edit.bc-detail-section,.bc-page .bc-detail .bc-match-finish {border-left:0;border-right:0;border-bottom:0;padding-left:0;padding-right:0}
 .bc-page .bc-detail > .bc-match-finish {grid-column:1;grid-row:2;margin:0;padding:12px 0 0;border:0;border-top:1px solid var(--bc-line);background:var(--bc-surface)}
 .bc-page .bc-detail-logs {grid-column:2;grid-row:1 / span 2;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:14px;min-width:0;min-height:0;overflow:hidden}
-.bc-page .bc-log-pane,.bc-page .bc-penalties-log {display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
-.bc-page .bc-detail-logs .bc-exchange-log,.bc-page .bc-penalty-log {max-height:none;flex:1 1 auto;min-height:0;overflow:auto;border:1px solid var(--bc-line);border-radius:8px}
+.bc-page .bc-log-pane {display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+.bc-page .bc-detail-logs .bc-exchange-log {max-height:none;flex:1 1 auto;min-height:0;overflow:auto;border:1px solid var(--bc-line);border-radius:8px}
 .bc-page .bc-penalty-log-row > strong {white-space:nowrap;min-width:max-content}
 .bc-page .bc-penalty-deduction-edit {display:flex;gap:4px;justify-content:flex-end}
 .bc-page .bc-penalty-deduction-edit button {min-width:40px;min-height:32px;padding:4px 8px;font-size:.85rem;font-weight:700}
@@ -183,7 +182,7 @@
 [data-theme=dark] .bc-page .bc-log-a,.dark .bc-page .bc-log-a {color:#ff9ea9}
 [data-theme=dark] .bc-page .bc-log-b,.dark .bc-page .bc-log-b {color:#90e0b1}
 @media(max-width:800px){.bc-page .bc-home-grid{grid-template-columns:1fr}.bc-page .bc-home-actions{position:static;grid-row:1}.bc-page .bc-home-actions h2{margin-top:6px}}
-@media(max-width:960px){.bc-page .edit-dialog:has(.bc-detail){height:auto;overflow:auto}.bc-page .bc-detail{display:flex;flex-direction:column;flex:none;min-height:auto;overflow:visible}.bc-page .bc-detail-workstation{display:flex;flex-direction:column;gap:20px;flex:none;min-height:auto}.bc-page .bc-detail-commands{min-height:auto;overflow:visible}.bc-page .bc-detail-commands-body{overflow:visible}.bc-page .bc-detail-logs{grid-template-rows:auto auto;min-height:auto;overflow:visible}.bc-page .bc-log-pane,.bc-page .bc-penalties-log{overflow:visible}.bc-page .bc-detail-logs .bc-exchange-log,.bc-page .bc-penalty-log{max-height:300px}.bc-page .bc-detail > .bc-match-finish{position:sticky;bottom:0;z-index:2;padding:12px 0;background:var(--bc-surface)}}
+@media(max-width:960px){.bc-page .edit-dialog:has(.bc-detail){height:auto;overflow:auto}.bc-page .bc-detail{display:flex;flex-direction:column;flex:none;min-height:auto;overflow:visible}.bc-page .bc-detail-workstation{display:flex;flex-direction:column;gap:20px;flex:none;min-height:auto}.bc-page .bc-detail-commands{min-height:auto;overflow:visible}.bc-page .bc-detail-commands-body{overflow:visible}.bc-page .bc-detail-logs{grid-template-rows:auto auto;min-height:auto;overflow:visible}.bc-page .bc-log-pane{overflow:visible}.bc-page .bc-detail-logs .bc-exchange-log{max-height:300px}.bc-page .bc-detail > .bc-match-finish{position:sticky;bottom:0;z-index:2;padding:12px 0;background:var(--bc-surface)}}
 @media(max-width:600px){.bc-page .bc-quick-buttons{grid-template-columns:1fr}.bc-page .bc-quick-side{padding:8px}.bc-page .bc-log-row{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 25px;gap:6px}.bc-page .bc-log-row.bc-penalty-log-row{grid-template-columns:18px minmax(0,.8fr) minmax(0,1fr) auto auto}.bc-page .bc-time-field{grid-column:2/4;display:flex;align-items:center}.bc-page .bc-log-row .bc-remove{grid-column:4/5;width:28px;min-width:28px;padding:0;border:0;background:transparent}.bc-page .bc-editor .bc-actions button{flex:1 1 100%}.bc-page .bc-match-finish .bc-actions button{flex:none}.bc-page .bc-section-heading h2{width:100%}.bc-page .bc-penalty-choice-row,.bc-page .bc-absence-actions{grid-template-columns:1fr}.bc-page .bc-absence-actions button:last-child{grid-column:auto}}
 
 .bc-page .bc-participant-filter {padding:12px 14px 6px}
@@ -527,10 +526,8 @@
 .bc-page .bc-match-page > header{flex-shrink:0;padding-bottom:10px;border-bottom:1px solid var(--bc-line)}
 .bc-page .bc-match-page .bc-detail-logs{display:block;overflow:auto;scrollbar-gutter:stable}
 .bc-page .bc-match-page .bc-detail-commands-body{scrollbar-gutter:stable}
-.bc-page .bc-match-page .bc-log-pane,
-.bc-page .bc-match-page .bc-penalties-log{overflow:visible}
-.bc-page .bc-match-page .bc-exchange-log,
-.bc-page .bc-match-page .bc-penalty-log{flex:none;max-height:none;overflow:visible}
+.bc-page .bc-match-page .bc-log-pane{overflow:visible}
+.bc-page .bc-match-page .bc-exchange-log{flex:none;max-height:none;overflow:visible}
 @media(max-width:960px){
   .bc-page.bc-match-screen{padding:12px}
   .bc-page .bc-match-page .bc-detail{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable}
@@ -546,8 +543,7 @@
 .bc-page .bc-operation-log .bc-icon-button{flex:none;width:30px;min-width:30px;padding:5px}
 .bc-page .bc-operation-log .bc-card-icon{display:block}
 .bc-page .bc-operation-log .bc-log-note{display:block;overflow-wrap:anywhere;white-space:normal}
-.bc-page .bc-match-page .bc-table-wrap.bc-exchange-log,
-.bc-page .bc-match-page .bc-table-wrap.bc-penalty-log{overflow-x:auto}
+.bc-page .bc-match-page .bc-table-wrap.bc-exchange-log{overflow-x:auto}
 
 .bc-page .bc-exchange-edit{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 .bc-page .bc-exchange-edit .bc-time-field{grid-column:auto;display:grid;font-size:.9rem}

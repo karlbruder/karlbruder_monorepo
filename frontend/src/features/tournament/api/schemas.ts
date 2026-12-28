@@ -359,3 +359,14 @@ export type Waitlist = {
   disciplines: DisciplineCapacity[];
   registrations: StaffRegistrationSummary[];
 };
+
+export interface CatalogTournament {
+  id: number;
+  name: string;
+  starts_at: string;
+  ends_at: string | null;
+  location: string | null;
+  registration_opens_on: string | null;
+  registration_closes_on: string | null;
+  is_registration_closed: boolean;
+}

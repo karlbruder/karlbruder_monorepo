@@ -1,7 +1,7 @@
 # Implementation gaps
 
 **Created**: 2026-12-22
-**Last updated**: 2026-12-27
+**Last updated**: 2026-12-28
 
 This register groups gaps by topic. It compares the reviewed source at `cc19729` with the [requirements](../specs/README.md). When you pick a gap, recheck the code and tests, then link an existing issue or create one for that work. Remove the entry once the fix is verified.
 
@@ -13,12 +13,12 @@ Reviewed working-tree source on 2026-12-27 against [KBUI-043–049](../specs/des
 
 | Area and evidence | Observed gap | How to verify the change |
 | --- | --- | --- |
-| Shared shell: [application layout](../frontend/src/app/routes/application-layout.tsx), [header](../frontend/src/components/application-header.tsx), [staff layout](../frontend/src/app/routes/tournament/staff-layout.tsx) | Global and staff navigation are separate. No shared contextual shell exists. | One desktop sidebar and one mobile drawer share route-provided context and active states. KBUI-043/046/047. |
-| Administration: [staff layout](../frontend/src/app/routes/tournament/staff-layout.tsx) | Six guild-wide destinations use a horizontal row and a separate mobile list. | Reach each area from the sidebar or main-menu drawer. Preserve role visibility, direct URLs and guild-wide queue scope. KBUI-044/046. |
-| Staff tournament: [detail route](../frontend/src/app/routes/tournament/staff-tournament-detail-route.tsx), [router](../frontend/src/app/router.tsx) | Configuration, matches, athletes, communication and waitlist use scattered shortcuts without a shared tournament frame. Payment review opens the global queue. | Retain the tournament and current section across routes. Provide main-menu, catalog and public-page paths. Keep the payment queue clearly guild-wide. KBUI-044/047. |
+| Shared shell: [application layout](../frontend/src/app/routes/application-layout.tsx), [header](../frontend/src/components/application-header.tsx), [staff layout](../frontend/src/app/routes/staff/staff-layout.tsx) | Global and staff navigation are separate. No shared contextual shell exists. | One desktop sidebar and one mobile drawer share route-provided context and active states. KBUI-043/046/047. |
+| Administration: [staff layout](../frontend/src/app/routes/staff/staff-layout.tsx) | Six guild-wide destinations use a horizontal row and a separate mobile list. | Reach each area from the sidebar or main-menu drawer. Preserve role visibility, direct URLs and guild-wide queue scope. KBUI-044/046. |
+| Staff tournament: [detail route](../frontend/src/app/routes/staff/staff-tournament-detail-route.tsx), [router](../frontend/src/app/router.tsx) | Configuration, matches, athletes, communication and waitlist use scattered shortcuts without a shared tournament frame. Payment review opens the global queue. | Retain the tournament and current section across routes. Provide main-menu, catalog and public-page paths. Keep the payment queue clearly guild-wide. KBUI-044/047. |
 | Public tournament: [overview](../frontend/src/features/brackets/components/tournament-overview.tsx), [competition view](../frontend/src/features/brackets/components/tournament-bracket.tsx), [registration route](../frontend/src/app/routes/tournament/registration-route.tsx) | Large overview buttons, competition back controls and registration have no shared contextual frame. | Keep one tournament context through overview, registration and permitted competition views. Check sign-in return, internal events, release restrictions and public/staff transitions. KBUI-045/047. |
-| Mobile drawer: [header](../frontend/src/components/application-header.tsx), [staff layout](../frontend/src/app/routes/tournament/staff-layout.tsx) | Separate menus handle expanded state and Escape, but lack unified context, modal focus containment and an inert background. | Check one trigger, context switching, close, Escape, backdrop, platform Back and focus restoration. Verify PT/EN, both themes, large text, short screens and reduced motion. KBUI-046/048. |
-| Return context: [catalog hook](../frontend/src/features/brackets/hooks/use-tournament-catalog.ts), [competition view](../frontend/src/features/brackets/components/tournament-bracket.tsx), [match view](../frontend/src/features/brackets/components/tournament-match.tsx) | Catalog filters/page and selected round are local state. View/discipline use URLs. Match return uses history or a discipline-only fallback. Full restoration after remount or reload is unverified. | Check catalog return, section changes, match deep links and Back/Forward. Restore filters, page and phase/discipline/round. Retain form edits and focused match scoring. KBUI-049. |
+| Mobile drawer: [header](../frontend/src/components/application-header.tsx), [staff layout](../frontend/src/app/routes/staff/staff-layout.tsx) | Separate menus handle expanded state and Escape, but lack unified context, modal focus containment and an inert background. | Check one trigger, context switching, close, Escape, backdrop, platform Back and focus restoration. Verify PT/EN, both themes, large text, short screens and reduced motion. KBUI-046/048. |
+| Return context: [catalog hook](../frontend/src/features/tournament/hooks/use-tournament-catalog.ts), [competition view](../frontend/src/features/brackets/components/tournament-bracket.tsx), [match view](../frontend/src/features/brackets/components/tournament-match.tsx) | Catalog filters/page and selected round are local state. View/discipline use URLs. Match return uses history or a discipline-only fallback. Full restoration after remount or reload is unverified. | Check catalog return, section changes, match deep links and Back/Forward. Restore filters, page and phase/discipline/round. Retain form edits and focused match scoring. KBUI-049. |
 
 ## Registration and access
 
@@ -54,7 +54,7 @@ Use the [platform rules](../specs/tournaments/competition.md), [event exceptions
 [TC-031](../specs/tournaments/competition.md#swiss-pairings-and-club-preferences) requires a tournament-wide switch, on by default. The [bracket settings](../backend/app/tournaments/configuration/models/tournament_bracket_settings.py) and [staff form](../frontend/src/features/tournament/components/staff-bracket-settings.tsx) lack it. The engine already supports an explicit single-draw exception.
 
 - With the switch on, retain the warning and require an explicit decision if a repeat-free schedule cannot be established. Cancelling leaves the draw unchanged. Approving round four leaves the switch on and grants no permission for round five.
-- With it off, allow repeats without approval and still minimize them in generated draws. Check [manual edits](../frontend/src/features/brackets/components/swiss-pairing-editor.tsx) and generation across two disciplines, including a settings change and reload. Preserve published draws and independent club preferences. TC-AC-028/035.
+- With it off, allow repeats without approval and still minimize them in generated draws. Check [manual edits](../frontend/src/features/brackets/staff/components/swiss-pairing-editor.tsx) and generation across two disciplines, including a settings change and reload. Preserve published draws and independent club preferences. TC-AC-028/035.
 
 ### Monomachia 2027 regulation v3
 
@@ -71,7 +71,7 @@ Use the [test scenarios](../e2e/bracket-scenarios.md) to verify the remaining wo
 
 ### Match operation feedback
 
-These follow-ups reflect staff feedback reviewed against `0268a88`. Organizer clarification on 25 December requires separate Double, Afterblow, Inconclusive and Ringout buttons. Every recorded outcome consumes one exchange. This supersedes the earlier non-counting restart interpretation in the specifications. See the [match editor](../frontend/src/features/brackets/components/match-detail.tsx) and [round controls](../frontend/src/features/brackets/components/bracket-manage.tsx).
+These follow-ups reflect staff feedback reviewed against `0268a88`. Organizer clarification on 25 December requires separate Double, Afterblow, Inconclusive and Ringout buttons. Every recorded outcome consumes one exchange. This supersedes the earlier non-counting restart interpretation in the specifications. See the [match editor](../frontend/src/features/brackets/staff/components/match-detail.tsx) and [round controls](../frontend/src/features/brackets/staff/components/bracket-manage.tsx).
 
 | Area | Requested change | How to verify |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ These follow-ups reflect staff feedback reviewed against `0268a88`. Organizer cl
 
 ### Cards and interrupted matches
 
-Start with the [match editor](../frontend/src/features/brackets/components/match-detail.tsx), [accepted outcomes](../backend/app/tournaments/brackets/services/matches/changes.py), [roster changes](../backend/app/tournaments/brackets/services/roster/changes.py), [scoring](../backend/app/tournaments/brackets/services/matches/scoring.py), and [standings](../backend/app/tournaments/brackets/services/standings.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
+Start with the [match editor](../frontend/src/features/brackets/staff/components/match-detail.tsx), [accepted outcomes](../backend/app/tournaments/brackets/services/matches/changes.py), [roster changes](../backend/app/tournaments/brackets/services/roster/changes.py), [scoring](../backend/app/tournaments/brackets/services/matches/scoring.py), and [standings](../backend/app/tournaments/brackets/services/standings.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
 
 - **Withdrawal or injury.** A pre-match absence cannot represent a mid-match withdrawal. Record the withdrawal separately and keep the recorded score. MONO-015, MONO-AC-028.
 

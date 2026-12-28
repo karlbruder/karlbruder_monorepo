@@ -43,20 +43,6 @@ export type Penalty = {
   issued_by_user_id?: string | null;
   issued_at?: string | null;
 };
-export type PenaltyCreate = {
-  competitor_id: number;
-  color: PenaltyColor;
-  deduction?: number | null;
-  /** Only for cards issued outside a match. */
-  phase?: Phase | null;
-  reason?: string | null;
-  issued_at?: string | null;
-};
-export type PenaltyUpdate = {
-  deduction?: number | null;
-  reason?: string | null;
-  issued_at?: string | null;
-};
 export type Standing = Participant & {
   display_rank?: number | null;
   tie_needs_review?: boolean;
@@ -153,26 +139,6 @@ export type Bracket = {
   promotion_tied_ids?: number[];
   tie_break_can_generate?: Partial<Record<"final_ties" | "tag_ties", boolean>>;
 };
-export type ManualCompetitor = { name: string; club: string; experience?: number | null };
-export type ArenaSelection = { arena_numbers?: number[] };
-export type MatchResult = {
-  exchanges: Omit<MatchExchange, "points" | "number">[];
-  outcome: string;
-  confirmed: boolean;
-  video: string;
-  publication_authorized: boolean;
-};
-export type MatchVideo = { video: string; publication_authorized: boolean };
-export type Registration = {
-  id: number;
-  name: string;
-  club: string;
-  pass_id: number;
-  pass_name: string;
-  registration_status: string;
-  source_tournament_id: number;
-  source_tournament_name: string;
-};
 
 export type MatchDetails = {
   revision: number;
@@ -185,14 +151,3 @@ export type MatchDetails = {
   points: Discipline["points"];
   time_limit: number;
 };
-
-export interface Tournament {
-  id: number;
-  name: string;
-  starts_at: string;
-  ends_at: string | null;
-  location: string | null;
-  registration_opens_on: string | null;
-  registration_closes_on: string | null;
-  is_registration_closed: boolean;
-}
