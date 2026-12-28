@@ -1,9 +1,9 @@
 import { useParams } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
-import { StaffAthletesList } from "@/features/tournament/components/staff-athletes-list";
-import { StaffRegistrationDetail } from "@/features/tournament/components/staff-registration-detail";
+import { StaffAthletesList } from "@/features/tournament/staff/components/staff-athletes-list";
+import { StaffRegistrationDetail } from "@/features/tournament/staff/components/staff-registration-detail";
 import "@/features/tournament/components/tournament-registration.css";
-import "@/features/tournament/components/staff-registration-detail.css";
+import "@/features/tournament/staff/components/staff-registration-detail.css";
 
 export function StaffAthletesRoute() {
   const { tournamentId = "", registrationNumber } = useParams();

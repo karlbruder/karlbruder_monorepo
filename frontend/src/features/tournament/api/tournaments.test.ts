@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createRegistration, listOwnRegistrations } from "@/features/tournament/api/registrations";
-import { listPersonalRegistrations, listStaffRegistrations } from "@/features/tournament/api/staff-registrations";
+import { listPersonalRegistrations } from "@/features/tournament/api/personal-registrations";
+import { listStaffRegistrations } from "@/features/tournament/staff/api/staff-registrations";
 import { requestParentalConsentFormUploadUrl } from "@/features/tournament/api/parental-consent";
 import { uploadFileToPresignedUrl } from "@/features/tournament/api/presigned-upload";
 import type { RegistrationCreate } from "@/features/tournament/api/schemas";

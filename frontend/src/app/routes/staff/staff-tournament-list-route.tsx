@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useLanguage } from "@/hooks/use-language";
-import { useStaffTournaments } from "@/features/tournament/hooks/use-staff-tournaments";
+import { useStaffTournaments } from "@/features/tournament/staff/hooks/use-staff-tournaments";
 import { TournamentCover } from "@/features/tournament/components/tournament-cover";
 import { listTournamentStatuses } from "@/features/tournament/utils/list-tournament-statuses";
 import { StaffListIcon } from "@/app/routes/staff/staff-list-icon";

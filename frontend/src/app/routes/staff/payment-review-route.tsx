@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
-import { PaymentReviewQueue } from "@/features/tournament/components/payment-review-queue";
-import { PaymentReviewPanel } from "@/features/tournament/components/payment-review-panel";
-import "@/features/tournament/components/payment-reviews.css";
+import { PaymentReviewQueue } from "@/features/tournament/staff/components/payment-review-queue";
+import { PaymentReviewPanel } from "@/features/tournament/staff/components/payment-review-panel";
+import "@/features/tournament/staff/components/payment-reviews.css";
 import { routes } from "@/routes";
 
 export function PaymentReviewRoute() {

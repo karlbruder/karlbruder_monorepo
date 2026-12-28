@@ -9,7 +9,7 @@ import { StaffWaitlistRoute } from "@/app/routes/staff/staff-waitlist-route";
 const list = vi.hoisted(() => vi.fn());
 vi.mock("@/features/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { access_token: "token", user: { id: "user", app_metadata: { karlbruder_role: "regular_user" } } } }) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "en", locale: "en-US" }) }));
-vi.mock("@/features/tournament/api/waitlist", () => ({ getWaitlist: list, confirmWaitlist: vi.fn(), WaitlistError: class extends Error {} }));
+vi.mock("@/features/tournament/staff/api/waitlist", () => ({ getWaitlist: list, confirmWaitlist: vi.fn(), WaitlistError: class extends Error {} }));
 beforeEach(async () => { await i18n.changeLanguage("en"); });
 afterEach(cleanup);
 

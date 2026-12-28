@@ -37,20 +37,6 @@ it("retains entered data when the backend rejects a duplicate", async () => {
   expect(screen.getByLabelText("Número do documento *")).toHaveValue("DUPLICATE");
 });
 
-it("lets staff correct a cancelled registration without owner-only controls", async () => {
-  const request = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<{ ok: boolean }>>(async () => ({ ok: true }));
-  vi.stubGlobal("fetch", request);
-  await i18n.changeLanguage("en");
-  renderWithQuery(<RegistrationEdit staff user={session.user} tournament={tournament} registration={{ ...registration, registration_status: "cancelled" }} onBack={() => {}} onSaved={() => {}} />);
-  fireEvent.click(screen.getByText("Edit athlete details"));
-  expect(screen.queryByText("Review my declarations")).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Full name *"), { target: { value: "Ana Corrected" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(request).toHaveBeenCalledOnce());
-  expect(JSON.parse(String(request.mock.calls[0][1]?.body)).full_name).toBe("Ana Corrected");
-  expect(await screen.findByText("Registration details saved.")).toBeInTheDocument();
-});
-
 it.each([
   ["pt", "Rever minhas declarações", "Política de Privacidade"],
   ["en", "Review my declarations", "Privacy Policy"],
@@ -87,29 +73,4 @@ it("opens the accepted rules version from the read-only declarations", async () 
   }));
   expect((request.mock.calls[0][1]?.headers as Headers).get("Authorization")).toBe("Bearer token");
   expect(request).toHaveBeenNthCalledWith(2, signedUrl, expect.objectContaining({ credentials: "omit" }));
-});
-
-it.each([true, false])("staff confirms cancellation when refunds allowed is %s", async refundsAllowed => {
-  const request = vi.fn(async () => ({ ok: true, status: 204 }));
-  vi.stubGlobal("fetch", request);
-  const saved = vi.fn();
-  await i18n.changeLanguage("en");
-  renderWithQuery(<RegistrationEdit staff user={session.user} tournament={{ ...tournament, refunds_allowed: refundsAllowed }} registration={{ ...registration, parental_consent_required: true }} onBack={() => {}} onSaved={saved} />);
-  fireEvent.click(screen.getByRole("button", { name: "Cancel participation" }));
-  expect(request).not.toHaveBeenCalled();
-  expect(screen.getByText(refundsAllowed ? /verified payment creates a refund obligation/ : /does not allow refunds/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Confirm cancellation" }));
-  await waitFor(() => expect(saved).toHaveBeenCalledOnce());
-  expect(request).toHaveBeenCalledWith(expect.stringContaining("/registrations/T42-1/cancel"), expect.objectContaining({ method: "POST" }));
-  expect(screen.getByText("Registration cancelled.")).toBeInTheDocument();
-});
-
-it("shows a cancellation error and permits retry", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 500 })));
-  await i18n.changeLanguage("en");
-  renderWithQuery(<RegistrationEdit staff user={session.user} tournament={tournament} registration={registration} onBack={() => {}} onSaved={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: "Cancel participation" }));
-  fireEvent.click(screen.getByRole("button", { name: "Confirm cancellation" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Could not cancel");
-  expect(screen.getByRole("button", { name: "Confirm cancellation" })).toBeEnabled();
 });

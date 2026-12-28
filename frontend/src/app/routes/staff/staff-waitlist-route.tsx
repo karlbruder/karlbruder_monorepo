@@ -1,6 +1,6 @@
 import { useParams } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
-import { Waitlist } from "@/features/tournament/components/waitlist";
+import { Waitlist } from "@/features/tournament/staff/components/waitlist";
 
 export function StaffWaitlistRoute() {
   const { tournamentId = "" } = useParams();

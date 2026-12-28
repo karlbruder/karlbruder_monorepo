@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { getDefaultSender } from "@/features/messaging/api/messages";
-import { getTournamentMessageRecipients } from "@/features/tournament/api/messaging-recipients";
+import { getTournamentMessageRecipients } from "@/features/tournament/staff/api/messaging-recipients";
 import { useTranslation } from "react-i18next";
 import { routes } from "@/routes";
 

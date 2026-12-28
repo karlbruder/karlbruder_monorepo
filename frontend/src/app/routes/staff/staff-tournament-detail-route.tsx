@@ -8,13 +8,13 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import {
   deleteStaffTournament,
   StaffTournamentError,
-} from "@/features/tournament/api/staff-tournaments";
-import { useStaffTournament } from "@/features/tournament/hooks/use-staff-tournaments";
-import { StaffTournamentForm, STAFF_TOURNAMENT_SAVE_SLOT_ID } from "@/features/tournament/components/staff-tournament-form";
-import { TournamentProducts } from "@/features/tournament/components/tournament-products";
-import { StaffTournamentDocuments } from "@/features/tournament/components/staff-tournament-documents";
-import { StaffTournamentCover } from "@/features/tournament/components/staff-tournament-cover";
-import { StaffTagConfiguration } from "@/features/tournament/components/staff-tag-configuration";
+} from "@/features/tournament/staff/api/staff-tournaments";
+import { useStaffTournament } from "@/features/tournament/staff/hooks/use-staff-tournaments";
+import { StaffTournamentForm, STAFF_TOURNAMENT_SAVE_SLOT_ID } from "@/features/tournament/staff/components/staff-tournament-form";
+import { TournamentProducts } from "@/features/tournament/staff/components/tournament-products";
+import { StaffTournamentDocuments } from "@/features/tournament/staff/components/staff-tournament-documents";
+import { StaffTournamentCover } from "@/features/tournament/staff/components/staff-tournament-cover";
+import { StaffTagConfiguration } from "@/features/tournament/staff/components/staff-tag-configuration";
 import { addProductPrice, deactivateProduct, editProduct } from "@/features/products/api/staff-catalog";
 import { StaffListIcon } from "@/app/routes/staff/staff-list-icon";
 import "@/app/routes/staff/staff-tournament-list.css";

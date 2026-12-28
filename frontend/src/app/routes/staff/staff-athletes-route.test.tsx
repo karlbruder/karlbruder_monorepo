@@ -2,15 +2,15 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithQuery } from "@/testing/render-with-query";
-import { getRegistrationSummary, listStaffRegistrations } from "@/features/tournament/api/staff-registrations";
+import { getRegistrationSummary, listStaffRegistrations } from "@/features/tournament/staff/api/staff-registrations";
 import { StaffAthletesRoute } from "@/app/routes/staff/staff-athletes-route";
 
 vi.mock("@/features/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { access_token: "token", user: { id: "staff" } } }) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "pt", locale: "pt-BR" }) }));
-vi.mock("@/features/tournament/components/registration-tags", () => ({ RegistrationTags: ({ staff }: { staff: boolean }) => <p>{staff ? "Staff tag controls" : "Owner tag controls"}</p> }));
+vi.mock("@/features/tournament/staff/components/staff-registration-tags", () => ({ StaffRegistrationTags: () => <p>Staff tag controls</p> }));
 vi.mock("@/features/tournament/components/tag-pills", () => ({ TagPills: () => null }));
 const summary = { tournament_id: 42, generated_at: "2026-12-01", counts: { total: 1, confirmed: 1, cancelled: 0, occupied_seats: 1 }, disciplines: [{ id: 1, discipline: "longsword" as const, capacity: 64, occupied: 1 }], money: { currency: "BRL" as const, registration_prices: { amount: "100.00", complete: true, missing_registration_count: 0 }, discounts: { amount: "0.00", complete: true, missing_registration_count: 0 }, after_discounts: { amount: "100.00", complete: true, missing_registration_count: 0 }, received: { amount: "100.00", complete: true, missing_registration_count: 0 } }, products: [] };
-vi.mock("@/features/tournament/api/staff-registrations", () => ({
+vi.mock("@/features/tournament/staff/api/staff-registrations", () => ({
   getRegistrationSummary: vi.fn(async () => summary),
   listStaffRegistrations: vi.fn(async () => [{ product_name: "Plena" as string | null, registration_number: "R1", full_name: "Ana", social_name: null, registration_status: "confirmed", parental_consent_required: true, tags: [] }]),
 }));

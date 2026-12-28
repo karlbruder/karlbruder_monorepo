@@ -5,7 +5,7 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { useLanguage } from "@/hooks/use-language";
 import { HeaderIcon } from "@/components/header-icon";
 import { ApplicationFooter } from "@/components/application-footer";
-import "@/features/tournament/components/payment-reviews.css";
+import "@/features/tournament/staff/components/payment-reviews.css";
 import { routes } from "@/routes";
 
 export function StaffLayout({ matchWorkspace = false }: { matchWorkspace?: boolean }) {
