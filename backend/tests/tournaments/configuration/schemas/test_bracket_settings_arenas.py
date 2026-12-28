@@ -69,3 +69,17 @@ def test_unsupported_bracket_settings_return_stable_english_error_type(overrides
         })
     assert exc.value.errors()[0]["type"] == code
     assert exc.value.errors()[0]["msg"] == message
+
+
+def test_discipline_control_points_may_be_omitted_but_not_null():
+    """A null would be stored and then break scoring a control exchange."""
+    event = {"name": "Event", "starts_at": "2027-01-17T12:00:00Z", "is_internal": False}
+    TournamentCreate.model_validate({**event, "bracket_settings": {"disciplines": [{"discipline": "longsword"}]}})
+
+    with pytest.raises(ValidationError) as exc:
+        TournamentCreate.model_validate({
+            **event,
+            "bracket_settings": {"disciplines": [{"discipline": "longsword", "control_points": None}]},
+        })
+
+    assert exc.value.errors()[0]["type"] == "unsupported_control_points"

@@ -87,6 +87,11 @@ class TournamentCreate(BaseModel):
         if (
             scoring.control_points.mode != "specific"
             or scoring.control_points.value is None or scoring.control_points.value < 0
+            # An omitted value uses the shared one. An explicit null would leave nothing to score with.
+            or any(
+                item.control_points is None and "control_points" in item.model_fields_set
+                for item in settings.disciplines
+            )
         ):
             raise PydanticCustomError(
                 "unsupported_control_points", "Unsupported control points"

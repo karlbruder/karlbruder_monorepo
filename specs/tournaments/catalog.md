@@ -1,7 +1,7 @@
 # Tournament catalog
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-27
+**Last updated**: 2026-12-28
 
 ## Goal
 
@@ -28,7 +28,7 @@ Visitors and participants need to find an event, understand its conditions and k
 
 A shared product can occupy a seat in one tournament and be exempt in another. [CAP-011](capacity-and-waitlist.md#rules) governs classification. Product quantities and inventory are separate future capabilities.
 
-Explain unsupported competition formats, scoring methods and control point settings in Portuguese or English. Keep validation identifiers stable and hide technical diagnostic text.
+Explain unsupported competition formats, scoring methods and control point settings in Portuguese or English. Keep validation identifiers stable and hide technical diagnostic text. A discipline that omits its control point value uses the shared one. Reject a discipline that sends an empty value.
 
 ## Tournament documents
 
