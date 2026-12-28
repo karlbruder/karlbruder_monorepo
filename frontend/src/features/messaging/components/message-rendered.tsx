@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getMessageFile } from "@/features/messaging/api/messages";
-import type { MessageFile } from "@/features/messaging/api/messages";
 import { useTranslation } from "react-i18next";
+import type { MessageFile } from "@/features/messaging/api/schemas";
 
 const noFiles: MessageFile[] = [];
 const supportedElements = new Set(["div", "p", "span", "br", "strong", "b", "em", "i",

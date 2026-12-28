@@ -1,48 +1,5 @@
 import { apiFetch } from "@/lib/api-client";
-
-export type PolicyPurpose = "rules" | "cancellation_policy";
-export type DocumentPurpose = PolicyPurpose;
-
-export type AdditionalTournamentDocument = {
-  id: number;
-  document_id: number;
-  is_public: boolean;
-  title: string;
-  original_file_name: string;
-  content_type: string;
-};
-
-export type PolicyVersion = {
-  version_id: number;
-  title: string;
-  original_file_name: string;
-  content_type: string;
-};
-
-export type AcceptanceContent = {
-  policies: Record<PolicyPurpose, { document: PolicyVersion | null }>;
-  declarations: {
-    accepts_rules: string; accepts_data_processing: string; declares_truthful_information: string;
-    acknowledges_inherent_risks: string; declares_has_required_equipment: string;
-    declares_physically_fit: string; accepts_cancellation_policy: string;
-  };
-};
-
-export type Tournament = {
-  acceptance_content: Record<"pt" | "en", AcceptanceContent>;
-  acceptance_tokens: Record<"pt" | "en", string>;
-  id: number;
-  name: string;
-  slug: string;
-  starts_at: string;
-  ends_at?: string | null;
-  location: string | null;
-  registration_opens_on: string | null;
-  registration_closes_on: string | null;
-  is_registration_closed: boolean;
-  refunds_allowed?: boolean;
-  equipment_requirements: string | null;
-};
+import type { PolicyVersion, Tournament } from "@/features/tournament/api/schemas";
 
 function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === "string";

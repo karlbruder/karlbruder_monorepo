@@ -1,65 +1,5 @@
 import { apiFetch } from "@/lib/api-client";
-
-export type AthletePaymentStatus = "awaiting_payment" | "awaiting_payment_confirmation" | "proof_rejected" | "confirmed" | "awaiting_refund" | "refunded";
-
-export type RegistrationCreate = {
-  tag_ids?: number[];
-  tournament_product_id: number;
-  price_id: number;
-  acceptance_language: "pt" | "en";
-  acceptance_token: string;
-  full_name: string;
-  social_name: string | null;
-  birth_date: string;
-  identity_document_type: "cpf" | "passport";
-  identity_document_number: string;
-  email: string;
-  phone: string;
-  city: string;
-  state_or_province: string | null;
-  country: string;
-  club: string | null;
-  instructor_name: string | null;
-  hema_experience_description: string | null;
-  hema_started_year: number | null;
-  previous_tournament_count: number;
-  hema_ratings_reference: string | null;
-  handedness: "right" | "left" | "ambidextrous" | null;
-  category_or_eligibility_note: string | null;
-  emergency_contact_name: string;
-  emergency_contact_phone: string;
-  declares_truthful_information: boolean;
-  declares_has_required_equipment: boolean;
-  declares_physically_fit: boolean;
-  accepts_rules: boolean;
-  accepts_data_processing: boolean;
-  acknowledges_inherent_risks: boolean;
-  accepts_cancellation_policy: boolean;
-  parental_consent_form_storage_key?: string | null;
-  parental_consent_form_original_file_name?: string | null;
-};
-
-export type RegistrationCreated = {
-  registration_number: string;
-  registration_status: string;
-  full_name: string;
-  email: string;
-  tournament_id: number;
-  product_name?: string | null;
-  product_description?: string | null;
-};
-
-export type OwnerRegistration = RegistrationCreated & {
-  verified_amount_received?: string | number;
-  payment_status?: AthletePaymentStatus;
-  upgrade_version?: number;
-  upgrade_history?: { product_name: string; price_amount: string; discount_increment: string; mode: string; created_at: string }[];
-  parental_consent_required?: boolean;
-  parental_consent_form_available?: boolean;
-  user_id?: string;
-  rules_version_id?: number | null;
-  cancellation_policy_version_id?: number | null;
-};
+import type { RegistrationCreate, RegistrationCreated, OwnerRegistration } from "@/features/tournament/api/schemas";
 
 export class RegistrationRequestError extends Error {
   readonly status: number;
@@ -104,7 +44,7 @@ export async function updateRegistrationDetails(
   details: Record<string, string | number | null>,
 ): Promise<void> {
   const response = await apiFetch(`/tournaments/${tournamentId}/registrations/${encodeURIComponent(number)}`, {
-    method: "PUT",
+    method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(details),
   }, { authentication: "required", expectedAccountId: userId });

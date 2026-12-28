@@ -19,7 +19,7 @@ class Accounts:
     def read_emails(self, user_ids):
         return {user_id: self.read_email(user_id) for user_id in user_ids}
 
-    def email_owned_by_another_user(self, email, user_id):
+    def is_email_owned_by_another_user(self, email, user_id):
         return False
 
 
@@ -51,7 +51,7 @@ def test_confirmation_records_outcome_and_does_not_resend(setup, fail, outcome):
     payload = {"subject": "Aviso <importante>", "recipients": [{"user_id": str(registration.user_id), "name": "Athlete"}],
                "paragraphs": [{"runs": [{"text": "Olá <atleta>", "italic": True}]}]}
     preview = client.post(f"{base}/preview", headers=admin, json=payload).json()
-    confirmed = client.post(f"{base}/confirm", headers=admin, json={"token": preview["token"]})
+    confirmed = client.post(f"{base}/messages", headers=admin, json={"token": preview["token"]})
     assert confirmed.status_code == 200, confirmed.text
     result = confirmed.json()
     assert result["recipients"][0]["outcome"] == outcome
@@ -63,13 +63,13 @@ def test_confirmation_records_outcome_and_does_not_resend(setup, fail, outcome):
     assert stored.body_text == "Olá &lt;atleta&gt;"
     assert stored.subject == "Aviso &lt;importante&gt;"
     assert session.scalar(select(MessageRecipient)).outcome == outcome
-    again = client.post(f"{base}/confirm", headers=admin, json={"token": preview["token"]})
+    again = client.post(f"{base}/messages", headers=admin, json={"token": preview["token"]})
     assert again.status_code == 200
     assert again.json()["id"] == result["id"]
     assert len(sender.calls) == 1
     assert client.get(f"{base}/messages/{result['id']}", headers=admin).json()["subject"] == payload["subject"]
     assert client.get(f"{base}/messages", headers=_headers(key)).status_code == 403
-    assert client.post(f"{base}/confirm", headers=_headers(key), json={"token": preview["token"]}).status_code == 403
+    assert client.post(f"{base}/messages", headers=_headers(key), json={"token": preview["token"]}).status_code == 403
     assert registration.registration_status == "awaiting_payment_confirmation"
 
 
@@ -84,8 +84,8 @@ def test_tampered_review_is_not_sent(setup):
     payload = {"subject": "Aviso", "recipients": [{"user_id": str(registration.user_id), "name": "Athlete"}],
                "paragraphs": [{"runs": [{"text": "Olá"}]}]}
     token = client.post(f"{base}/preview", headers=admin, json=payload).json()["token"]
-    response = client.post(f"{base}/confirm", headers=admin, json={"token": token + "x"})
-    assert response.status_code == 409
+    response = client.post(f"{base}/messages", headers=admin, json={"token": token + "x"})
+    assert response.status_code == 422
     assert sender.calls == []
 
 
@@ -101,7 +101,7 @@ def test_selected_guild_sender_is_used_and_preserved_in_history(setup):
     review = client.post("/api/staff/messaging/preview", headers=admin, json=payload)
     assert review.status_code == 200, review.text
     assert review.json()["sender"] == "support@karlbruder.com"
-    response = client.post("/api/staff/messaging/confirm", headers=admin, json={"token": review.json()["token"]})
+    response = client.post("/api/staff/messaging/messages", headers=admin, json={"token": review.json()["token"]})
     assert response.status_code == 200, response.text
     assert sender.calls[0]["from_address"] == "support@karlbruder.com"
     assert response.json()["sender"] == "support@karlbruder.com"
@@ -114,7 +114,7 @@ def test_confirmation_rechecks_sender_account_ownership_before_sending(setup):
     class ChangingAccounts(Accounts):
         owned = False
 
-        def email_owned_by_another_user(self, email, user_id):
+        def is_email_owned_by_another_user(self, email, user_id):
             return self.owned
 
     accounts = ChangingAccounts()
@@ -128,7 +128,7 @@ def test_confirmation_rechecks_sender_account_ownership_before_sending(setup):
     review = client.post("/api/staff/messaging/preview", headers=admin, json=payload)
     assert review.status_code == 200
     accounts.owned = True
-    response = client.post("/api/staff/messaging/confirm", headers=admin, json={"token": review.json()["token"]})
+    response = client.post("/api/staff/messaging/messages", headers=admin, json={"token": review.json()["token"]})
     assert response.status_code == 409
     assert sender.calls == []
     assert session.scalar(select(Message)) is None
@@ -154,7 +154,7 @@ def test_confirmation_rejects_stale_sender_after_account_email_changes(setup):
     review = client.post("/api/staff/messaging/preview", headers=admin, json=payload)
     assert review.status_code == 200
     accounts.current = "new@karlbruder.com"
-    response = client.post("/api/staff/messaging/confirm", headers=admin, json={"token": review.json()["token"]})
+    response = client.post("/api/staff/messaging/messages", headers=admin, json={"token": review.json()["token"]})
     assert response.status_code == 409
     assert sender.calls == []
     assert session.scalar(select(Message)) is None
@@ -184,10 +184,10 @@ def test_lookup_outage_retries_only_recipients_without_a_delivery_attempt(setup)
     review = client.post("/api/staff/messaging/preview", headers=admin, json=payload)
     assert review.status_code == 200
     accounts.fail = True
-    assert client.post("/api/staff/messaging/confirm", headers=admin, json={"token": review.json()["token"]}).status_code == 503
+    assert client.post("/api/staff/messaging/messages", headers=admin, json={"token": review.json()["token"]}).status_code == 503
     assert [call["recipient"] for call in sender.calls] == [f"{ids[0]}@example.test"]
     accounts.fail = False
-    response = client.post("/api/staff/messaging/confirm", headers=admin, json={"token": review.json()["token"]})
+    response = client.post("/api/staff/messaging/messages", headers=admin, json={"token": review.json()["token"]})
     assert response.status_code == 200
     assert [row["outcome"] for row in response.json()["recipients"]] == ["accepted", "accepted"]
     assert [call["recipient"] for call in sender.calls] == [f"{i}@example.test" for i in ids]
@@ -201,7 +201,7 @@ def test_confirmation_fails_closed_if_sender_ownership_lookup_is_unavailable(set
     class UnavailableAccounts(Accounts):
         unavailable = False
 
-        def email_owned_by_another_user(self, email, user_id):
+        def is_email_owned_by_another_user(self, email, user_id):
             if self.unavailable:
                 raise AccountEmailReadError("unavailable")
             return False
@@ -217,7 +217,7 @@ def test_confirmation_fails_closed_if_sender_ownership_lookup_is_unavailable(set
     review = client.post("/api/staff/messaging/preview", headers=admin, json=payload)
     assert review.status_code == 200
     accounts.unavailable = True
-    response = client.post("/api/staff/messaging/confirm", headers=admin, json={"token": review.json()["token"]})
+    response = client.post("/api/staff/messaging/messages", headers=admin, json={"token": review.json()["token"]})
     assert response.status_code == 503
     assert sender.calls == []
     assert session.scalar(select(Message)) is None
@@ -240,7 +240,7 @@ def test_one_failed_recipient_does_not_stop_later_recipients(setup):
     payload = {"subject": "Aviso", "recipients": [{"user_id": str(id), "name": str(id)} for id in ids],
                "paragraphs": [{"runs": [{"text": "Olá"}]}]}
     review = client.post('/api/staff/messaging/preview', headers=admin, json=payload).json()
-    response = client.post('/api/staff/messaging/confirm', headers=admin, json={"token": review["token"]})
+    response = client.post('/api/staff/messaging/messages', headers=admin, json={"token": review["token"]})
     assert response.status_code == 200
     assert [item['outcome'] for item in response.json()['recipients']] == ['failed', 'accepted']
     assert [call['recipient'] for call in sender.calls] == [f'{id}@example.test' for id in ids]
@@ -255,14 +255,14 @@ def test_concurrent_confirmation_does_not_send_twice(migrated_database):
     from sqlalchemy.orm import Session
 
     from app.auth.models import User
-    from app.messaging.services.dispatch import confirm
+    from app.messaging.services.dispatch import send_previewed_message
     from app.messaging.schemas import PreviewRequest
-    from app.messaging.services.messages import preview
+    from app.messaging.services.messages import create_message_preview
 
     actor = User(id=uuid4(), email='staff@example.test', app_metadata={'karlbruder_role': 'admin'})
     payload = PreviewRequest.model_validate({'subject': 'Race', 'recipients': [{'user_id': str(uuid4()), 'name': 'Person'}],
                                             'paragraphs': [{'runs': [{'text': 'Hello'}]}]})
-    token = preview(actor, payload, Accounts(), 'test-secret', 'no-reply@karlbruder.com')['token']
+    token = create_message_preview(actor, payload, Accounts(), 'test-secret', 'no-reply@karlbruder.com')['token']
     entered, release = Event(), Event()
 
     class BlockingSender(Sender):
@@ -274,7 +274,7 @@ def test_concurrent_confirmation_does_not_send_twice(migrated_database):
     sender = BlockingSender()
     def execute():
         with Session(migrated_database, expire_on_commit=False) as session:
-            return confirm(session, actor, token, 'test-secret', Accounts(), sender)
+            return send_previewed_message(session, actor, token, 'test-secret', Accounts(), sender)
 
     message_id = None
     try:
@@ -301,9 +301,9 @@ def test_concurrent_confirmation_does_not_claim_recipient_during_lookup(migrated
     from sqlalchemy.orm import Session
     from app.auth.exceptions import AccountEmailReadError
     from app.auth.models import User
-    from app.messaging.services.dispatch import confirm
+    from app.messaging.services.dispatch import send_previewed_message
     from app.messaging.schemas import PreviewRequest
-    from app.messaging.services.messages import preview
+    from app.messaging.services.messages import create_message_preview
 
     actor = User(id=uuid4(), email="staff@example.test", app_metadata={"karlbruder_role": "admin"})
     recipient = uuid4()
@@ -321,12 +321,12 @@ def test_concurrent_confirmation_does_not_claim_recipient_during_lookup(migrated
             return super().read_emails(user_ids)
 
     accounts, sender = BlockingAccounts(), Sender()
-    token = preview(actor, payload, accounts, "test-secret", "no-reply@karlbruder.com")["token"]
+    token = create_message_preview(actor, payload, accounts, "test-secret", "no-reply@karlbruder.com")["token"]
     accounts.block = True
 
     def execute():
         with Session(migrated_database, expire_on_commit=False) as session:
-            return confirm(session, actor, token, "test-secret", accounts, sender)
+            return send_previewed_message(session, actor, token, "test-secret", accounts, sender)
 
     message_id = None
     try:

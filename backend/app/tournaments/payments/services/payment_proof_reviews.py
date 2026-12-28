@@ -7,11 +7,13 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from app.core.db.counters import object_exists
+from app.core.db.crud import create_object, list_objects, list_objects_paginated
 from app.auth.services.account_email import AccountEmailReader
 from app.core.mail import MailSender
 from app.karlmart.payments.services.records import add_payment_record, add_refund_record
 from app.karlmart.orders.models import Order, OrderItem
-from app.tournaments.configuration.services.tournament_local_dates import refund_due_date
+from app.tournaments.configuration.services.tournament_local_dates import calculate_refund_due_date
 from app.tournaments.payments.services.payment_review_notifications import (
     PaymentReviewNotice,
     send_payment_review_notice,
@@ -21,8 +23,8 @@ from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
 from app.core.files import FileStorage
 from app.tournaments.registrations.services.capacity import (
-    discipline_capacities,
-    registration_consumes_capacity,
+    list_discipline_capacities,
+    does_registration_consume_capacity,
 )
 from app.tournaments.exceptions import (
     RegistrationResourceNotFoundError,
@@ -50,6 +52,8 @@ from app.tournaments.registrations.services.registration_documents import (
     create_parental_consent_form_download_url,
     create_payment_proof_download_url,
 )
+from app.tournaments.registrations.schemas import DisciplineCapacity
+from typing import Literal, cast
 
 
 def _require_admin(user: User) -> None:
@@ -107,10 +111,10 @@ def list_pending_payment_proofs(
         query = query.where(
             TournamentRegistration.registration_number == registration_number
         )
-    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
-    rows = session.execute(
-        query.order_by(TournamentRegistrationDocument.id).limit(limit).offset(offset)
-    ).mappings()
+    total, result = list_objects_paginated(
+        session, query.order_by(TournamentRegistrationDocument.id), limit=limit, offset=offset
+    )
+    rows = result.mappings()
     return StaffPaymentReviewQueue(
         items=[StaffPaymentReviewQueueItem(**row) for row in rows],
         total=total,
@@ -150,23 +154,22 @@ def read_payment_review(
     ]
     if document_id is not None and document_id not in proof_ids:
         raise RegistrationResourceNotFoundError("Document not found")
-    reviews = session.scalars(
-        select(PaymentProofReview)
-        .where(PaymentProofReview.document_id.in_(proof_ids))
-        .order_by(PaymentProofReview.id)
+    reviews = list_objects(
+        session, PaymentProofReview, PaymentProofReview.document_id.in_(proof_ids),
+        order_by=[PaymentProofReview.id],
     )
     selected_id = proof_ids[0] if proof_ids else None
     if document_id is not None:
         selected_id = document_id
     return StaffPaymentReviewDetail(
-        consumes_capacity=registration_consumes_capacity(session, registration),
+        consumes_capacity=does_registration_consume_capacity(session, registration),
         registration=build_tournament_registration_read(registration, staff=True),
         tournament_name=tournament.name,
         registration_fee_amount=session.scalar(
             select(OrderItem.unit_amount).where(OrderItem.id == registration.order_item_id)
         ),
         payment_due_at=tournament.payment_due_at,
-        disciplines=discipline_capacities(session, tournament.id),
+        disciplines=[DisciplineCapacity(**row) for row in list_discipline_capacities(session, tournament.id)],
         equipment_requirements=tournament.equipment_requirements,
         latest_document_id=selected_id,
         documents=[
@@ -232,12 +235,10 @@ def _lock_registration_for_review(
     )
     if tournament is None:
         raise RegistrationResourceNotFoundError("Registration not found")
-    registration = session.scalar(
-        select(TournamentRegistration)
-        .where(TournamentRegistration.registration_number == registration_number)
-        .with_for_update(of=TournamentRegistration)
-        .execution_options(populate_existing=True)
-    )
+    registration = list_objects(
+        session, TournamentRegistration,
+        TournamentRegistration.registration_number == registration_number, lock=True,
+    ).one()
     return tournament, registration
 
 
@@ -246,11 +247,13 @@ def _require_reviewable_proof(
     registration: TournamentRegistration,
     document_id: int,
 ) -> bool:
-    document = session.scalar(select(TournamentRegistrationDocument).where(
+    document = list_objects(
+        session,
+        TournamentRegistrationDocument,
         TournamentRegistrationDocument.id == document_id,
         TournamentRegistrationDocument.registration_id == registration.id,
         TournamentRegistrationDocument.document_type == "payment_proof",
-    ))
+    ).one_or_none()
     if document is None:
         raise RegistrationConflictError("Payment proof is no longer reviewable")
     first_approved = session.scalar(
@@ -263,15 +266,16 @@ def _require_reviewable_proof(
         TournamentRegistrationDocument.registration_id == registration.id,
         TournamentRegistrationDocument.document_type == "payment_proof",
     ))
-    reviewed = session.scalar(select(PaymentProofReview.id).where(
-        PaymentProofReview.document_id == document_id).limit(1))
+    reviewed = object_exists(
+        session, PaymentProofReview, PaymentProofReview.document_id == document_id
+    )
     initial = first_approved is None
     if (
         registration.registration_status not in ("awaiting_payment_confirmation", "confirmed", "waitlist", "cancelled")
         or (initial and registration.registration_status not in ("awaiting_payment_confirmation", "cancelled"))
         or (initial and latest_id != document_id)
-        or (not initial and document_id <= first_approved)
-        or reviewed is not None
+        or (first_approved is not None and document_id <= first_approved)
+        or reviewed
     ):
         raise RegistrationConflictError("Payment proof is no longer reviewable")
     return initial
@@ -290,6 +294,7 @@ def _approve_registration_payment(
     order_id = session.scalar(
         select(OrderItem.order_id).where(OrderItem.id == registration.order_item_id)
     )
+    assert order_id is not None
     payment = add_payment_record(
         session,
         order_id=order_id,
@@ -297,13 +302,14 @@ def _approve_registration_payment(
         verified_by_user_id=review.reviewed_by_user_id,
         verified_at=review.reviewed_at,
     )
-    session.add(
+    create_object(
+        session,
         PaymentProofPayment(
             proof_review_id=review.id,
             payment_id=payment.id,
         )
     )
-    order = session.scalar(select(Order).where(Order.id == order_id).with_for_update())
+    order = list_objects(session, Order, Order.id == order_id, lock=True).one_or_none()
     if order is None or order.status != ("pending" if initial else "paid"):
         raise RegistrationConflictError("Order is not awaiting payment")
     order.status = "paid"
@@ -312,13 +318,13 @@ def _approve_registration_payment(
             session.flush()
             add_refund_record(session, payment_id=payment.id, amount_owed=payment.amount_received,
                               obligated_at=registration.refundable_cancelled_at,
-                              due_on=refund_due_date(registration.refundable_cancelled_at))
+                              due_on=calculate_refund_due_date(registration.refundable_cancelled_at))
         return
     if not initial:
         return
-    if registration_consumes_capacity(session, registration):
-        from app.tournaments.registrations.services.discipline_entries import allocate_entries
-        allocate_entries(session, registration)
+    if does_registration_consume_capacity(session, registration):
+        from app.tournaments.registrations.services.discipline_entries import allocate_discipline_entry_seats
+        allocate_discipline_entry_seats(session, registration)
     else:
         registration.registration_status = "confirmed"
 
@@ -349,9 +355,10 @@ def record_payment_review_decision(
             reviewed_by_user_id=user.id,
             reviewed_at=datetime.now(UTC),
         )
-        session.add(review)
-        session.flush()
+        create_object(session, review)
         if payload.decision == "approved":
+            # The request schema requires an amount for an approval.
+            assert payload.amount_received is not None
             _approve_registration_payment(
                 session, tournament, registration, review, payload.amount_received, initial
             )
@@ -370,7 +377,9 @@ def record_payment_review_decision(
                 user_id=registration.user_id,
                 tournament_id=tournament.id,
                 registration_number=registration.registration_number,
-                outcome=("rejected" if initial else "additional_rejected") if payload.decision == "rejected" else registration.registration_status,
+                outcome=("rejected" if initial else "additional_rejected") if payload.decision == "rejected" else cast(
+                    Literal["confirmed", "waitlist"], registration.registration_status
+                ),
                 rejection_reason=payload.rejection_reason,
             )
         session.commit()

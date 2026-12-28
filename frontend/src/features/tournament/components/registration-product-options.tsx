@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "@/hooks/use-language";
-import type { TournamentProduct } from "@/features/tournament/api/tournament-offered-products";
 import type { RegistrationFormErrors } from "@/features/tournament/utils/read-registration";
+import type { TournamentProduct } from "@/features/tournament/api/schemas";
 
 export function RegistrationProductOptions({
   products,

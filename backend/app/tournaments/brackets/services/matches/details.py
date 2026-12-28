@@ -4,21 +4,31 @@ from sqlalchemy import select
 
 from app.tournaments.brackets.models.bracket import Bracket
 from app.tournaments.brackets.models.match import Match
-from app.tournaments.brackets.models.penalty import Penalty
-from app.tournaments.brackets.services.actions import apply_bracket_action
-from app.tournaments.brackets.services.matches.penalties import create_penalty, delete_penalty, update_penalty
 from app.tournaments.brackets.models.phase import Phase
 from app.tournaments.brackets.models.round import Round
 from app.tournaments.brackets.services.store import load_bracket_state
-from app.tournaments.brackets.services.views import points_for, projection
+from app.tournaments.brackets.services.views import get_discipline_points, build_bracket_view
 from app.tournaments.configuration.models.discipline import Discipline
 from app.tournaments.configuration.models.tournament_discipline import TournamentDiscipline
 from app.tournaments.configuration.services.bracket_settings import load_bracket_settings
 from app.tournaments.configuration.services.catalog import load_visible_tournament
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
+from app.auth.models import AnonymousUser, User
+from app.tournaments.brackets.schemas.views import MatchDetails
+from app.tournaments.brackets.schemas.state import PhaseName
+from sqlalchemy.orm import Session
+from app.tournaments.models import Tournament
+from typing import cast
 
 
-def match_context(session, tournament_id, match_id, user, *, staff=False):
+def load_visible_match_context(
+    session: Session,
+    tournament_id: int,
+    match_id: int,
+    user: User | AnonymousUser,
+    *,
+    staff: bool = False,
+) -> tuple[Tournament, tuple[str, PhaseName, int]]:
     tournament = load_visible_tournament(session, tournament_id, user)
     query = (
         select(Discipline.slug, Phase.kind, Round.number)
@@ -35,16 +45,25 @@ def match_context(session, tournament_id, match_id, user, *, staff=False):
     context = session.execute(query).one_or_none()
     if context is None:
         raise RegistrationResourceNotFoundError("Match not found")
-    return tournament, context
+    discipline, kind, number = context
+    # The column only stores phase names.
+    return tournament, (discipline, cast(PhaseName, kind), number)
 
 
-def match_details(session, tournament_id, match_id, user, *, staff=False):
-    tournament, (discipline, phase, number) = match_context(
+def read_match_details(
+    session: Session,
+    tournament_id: int,
+    match_id: int,
+    user: User | AnonymousUser,
+    *,
+    staff: bool = False,
+) -> MatchDetails:
+    tournament, (discipline, phase, number) = load_visible_match_context(
         session, tournament_id, match_id, user, staff=staff
     )
     settings = load_bracket_settings(session, tournament)
-    row, state = load_bracket_state(session, tournament, discipline, points_for(settings, discipline))
-    data = projection(tournament, settings, row, state, staff)
+    row, state = load_bracket_state(session, tournament, discipline, get_discipline_points(settings, discipline))
+    data = build_bracket_view(tournament, settings, row, state, staff)
     round_data = next(item for item in data["state"][phase] if item["number"] == number)
     match = next(item for item in round_data["matches"] if item["id"] == match_id)
     participants = [item for item in data["state"]["participants"] if item["id"] in (match["a"], match["b"])]
@@ -59,27 +78,3 @@ def match_details(session, tournament_id, match_id, user, *, staff=False):
         "points": round_data.get("points") or state["points"],
         "time_limit": round_data.get("match_time_limit_seconds") or next((item.get("match_time_limit_seconds", 180) for item in data["disciplines"] if item["discipline"] == discipline), 180),
     }
-
-
-def apply_match_action(session, tournament_id, match_id, payload, admin):
-    _, (discipline, phase, number) = match_context(session, tournament_id, match_id, admin, staff=True)
-    action = payload.model_copy(update={"match_id": match_id, "phase": phase, "round_number": number})
-    apply_bracket_action(tournament_id, discipline, action, session, admin)
-    return match_details(session, tournament_id, match_id, admin, staff=True)
-
-
-def apply_match_penalty(session, tournament_id, match_id, payload, admin, *, penalty_id=None, delete=False):
-    _, (discipline, _, _) = match_context(session, tournament_id, match_id, admin, staff=True)
-    if penalty_id is not None:
-        penalty = session.get(Penalty, penalty_id)
-        if penalty is None or penalty.match_id != match_id:
-            raise RegistrationResourceNotFoundError("Penalty not found")
-    if delete:
-        delete_penalty(session, tournament_id, discipline, penalty_id, payload, admin)
-    else:
-        payload = payload.model_copy(update={"match_id": match_id, "phase": None})
-        if penalty_id is None:
-            create_penalty(session, tournament_id, discipline, payload, admin)
-        else:
-            update_penalty(session, tournament_id, discipline, penalty_id, payload, admin)
-    return match_details(session, tournament_id, match_id, admin, staff=True)

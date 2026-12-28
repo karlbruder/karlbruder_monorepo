@@ -2,9 +2,12 @@
 
 from datetime import date
 from uuid import uuid4
+from app.tournaments.brackets.exceptions import BracketError, BracketInputError
+from app.tournaments.brackets.schemas.competitors import CompetitorEntry
+from app.tournaments.brackets.schemas.state import Participant
 
 
-def practice_years_from_start(year: int | None) -> int | None:
+def calculate_practice_years_from_start(year: int | None) -> int | None:
     """Convert a registration or CSV start year without guessing missing data."""
     current_year = date.today().year
     if (
@@ -16,15 +19,19 @@ def practice_years_from_start(year: int | None) -> int | None:
     return None
 
 
-def prepare_competitors(existing, entries, capacity: int | None):
+def build_new_competitors(
+    existing: list[Participant],
+    entries: list[CompetitorEntry],
+    capacity: int | None,
+) -> list[Participant]:
     """Return additions atomically, deduplicating only known registration IDs."""
     if not entries:
-        raise ValueError("No competitors selected.")
+        raise BracketInputError("No competitors selected.")
     active = sum(p.get("active", True) for p in existing)
     linked = {
         p["registration_id"] for p in existing if p.get("registration_id") is not None
     }
-    additions = []
+    additions: list[Participant] = []
     for registration_id, name, club, experience in entries:
         name, club = name.strip(), club.strip()
         if experience is not None and (
@@ -32,17 +39,17 @@ def prepare_competitors(existing, entries, capacity: int | None):
             or isinstance(experience, bool)
             or not 0 <= experience <= 100
         ):
-            raise ValueError(
+            raise BracketInputError(
                 "Enter between 0 and 100 years of experience, or leave it blank."
             )
         if not name or (registration_id is None and not club):
-            raise ValueError("Enter the name and club of each external competitor.")
+            raise BracketInputError("Enter the name and club of each external competitor.")
         if len(name) > 200 or len(club) > 200:
-            raise ValueError("Names and clubs must have at most 200 characters.")
+            raise BracketInputError("Names and clubs must have at most 200 characters.")
         if registration_id is not None and registration_id in linked:
             continue
         if capacity is not None and active + len(additions) >= capacity:
-            raise ValueError(
+            raise BracketError(
                 "Capacity reached. No competitors from this batch were added."
             )
         additions.append(

@@ -1,8 +1,8 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import type { BracketControlPointsMode, BracketScoring, BracketScoringMethod } from "@/features/tournament/types/bracket-settings";
 import { DEFAULT_CONTROL_POINTS, isControlPointsSupported } from "@/features/tournament/utils/staff-bracket-scoring";
 import "@/features/tournament/components/scoring-settings.css";
+import type { BracketControlPointsMode, BracketScoring, BracketScoringMethod } from "@/features/tournament/api/schemas";
 
 const scoringMethodKeys: Record<BracketScoringMethod, "cleanHit" | "subtraction" | "afterblow"> = {
   clean: "cleanHit",

@@ -19,4 +19,4 @@ class LocalSettings(Settings):
     SMTP_HOST: str = "mailpit"
     SMTP_PORT: int = 1025
     SMTP_STARTTLS_ENABLED: bool = False
-    APP_BASE_URL: AnyHttpUrl = "http://localhost:5173"
+    APP_BASE_URL: AnyHttpUrl = "http://localhost:5173"  # type: ignore[assignment]

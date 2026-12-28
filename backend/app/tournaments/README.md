@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-25
+**Last updated**: 2026-12-28
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -40,8 +40,9 @@ non-admins receive 403.
 - `GET /api/staff/tournaments` lists all tournaments with pagination.
 - `POST /api/staff/tournaments` creates a tournament with at least one discipline.
 - `GET /api/staff/tournaments/{tournament_id}` reads its configuration.
-- `PUT /api/staff/tournaments/{tournament_id}` replaces the configuration using
-  the create fields. The last staff save takes effect.
+- `PATCH /api/staff/tournaments/{tournament_id}` changes the fields it sends.
+  An omitted field keeps its stored value. A null `slug` derives a new one.
+  The last staff save takes effect.
 - `DELETE /api/staff/tournaments/{tournament_id}` returns 204 on success and
   409 if any registration exists, including a cancelled registration.
 
@@ -69,7 +70,7 @@ The client cannot choose the owner, status, registration number, or staff safety
 note.
 
 Creation requires an open registration window. Missing window configuration,
-staff closure, or dates outside the window return 400. Active duplicate owners,
+staff closure, or dates outside the window return 409. Active duplicate owners,
 normalized emails, or normalized identity documents within a tournament return
 409. A cancelled registration permits a replacement.
 
@@ -92,7 +93,7 @@ of its serial number.
 `POST /api/staff/tournaments` accepts optional `existing_product_ids` and
 `new_products` arrays. Each new product has `name`, `description`, and `amount`.
 Tournament creation, product creation, prices, and links share one transaction.
-Omitting both arrays creates a tournament without offerings. The tournament PUT
+Omitting both arrays creates a tournament without offerings. The tournament PATCH
 contract remains unchanged.
 
 `GET /api/staff/products` lists shared catalog products and their current BRL prices.
@@ -104,8 +105,8 @@ initial `amount`, without linking a tournament. It returns 201.
 including internal tournaments and inactive products.
 `GET /api/staff/tournaments/{id}/products` lists products linked to that event.
 `POST` to that path accepts the same two arrays and adds all links atomically.
-A missing tournament or product returns 404. A duplicate link, repeated ID, or
-inactive product returns 409. Invalid input returns 422 and commits nothing.
+A missing tournament or product returns 404. A repeated ID or invalid input
+returns 422. A duplicate link or inactive product returns 409. Nothing is committed.
 
 `PATCH /api/staff/products/{id}` replaces name and description. `POST
 /api/staff/products/{id}/prices` accepts `amount` and creates a price when the
@@ -141,7 +142,7 @@ entry’s price with application refunds disabled. Received includes verified
 payments less refunds marked completed. Returns handled entirely outside the
 application do not change it.
 
-`PATCH /api/staff/tournaments/{id}/products/{offering_id}/capacity` changes
+`PATCH /api/staff/tournaments/{id}/products/{offering_id}` changes
 `consumes_capacity` only before the first purchase of that offering. A later
 change returns 409. New offerings default to true. Existing events need [manual discipline setup](../../../docs/runbooks/tournament-product-setup.md#existing-tournaments).
 
@@ -158,7 +159,8 @@ owner or an admin. Other callers receive 404. Owner responses omit the staff saf
 note and acceptance IP address.
 
 Owners and admins can replace editable personal, sporting, and emergency-contact
-details with `PUT .../registrations/{registration_number}`. A cancelled
+details with `PATCH .../registrations/{registration_number}`. An omitted field
+keeps its stored value. A cancelled
 registration is read-only for its owner. The update does not change ownership,
 status, purchased options, or acceptance evidence. Duplicate email and identity
 document checks still apply. Changing a birth date can make a parental consent
@@ -336,7 +338,7 @@ tournament ID, then document ID. `total` counts every match, before paging.
 `purpose` is `rules`, `cancellation_policy`, or `null` for an additional
 document. A list contains a document only when it is current, public, and in a
 tournament that is not internal. Internal tournaments never appear, even for
-staff, because this is a public API. Invalid parameters return 422.
+staff, because this is a public API. Invalid parameters return 400.
 
 `GET /api/tournament-documents/{document_id}/download-url` takes the
 `document_id` from the list, not a version ID. It returns the signed GET URL of
@@ -426,7 +428,7 @@ The amount received can differ from the purchased price. The server records the
 actor and time.
 
 Stale or repeated decisions return 409. Initial approval of an active minor’s
-registration also requires a parental form.
+registration also requires a parental form, and returns 409 without one.
 Payment deadlines and closed registration windows do not prevent review.
 
 Approval records the review, payment, association, and participation outcome in
@@ -459,14 +461,14 @@ association must be reconciled before cancellation. A pending proof can still
 be reviewed after cancellation. Approval records the payment without restoring
 participation and creates a refund obligation when applicable.
 
-The owner or staff can read `GET .../registrations/{registration_number}/refund`.
-It returns null when no obligation exists. Staff list outstanding obligations at
+The owner or staff can read `GET .../registrations/{registration_number}/refunds`.
+The obligation list is empty when no refund is owed. Staff list outstanding obligations at
 `GET /api/staff/tournaments/refunds`, with pagination and an optional exact
 registration number.
 
 After transferring the full amount outside the application, staff record the
 actual offset-aware `completed_at` with
-`POST /api/staff/tournaments/{tournament_id}/registrations/{registration_number}/refund/complete`.
+`POST /api/staff/tournaments/refunds/{refund_id}/complete`.
 The service rejects a missing or completed obligation and a timestamp outside
 the interval from cancellation to the current time. It records the actor and
 attempts an email after commit. Turning refund eligibility off does not remove
@@ -490,7 +492,9 @@ Follow the [tournament hierarchy](../../../docs/tournament-model.md#tournament-h
 
 The discipline defines `max_exchanges_per_match`. A value in `max_exchanges_per_match_by_phase` overrides it for that phase. Publication freezes the effective limit on the round. `Round.pairing_audit` holds the Swiss draw evidence and authorization history. Match rows identify the actual opponents.
 
-Keep bracket and Arena error identifiers stable in English for translation. The bracket router distinguishes a rematch decision with `PAIRING_AUTHORIZATION_REQUIRED`. The application explains the conflict in the selected language.
+Keep bracket and Arena error identifiers stable in English for translation. The shared exception handlers return 409 when the bracket state blocks a change
+and 422 when the request content is wrong. A missing round, match, athlete, phase
+or tie-break returns 404. They mark a rematch decision with `PAIRING_AUTHORIZATION_REQUIRED`. The application explains the conflict in the selected language.
 
 Staff send and receive `bracket_settings` on the tournament API. The
 shared `TournamentBracketSettings` stores `qualification_format` and
@@ -508,7 +512,7 @@ projection used by the frontend.
 Tournament settings and bracket responses use `disciplines` for the
 collection and `discipline` for each slug. Staff filter
 `/api/staff/tournaments/{tournament_id}/competitor-candidates` with the
-`discipline` query parameter. The old `modality` filter returns 422.
+`discipline` query parameter. The old `modality` filter returns 400.
 Browser links also use `discipline`. The earlier names are not supported. A link
 with only the old `modality` parameter falls back to the first discipline.
 
@@ -547,6 +551,47 @@ published round stays off the public roster. Qualification-only results
 keep withdrawn competitors readable after publication. Confirmed match
 results stay locked.
 
+## Competition routes
+
+All paths start with `/api/staff/tournaments/{tournament_id}`. `B` is
+`/brackets/{discipline}`.
+
+| Route | Input besides `revision` | Result |
+| --- | --- | --- |
+| `GET B` | No body | Bracket |
+| `PATCH B` | `qualification_round_count` | Bracket |
+| `POST B/competitors` | `name`, `club`, `experience` | Bracket |
+| `POST B/competitors/batch` | `competitors` | Bracket |
+| `POST B/competitors/import-registrations` | `pass_ids`, `registration_ids` | Bracket |
+| `PATCH /competitors/{competitor_id}` | `active` | Bracket |
+| `POST B/qualification-rounds` | Arena selection, `pairing_seed`, `allow_rematches` | Bracket |
+| `POST B/finish-qualification` | `confirm_early_finish` | Bracket |
+| `POST B/finals` | Arena selection, `resolved_ids` | Bracket |
+| `POST B/tie-breaks` | `phase` (`final_ties` or `tag_ties`), Arena selection | Bracket |
+| `POST /tie-breaks/{tie_break_id}/resolve` | `competitor_ids`, `confirm_resolution` | Bracket |
+| `POST /rounds/{round_id}/edit-pairings` | `pairs`, `bye`, `allow_rematches` | Bracket |
+| `POST /rounds/{round_id}/publish` | `publication_authorized` | Bracket |
+| `POST /rounds/{round_id}/close` | None | Bracket |
+| `POST B/publish-results` | `resolved_ids` | Bracket |
+| `POST B/phases/{phase}/invalidate` | None | Bracket |
+| `GET /matches/{match_id}` | No body | Match |
+| `POST /matches/{match_id}/start` | None | Match |
+| `POST /matches/{match_id}/record-result` | `exchanges`, `outcome`, `confirmed`, `video`, `publication_authorized` | Match |
+| `PATCH /matches/{match_id}` | `video`, `publication_authorized` | Match |
+| `POST /matches/{match_id}/reopen` | None | Match |
+| `POST /matches/{match_id}/restart` | None | Match |
+| `POST /matches/{match_id}/penalties` | Card for one athlete | Match |
+| `POST B/penalties` | Card outside a match, with its `phase` | Bracket |
+| `PATCH /penalties/{penalty_id}` | `deduction`, `reason`, `issued_at` | Bracket |
+| `DELETE /penalties/{penalty_id}` | None | Bracket |
+
+Arena selection is `arena_count` or `arena_numbers`. Request bodies reject unknown fields. A penalty update changes only the fields
+it sends. Its athlete, card color, match and phase cannot change.
+
+Every change locks the tournament and checks the revision. A retry with the old
+revision returns 409, so it cannot apply twice. Read the resource again before
+retrying.
+
 ## Code and persistence boundaries
 
 `configuration/` owns event settings and documents. `offerings/` owns event product
@@ -572,10 +617,12 @@ Within `brackets/services/`:
   also discards later phases.
 - `matches/` owns scoring, penalties, walkovers, and round and match actions.
 
-`actions.py` keeps the tournament lock, revision check, and transaction around
-the selected workflow. Those workflows do not commit. Penalty writes are the
-exception. `matches/penalties.py` owns its own lock, revision check, and commit.
-`store.py` maps bracket state to
+`changes.py` keeps the tournament lock, revision check, and transaction around
+the selected change. The `changes.py` modules in `phases/`, `matches/` and
+`roster/` call it, as does `phases/round_changes.py`. `resources.py` finds the
+discipline that owns a round, competitor, tie-break or penalty. Penalty writes
+are the exception. `matches/penalties.py` owns its own lock, revision check, and
+commit. `store.py` maps bracket state to
 the database records. `publication.py` withdraws published results.
 
 `routers/__init__.py` assembles the routes. `routers/anonymous.py` owns catalog

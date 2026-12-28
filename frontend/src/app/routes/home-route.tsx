@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { ApplicationFooter } from "@/components/application-footer";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { getTournaments } from "@/features/brackets/api/brackets";
+import { getTournaments } from "@/features/brackets/api/tournaments";
 import { findMonomachiaTournament } from "@/features/brackets/utils/find-monomachia-tournament";
 import { routes } from "@/routes";
 

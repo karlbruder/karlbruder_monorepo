@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Match, MatchExchange, Penalty } from "@/features/brackets/api/bracket";
+import type { Match, MatchExchange, Penalty } from "@/features/brackets/api/schemas";
 import { ActionTime } from "@/features/brackets/components/action-time";
 import { ExchangeEditDialog } from "@/features/brackets/components/exchange-edit-dialog";
 import { PenaltyEditDialog } from "@/features/brackets/components/penalty-edit-dialog";
-import type { PenaltyChange } from "@/features/brackets/components/match-penalty-list";
+import type { PenaltyActions } from "@/features/brackets/types/penalty-actions";
 import { exchangeKinds } from "@/features/brackets/utils/bracket-view";
 import { matchPenalties } from "@/features/brackets/utils/penalty-effects";
 import { parseInstant } from "@/features/brackets/utils/exchange-time";
@@ -12,7 +12,7 @@ import { parseInstant } from "@/features/brackets/utils/exchange-time";
 type LogEntry = { type: "exchange"; exchange: MatchExchange; index: number; time?: string | null }
   | { type: "penalty"; penalty: Penalty; time?: string | null };
 
-export function MatchActionLog({ match, exchanges, names, penalties, staff, editable, busy, pointsFor, onUpdate, onRemove, mutatePenalty }: {
+export function MatchActionLog({ match, exchanges, names, penalties, staff, editable, busy, pointsFor, onUpdate, onRemove, penaltyActions }: {
   match: Match;
   exchanges: MatchExchange[];
   names: Record<string, string>;
@@ -23,7 +23,7 @@ export function MatchActionLog({ match, exchanges, names, penalties, staff, edit
   pointsFor: (exchange: MatchExchange) => number;
   onUpdate: (index: number, exchange: MatchExchange) => void;
   onRemove: (index: number) => void;
-  mutatePenalty?: (change: PenaltyChange) => Promise<unknown>;
+  penaltyActions?: PenaltyActions;
 }) {
   const { t } = useTranslation("bracket");
   const [editing, setEditing] = useState<LogEntry | null>(null);
@@ -46,7 +46,7 @@ export function MatchActionLog({ match, exchanges, names, penalties, staff, edit
           const penalty = entry.type === "penalty" ? entry.penalty : undefined;
           const side = exchange?.side ?? (penalty?.competitor_id === match.a ? "a" : "b");
           const name = side === "none" ? "—" : names[match[side]];
-          const editableEntry = exchange ? editable : !!mutatePenalty && !match.confirmed;
+          const editableEntry = exchange ? editable : !!penaltyActions && !match.confirmed;
           const removeLabel = entry.type === "exchange" ? t("removeExchangeAria", { number: entry.index + 1 }) : t("deletePenalty");
           const editLabel = entry.type === "exchange" ? t("editExchangeTitle", { number: entry.index + 1 }) : t("editPenalty");
           return <tr key={entry.type === "exchange" ? `exchange-${entry.index}` : `penalty-${entry.penalty.id}`}>
@@ -63,7 +63,7 @@ export function MatchActionLog({ match, exchanges, names, penalties, staff, edit
                 if (entry.type === "exchange") { onRemove(entry.index); return; }
                 const athlete = `${name} (${t("athlete")} ${side.toUpperCase()})`;
                 if (!window.confirm(t("confirmDeletePenalty", { color: colorLabel(entry.penalty), athlete }))) return;
-                void mutatePenalty?.({ action: "delete", penaltyId: entry.penalty.id }).catch(() => {});
+                void penaltyActions?.remove(entry.penalty.id).catch(() => {});
               }}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V3h4v1m-5 2v6m3-6v6m3-6v6M4 4l.6 9h6.8L12 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </button>
@@ -73,6 +73,6 @@ export function MatchActionLog({ match, exchanges, names, penalties, staff, edit
       </table>
     </div>
     {editing?.type === "exchange" && editingExchange && editable && <ExchangeEditDialog key={`exchange-${editing.index}`} exchange={editingExchange} number={editing.index + 1} names={{ a: names[match.a], b: names[match.b] }} startedAt={match.started_at} busy={busy} pointsFor={pointsFor} onApply={exchange => onUpdate(editing.index, exchange)} onClose={() => setEditing(null)} />}
-    {editingPenalty && mutatePenalty && staff && <PenaltyEditDialog key={`penalty-${editingPenalty.id}`} penalty={editingPenalty} athlete={`${names[editingPenalty.competitor_id]} (${t("athlete")} ${editingPenalty.competitor_id === match.a ? "A" : "B"})`} timing={{ startedAt: match.started_at ?? null, locked: match.confirmed }} busy={busy} mutatePenalty={mutatePenalty} onClose={() => setEditing(null)} />}
+    {editingPenalty && penaltyActions && staff && <PenaltyEditDialog key={`penalty-${editingPenalty.id}`} penalty={editingPenalty} athlete={`${names[editingPenalty.competitor_id]} (${t("athlete")} ${editingPenalty.competitor_id === match.a ? "A" : "B"})`} timing={{ startedAt: match.started_at ?? null, locked: match.confirmed }} busy={busy} penaltyActions={penaltyActions} onClose={() => setEditing(null)} />}
   </section>;
 }

@@ -1,13 +1,14 @@
 import { Fragment } from "react";
-import { disciplineLabelKeys } from "@/features/tournament/types/bracket-settings";
+import { disciplineLabelKeys } from "@/features/tournament/utils/discipline-labels";
 import { useTranslation } from "react-i18next";
 import { type TranslationKey } from "@/lib/i18n";
 import { useLanguage } from "@/hooks/use-language";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { decidePaymentReview, PaymentReviewRequestError, type ReviewDetail, type ReviewDecision } from "@/features/tournament/api/payment-reviews";
+import { decidePaymentReview, PaymentReviewRequestError } from "@/features/tournament/api/payment-reviews";
 import { PaymentReviewDocument } from "@/features/tournament/components/payment-review-document";
+import type { ReviewDetail, ReviewDecision } from "@/features/tournament/api/schemas";
 
 export function PaymentReviewForm({ detail, userId, reload }: {
   detail: ReviewDetail; userId: string; reload: () => Promise<ReviewDetail | undefined>;
@@ -36,7 +37,7 @@ export function PaymentReviewForm({ detail, userId, reload }: {
     },
     onError: (failure, _payload, scope) => {
       if (!scope?.isCurrent()) return;
-      if (failure instanceof PaymentReviewRequestError && failure.status === 409) setStale(true);
+      if (failure instanceof PaymentReviewRequestError && failure.status === 409 && failure.detail !== "Parental consent form required") setStale(true);
       else setError("couldNotRecordReviewCheckDetails");
     },
   });

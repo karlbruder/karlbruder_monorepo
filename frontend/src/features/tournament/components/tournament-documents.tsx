@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { useId } from "react";
-import type { AcceptanceContent, AdditionalTournamentDocument } from "@/features/tournament/api/tournament-event";
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
 import { tournamentPolicies } from "@/features/tournament/utils/tournament-policies";
 import "@/features/tournament/components/tournament-documents.css";
+import type { AcceptanceContent, AdditionalTournamentDocument } from "@/features/tournament/api/schemas";
 
 const formats: Readonly<Record<string, string>> = {
   "application/pdf": "PDF",

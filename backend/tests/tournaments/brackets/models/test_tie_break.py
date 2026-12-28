@@ -26,7 +26,7 @@ def tie_break_setup(monkeypatch, db_session):
 
 
 def test_tie_breaks_can_reference_qualification_and_link_existing_matches(setup):
-    _, _, session, tournament_id, _, _, _, match = _published_match(setup)
+    _staff, _, session, tournament_id, _, match = _published_match(setup)
     stored_match = session.get(Match, match["id"])
     phase = session.get(Phase, session.get(Round, stored_match.round_id).phase_id)
     assert phase.kind == "qualification"
@@ -98,7 +98,7 @@ def test_tie_breaks_can_reference_qualification_and_link_existing_matches(setup)
 def test_qualification_penalty_clears_only_affected_manual_tie_decision(setup):
     from sqlalchemy import select
 
-    client, _, session, _, path, headers, saved, source_match = _published_match(setup)
+    staff, _, session, _, saved, source_match = _published_match(setup)
     other_match = next(
         item
         for item in saved["state"]["qualification"][0]["matches"]
@@ -147,16 +147,12 @@ def test_qualification_penalty_clears_only_affected_manual_tie_decision(setup):
         )
         decisions.append(tie_set.id)
     session.commit()
-    response = client.post(
-        path + "/penalties",
-        headers=headers,
-        json={
-            "revision": saved["revision"],
-            "competitor_id": source_match["a"],
-            "match_id": source_match["id"],
-            "color": "yellow",
-            "deduction": 1,
-        },
+    response = staff.add_match_penalty(
+        source_match["id"],
+        saved["revision"],
+        competitor_id=source_match["a"],
+        color="yellow",
+        deduction=1,
     )
     assert response.status_code == 200, response.text
     session.expire_all()

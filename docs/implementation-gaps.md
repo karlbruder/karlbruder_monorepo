@@ -90,7 +90,7 @@ These follow-ups reflect staff feedback reviewed against `0268a88`. Organizer cl
 
 ### Cards and interrupted matches
 
-Start with the [match editor](../frontend/src/features/brackets/components/match-detail.tsx), [accepted outcomes and roster actions](../backend/app/tournaments/brackets/services/actions.py), [scoring](../backend/app/tournaments/brackets/services/matches/scoring.py), and [standings](../backend/app/tournaments/brackets/services/standings.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
+Start with the [match editor](../frontend/src/features/brackets/components/match-detail.tsx), [accepted outcomes](../backend/app/tournaments/brackets/services/matches/changes.py), [roster changes](../backend/app/tournaments/brackets/services/roster/changes.py), [scoring](../backend/app/tournaments/brackets/services/matches/scoring.py), and [standings](../backend/app/tournaments/brackets/services/standings.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
 
 - **Withdrawal or injury.** A pre-match absence cannot represent a mid-match withdrawal. Record the withdrawal separately and keep the recorded score. MONO-015, MONO-AC-028.
 

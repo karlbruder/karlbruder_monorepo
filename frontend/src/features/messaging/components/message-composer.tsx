@@ -5,7 +5,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { EditDialog } from "@/components/edit-dialog";
 import { captureSessionScope } from "@/lib/session-scope";
 import { confirmMessage, previewMessage } from "@/features/messaging/api/messages";
-import type { MessageRecord, MessageReview, Recipient } from "@/features/messaging/api/messages";
 import { MessageEditor } from "@/features/messaging/components/message-editor";
 import type { MessageEditorHandle } from "@/features/messaging/components/message-editor";
 import { MessageHistory } from "@/features/messaging/components/message-history";
@@ -14,6 +13,7 @@ import { MessageRendered } from "@/features/messaging/components/message-rendere
 import { attachmentTypes, inlineTypes, useMessageDraftFiles } from "@/features/messaging/hooks/use-message-draft-files";
 import { prepareMessageHtml } from "@/features/messaging/utils/prepare-message-html";
 import "@/features/messaging/components/message-composer.css";
+import type { MessageRecord, MessageReview, Recipient } from "@/features/messaging/api/schemas";
 
 type Props = { userId: string; senderEmail: string | null; recipients: Recipient[] };
 

@@ -69,7 +69,7 @@ def _build_log_formatter(
     shared_processors: list[Processor], *, json_logs: bool
 ) -> structlog.stdlib.ProcessorFormatter:
     processors = _build_formatter_processors(json_logs=json_logs)
-    foreign_pre_chain = [
+    foreign_pre_chain: list[Processor] = [
         structlog.stdlib.ExtraAdder(),
         _drop_uvicorn_color_message,
         *shared_processors,

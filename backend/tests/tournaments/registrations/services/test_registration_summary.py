@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
-from app.tournaments.offerings.services.discipline_configuration import configure_offering
+from app.tournaments.offerings.services.discipline_configuration import replace_offering_disciplines
 from sqlalchemy import select
 
 from app.karlmart.catalog.models import Product
@@ -81,7 +81,7 @@ def test_summary_keeps_paid_cancellation_receipt_until_refund_completion(setup):
     registration.tournament.refunds_allowed = False
     session.commit()
     complete = client.post(
-        f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/refund/complete",
+        f"/api/staff/tournaments/refunds/{refund.id}/complete",
         headers=headers, json={"completed_at": datetime.now(UTC).isoformat()},
     )
     assert complete.status_code == 200, complete.text
@@ -96,7 +96,7 @@ def test_offering_capacity_is_editable_until_first_purchase(setup):
     client, key, session, _ = setup
     tournament_id = _create_event(client, key, competitor_capacity=0, new_products=[{"name": "Entry", "description": "Entry", "amount": "100.00"}])
     offering = session.scalar(select(TournamentProduct).where(TournamentProduct.tournament_id == tournament_id))
-    path = f"/api/staff/tournaments/{tournament_id}/products/{offering.id}/capacity"
+    path = f"/api/staff/tournaments/{tournament_id}/products/{offering.id}"
     headers = _headers(key, role="admin")
     assert client.patch(path, headers=headers, json={"consumes_capacity": False}).status_code == 200
     result = _post_registration(client, tournament_id, _headers(key))
@@ -151,8 +151,8 @@ def test_capacity_classification_is_independent_for_each_tournament_offering(set
     first_offering = session.scalar(select(TournamentProduct).where(TournamentProduct.tournament_id == first))
     second = _create_event(client, key, existing_product_ids=[first_offering.product_id])
     second_offering = session.scalar(select(TournamentProduct).where(TournamentProduct.tournament_id == second))
-    first_path = f"/api/staff/tournaments/{first}/products/{first_offering.id}/capacity"
-    second_path = f"/api/staff/tournaments/{second}/products/{second_offering.id}/capacity"
+    first_path = f"/api/staff/tournaments/{first}/products/{first_offering.id}"
+    second_path = f"/api/staff/tournaments/{second}/products/{second_offering.id}"
     assert client.patch(first_path, json={"consumes_capacity": False}).status_code == 401
     assert client.patch(first_path, headers=_headers(key), json={"consumes_capacity": False}).status_code == 403
     assert client.patch(first_path, headers=admin, json={"consumes_capacity": False}).status_code == 200
@@ -160,7 +160,7 @@ def test_capacity_classification_is_independent_for_each_tournament_offering(set
     assert _post_registration(client, first, _headers(key)).status_code == 201
     assert client.patch(first_path, headers=admin, json={"consumes_capacity": True}).status_code == 409
     assert client.patch(second_path, headers=admin, json={"consumes_capacity": False}).status_code == 200
-    assert client.patch(f"/api/staff/tournaments/{first}/products/{second_offering.id}/capacity", headers=admin, json={"consumes_capacity": True}).status_code == 404
+    assert client.patch(f"/api/staff/tournaments/{first}/products/{second_offering.id}", headers=admin, json={"consumes_capacity": True}).status_code == 404
 
 
 def test_summary_aggregates_upgrade_values_discounts_and_receipts_once(setup):
@@ -199,8 +199,8 @@ def test_summary_aggregates_upgrade_values_discounts_and_receipts_once(setup):
     social = create(1)
     concession = create(2)
     for registration in (social, concession):
-        from app.tournaments.registrations.services.discipline_entries import allocate_entries
-        allocate_entries(session,registration)
+        from app.tournaments.registrations.services.discipline_entries import allocate_discipline_entry_seats
+        allocate_discipline_entry_seats(session,registration)
         session.add(Payment(order_id=registration.order_item.order_id, amount_received=Decimal("50.00"),
                             verified_by_user_id=uuid4(), verified_at=datetime.now(UTC)))
     session.commit()
@@ -243,7 +243,7 @@ def test_summary_keeps_successive_discounts_once(setup):
     session.add(Price(product_id=plus_product.id, amount=Decimal("200.00"), currency="BRL", is_active=True))
     plus = TournamentProduct(tournament_id=registration.tournament_id, product_id=plus_product.id, consumes_capacity=True)
     session.add(plus)
-    configure_offering(session, plus)
+    replace_offering_disciplines(session, plus)
     session.commit()
     staff = _headers(key, role="admin")
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"

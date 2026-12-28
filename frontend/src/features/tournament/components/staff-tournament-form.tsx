@@ -3,17 +3,14 @@ import { Toast } from "@/components/toast";
 import { captureSessionScope } from "@/lib/session-scope";
 import { createPortal } from "react-dom";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import {
-  saveStaffTournament,
-  type StaffTournament,
-} from "@/features/tournament/api/staff-tournaments";
+import { saveStaffTournament } from "@/features/tournament/api/staff-tournaments";
 import { StaffBracketSettings } from "@/features/tournament/components/staff-bracket-settings";
-import type { BracketSettings } from "@/features/tournament/types/bracket-settings";
 import { withDisciplineCapacity, preserveDisciplineSettings, bracketSettingsError } from "@/features/tournament/utils/staff-bracket-settings";
 import { staffScoringIsSupported } from "@/features/tournament/utils/staff-bracket-scoring";
 import { StaffTournamentAdministrativeFields } from "@/features/tournament/components/staff-tournament-fields";
 import { staffTournamentFieldValuesFromEvent } from "@/features/tournament/utils/staff-tournament-field-model";
 import { saveErrorMessage, tournamentPayloadFromFields } from "@/features/tournament/utils/staff-tournament-save";
+import type { StaffTournament, BracketSettings } from "@/features/tournament/api/schemas";
 
 export const STAFF_TOURNAMENT_FORM_ID = "staff-tournament-form";
 export const STAFF_TOURNAMENT_SAVE_SLOT_ID = "staff-tournament-save-slot";

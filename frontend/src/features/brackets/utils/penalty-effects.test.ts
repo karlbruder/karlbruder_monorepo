@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { Penalty } from "@/features/brackets/api/bracket";
+import type { Penalty } from "@/features/brackets/api/schemas";
 import {
   competitorCardSummary,
   penaltiesForRounds,

@@ -2,15 +2,25 @@
 
 from functools import lru_cache
 
-from app.tournaments.brackets.services.club_names import normalize_club, similar_clubs
+from app.tournaments.brackets.exceptions import BracketError, BracketInputError
+from app.tournaments.brackets.services.club_names import normalize_club_name, are_club_names_similar
+from app.tournaments.configuration.schemas.bracket_settings import (
+    ArenaRecord,
+    BracketSettingsRecord,
+)
+from app.tournaments.brackets.schemas.state import SIDES, BracketState, Participant, RoundState
 
 
-def select_arenas(settings, count, numbers=None):
+def select_arenas(
+    settings: BracketSettingsRecord,
+    count: int | None,
+    numbers: list[int] | None = None,
+) -> list[ArenaRecord]:
     """Select configured arenas and retain count-only requests for existing clients."""
     configured = settings.get("arenas") or []
     if numbers is not None:
         if count is not None:
-            raise ValueError("arena_selection_conflict")
+            raise BracketInputError("arena_selection_conflict")
         available = {arena["number"]: arena for arena in configured}
         if (
             not numbers
@@ -22,22 +32,28 @@ def select_arenas(settings, count, numbers=None):
                 for number in numbers
             )
         ):
-            raise ValueError("invalid_arena_selection")
-        return [dict(arena) for arena in configured if arena["number"] in numbers]
+            raise BracketInputError("invalid_arena_selection")
+        return [arena.copy() for arena in configured if arena["number"] in numbers]
     if not configured:
         if count is not None:
-            raise ValueError("arenas_not_configured")
+            raise BracketError("arenas_not_configured")
         return []
     if (
         not isinstance(count, int)
         or isinstance(count, bool)
         or not 1 <= count <= len(configured)
     ):
-        raise ValueError("invalid_arena_count")
-    return [dict(arena) for arena in configured[:count]]
+        raise BracketInputError("invalid_arena_count")
+    return [arena.copy() for arena in configured[:count]]
 
 
-def allocate_round(round_data, participants, arenas, *, avoid_club_judges=False):
+def assign_arenas_and_judges_to_round(
+    round_data: RoundState,
+    participants: list[Participant],
+    arenas: list[ArenaRecord] | None,
+    *,
+    avoid_club_judges: bool = False,
+) -> None:
     """Minimize the number of conflicting matches, then conflicting athletes.
 
     Every arena gets floor(M/K) or ceil(M/K) matches. Dummy assignments
@@ -52,25 +68,26 @@ def allocate_round(round_data, participants, arenas, *, avoid_club_judges=False)
 
     matches = round_data["matches"]
     total, count = len(matches), len(arenas)
-    snapshot = [
-        {
+    snapshot: list[ArenaRecord] = []
+    for arena in arenas:
+        record: ArenaRecord = {
             "number": arena["number"],
-            **({"name": arena["name"]} if arena.get("name") else {}),
             "club": arena.get("club") or "",
             "judge_name": arena.get("judge_name") or "",
         }
-        for arena in arenas
-    ]
+        if arena.get("name"):
+            record["name"] = arena["name"]
+        snapshot.append(record)
     round_data["arenas"] = snapshot
     if not total:
         return
 
-    normal = lru_cache(maxsize=None)(normalize_club)
+    normal = lru_cache(maxsize=None)(normalize_club_name)
     clubs = {p["id"]: normal(p.get("club") or "") for p in participants}
     judges = [normal(arena["club"]) for arena in snapshot]
     conflicts = [
         [
-            sum(similar_clubs(clubs.get(m[side], ""), judge) for side in ("a", "b"))
+            sum(are_club_names_similar(clubs.get(m[side], ""), judge) for side in SIDES)
             for judge in judges
         ]
         for m in matches
@@ -85,13 +102,13 @@ def allocate_round(round_data, participants, arenas, *, avoid_club_judges=False)
     # conflicts, and one athlete conflict dominates all cyclic tie costs.
     tie_scale = total * max(0, count - 1) + 1
 
-    def cost(i, j):
+    def calculate_judge_conflict_cost(i: int, j: int) -> int:
         hits = conflicts[i][j] if avoid_club_judges else 0
         return (int(hits > 0) * (2 * total + 1) + hits) * tie_scale + (
             j - i % count
         ) % count
 
-    costs = [[cost(i, j) for j, _ in slots] for i in range(total)]
+    costs = [[calculate_judge_conflict_cost(i, j) for j, _ in slots] for i in range(total)]
     forbidden = total * max(max(row) for row in costs) + 1
     costs.extend(
         [
@@ -109,11 +126,15 @@ def allocate_round(round_data, participants, arenas, *, avoid_club_judges=False)
         m["arena_number"] = snapshot[j]["number"]
         m["judge_club_conflict_count"] = conflicts[i][j]
         m["judge_or_competitor_club_missing"] = not judges[j] or any(
-            not clubs.get(m[side], "") for side in ("a", "b")
+            not clubs.get(m[side], "") for side in SIDES
         )
 
 
-def refresh_draft_arenas(draft, state, settings):
+def reassign_draft_round_arenas(
+    draft: RoundState,
+    state: BracketState,
+    settings: BracketSettingsRecord,
+) -> None:
     """Keep the selected numbers while applying current judges to a draft."""
     selected = {arena["number"] for arena in draft.get("arenas", [])}
     if not selected:
@@ -122,7 +143,7 @@ def refresh_draft_arenas(draft, state, settings):
         arena for arena in settings.get("arenas", []) if arena["number"] in selected
     ]
     if arenas:
-        allocate_round(
+        assign_arenas_and_judges_to_round(
             draft,
             state["participants"],
             arenas,

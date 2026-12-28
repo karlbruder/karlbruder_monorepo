@@ -4,8 +4,8 @@ import smtplib
 import ssl
 from dataclasses import dataclass, field
 from email.errors import HeaderParseError
-from email.headerregistry import Address, HeaderRegistry
-from email.message import EmailMessage
+from email.headerregistry import Address, AddressHeader, HeaderRegistry
+from email.message import EmailMessage, MIMEPart
 from email.policy import SMTP
 from typing import Protocol
 
@@ -37,6 +37,7 @@ def validate_sender_address(value: str) -> str:
     if not value.strip() or "\r" in value or "\n" in value:
         raise ValueError("Invalid sender address")
     header = HeaderRegistry()("From", value)
+    assert isinstance(header, AddressHeader)
     if header.defects or len(header.addresses) != 1:
         raise ValueError("Invalid sender address")
     validate_email_address(header.addresses[0].addr_spec)
@@ -116,12 +117,13 @@ class SmtpMailSender:
             message = build_mail(from_address=from_address, recipient=recipient, subject=subject,
                                  body=body, html_body=html_body, files=files)
             stage = "connect"
-            with smtplib.SMTP(self.host, self.port, timeout=self.timeout) as smtp:
+            with smtplib.SMTP(self.host or "", self.port, timeout=self.timeout) as smtp:
                 if self.starttls_enabled:
                     stage = "starttls"
                     smtp.starttls(context=ssl.create_default_context())
                 if self.username is not None:
                     stage = "authenticate"
+                    assert self.password is not None
                     smtp.login(self.username, self.password)
                 stage = "send"
                 refused = smtp.send_message(message)
@@ -135,7 +137,7 @@ class SmtpMailSender:
 
 
 
-def _add_mail_file(part: EmailMessage, file: MailFile) -> None:
+def _add_mail_file(part: MIMEPart, file: MailFile) -> None:
     maintype, subtype = file.content_type.split("/", 1)
     if file.cid is not None:
         part.add_related(file.body, maintype=maintype, subtype=subtype, cid=f"<{file.cid}>",

@@ -40,7 +40,7 @@ for _name in ("border", "border-top", "border-right", "border-bottom", "border-l
     _STYLE[_name] = r"0|none|[0-9.]+px\s+(?:solid|dashed|dotted)\s+(?:#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\([0-9.,% ]+\))"
 
 
-def _attribute(tag: str, attribute: str, value: str) -> str | None:
+def _filter_allowed_attribute_value(tag: str, attribute: str, value: str) -> str | None:
     if attribute == "src":
         return value if tag == "img" and _CID.fullmatch(value) else None
     if attribute == "href":
@@ -84,19 +84,19 @@ _CLEANER = nh3.Cleaner(
         "td": {"width", "height", "align", "valign", "colspan", "rowspan"},
         "th": {"width", "height", "align", "valign", "colspan", "rowspan"},
     },
-    attribute_filter=_attribute,
+    attribute_filter=_filter_allowed_attribute_value,
     url_schemes={"https", "mailto", "cid"},
 )
 
 
 class _PlainText(HTMLParser):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.parts: list[str] = []
         self.inline_ids: list[int] = []
         self.links: list[str | None] = []
 
-    def handle_starttag(self, tag, attrs):
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
         if tag == "img":
             source = _CID.fullmatch(values.get("src") or "")
@@ -113,7 +113,7 @@ class _PlainText(HTMLParser):
         elif tag in _BLOCK or tag == "br":
             self.parts.append("\n")
 
-    def handle_endtag(self, tag):
+    def handle_endtag(self, tag: str) -> None:
         if tag in _BLOCK:
             self.parts.append("\n")
         elif tag == "a" and self.links:
@@ -123,10 +123,10 @@ class _PlainText(HTMLParser):
         elif tag in {"td", "th"}:
             self.parts.append(" ")
 
-    def handle_data(self, data):
+    def handle_data(self, data: str) -> None:
         self.parts.append(data)
 
-    def as_text(self) -> str:
+    def build_plain_text(self) -> str:
         return re.sub(r"\n{3,}", "\n\n", "".join(self.parts)).strip()
 
 
@@ -135,7 +135,7 @@ def render_rich_content(source: str) -> tuple[str, str, list[int]]:
     parser = _PlainText()
     parser.feed(html)
     parser.close()
-    plain = parser.as_text()
+    plain = parser.build_plain_text()
     if not plain:
         raise ValueError("Message body is required")
     if len(plain) > 100000 or len(html) > 200000:

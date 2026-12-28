@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter
 
-from . import anonymous, staff
+from . import anonymous, competitors, matches, penalties, rounds, staff
 
 router = APIRouter()
-router.include_router(anonymous.router)
-router.include_router(staff.router)
+for child in (anonymous, staff, competitors, rounds, matches, penalties):
+    router.include_router(child.router)

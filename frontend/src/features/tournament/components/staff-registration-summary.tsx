@@ -1,7 +1,7 @@
-import { disciplineLabelKeys } from "@/features/tournament/types/bracket-settings";
+import { disciplineLabelKeys } from "@/features/tournament/utils/discipline-labels";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "@/hooks/use-language";
-import type { RegistrationSummary, SummaryMetric } from "@/features/tournament/api/staff-registrations";
+import type { RegistrationSummary, SummaryMetric } from "@/features/tournament/api/schemas";
 
 export function StaffRegistrationSummary({ summary }: { summary: RegistrationSummary }) {
   const { locale } = useLanguage();

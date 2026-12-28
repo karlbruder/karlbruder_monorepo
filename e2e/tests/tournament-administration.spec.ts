@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Response } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { fixtureData, fixturePassword } from '../fixture-data'
 import { capture } from '../visual-evidence'
 
@@ -8,35 +8,14 @@ function dateOffset(days: number) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
 }
 
-function tournamentPage(page: Page, offset: number) {
-  return page.waitForResponse(response => response.url().includes(`/api/staff/tournaments?limit=20&offset=${offset}`) && response.request().method() === 'GET')
-}
-
-// Matching every name proves the list rendered this response and not cached rows from an earlier fetch.
-async function showTournamentPage(page: Page, response: Promise<Response>) {
-  const result: { items: { name: string }[] } = await (await response).json()
-  await expect(page.locator('.st-card h3')).toHaveText(result.items.map(item => item.name))
-}
-
-// Start waiting for the first page before opening the list. The list shows cached rows while it refetches.
-// Searching those rows can miss a renamed tournament and page past it.
+// The list loads every server page before searching. Other workers create and delete
+// tournaments, which shifts rows between those pages, so load it again when that hides the target.
 async function findTournament(page: Page, name: string) {
   const link = page.getByRole('link', { name, exact: true })
-  const next = page.getByRole('button', { name: /Próxima/ })
-  // Other workers create and delete tournaments, which shifts rows between offset pages.
-  // Walk the whole list again when that hides the target.
   await expect(async () => {
-    const firstPage = tournamentPage(page, 0)
     await page.goto('/staff/tournaments')
-    await showTournamentPage(page, firstPage)
-    let offset = 0
-    while (await link.count() === 0 && await next.isEnabled()) {
-      offset += 20
-      const response = tournamentPage(page, offset)
-      await next.click()
-      await showTournamentPage(page, response)
-    }
-    await expect(link).toBeVisible({ timeout: 1000 })
+    await page.getByRole('searchbox', { name: 'Buscar torneio' }).fill(name)
+    await expect(link).toBeVisible()
   }).toPass({ timeout: 60000 })
   return link
 }
@@ -80,7 +59,7 @@ test('staff persist tournament edits without changing another tournament and del
     ['Abertura das inscrições', opens], ['Encerramento das inscrições', closes],
     ['Chave Pix', 'administration-updated@example.test'],
   ]) await (label === 'Descrição' ? page.getByRole('textbox', { name: label, exact: true }) : page.getByLabel(label, { exact: true })).fill(value)
-  const update = page.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PUT')
+  const update = page.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PATCH')
   await page.getByRole('button', { name: 'Salvar torneio' }).click()
   expect((await update).ok()).toBeTruthy()
   await expect(page).toHaveURL(new RegExp(`/staff/tournaments/${id}$`))
@@ -161,7 +140,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     await staff.goto(`/staff/tournaments/${id}`)
     await staff.getByLabel('Capacidade de participantes').fill('1')
     await staff.getByLabel('Chave Pix').fill('capacity-rejected@example.test')
-    const rejected = staff.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PUT')
+    const rejected = staff.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PATCH')
     await staff.getByRole('button', { name: 'Salvar torneio' }).click()
     expect((await rejected).status()).toBe(409)
     await expect(staff.getByRole('alert')).toContainText('A capacidade não pode ser menor')
@@ -178,7 +157,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     await staff.goto(`/staff/tournaments/${id}`)
     await staff.getByLabel('Capacidade de participantes').fill('3')
     await staff.getByLabel('Chave Pix').fill('capacity-updated@example.test')
-    const saved = staff.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PUT')
+    const saved = staff.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PATCH')
     await staff.getByRole('button', { name: 'Salvar torneio' }).click()
     expect((await saved).ok()).toBeTruthy()
     await staff.goto(`/staff/tournaments/${id}`)
@@ -204,7 +183,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
 
     await staff.goto(`/staff/tournaments/${id}`)
     await staff.getByRole('checkbox', { name: 'Inscrições encerradas' }).check()
-    const closed = staff.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PUT')
+    const closed = staff.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PATCH')
     await staff.getByRole('button', { name: 'Salvar torneio' }).click()
     expect((await closed).ok()).toBeTruthy()
     const tokenResponse = await contexts[1].request.post('http://localhost:54331/auth/v1/token?grant_type=password', {
@@ -215,7 +194,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     const submission = await contexts[1].request.post(`/api/tournaments/${id}/registrations`, {
       headers: { Authorization: `Bearer ${token}` }, data: stalePayload,
     })
-    expect(submission.status()).toBe(400)
+    expect(submission.status()).toBe(409)
     expect((await submission.json()).detail).toBe('Registration is closed')
     const own = await contexts[1].request.get(`/api/tournaments/${id}/registrations`, { headers: { Authorization: `Bearer ${token}` } })
     expect(own.ok()).toBeTruthy()
@@ -279,7 +258,7 @@ test('staff configure and reload match durations for each discipline', async ({ 
   await expect(page.getByLabel('Duração da luta (segundos)')).toHaveValue('240')
   await capture(page, testInfo, '01-match-duration-reloaded')
   await page.getByLabel('Duração da luta (segundos)').fill('180')
-  const update = page.waitForResponse(result => result.url().endsWith(`/staff/tournaments/${id}`) && result.request().method() === 'PUT')
+  const update = page.waitForResponse(result => result.url().endsWith(`/staff/tournaments/${id}`) && result.request().method() === 'PATCH')
   await page.getByRole('button', { name: 'Salvar torneio' }).click()
   expect((await update).ok()).toBeTruthy()
   await page.goto(`/staff/tournaments/${id}`)

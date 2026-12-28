@@ -1,16 +1,17 @@
 # Karlbrüder backend
 
 **Created**: 2026-01-09
-**Last updated**: 2026-12-25
+**Last updated**: 2026-12-28
 
 FastAPI service for the Karlbrüder application, using PostgreSQL for persistence and Poetry for dependency management.
 
-Staff messaging exposes a side-effect-free preview, confirmation, and shared message
-history under `/api/staff/messaging`. Tournament recipient choices are provided by
+Staff messaging exposes a side-effect-free preview, message creation, and shared
+message history under `/api/staff/messaging`. `POST /messages` sends a reviewed
+preview. Tournament recipient choices are provided by
 the tournament API. Messaging accepts recipient account identities in its request.
 Preview tokens expire after 30 minutes and are signed with a key derived from the
-backend Supabase service role key. Confirmation records the message and recipient
-snapshots before sending. A repeated confirmation uses the existing record.
+backend Supabase service role key. Message creation records the message and recipient
+snapshots before sending. Repeating it with the same preview uses the existing record.
 If an account lookup fails before a delivery attempt, retrying the same review
 continues with recipients whose delivery has not started. It does not resend
 accepted or uncertain attempts.
@@ -128,7 +129,8 @@ Keep the privileged Supabase key on the backend.
 - `PATCH /api/staff/users/{user_id}` accepts only `role`. Valid values are
   `regular_user`, `guild_member` and `admin`. The backend updates only
   `app_metadata.karlbruder_role` through Supabase Auth administration.
-  Invalid requests return 422, missing accounts 404 and provider outages 503.
+  Invalid request bodies return 422 and invalid IDs or query values 400. Missing
+  accounts return 404 and provider outages 503.
   Admin promotions log the actor and target IDs.
 
 Missing or unrecognized role claims resolve to regular user. If the last admin

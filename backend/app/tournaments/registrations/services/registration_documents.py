@@ -44,7 +44,7 @@ def build_staged_parental_consent_form_storage_key(
     )
 
 
-def expected_staged_parental_consent_form_prefix(
+def build_staged_parental_consent_form_prefix(
     tournament_id: int, user_id: UUID
 ) -> str:
     return PARENTAL_CONSENT_FORM_STAGING_PREFIX.format(
@@ -84,7 +84,7 @@ def validate_staged_parental_consent_form_storage_key(
     tournament_id: int,
     user_id: UUID,
 ) -> None:
-    prefix = expected_staged_parental_consent_form_prefix(tournament_id, user_id)
+    prefix = build_staged_parental_consent_form_prefix(tournament_id, user_id)
     if not storage_key.startswith(prefix):
         raise RegistrationDocumentInvalidError(
             "Invalid parental consent form storage key"
@@ -200,7 +200,7 @@ def delete_storage_object_quietly(file_storage: FileStorage, storage_key: str) -
         pass
 
 
-def _file_extension(file_name: str) -> str:
+def _extract_file_extension(file_name: str) -> str:
     extension = PurePath(file_name).suffix
     return extension if re.fullmatch(r"\.[a-zA-Z0-9]{1,16}", extension) else ""
 
@@ -211,7 +211,7 @@ def build_staged_payment_proof_storage_key(
     return f"tournaments/{tournament_id}/staging/{user_id}/payment_proof/{uuid4()}{extension}"
 
 
-def expected_staged_payment_proof_prefix(tournament_id: int, user_id: UUID) -> str:
+def build_staged_payment_proof_prefix(tournament_id: int, user_id: UUID) -> str:
     return PAYMENT_PROOF_STAGING_PREFIX.format(
         tournament_id=tournament_id, user_id=user_id
     )
@@ -226,7 +226,7 @@ def create_payment_proof_upload_url(
     original_file_name: str = "",
 ) -> tuple[str, str, int, dict[str, str]]:
     storage_key = build_staged_payment_proof_storage_key(
-        tournament_id, user.id, _file_extension(original_file_name)
+        tournament_id, user.id, _extract_file_extension(original_file_name)
     )
     try:
         upload_url = file_storage.create_presigned_put_url(
@@ -245,7 +245,7 @@ def validate_staged_payment_proof_storage_key(
     tournament_id: int,
     user_id: UUID,
 ) -> None:
-    prefix = expected_staged_payment_proof_prefix(tournament_id, user_id)
+    prefix = build_staged_payment_proof_prefix(tournament_id, user_id)
     if not storage_key.startswith(prefix):
         raise RegistrationDocumentInvalidError("Invalid payment proof storage key")
 
@@ -295,7 +295,7 @@ def promote_staged_payment_proof_to_registration(
     """Copy the staged proof and return the permanent key plus the copied object's type and size."""
 
     final_storage_key = build_final_payment_proof_storage_key(
-        tournament_id, registration_id, _file_extension(staged_storage_key)
+        tournament_id, registration_id, _extract_file_extension(staged_storage_key)
     )
     content_type, size_bytes = _copy_staged_object_then_confirm_promoted_upload(
         file_storage,

@@ -2,10 +2,10 @@ import { useTranslation } from "react-i18next";
 import "@/features/tournament/components/staff-bracket-settings.css";
 import { ArenaSettings } from "@/features/tournament/components/arena-settings";
 import { ScoringSettings } from "@/features/tournament/components/scoring-settings";
-import { disciplineLabelKeys } from "@/features/tournament/types/bracket-settings";
-import type { BracketFormat, DisciplineSlug, BracketRegion, BracketSettings } from "@/features/tournament/types/bracket-settings";
+import { disciplineLabelKeys } from "@/features/tournament/utils/discipline-labels";
 import { bracketSettingsError, emptyBracketSettings } from "@/features/tournament/utils/staff-bracket-settings";
 import { DEFAULT_SCORING } from "@/features/tournament/utils/staff-bracket-scoring";
+import type { BracketFormat, DisciplineSlug, BracketRegion, BracketSettings } from "@/features/tournament/api/schemas";
 
 const disciplines: DisciplineSlug[] = [
   "longsword",

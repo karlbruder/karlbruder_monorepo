@@ -10,6 +10,7 @@ from app.tournaments.configuration.services.bracket_settings import replace_brac
 from tests.tournaments.registrations.services.test_tournament_registrations import (
     _create_event, _headers, _post_registration, _registration, setup as registration_setup,
 )
+from tests.tournaments.brackets.staff_client import StaffClient
 
 
 @pytest.fixture(name="setup")
@@ -55,26 +56,25 @@ def test_confirmed_roster_is_tournament_scoped_and_revalidated_on_import(setup):
     assert response.status_code == 200
     assert [row["id"] for row in response.json()] == [records[0].id]
     pass_id = records[0].tournament_product_id
-    action_path = f"/api/staff/tournaments/{event_id}/brackets/longsword/actions"
-    payload = {"revision": 0, "action": "import", "registration_ids": [records[0].id], "pass_ids": [pass_id]}
+    bracket_path = f"/api/staff/tournaments/{event_id}/brackets/longsword"
+    staff = StaffClient(client, bracket_path, admin)
+    chosen = {"registration_ids": [records[0].id], "pass_ids": [pass_id]}
     entry = session.scalar(select(TournamentDisciplineEntry).where(TournamentDisciplineEntry.registration_id == records[0].id))
     entry.status = "waitlist"
     records[0].registration_status = "waitlist"
     session.flush()
-    assert client.post(action_path, headers=admin, json=payload).status_code == 409
+    assert staff.import_registrations(0, **chosen).status_code == 409
     entry.status = "confirmed"
     records[0].registration_status = "confirmed"
     session.flush()
-    imported = client.post(action_path, headers=admin, json=payload)
+    imported = staff.import_registrations(0, **chosen)
     assert imported.status_code == 200, imported.text
     assert [person["registration_id"] for person in imported.json()["state"]["participants"]] == [records[0].id]
     snapshot = session.scalar(select(Competitor).where(Competitor.discipline_entry_id == entry.id))
     assert snapshot is not None
     assert snapshot.user_id == records[0].user_id
-    payload["revision"] = 1
-    repeated = client.post(action_path, headers=admin, json=payload)
+    repeated = staff.import_registrations(1, **chosen)
     assert repeated.status_code == 200
     assert len(repeated.json()["state"]["participants"]) == 1
-    payload["revision"] = 2
-    payload["registration_ids"] = [records[-1].id]
-    assert client.post(action_path, headers=admin, json=payload).status_code == 409
+    chosen["registration_ids"] = [records[-1].id]
+    assert staff.import_registrations(2, **chosen).status_code == 409

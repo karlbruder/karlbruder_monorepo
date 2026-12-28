@@ -2,7 +2,7 @@
 
 from app.tournaments.brackets.services.state import create_bracket_state
 from app.tournaments.brackets.services.matches import scoring as match_scoring
-from app.tournaments.brackets.services.standings import standings
+from app.tournaments.brackets.services.standings import calculate_standings
 
 
 def _state():
@@ -48,7 +48,7 @@ def _confirm(state, score_a, score_b, penalties):
     match["score_b"] = score_b
     match["confirmed"] = True
     state["penalties"] = penalties
-    return {row["id"]: row for row in standings(state)}
+    return {row["id"]: row for row in calculate_standings(state)}
 
 
 def test_three_yellow_cards_of_three_leave_a_gross_eight_at_minus_one():
@@ -65,7 +65,7 @@ def test_three_yellow_cards_of_three_leave_a_gross_eight_at_minus_one():
         {"id": 2, "competitor_id": 1, "match_id": 10, "color": "yellow", "deduction": 3},
         {"id": 3, "competitor_id": 1, "match_id": 10, "color": "yellow", "deduction": 3},
     ]
-    match_scoring.score_match(
+    match_scoring.score_match_exchanges(
         state,
         match,
         {
@@ -120,7 +120,7 @@ def test_leading_red_offender_with_prior_point_and_deduction_three_ends_at_minus
         5,
         [{"id": 1, "competitor_id": 1, "match_id": 10, "color": "red", "deduction": 3}],
     )
-    recomputed = {row["id"]: row for row in standings(state)}
+    recomputed = {row["id"]: row for row in calculate_standings(state)}
     assert recomputed[1]["units"] == -84
     assert recomputed[2]["units"] == 42
 
@@ -172,7 +172,7 @@ def test_outside_qualification_red_does_not_change_final_points():
             "deduction": 2,
         }
     ]
-    qualification = {row["id"]: row for row in standings(state, "qualification")}
-    finals = {row["id"]: row for row in standings(state, "finals")}
+    qualification = {row["id"]: row for row in calculate_standings(state, "qualification")}
+    finals = {row["id"]: row for row in calculate_standings(state, "finals")}
     assert qualification[1]["units"] == -84
     assert finals[1]["units"] == 54

@@ -161,5 +161,5 @@ it("changes capacity only for the selected tournament offering before its first 
   fireEvent.click(await screen.findByRole("button", { name: "Change capacity setting" }));
   expect(screen.getByText(/This applies to this tournament offering/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Confirm change" }));
-  await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => url === "/api/staff/tournaments/1/products/17/capacity" && JSON.parse(String(init.body)).consumes_capacity === false)).toBe(true));
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => url === "/api/staff/tournaments/1/products/17" && JSON.parse(String(init.body)).consumes_capacity === false)).toBe(true));
 });

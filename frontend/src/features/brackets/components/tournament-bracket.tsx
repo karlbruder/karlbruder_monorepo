@@ -2,7 +2,7 @@ import { useState } from "react";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { type Phase } from "@/features/brackets/api/bracket";
+import type { Phase } from "@/features/brackets/api/schemas";
 import { tournamentDisplayName } from "@/features/brackets/utils/tournament-display-name";
 import { BracketManage } from "@/features/brackets/components/bracket-manage";
 import { BracketRanking } from "@/features/brackets/components/bracket-ranking";
@@ -13,9 +13,9 @@ import { RoundArenaMatches } from "@/features/brackets/components/round-arena-ma
 import { bracketAreas, disciplineLabels, type Selection, type Tab } from "@/features/brackets/utils/bracket-view";
 import {
   useBracket,
-  useBracketMutation,
+  useBracketActions,
   useBracketOverview,
-  usePenaltyMutation,
+  usePenaltyActions,
 } from "@/features/brackets/hooks/use-bracket";
 import { penaltiesForRounds } from "@/features/brackets/utils/penalty-effects";
 import "@/features/brackets/styles/tournament-bracket.css";
@@ -45,8 +45,8 @@ function BracketPanel({
     navigate(path, { state: { bracketPath } });
   };
   const query = useBracket(id, discipline, viewerKey, admin);
-  const mutation = useBracketMutation(id, discipline, viewerKey, admin);
-  const penaltyMutation = usePenaltyMutation(id, discipline, viewerKey, admin);
+  const mutation = useBracketActions(id, discipline, viewerKey, admin);
+  const penaltyMutation = usePenaltyActions(id, discipline, viewerKey, admin);
 
   if (query.isLoading) return <p role="status">{tr("loadingBracket")}</p>;
   if (query.isError || !query.data) {
@@ -86,10 +86,10 @@ function BracketPanel({
           id={id}
           admin={admin}
           data={data}
-          act={mutation.mutateAsync}
+          actions={mutation.actions}
           busy={mutation.isPending}
           openMatch={openMatch}
-          mutatePenalty={penaltyMutation.mutateAsync}
+          penaltyActions={penaltyMutation.actions}
           penaltyBusy={penaltyMutation.isPending}
         />
       ) : tab === "results" ? (

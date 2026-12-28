@@ -6,19 +6,20 @@ from sqlalchemy.orm import Session
 from app.tournaments.configuration.models import Discipline, TournamentDiscipline
 from app.tournaments.offerings.models import TournamentProduct
 from app.tournaments.registrations.models import TournamentDisciplineEntry, TournamentRegistration
+from app.tournaments.registrations.schemas import DisciplineCapacityRecord
 
 
-def registration_consumes_capacity(
+def does_registration_consume_capacity(
     session: Session, registration: TournamentRegistration
 ) -> bool:
-    return session.scalar(
+    return session.scalars(
         select(TournamentProduct.consumes_capacity).where(
             TournamentProduct.id == registration.tournament_product_id
         )
-    )
+    ).one()
 
 
-def discipline_capacities(session: Session, tournament_id: int) -> list[dict]:
+def list_discipline_capacities(session: Session, tournament_id: int) -> list[DisciplineCapacityRecord]:
     rows = session.execute(
         select(
             TournamentDiscipline.id,

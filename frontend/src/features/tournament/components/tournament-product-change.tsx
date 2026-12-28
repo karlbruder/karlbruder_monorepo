@@ -3,9 +3,10 @@ import { useTranslation } from "react-i18next";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useLanguage } from "@/hooks/use-language";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { changeOfferingCapacity, formatProductPrice, validProductDraft, type StaffProduct } from "@/features/tournament/api/staff-products";
+import { changeOfferingCapacity, formatProductPrice, validProductDraft } from "@/features/tournament/api/staff-products";
 import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
 import { normalizeBrlAmount } from "@/utils/brl-amount";
+import type { StaffProduct } from "@/features/tournament/api/schemas";
 
 type Change = "details" | "price" | "deactivate";
 

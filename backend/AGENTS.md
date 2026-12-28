@@ -88,9 +88,82 @@ Create folders with their first file. Split models, schemas, or services when se
 
 Use snake_case modules and packages. A `models/` package has one mapped class per module, such as `tournament_registration.py` exporting `TournamentRegistration`. Follow the [application vocabulary](../specs/taxonomy.md#application-vocabulary).
 
-Name functions by action and subject, such as `create_tournament_registration`, and predicates as questions, such as `is_minor_at_tournament_start`. Private helpers need not repeat the domain prefix. Prefer concrete names over `Manager`, `Handler`, or `Utils`.
+Name functions, routes, and variables as described in [Naming](#naming).
 
 `__init__.py` may expose a small public API, including mapped classes and service entry points. Keep business logic out. Do not re-export every helper or hide cycles. Prefer direct submodule imports when they clarify ownership.
+
+## Naming
+
+Prefer a long name that says what happens over a short one the reader has to
+open. A name must make sense where it is imported, without its module.
+
+### Service functions
+
+Name a function by its action and subject. Private helpers follow the same rule,
+and need not repeat the domain prefix.
+
+| Kind | Write | Not |
+| --- | --- | --- |
+| Action | `publish_tournament_cover` | `publish` |
+| Load one | `load_visible_match_context` | `match_context` |
+| List | `list_upgrade_target_offerings` | `list_targets` |
+| Build a value | `build_bracket_view` | `projection` |
+| Calculate | `calculate_standings` | `standings` |
+| Predicate | `is_minor_at_tournament_start` | `minor` |
+| Guard that raises | `require_prior_rounds_closed` | `check_rounds` |
+| Authorization helper | `_require_admin` | `_admin` |
+| Locking | `_lock_tournament_and_registration_for_upgrade` | `_lock` |
+
+- Start with a verb. `_target` and `_version` are nouns and say nothing about the work.
+- Say when a function changes something. A name that starts with `load`, `list`, `build`, `calculate`, `is`, or `has` must not write.
+- Name singular and plural variants apart, such as `create_single_competitor` and `create_competitor_batch`.
+- Name nested functions too, such as `apply_match_restart` rather than `apply`.
+- Keep the name a library or protocol requires, such as `handle_starttag`.
+- Prefer concrete names over `Manager`, `Handler`, or `Utils`.
+
+### Route functions
+
+A route function is named for what the caller asks for. It becomes the OpenAPI
+summary. Add the audience when the service or another route has the same name.
+
+| Route | Write | Not |
+| --- | --- | --- |
+| `GET /brackets/{discipline}` for staff | `read_staff_discipline_bracket` | `staff_bracket` |
+| `GET /brackets` | `read_tournament_bracket_overview` | `overview` |
+| `POST .../competitors/batch` | `add_bracket_competitor_batch` | `create_competitors` |
+| `PATCH /users/{user_id}` | `update_user_account_role` | `update_account_role` |
+| `GET /health` | `read_api_liveness` | `health` |
+
+A route function declares the contract, calls one service, and maps the result to
+a response schema. It holds no domain or business logic. Deciding a status,
+filtering fields, combining several services, or joining records belongs in a
+service.
+
+```python
+@router.post(MATCH + "/restart")
+def restart_match(tournament_id: int, match_id: int, payload: RevisionedWrite, session: DB, admin: Admin):
+    return match_changes.restart_match(session, tournament_id, match_id, payload, admin)
+```
+
+### Route paths
+
+[HTTP route design](#http-route-design) sets the rules.
+
+| Kind | Write | Not |
+| --- | --- | --- |
+| Collection | `/api/staff/tournaments/{tournament_id}/registrations` | `/api/staff/tournaments/{tournament_id}/registration` |
+| Record with its own identity | `/{tournament_id}/penalties/{penalty_id}` | `/{tournament_id}/brackets/{discipline}/penalties/{penalty_id}` |
+| Custom action | `POST .../matches/{match_id}/restart` | `POST .../matches/{match_id}/actions` |
+| Words in a segment | `/payment-reviews` | `/paymentReviews` or `/payment_reviews` |
+| Path parameter | `{tie_break_id}` | `{id}` |
+
+### Variables and parameters
+
+- Name the thing held, such as `tournament_registration` or `staged_storage_key`. Avoid `t`, `row`, `data`, and `obj` when a domain word exists.
+- Use plural names for collections and `<things>_by_<key>` for lookups, such as `tags_by_registration`.
+- Name booleans as questions or states, such as `is_public` or `requirements_checked`.
+- Include the unit when the type does not show it, such as `expires_in_seconds` or `match_time_limit_seconds`.
+- Keep the shared names: `session` for the database session, `payload` for the request body, `admin` for a verified staff user, and `actor` for the user a workflow acts for.
 
 ## Dependency direction and shared capabilities
 
@@ -115,6 +188,37 @@ Use explicit response schemas to prevent private-field leaks. Preserve routes, s
 
 Schemas validate types, required fields, formats, and consistency between submitted values, such as rejecting an end date before the start date. Services decide registration windows and actor permissions. Validators do not query databases, fetch settings, or authorize. Services may accept schemas without a duplicate DTO.
 
+### Types
+
+Annotate every parameter and return value. Name each shape instead of passing a bare `dict`, `list`, or `Any`.
+
+| Shape | Use | Example |
+| --- | --- | --- |
+| Request or response contract | Pydantic model | `RevisionedWrite` in a `schemas` module |
+| Dict that stays a dict inside the app | `TypedDict` | `BracketState` in `tournaments/brackets/schemas/state.py` |
+| Internal value object | dataclass | `BracketChange` in `tournaments/brackets/services/changes.py` |
+
+```python
+# Correct: the shape is named and the response stays as the service built it
+@router.get(MATCH, response_model=None)
+def read_staff_match(tournament_id: int, match_id: int, session: DB, admin: Admin) -> MatchDetails:
+    return read_match_details(session, tournament_id, match_id, admin, staff=True)
+
+# Wrong: nothing says what a match holds
+def read_match_details(session, tournament_id, match_id, actor, staff) -> dict:
+```
+
+FastAPI turns a route's return annotation into its response schema, which drops
+undeclared fields. When the annotation is a `TypedDict`, set
+`response_model=None`. Declare a Pydantic `response_model` only after checking
+every field the frontend reads.
+
+Check types from the repository root:
+
+```sh
+docker compose -f compose.test.yml -p kb-test-your-name run --rm backend mypy app config --ignore-missing-imports
+```
+
 ## HTTP route design
 
 Prefer resource URLs and standard HTTP methods. Use lowercase, hyphenated segments,
@@ -138,15 +242,74 @@ Shared endpoints may return the caller's permitted projection.
 | Method | Use | Idempotent by method semantics |
 | --- | --- | --- |
 | GET | Read a resource or collection | Yes |
-| POST | Create a resource or execute a custom action | No guarantee |
-| PATCH | Update supplied fields | No guarantee |
-| PUT | Replace the complete representation | Yes |
+| POST | Create a resource or run a command | No guarantee |
+| PATCH | Update a resource | No guarantee |
 | DELETE | Remove a resource | Yes |
 
 GET has no request body or domain side effects. Logging and metrics are allowed.
-Prefer PATCH for partial updates. Idempotence concerns repeated effects, not
-identical responses. See [HTTP semantics](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2)
-and [PATCH semantics](https://www.rfc-editor.org/rfc/rfc5789.html#section-2).
+Idempotence concerns repeated effects, not identical responses. See
+[HTTP semantics](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2) and
+[PATCH semantics](https://www.rfc-editor.org/rfc/rfc5789.html#section-2).
+
+### Updates use PATCH
+
+Do not use PUT for API routes. Presigned S3 upload URLs are not API routes.
+
+PATCH goes on a resource URL only. Never on a field sub-path or a verb.
+
+- `PATCH /api/staff/tournaments/{tournament_id}` updates a tournament.
+- `PATCH /api/staff/tournaments/{tournament_id}/matches/{match_id}` updates a
+  match's video fields, not `.../matches/{match_id}/video`.
+- `PATCH .../registrations/{number}/tags` replaces the tag selection. The
+  selection is a resource with its own GET.
+
+A command with its own rules is a POST action. Its body keeps full-request
+semantics, so an omitted field takes its default. There is no merge.
+
+- `POST .../matches/{match_id}/record-result`
+- `POST .../rounds/{round_id}/edit-pairings`
+- `POST .../tie-breaks/{tie_break_id}/resolve`
+
+Partial update rules for an editable resource:
+
+- An omitted field keeps its stored value.
+- An explicit null clears a nullable field. On any other field it is a 422.
+- Unknown fields are rejected.
+- Rules about stored and supplied values together also hold.
+
+Declare a `<Resource>Update` schema that FastAPI validates like any body.
+
+- Share `Annotated` field types with the create schema, so limits are written
+  once and appear in OpenAPI.
+- Default a nullable field to `None`. Default any other field to `OMITTED` from
+  `app/tournaments/schemas.py`, so only an explicit null is rejected.
+- Put rules that need only the supplied value on the schema.
+- A rule that compares fields is a plain function. The create schema validator
+  and the update service both call it. It raises `CombinedFieldRuleError`, a 422.
+
+```python
+class TagUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: TagName = OMITTED
+    eligibility_description: TagEligibility = OMITTED
+```
+
+Follow FastAPI's
+[partial update pattern](https://fastapi.tiangolo.com/tutorial/body-updates/#partial-updates-recap).
+The service locks the row, assigns only the supplied fields, and commits. The
+FastAPI docs use `model_copy` for a dict store. Rows are assigned directly.
+
+```python
+changes = payload.model_dump(exclude_unset=True)
+for name, value in changes.items():
+    setattr(tag, name, value)
+session.commit()
+```
+
+Do not merge into a full model to validate it again.
+
+A body with one required value, such as `{"tag_ids": [...]}`, needs no update
+schema.
 
 Prefer resource operations over verbs such as `/createRegistration`. Model workflows
 as resources when clients need their identity, state, or history. Do not invent a
@@ -167,6 +330,23 @@ identifiers, and trailing slashes until migration is scoped. Update callers, tes
 and owning API documentation together. Routing cleanup does not authorize database
 identity changes or API versioning.
 
+## Status codes
+
+Follow [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5).
+
+| Code | Meaning | Example |
+| --- | --- | --- |
+| 400 | The request cannot be read | Broken JSON, bad path or query parameter |
+| 401 | Not signed in | Missing or invalid token |
+| 403 | Signed in without permission | Staff route for a regular user |
+| 404 | No such resource in the caller's scope | Unknown match |
+| 409 | The current state blocks the request | Stale revision, duplicate, closed registration |
+| 422 | The body is readable but its content is wrong | Invalid field, unknown tag |
+
+Choose between 409 and 422 by asking what would have to change. If the same body
+could succeed after the state changes, it is a 409. If the client must change the
+body, it is a 422. FastAPI's own body validation already returns 422.
+
 ## Services and transactions
 
 - Use functions unless a class owns meaningful state or dependencies. Group related workflows or rules, such as `tournament_registrations.py` and `tournament_local_dates.py`.
@@ -177,6 +357,53 @@ identity changes or API versioning.
 - The top-level workflow owns commit and rollback. Session scopes close without committing. Helpers use the caller's session without creating another session or committing partway through. Preserve locking and atomicity.
 - Translate known database conflicts into domain errors. Do not treat every `IntegrityError` as a duplicate. Unexpected failures remain visible.
 - Group related constants and functions. Use type hints to clarify contracts and update docstrings when responsibilities move.
+
+## Reading and writing rows
+
+Services use the generic functions in `app/core/db/`. None of them commit.
+
+| Module | Function | Use | Service function name |
+| --- | --- | --- | --- |
+| `crud.py` | `create_object(session, row)` | Insert one row | `create_<thing>` |
+| `crud.py` | `get_or_create_object(session, Model, *conditions, create=factory, lock=False)` | Return `(row, created)` | `get_or_create_<thing>` |
+| `crud.py` | `retrieve_object(session, Model, *conditions, missing=error, lock=False)` | Load one row or raise | `read_<thing>` |
+| `crud.py` | `list_objects(session, Model, *conditions, order_by=, limit=, lock=False)` | Queryset, empty without a match | `list_<things>`, `find_<thing>` |
+| `crud.py` | `list_objects_paginated(session, query, limit=, offset=)` | Total and one page | `list_<things>` |
+| `crud.py` | `update_object(session, row, changes)` | Assign fields | `update_<thing>` |
+| `crud.py` | `delete_object(session, row)` | Delete one loaded row | `delete_<thing>` |
+| `bulk.py` | `bulk_create_objects(session, rows)` | Insert many rows | |
+| `bulk.py` | `bulk_update_objects(session, rows, changes)` | Assign the same fields to many rows | |
+| `bulk.py` | `bulk_delete_objects(session, Model, *conditions)` | Delete matches without loading them | |
+| `counters.py` | `count_objects(session, Model, *conditions)` | Count without loading | |
+| `counters.py` | `object_exists(session, Model, *conditions)` | Check without loading | |
+| `conflicts.py` | `unique_conflict(session, error, is_duplicate=)` | Turn a duplicate key into a domain conflict | |
+
+Use `retrieve_object` when the row must exist. `missing` covers no match only, and
+several matches raise `MultipleObjectsFoundError`. When a missing row is a normal
+answer, narrow `list_objects` instead. `.one_or_none()` returns `None`, `.first()`
+takes the first of several and `.all()` returns them all. Pass `limit=` when the
+conditions can match many rows and you need only some.
+
+`lock=True` takes a row lock. Use it when a decision made from the row leads to a
+write. It cannot lock a missing row, so `get_or_create_object` needs a unique
+constraint or a lock on the parent.
+
+The service authorizes, locks, checks its rules, and commits.
+
+```python
+tag = retrieve_object(
+    session, TournamentTag, TournamentTag.tournament_id == tournament_id, TournamentTag.id == tag_id,
+    missing=RegistrationResourceNotFoundError("Tag not found"), lock=True,
+)
+update_object(session, tag, payload.model_dump(exclude_unset=True))
+session.commit()
+```
+
+Put every condition that scopes the row in the query. A row outside the scope
+raises the same 404. Call `session` directly for joins, loader options such as
+eager loading, `skip_locked`, selecting columns and aggregates. The
+bracket phase sync also calls `session.add`, because it adds rows first and
+flushes them together.
 
 ## Models and errors
 
@@ -228,8 +455,8 @@ These existing paths and behaviors are migration gaps, not precedents for new bo
 
 - Tournament routes still raise `HTTPException` for some failures. Some also
   catch errors or build responses.
-- Only bracket routes use `routers/<subdomain>/`. Other tournament subdomain
-  routes are still in the domain audience files.
+- `tournaments/routers/anonymous.py` still holds configuration and offering
+  routes that belong under `routers/<subdomain>/`.
 - Health routes have no router prefix. Their full paths come from settings.
 - Some test modules import helpers from other test modules.
 - Auth settings still live in `config/`. Moving them into auth requires preserving startup validation and environment-specific defaults. Leave them there during unrelated work.

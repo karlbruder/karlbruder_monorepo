@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { deleteMessageDraftFile, uploadMessageFile } from "@/features/messaging/api/messages";
-import type { MessageFile, MessageFileKind } from "@/features/messaging/api/messages";
 import type { MessageEditorHandle } from "@/features/messaging/components/message-editor";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useTranslation } from "react-i18next";
 import type { messagingTranslations } from "@/locales/messaging";
+import type { MessageFile, MessageFileKind } from "@/features/messaging/api/schemas";
 
 const maxFileBytes = 5 * 1024 * 1024;
 const maxTotalBytes = 20 * 1024 * 1024;

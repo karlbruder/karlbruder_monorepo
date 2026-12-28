@@ -2,8 +2,8 @@ import { PenaltyCardControl } from "@/features/brackets/components/penalty-card-
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EditDialog } from "@/components/edit-dialog";
-import type { Penalty, Phase } from "@/features/brackets/api/bracket";
-import type { PenaltyChange } from "@/features/brackets/components/match-penalty-list";
+import type { Penalty } from "@/features/brackets/api/schemas";
+import type { PenaltyActions } from "@/features/brackets/types/penalty-actions";
 import { OffsetTimeInput } from "@/features/brackets/components/offset-time-input";
 
 export type PenaltyTiming = { startedAt: string | null; locked: boolean };
@@ -16,9 +16,9 @@ function toLocalInputValue(instant: string | null): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-export function PenaltyEditDialog({ penalty, athlete, phase, timing, busy, onClose, mutatePenalty }: {
-  penalty: Penalty; athlete: string; phase?: Phase | null; timing?: PenaltyTiming; busy: boolean;
-  onClose: () => void; mutatePenalty: (change: PenaltyChange) => Promise<unknown>;
+export function PenaltyEditDialog({ penalty, athlete, timing, busy, onClose, penaltyActions }: {
+  penalty: Penalty; athlete: string; timing?: PenaltyTiming; busy: boolean;
+  onClose: () => void; penaltyActions: PenaltyActions;
 }) {
   const { t: tr } = useTranslation("bracket");
   const [deduction, setDeduction] = useState(penalty.deduction ?? 1);
@@ -31,11 +31,10 @@ export function PenaltyEditDialog({ penalty, athlete, phase, timing, busy, onClo
   return <EditDialog title={tr("editPenalty")} closeLabel={tr("cancelPenaltyEdit")} busy={busy} onClose={onClose}>
     <form className="bc-fields bc-penalty-edit" onSubmit={event => {
       event.preventDefault();
-      void mutatePenalty({ action: "update", penaltyId: penalty.id, body: {
-        competitor_id: penalty.competitor_id, match_id: penalty.match_id, phase: phase ?? null,
-        color: penalty.color, deduction: hasDeduction ? deduction : null, reason: reason.trim() || null,
+      void penaltyActions.update(penalty.id, {
+        deduction: hasDeduction ? deduction : null, reason: reason.trim() || null,
         ...(timeChanged ? { issued_at: occurredAt } : {}),
-      } }).then(onClose).catch(() => {});
+      }).then(onClose).catch(() => {});
     }}>
       <p>{athlete}</p>
       {hasDeduction && <>

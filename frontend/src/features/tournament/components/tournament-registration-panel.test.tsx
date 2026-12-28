@@ -6,8 +6,8 @@ import { setTestLanguage } from "@/testing/set-test-language";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { Session } from "@supabase/supabase-js";
 import { renderWithQuery as render } from "@/testing/render-with-query";
-import type { Tournament } from "@/features/tournament/api/tournament-event";
 import TournamentRegistrationPanel from "@/features/tournament/components/tournament-registration-panel";
+import type { Tournament } from "@/features/tournament/api/schemas";
 
 const tournament = { id: 42 } as Tournament;
 const session = { access_token: "token", user: { id: "owner" } } as Session;

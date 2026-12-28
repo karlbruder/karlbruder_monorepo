@@ -5,9 +5,10 @@ from __future__ import annotations
 from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.db.crud import list_objects_paginated, retrieve_object
 from app.auth.models import AnonymousUser, User
 from app.auth.supabase.roles import get_application_role
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
@@ -16,7 +17,7 @@ from app.tournaments.registrations.services.registration_acceptances import (
     PolicyVersions,
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
-    current_policy_versions,
+    load_current_policy_versions,
 )
 from app.tournaments.configuration.services.tournament_local_dates import TOURNAMENT_LOCAL_TIMEZONE
 
@@ -40,15 +41,23 @@ def load_visible_tournament(
     Regular users receive 404 for internal events. Missing rows also return 404.
     """
 
-    query = select(Tournament).where(Tournament.id == tournament_id)
+    conditions = [Tournament.id == tournament_id]
     if not can_view_internal_tournaments(user):
-        query = query.where(Tournament.is_internal.is_(False))
-    if lock:
-        query = query.with_for_update(of=Tournament)
-    tournament = session.scalar(query)
-    if tournament is None:
-        raise RegistrationResourceNotFoundError("Tournament not found")
-    return tournament
+        conditions.append(Tournament.is_internal.is_(False))
+    return retrieve_object(
+        session, Tournament, *conditions,
+        missing=RegistrationResourceNotFoundError("Tournament not found"), lock=lock,
+    )
+
+
+def read_visible_tournament(
+    session: Session, tournament_id: int, user: User | AnonymousUser
+) -> TournamentRead:
+    tournament = load_visible_tournament(session, tournament_id, user)
+    versions = load_current_policy_versions(
+        session, [tournament_id], public_only=isinstance(user, AnonymousUser)
+    )[tournament_id]
+    return build_tournament_read(tournament, versions)
 
 
 def build_tournament_read(
@@ -107,11 +116,11 @@ def list_visible_tournaments(
                 starts_to + timedelta(days=1), time.min, TOURNAMENT_LOCAL_TIMEZONE
             )
         )
-    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
-    items = session.scalars(
-        query.order_by(Tournament.starts_at, Tournament.id).limit(limit).offset(offset)
-    ).all()
-    snapshots = current_policy_versions(
+    total, result = list_objects_paginated(
+        session, query.order_by(Tournament.starts_at, Tournament.id), limit=limit, offset=offset
+    )
+    items = result.scalars().all()
+    snapshots = load_current_policy_versions(
         session, [item.id for item in items], public_only=isinstance(user, AnonymousUser)
     )
     return TournamentList(

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NotRequired, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -133,3 +133,47 @@ class BracketSettings(BaseModel):
             raise ValueError("Arenas must be numbered consecutively from 1")
 
         return self
+
+
+class ArenaRecord(TypedDict):
+    """An arena as stored. Public views keep only its number."""
+
+    number: int
+    name: NotRequired[str]
+    club: NotRequired[str]
+    judge_name: NotRequired[str]
+
+
+class ControlPointsRecord(TypedDict):
+    mode: str
+    value: int | None
+
+
+class ScoringRecord(TypedDict):
+    method: str
+    double_enabled: bool
+    control_points: ControlPointsRecord
+
+
+class DisciplineOption(TypedDict):
+    """One discipline's rules as loaded for bracket work."""
+
+    discipline: str
+    competitor_capacity: int | None
+    control_points: int | None
+    max_exchanges_per_match: int
+    max_exchanges_per_match_by_phase: dict[str, int]
+    points: dict[str, int]
+    match_time_limit_seconds: int
+
+
+class BracketSettingsRecord(TypedDict, total=False):
+    """Loaded sporting settings. Empty when a tournament has no disciplines."""
+
+    avoid_club_opponents: bool
+    avoid_club_judges: bool
+    scoring: ScoringRecord
+    disciplines: list[DisciplineOption]
+    qualification_format: str
+    finals_format: str
+    arenas: list[ArenaRecord]

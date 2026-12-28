@@ -1,12 +1,11 @@
-"""Assemble tournament routes by the access each endpoint requires."""
+"""Assemble tournament routes by API area."""
 
 from fastapi import APIRouter
 
-from . import anonymous, authenticated, staff
-from . import brackets
+from . import anonymous, brackets, configuration, offerings, payments, registrations
 
 router = APIRouter(tags=["tournaments"])
-for access_router in (staff.router, authenticated.router, anonymous.router):
-    router.include_router(access_router)
-
-router.include_router(brackets.router)
+# Configuration comes after the other areas. Its GET /{tournament_id} would otherwise
+# capture fixed paths such as /refunds and /products.
+for area in (registrations, payments, offerings, configuration, anonymous, brackets):
+    router.include_router(area.router)

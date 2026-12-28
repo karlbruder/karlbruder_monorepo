@@ -52,7 +52,7 @@ def test_shared_offerings_preserve_purchase_terms_and_control_availability(setup
     staff_rows = client.get(f'/api/staff/tournaments/{first}/registrations', headers=admin).json()
     assert staff_rows[0]['product_name'] == 'Plena'
     stale = _post_registration(client, second, _headers(key, email='second@example.test'), _registration(email='second@example.test', document='SECOND', tournament_product_id=session.scalar(select(TournamentProduct.id).where(TournamentProduct.tournament_id == second)), price_id=product['price_id']))
-    assert stale.status_code == 400
+    assert stale.status_code == 409
     for tournament in (first, second):
         offered = client.get(f'/api/tournaments/{tournament}/products').json()
         assert any(row['name'] == 'Updated' and row['price_id'] == price.json()['price_id'] for row in offered)
@@ -155,7 +155,7 @@ def test_new_registration_uses_updated_terms_and_inactive_product_is_rejected(se
     assert (item.product_name, item.product_description, item.unit_amount) == ('After', 'Later', Decimal('20.00'))
     assert client.post(f'/api/staff/products/{product_id}/deactivate', headers=admin).status_code == 200
     response = _post_registration(client, event, _headers(key, email='other@example.test'), _registration(email='other@example.test', document='OTHER', tournament_product_id=link.id, price_id=updated['price_id']))
-    assert response.status_code == 400
+    assert response.status_code == 409
 
 
 def test_reactivated_product_is_offered_again_while_purchases_keep_their_terms(setup):
@@ -211,16 +211,16 @@ def test_staff_services_reject_non_admin_actor(setup):
     _, _, session, _ = setup
     actor = User(id=uuid4(), app_metadata={'karlbruder_role': 'guild_member'})
     with pytest.raises(AdminAccessRequiredException):
-        catalog.list_products(session, actor)
+        catalog.list_catalog_products(session, actor)
     with pytest.raises(AdminAccessRequiredException):
         tournament_products.attach_tournament_products(session, actor, 1, OfferingInput())
     with pytest.raises(AdminAccessRequiredException):
-        catalog.change_product(session, actor, 1, deactivate=True)
+        catalog.update_catalog_product(session, actor, 1, deactivate=True)
     with pytest.raises(AdminAccessRequiredException):
         catalog.create_catalog_product(session, actor, ProductDraft(name='Entry', description='Entry', amount=Decimal('10')))
     with pytest.raises(AdminAccessRequiredException):
-        catalog.reactivate_product(session, actor, 1)
+        catalog.reactivate_catalog_product(session, actor, 1)
     with pytest.raises(AdminAccessRequiredException):
-        catalog.list_price_history(session, actor, 1)
+        catalog.list_product_price_history(session, actor, 1)
     with pytest.raises(AdminAccessRequiredException):
-        tournament_registrations.registration_totals(session, actor, 1)
+        tournament_registrations.count_tournament_registrations(session, actor, 1)

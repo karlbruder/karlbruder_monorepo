@@ -104,9 +104,9 @@ def _post_registration(
             offering = TournamentProduct(tournament_id=tournament_id, product_id=product.id)
             session.add(offering)
             from app.tournaments.offerings.services.discipline_configuration import (
-                configure_offering,
+                replace_offering_disciplines,
             )
-            configure_offering(session, offering)
+            replace_offering_disciplines(session, offering)
             session.add(Price(product_id=product.id, amount=Decimal("100.00")))
             session.flush()
         price = session.scalar(select(Price).where(Price.product_id == offering.product_id))
@@ -210,7 +210,7 @@ def setup(monkeypatch, db_session):
     )
     monkeypatch.setattr(
         tournament_local_dates,
-        "current_local_calendar_date",
+        "get_current_local_calendar_date",
         lambda now=None: date(2026, 10, 19),
     )
     storage = RecordingFileStorage()
@@ -411,12 +411,12 @@ def test_authentication_owner_claims_and_required_input(setup):
         {"authorizes_image_use": "false"},
     ):
         response = _post_registration(client, event_id, owner, _registration(**changes))
-        assert response.status_code in (400, 422), (changes, response.text)
+        assert response.status_code == 422, (changes, response.text)
     assert (
         _post_registration(
             client, event_id, owner, _registration(email="someone-else@example.test")
         ).status_code
-        == 400
+        == 422
     )
     assert (
         _post_registration(
@@ -448,10 +448,10 @@ def test_registration_window_and_staff_closure(setup, monkeypatch):
     client, key, db_session, _storage = setup
     event_id = _create_event(client, key)
     owner = _headers(key)
-    for today, expected in ((date(2026, 9, 30), 400), (date(2026, 10, 1), 201)):
+    for today, expected in ((date(2026, 9, 30), 409), (date(2026, 10, 1), 201)):
         monkeypatch.setattr(
             tournament_local_dates,
-            "current_local_calendar_date",
+            "get_current_local_calendar_date",
             lambda now=None, day=today: day,
         )
         assert _post_registration(client, event_id, owner).status_code == expected
@@ -459,10 +459,10 @@ def test_registration_window_and_staff_closure(setup, monkeypatch):
         update(TournamentRegistration).values(registration_status="cancelled")
     )
     db_session.commit()
-    for today, expected in ((date(2026, 10, 31), 201), (date(2026, 11, 1), 400)):
+    for today, expected in ((date(2026, 10, 31), 201), (date(2026, 11, 1), 409)):
         monkeypatch.setattr(
             tournament_local_dates,
-            "current_local_calendar_date",
+            "get_current_local_calendar_date",
             lambda now=None, day=today: day,
         )
         assert (
@@ -478,7 +478,7 @@ def test_registration_window_and_staff_closure(setup, monkeypatch):
             db_session.commit()
     monkeypatch.setattr(
         tournament_local_dates,
-        "current_local_calendar_date",
+        "get_current_local_calendar_date",
         lambda now=None: date(2026, 10, 19),
     )
     for changes in (
@@ -487,7 +487,7 @@ def test_registration_window_and_staff_closure(setup, monkeypatch):
         {"registration_closes_on": None},
     ):
         event = _create_event(client, key, **changes)
-        assert _post_registration(client, event, owner).status_code == 400
+        assert _post_registration(client, event, owner).status_code == 409
     assert _post_registration(
         client, 99999, owner, _registration(tournament_product_id=1, price_id=1)
     ).status_code == 404
@@ -1162,7 +1162,7 @@ def test_registration_openapi_preserves_contract_names_and_staff_only_fields(set
 
     assert {
         "RegistrationCreate",
-        "RegistrationDetails",
+        "RegistrationUpdate",
         "RegistrationRead",
         "StaffRegistrationRead",
         "ParentalConsentFormUploadUrlRead",
@@ -1207,7 +1207,7 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
         session.add(event)
         session.flush()
         from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
-        from app.tournaments.offerings.services.discipline_configuration import configure_offering
+        from app.tournaments.offerings.services.discipline_configuration import replace_offering_disciplines
         replace_bracket_settings(session,event,{"disciplines":[{"discipline":"longsword","competitor_capacity":0}]})
         product = Product(name="Concurrent entry", description="Tournament entry")
         session.add(product)
@@ -1216,7 +1216,7 @@ def test_concurrent_registration_allocates_distinct_numbers_without_seats(setup)
         price = Price(product_id=product.id, amount=Decimal("100.00"))
         session.add_all([offering, price])
         session.flush()
-        configure_offering(session,offering)
+        replace_offering_disciplines(session,offering)
         offering_id, price_id = offering.id, price.id
         session.commit()
         event_id = event.id
@@ -1498,14 +1498,14 @@ def test_staff_configuration_crud_and_direct_access_boundaries(setup):
         for method, path, kwargs in (
             ("get", "/api/staff/tournaments", {}),
             ("get", f"/api/staff/tournaments/{first}", {}),
-            ("put", f"/api/staff/tournaments/{first}", {"json": payload}),
+            ("patch", f"/api/staff/tournaments/{first}", {"json": payload}),
             ("delete", f"/api/staff/tournaments/{first}", {}),
         ):
             assert (
                 getattr(client, method)(path, headers=headers, **kwargs).status_code
                 == expected
             )
-    updated = client.put(f"/api/staff/tournaments/{first}", headers=admin, json=payload)
+    updated = client.patch(f"/api/staff/tournaments/{first}", headers=admin, json=payload)
     assert updated.status_code == 200, updated.text
     assert updated.json()["name"] == "Changed"
     assert updated.json()["pix_key"] is None
@@ -1541,13 +1541,13 @@ def test_staff_capacity_and_deletion_preserve_closed_registered_tournament(setup
     event_id = _create_event(client, key)
     assert _post_registration(client, event_id, _headers(key)).status_code == 201
     registration = session.scalar(select(TournamentRegistration))
-    from app.tournaments.registrations.services.discipline_entries import allocate_entries
-    allocate_entries(session, registration)
+    from app.tournaments.registrations.services.discipline_entries import allocate_discipline_entry_seats
+    allocate_discipline_entry_seats(session, registration)
     session.commit()
     admin = _headers(key, role="admin")
     rejected = _staff_update_payload(client, event_id, key, competitor_capacity=0)
     assert (
-        client.put(
+        client.patch(
             f"/api/staff/tournaments/{event_id}", json=rejected, headers=admin
         ).status_code
         == 409
@@ -1556,7 +1556,7 @@ def test_staff_capacity_and_deletion_preserve_closed_registered_tournament(setup
         client, event_id, key, competitor_capacity=1, is_registration_closed=True
     )
     assert (
-        client.put(
+        client.patch(
             f"/api/staff/tournaments/{event_id}", json=accepted, headers=admin
         ).status_code
         == 200
@@ -1605,14 +1605,14 @@ def test_update_rejects_duplicate_slug_and_invalid_dates_without_changes(setup):
     other_slug = session.get(Tournament, second).slug
     payload = _staff_update_payload(client, first, key, slug=other_slug)
     assert (
-        client.put(
+        client.patch(
             f"/api/staff/tournaments/{first}", headers=admin, json=payload
         ).status_code
         == 409
     )
     payload = _staff_update_payload(client, first, key, ends_at="2020-01-01T00:00:00Z")
     assert (
-        client.put(
+        client.patch(
             f"/api/staff/tournaments/{first}", headers=admin, json=payload
         ).status_code
         == 422
@@ -1631,13 +1631,13 @@ def test_later_staff_save_replaces_an_earlier_edit(setup):
         client, event_id, key, name="Second edit", pix_key="second-key"
     )
     assert (
-        client.put(
+        client.patch(
             f"/api/staff/tournaments/{event_id}", headers=admin, json=first
         ).status_code
         == 200
     )
     assert (
-        client.put(
+        client.patch(
             f"/api/staff/tournaments/{event_id}", headers=admin, json=second
         ).status_code
         == 200
@@ -1672,7 +1672,7 @@ def test_rescheduled_minor_can_attach_missing_consent_to_confirmed_registration(
     session.flush()
     _clients()
     assert _decide(setup, registration, proof).json()["registration_status"] == "confirmed"
-    response = client.put(
+    response = client.patch(
         f"/api/staff/tournaments/{event_id}", headers=_headers(key, role="admin"),
         json=_staff_update_payload(client, event_id, key, starts_at="2027-01-15T12:00:00Z"),
     )
@@ -1722,8 +1722,8 @@ def test_existing_registration_consent_rejects_wrong_owner_storage_and_invalid_f
     base = f"/api/tournaments/{event_id}/registrations/{number}"
     upload = client.post(f"/api/tournaments/{event_id}/registrations/parental-consent-form/upload-url", headers=owner).json()
     payload = {"storage_key": upload["storage_key"], "original_file_name": "term.pdf"}
-    assert client.post(f"{base}/parental-consent-form", headers=owner, json=payload).status_code == 422
-    assert client.put(f"/api/staff/tournaments/{event_id}", headers=_headers(key, role="admin"), json=_staff_update_payload(client, event_id, key, starts_at="2027-01-15T12:00:00Z")).status_code == 200
+    assert client.post(f"{base}/parental-consent-form", headers=owner, json=payload).status_code == 409
+    assert client.patch(f"/api/staff/tournaments/{event_id}", headers=_headers(key, role="admin"), json=_staff_update_payload(client, event_id, key, starts_at="2027-01-15T12:00:00Z")).status_code == 200
     assert client.post(f"{base}/parental-consent-form", headers=owner, json={**payload, "storage_key": "wrong-prefix"}).status_code == 422
     storage.objects[upload["storage_key"]] = (b"bad file", "application/pdf")
     assert client.post(f"{base}/parental-consent-form", headers=owner, json=payload).status_code == 415
@@ -1777,15 +1777,15 @@ def test_tournament_tags_enforce_scope_ownership_and_deletion(setup):
     path = f"/api/tournaments/{tournament_id}/registrations/{number}/tags"
     assert [tag["id"] for tag in client.get(path, headers=owner).json()] == [tag_id]
     assert client.get(path, headers=other).status_code == 404
-    assert client.put(path, headers=other, json={"tag_ids": []}).status_code == 404
+    assert client.patch(path, headers=other, json={"tag_ids": []}).status_code == 404
     for invalid_ids in ([tag_id, tag_id], [foreign_tag_id]):
-        assert client.put(path, headers=owner, json={"tag_ids": invalid_ids}).status_code == 400
+        assert client.patch(path, headers=owner, json={"tag_ids": invalid_ids}).status_code == 422
         assert [tag["id"] for tag in client.get(path, headers=owner).json()] == [tag_id]
     tag_path = f"/api/staff/tournaments/{tournament_id}/tags/{tag_id}"
     assert client.delete(tag_path, headers=owner).status_code == 403
     assert client.delete(tag_path, headers=admin).status_code == 409
     staff_path = f"/api/staff/tournaments/{tournament_id}/registrations/{number}/tags"
-    assert client.put(staff_path, headers=admin, json={"tag_ids": []}).status_code == 200
+    assert client.patch(staff_path, headers=admin, json={"tag_ids": []}).status_code == 200
     assert client.delete(tag_path, headers=admin).status_code == 204
 
 
@@ -1806,21 +1806,21 @@ def test_tag_editing_closes_after_inclusive_deadline_and_staff_can_still_edit(
     number = response.json()["registration_number"]
     path = f"/api/tournaments/{tournament_id}/registrations/{number}/tags"
     staff_path = f"/api/staff/tournaments/{tournament_id}/registrations/{number}/tags"
-    monkeypatch.setattr(tournament_local_dates, "current_local_calendar_date", lambda: date(2026, 10, 31))
-    assert client.put(path, headers=owner, json={"tag_ids": [tag_id]}).status_code == 200
-    monkeypatch.setattr(tournament_local_dates, "current_local_calendar_date", lambda: date(2026, 11, 1))
-    assert client.put(path, headers=owner, json={"tag_ids": []}).status_code == 400
-    assert client.put(staff_path, headers=admin, json={"tag_ids": []}).status_code == 200
-    monkeypatch.setattr(tournament_local_dates, "current_local_calendar_date", lambda: date(2026, 10, 19))
+    monkeypatch.setattr(tournament_local_dates, "get_current_local_calendar_date", lambda: date(2026, 10, 31))
+    assert client.patch(path, headers=owner, json={"tag_ids": [tag_id]}).status_code == 200
+    monkeypatch.setattr(tournament_local_dates, "get_current_local_calendar_date", lambda: date(2026, 11, 1))
+    assert client.patch(path, headers=owner, json={"tag_ids": []}).status_code == 409
+    assert client.patch(staff_path, headers=admin, json={"tag_ids": []}).status_code == 200
+    monkeypatch.setattr(tournament_local_dates, "get_current_local_calendar_date", lambda: date(2026, 10, 19))
     tournament = session.get(Tournament, tournament_id)
     tournament.is_registration_closed = True
     session.flush()
-    assert client.put(path, headers=owner, json={"tag_ids": [tag_id]}).status_code == 400
-    assert client.put(staff_path, headers=admin, json={"tag_ids": [tag_id]}).status_code == 200
+    assert client.patch(path, headers=owner, json={"tag_ids": [tag_id]}).status_code == 409
+    assert client.patch(staff_path, headers=admin, json={"tag_ids": [tag_id]}).status_code == 200
 
 
 def test_owner_corrects_registration_without_changing_evidence_or_identity(setup, monkeypatch):
-    from app.tournaments.registrations.schemas import RegistrationDetails
+    from app.tournaments.registrations.schemas import RegistrationUpdate
 
     client, key, session, _ = setup
     event_id = _create_event(client, key)
@@ -1830,13 +1830,13 @@ def test_owner_corrects_registration_without_changing_evidence_or_identity(setup
     assert created.status_code == 201
     number = created.json()["registration_number"]
     path = f"/api/tournaments/{event_id}/registrations/{number}"
-    details = {key: value for key, value in created.json().items() if key in RegistrationDetails.model_fields}
+    details = {key: value for key, value in created.json().items() if key in RegistrationUpdate.model_fields}
     details["full_name"] = "Corrected name"
     details["birth_date"] = "2010-01-01"
-    monkeypatch.setattr(tournament_local_dates, "current_local_calendar_date", lambda: date(2026, 12, 1))
-    assert client.put(path, headers=other, json=details).status_code == 404
-    assert client.put(path, headers=owner, json={**details, "registration_status": "confirmed"}).status_code == 422
-    updated = client.put(path, headers=owner, json=details)
+    monkeypatch.setattr(tournament_local_dates, "get_current_local_calendar_date", lambda: date(2026, 12, 1))
+    assert client.patch(path, headers=other, json=details).status_code == 404
+    assert client.patch(path, headers=owner, json={**details, "registration_status": "confirmed"}).status_code == 422
+    updated = client.patch(path, headers=owner, json=details)
     assert updated.status_code == 200, updated.text
     assert updated.json()["full_name"] == "Corrected name"
     assert updated.json()["parental_consent_required"] is True
@@ -1849,16 +1849,16 @@ def test_owner_corrects_registration_without_changing_evidence_or_identity(setup
     stored.registration_status = "cancelled"
     session.flush()
     assert client.get(registrations_path, headers=_headers(key, role="admin")).json()[0]["parental_consent_required"] is False
-    assert client.put(path, headers=owner, json=details).status_code == 409
+    assert client.patch(path, headers=owner, json=details).status_code == 409
     details["full_name"] = "Staff correction"
-    staff = client.put(path, headers=_headers(key, role="admin"), json=details)
+    staff = client.patch(path, headers=_headers(key, role="admin"), json=details)
     assert staff.status_code == 200
     assert staff.json()["full_name"] == "Staff correction"
     assert "staff_safety_note" not in staff.json()
 
 
 def test_registration_correction_rejects_duplicate_document_and_preserves_previous_values(setup):
-    from app.tournaments.registrations.schemas import RegistrationDetails
+    from app.tournaments.registrations.schemas import RegistrationUpdate
 
     client, key, _, _ = setup
     event_id = _create_event(client, key)
@@ -1867,11 +1867,45 @@ def test_registration_correction_rejects_duplicate_document_and_preserves_previo
     assert _post_registration(client, event_id, first).status_code == 201
     created = _post_registration(client, event_id, second, _registration(email="second@example.test", document="OTHER"))
     assert created.status_code == 201
-    details = {key: value for key, value in created.json().items() if key in RegistrationDetails.model_fields}
+    details = {key: value for key, value in created.json().items() if key in RegistrationUpdate.model_fields}
     details["identity_document_number"] = "ab.123"
     path = f"/api/tournaments/{event_id}/registrations/{created.json()['registration_number']}"
-    assert client.put(path, headers=second, json=details).status_code == 409
+    assert client.patch(path, headers=second, json=details).status_code == 409
     assert client.get(path, headers=second).json()["identity_document_number"] == "OTHER"
+
+
+def test_registration_patch_keeps_omitted_fields_and_clears_explicit_nulls(setup):
+    client, key, _, _ = setup
+    event_id = _create_event(client, key)
+    owner = _headers(key)
+    created = _post_registration(client, event_id, owner, _registration(club="School", social_name="Nick")).json()
+    path = f"/api/tournaments/{event_id}/registrations/{created['registration_number']}"
+
+    changed = client.patch(path, headers=owner, json={"city": "  New City  "})
+
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["city"] == "New City"
+    assert changed.json()["club"] == "School"
+    assert changed.json()["social_name"] == "Nick"
+    cleared = client.patch(path, headers=owner, json={"club": None})
+    assert cleared.json()["club"] is None
+    assert cleared.json()["city"] == "New City"
+
+    for changes, location in (
+        ({"full_name": None}, ["body", "full_name"]),
+        ({"previous_tournament_count": None}, ["body", "previous_tournament_count"]),
+        # Practice duration and start year are only invalid when both end up empty.
+        ({"hema_experience_description": None}, None),
+    ):
+        rejected = client.patch(path, headers=owner, json=changes)
+        assert rejected.status_code == 422, rejected.text
+        detail = rejected.json()["detail"]
+        if location is None:
+            assert detail == "HEMA practice duration or start year is required"
+        else:
+            assert detail[0]["loc"] == location
+    assert client.patch(path, headers=owner, json={"hema_started_year": 2020, "hema_experience_description": None}).status_code == 200
+    assert client.get(path, headers=owner).json()["full_name"] == "Fixture Competitor"
 
 
 def test_personal_registration_list_is_owner_scoped_across_tournaments_even_for_admin(setup):

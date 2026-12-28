@@ -1,8 +1,11 @@
 """Persist and project tournament sporting configuration."""
 
-from sqlalchemy import delete, select, func
+from app.core.db.bulk import bulk_create_objects, bulk_delete_objects
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
+from app.core.db.counters import count_objects, object_exists
+from app.core.db.crud import create_object, delete_object, list_objects
 from app.tournaments.exceptions import RegistrationConflictError
 from app.tournaments.brackets.models import Bracket, Competitor
 from app.tournaments.configuration.models import (
@@ -16,6 +19,7 @@ from app.tournaments.models import Tournament
 from app.tournaments.offerings.models import TournamentProductDiscipline
 from app.tournaments.registrations.models import TournamentDisciplineEntry
 from app.tournaments.configuration.schemas.bracket_settings import BracketSettings
+from app.tournaments.configuration.schemas.bracket_settings import BracketSettingsRecord
 
 DISCIPLINE_SLUGS = (
     "longsword",
@@ -28,18 +32,14 @@ DISCIPLINE_SLUGS = (
 )
 
 
-def ensure_discipline_catalog(session: Session) -> dict[str, Discipline]:
-    existing = {row.slug: row for row in session.scalars(select(Discipline)).all()}
-    for slug in DISCIPLINE_SLUGS:
-        if slug not in existing:
-            row = Discipline(slug=slug)
-            session.add(row)
-            existing[slug] = row
-    session.flush()
+def ensure_disciplines_exist(session: Session) -> dict[str, Discipline]:
+    existing = {row.slug: row for row in list_objects(session, Discipline)}
+    for row in bulk_create_objects(session, [Discipline(slug=slug) for slug in DISCIPLINE_SLUGS if slug not in existing]):
+        existing[row.slug] = row
     return existing
 
 
-def load_bracket_settings(session: Session, tournament: Tournament) -> dict | None:
+def load_bracket_settings(session: Session, tournament: Tournament) -> BracketSettingsRecord | None:
     disciplines = session.execute(
         select(TournamentDiscipline, Discipline.slug)
         .join(Discipline, Discipline.id == TournamentDiscipline.discipline_id)
@@ -49,12 +49,9 @@ def load_bracket_settings(session: Session, tournament: Tournament) -> dict | No
     if not disciplines:
         return None
     shared = tournament.bracket_settings
+    assert shared is not None
     first = disciplines[0][0].rules
-    arenas = session.scalars(
-        select(TournamentArena)
-        .where(TournamentArena.tournament_id == tournament.id)
-        .order_by(TournamentArena.number)
-    ).all()
+    arenas = list_objects(session, TournamentArena, TournamentArena.tournament_id == tournament.id, order_by=[TournamentArena.number]).all()
     return {
         "avoid_club_opponents": shared.avoid_club_opponents,
         "avoid_club_judges": shared.avoid_club_judges,
@@ -96,63 +93,39 @@ def load_bracket_settings(session: Session, tournament: Tournament) -> dict | No
     }
 
 
-def tournament_discipline_has_bracket(
+def has_tournament_discipline_bracket(
     session: Session, tournament_discipline_id: int
 ) -> bool:
-    return (
-        session.scalar(
-            select(Bracket.id).where(
-                Bracket.tournament_discipline_id == tournament_discipline_id
-            )
-        )
-        is not None
-    )
+    return object_exists(session, Bracket, Bracket.tournament_discipline_id == tournament_discipline_id)
 
 
 def reject_removing_started_discipline(
     session: Session, tournament_discipline: TournamentDiscipline
 ) -> None:
-    if session.scalar(
-        select(TournamentProductDiscipline.id).where(
-            TournamentProductDiscipline.tournament_discipline_id
-            == tournament_discipline.id
-        )
-    ) or session.scalar(
-        select(TournamentDisciplineEntry.id).where(
-            TournamentDisciplineEntry.tournament_discipline_id
-            == tournament_discipline.id
-        )
+    if object_exists(
+        session, TournamentProductDiscipline,
+        TournamentProductDiscipline.tournament_discipline_id == tournament_discipline.id,
+    ) or object_exists(
+        session, TournamentDisciplineEntry,
+        TournamentDisciplineEntry.tournament_discipline_id == tournament_discipline.id,
     ):
         raise RegistrationConflictError("A discipline in use cannot be removed.")
-    if tournament_discipline_has_bracket(session, tournament_discipline.id):
+    if has_tournament_discipline_bracket(session, tournament_discipline.id):
         raise RegistrationConflictError(
             "A discipline with a started bracket cannot be removed from tournament settings."
         )
 
 
 def replace_bracket_settings(
-    session: Session, tournament: Tournament, settings: dict | BracketSettings | None
+    session: Session, tournament: Tournament, settings: BracketSettingsRecord | BracketSettings | None
 ) -> None:
     if settings is None:
         tournament.bracket_settings = None
-        existing = session.scalars(
-            select(TournamentDiscipline).where(
-                TournamentDiscipline.tournament_id == tournament.id
-            )
-        ).all()
-        for row in existing:
-            reject_removing_started_discipline(session, row)
-        session.execute(
-            delete(TournamentArena).where(
-                TournamentArena.tournament_id == tournament.id
-            )
-        )
-        session.execute(
-            delete(TournamentDiscipline).where(
-                TournamentDiscipline.tournament_id == tournament.id
-            )
-        )
-        session.flush()
+        configured = list_objects(session, TournamentDiscipline, TournamentDiscipline.tournament_id == tournament.id).all()
+        for configured_row in configured:
+            reject_removing_started_discipline(session, configured_row)
+        bulk_delete_objects(session, TournamentArena, TournamentArena.tournament_id == tournament.id)
+        bulk_delete_objects(session, TournamentDiscipline, TournamentDiscipline.tournament_id == tournament.id)
         return
 
     payload = (
@@ -169,29 +142,23 @@ def replace_bracket_settings(
     control = scoring.get("control_points") or {}
     shared.qualification_format = payload.get("qualification_format", "swiss")
     shared.finals_format = payload.get("finals_format", "round_robin")
-    catalog = ensure_discipline_catalog(session)
+    catalog = ensure_disciplines_exist(session)
 
-    session.execute(
-        delete(TournamentArena).where(TournamentArena.tournament_id == tournament.id)
-    )
-    for arena in payload.get("arenas") or []:
-        session.add(
-            TournamentArena(
-                tournament_id=tournament.id,
-                number=arena["number"],
-                name=arena.get("name", ""),
-                club=arena.get("club") or "",
-                judge_name=arena.get("judge_name") or "",
-            )
+    bulk_delete_objects(session, TournamentArena, TournamentArena.tournament_id == tournament.id)
+    bulk_create_objects(session, [
+        TournamentArena(
+            tournament_id=tournament.id,
+            number=arena["number"],
+            name=arena.get("name", ""),
+            club=arena.get("club") or "",
+            judge_name=arena.get("judge_name") or "",
         )
+        for arena in payload.get("arenas") or []
+    ])
 
     existing = {
         row.discipline_id: row
-        for row in session.scalars(
-            select(TournamentDiscipline).where(
-                TournamentDiscipline.tournament_id == tournament.id
-            )
-        )
+        for row in list_objects(session, TournamentDiscipline, TournamentDiscipline.tournament_id == tournament.id)
     }
     kept_ids = set()
     for discipline_settings in payload["disciplines"]:
@@ -203,22 +170,20 @@ def replace_bracket_settings(
             "competitor_capacity", row.competitor_capacity if row else None
         )
         if row and capacity is not None:
-            occupied = session.scalar(
-                select(func.count())
-                .select_from(TournamentDisciplineEntry)
-                .where(
-                    TournamentDisciplineEntry.tournament_discipline_id == row.id,
-                    TournamentDisciplineEntry.status == "confirmed",
-                )
+            occupied = count_objects(
+                session,
+                TournamentDisciplineEntry,
+                TournamentDisciplineEntry.tournament_discipline_id == row.id,
+                TournamentDisciplineEntry.status == "confirmed",
             )
-            active = session.scalar(
+            active = session.scalars(
                 select(func.count(Competitor.id))
                 .join(Bracket, Bracket.id == Competitor.bracket_id)
                 .where(
                     Bracket.tournament_discipline_id == row.id,
                     Competitor.active.is_(True),
                 )
-            )
+            ).one()
             if capacity < active:
                 raise RegistrationConflictError(
                     "Capacity cannot be below the active roster"
@@ -250,7 +215,7 @@ def replace_bracket_settings(
                 competitor_capacity=capacity,
                 rules=TournamentDisciplineRules(**values),
             )
-            session.add(row)
+            create_object(session, row)
         else:
             row.competitor_capacity = capacity
             for name, value in values.items():
@@ -259,12 +224,12 @@ def replace_bracket_settings(
     for discipline_id, row in existing.items():
         if discipline_id not in kept_ids:
             reject_removing_started_discipline(session, row)
-            session.delete(row)
+            delete_object(session, row)
     session.flush()
     session.expire(tournament, ["disciplines"])
 
 
-def tournament_discipline_for_slug(
+def find_tournament_discipline_by_slug(
     session: Session, tournament_id: int, slug: str
 ) -> TournamentDiscipline | None:
     return session.scalar(

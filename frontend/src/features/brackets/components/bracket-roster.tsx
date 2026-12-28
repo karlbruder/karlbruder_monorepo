@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Bracket } from "@/features/brackets/api/bracket";
+import type { Bracket } from "@/features/brackets/api/schemas";
 import { CompetitorImport } from "@/features/brackets/components/competitor-import";
-import type { Act } from "@/features/brackets/utils/bracket-view";
+import type { BracketActions } from "@/features/brackets/hooks/use-bracket";
 
 export function BracketRoster({
   id,
   admin,
   data,
-  act,
+  actions,
   busy,
 }: {
   id: number;
   admin: string;
   data: Bracket;
-  act: Act;
+  actions: BracketActions;
   busy: boolean;
 }) {
   const { t: tr } = useTranslation("bracket");
@@ -25,7 +25,6 @@ export function BracketRoster({
     .filter(p => `${p.name} ${p.club}`.toLocaleLowerCase("pt-BR")
       .includes(participantFilter.trim().toLocaleLowerCase("pt-BR")))
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  const run = (body: Record<string, unknown>) => void act(body).catch(() => {});
 
   return (
     <section className="bc-panel">
@@ -34,7 +33,7 @@ export function BracketRoster({
         <span className="bc-chip">{state.qualification.length ? tr("rosterStarted") : tr("preparation")}</span>
       </div>
       {!state.completed && (
-        <CompetitorImport discipline={data.discipline} id={id} admin={admin} participants={state.participants} busy={busy} act={act} />
+        <CompetitorImport discipline={data.discipline} id={id} admin={admin} participants={state.participants} busy={busy} actions={actions} />
       )}
       <details className="bc-participant-list">
         <summary>{tr("viewParticipants")} ({state.participants.length})</summary>
@@ -51,7 +50,7 @@ export function BracketRoster({
             <div className="bc-person" key={p.id}>
               <div><strong>{p.name}</strong><small>{p.club || tr("clubNotSpecified")}{p.disqualified ? ` · ${tr("disqualified")}` : ""}</small></div>
               <button disabled={busy || state.completed || !!state.finals.length || !!last && !last.closed}
-                onClick={() => run({ action: "active", participant_id: p.id, active: !p.active })}>
+                onClick={() => void actions.setCompetitorActive(p.id, !p.active).catch(() => {})}>
                 {p.active ? tr("deactivate") : tr("reactivate")}
               </button>
             </div>

@@ -1,6 +1,6 @@
 import { apiFetch } from "@/lib/api-client";
 import { captureSessionScope } from "@/lib/session-scope";
-import type { DocumentPurpose } from "@/features/tournament/api/tournament-event";
+import type { DocumentPurpose } from "@/features/tournament/api/schemas";
 
 export async function downloadTournamentDocument(
   tournamentId: number, purpose: DocumentPurpose | undefined, versionId: number, userId: string,

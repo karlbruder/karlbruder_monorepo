@@ -1,15 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { captureSessionScope } from "@/lib/session-scope";
 import { additionalTournamentDocumentsKey } from "@/features/tournament/hooks/use-additional-tournament-documents";
-import {
-  getStaffPolicyDocuments,
-  manageTournamentDocument,
-  publishStaffTournamentDocument,
-  type ManageDocumentAction,
-  type StaffPolicyDocument,
-  type StaffPolicyDocuments,
-} from "@/features/tournament/api/staff-tournaments";
-import type { AdditionalTournamentDocument, DocumentPurpose } from "@/features/tournament/api/tournament-event";
+import { getStaffPolicyDocuments, manageTournamentDocument, publishStaffTournamentDocument, type ManageDocumentAction } from "@/features/tournament/api/staff-tournaments";
+import type { StaffPolicyDocument, StaffPolicyDocuments, AdditionalTournamentDocument, DocumentPurpose } from "@/features/tournament/api/schemas";
 function policyDocumentsKey(userId: string, tournamentId: number) {
   return ["staff-policy-documents", userId, tournamentId];
 }

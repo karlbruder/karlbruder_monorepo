@@ -62,7 +62,7 @@ def test_database_health_hides_failure_details_behind_existing_503_response(clie
     def unavailable_database():
         raise OperationalError("SELECT 1", {}, RuntimeError("private database details"))
 
-    monkeypatch.setattr(anonymous, "check_domain_database", unavailable_database)
+    monkeypatch.setattr(anonymous, "check_domain_database_connection", unavailable_database)
 
     response = client.get("/api/health/db")
 

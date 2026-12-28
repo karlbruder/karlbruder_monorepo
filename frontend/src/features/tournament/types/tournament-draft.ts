@@ -1,4 +1,4 @@
-import type { BracketSettings } from "@/features/tournament/types/bracket-settings";
+import type { BracketSettings } from "@/features/tournament/api/schemas";
 
 export type TournamentTagDraft = {
   name: string;

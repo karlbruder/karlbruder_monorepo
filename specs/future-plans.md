@@ -91,7 +91,7 @@ New modules follow the [backend module rules](../backend/AGENTS.md#module-layout
 | `brackets/models/competitor.py` | Add the athlete link |
 | `brackets/models/tie_break_match.py` | Keep in brackets. It references the moved match |
 | `brackets/services/matches/scoring.py`, `penalty_effects.py` | Work from one match, its rules and its cards |
-| `brackets/services/matches/round_actions.py` | Keep round actions in brackets. Move match lifecycle to `matches` |
+| `brackets/services/matches/changes.py` | Move match lifecycle to `matches` |
 | `brackets/services/store.py` | Stop loading and saving match details as part of bracket state |
 | `configuration/models/discipline.py` | Move to `disciplines`. Tournament discipline settings stay |
 | Match scoring, clock, action log and cards in `frontend/src/features/brackets` | Move to `features/matches` |

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Bracket, Penalty, PenaltyColor, Phase } from "@/features/brackets/api/bracket";
+import type { Bracket, Penalty, PenaltyColor, Phase } from "@/features/brackets/api/schemas";
 import { phaseKindForId } from "@/features/brackets/utils/penalty-effects";
 import { phaseLabel } from "@/features/brackets/utils/bracket-view";
-import type { PenaltyChange } from "@/features/brackets/components/match-penalty-list";
+import type { PenaltyActions } from "@/features/brackets/types/penalty-actions";
 import { PenaltyEditDialog } from "@/features/brackets/components/penalty-edit-dialog";
 import { ActionTime } from "@/features/brackets/components/action-time";
 
@@ -12,11 +12,11 @@ const PHASES: Phase[] = ["qualification", "qualification_ties", "finals", "final
 export function OutsideMatchPenalties({
   data,
   busy,
-  mutatePenalty,
+  penaltyActions,
 }: {
   data: Bracket;
   busy: boolean;
-  mutatePenalty: (change: PenaltyChange) => Promise<unknown>;
+  penaltyActions: PenaltyActions;
 }) {
   const { t: tr } = useTranslation("bracket");
   const { state } = data;
@@ -40,7 +40,7 @@ export function OutsideMatchPenalties({
           name={names[penalty.competitor_id] ?? tr("athleteLabel")}
           phase={phaseKindForId(state.phase_ids, penalty.phase_id)}
           busy={busy}
-          mutatePenalty={mutatePenalty}
+          penaltyActions={penaltyActions}
         />
       ))}
       {!!state.participants.length && (
@@ -51,16 +51,13 @@ export function OutsideMatchPenalties({
             if (busy || !competitorId) return;
             const issuedAt = new Date().toISOString();
             if (!window.confirm(tr(color === "red" ? "confirmRedCard" : "confirmBlackCard", { athlete: names[competitorId] }))) return;
-            void mutatePenalty({
-              action: "create",
-              body: {
-                competitor_id: competitorId,
-                color,
-                deduction: color === "red" ? deduction : null,
-                phase: color === "red" ? phase : null,
-                reason: null,
-                issued_at: issuedAt,
-              },
+            void penaltyActions.create({
+              competitor_id: competitorId,
+              color,
+              deduction: color === "red" ? deduction : null,
+              phase: color === "red" ? phase : null,
+              reason: null,
+              issued_at: issuedAt,
             }).catch(() => {});
           }}
         >
@@ -111,13 +108,13 @@ function OutsidePenaltyRow({
   name,
   phase,
   busy,
-  mutatePenalty,
+  penaltyActions,
 }: {
   penalty: Penalty;
   name: string;
   phase: Phase | null;
   busy: boolean;
-  mutatePenalty: (change: PenaltyChange) => Promise<unknown>;
+  penaltyActions: PenaltyActions;
 }) {
   const { t: tr } = useTranslation("bracket");
   const [editing, setEditing] = useState(false);
@@ -145,12 +142,12 @@ function OutsidePenaltyRow({
         disabled={busy}
         onClick={() => {
           if (!window.confirm(tr("confirmDeletePenalty", { color: penalty.color === "black" ? tr("black") : tr("red"), athlete: name }))) return;
-          void mutatePenalty({ action: "delete", penaltyId: penalty.id });
+          void penaltyActions.remove(penalty.id);
         }}
       >
         {tr("deletePenalty")}
       </button>
-      {editing && <PenaltyEditDialog penalty={penalty} athlete={name} phase={phase} busy={busy} mutatePenalty={mutatePenalty} onClose={() => setEditing(false)} />}
+      {editing && <PenaltyEditDialog penalty={penalty} athlete={name} busy={busy} penaltyActions={penaltyActions} onClose={() => setEditing(false)} />}
     </div>
   );
 }

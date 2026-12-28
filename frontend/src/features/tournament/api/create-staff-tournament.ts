@@ -4,16 +4,13 @@ import {
   publishTournamentFile,
   saveStaffTournament,
 } from "@/features/tournament/api/staff-tournaments";
-import {
-  normalizedDraft,
-  validProductDraft,
-  type OfferingSelection,
-} from "@/features/tournament/api/staff-products";
+import { normalizedDraft, validProductDraft } from "@/features/tournament/api/staff-products";
 import { saveTag } from "@/features/tournament/api/tournament-tags";
 import type { TournamentDraft } from "@/features/tournament/types/tournament-draft";
 import { isScoringSupported } from "@/features/tournament/utils/staff-bracket-scoring";
 import { tournamentInstantFromDateInput } from "@/features/tournament/utils/staff-tournament-dates";
 import { captureSessionScope } from "@/lib/session-scope";
+import type { OfferingSelection } from "@/features/tournament/api/schemas";
 
 export type CreateStaffTournamentResult = {
   tournamentId: number;
@@ -55,7 +52,8 @@ function mapCreateError(error: unknown): never {
     if (error.status === 409 && error.detail === "Tournament slug already exists") throw new Error("slug_in_use");
     if (
       error.status === 404
-      || (error.status === 409 && ["Product is inactive", "Product already offered", "Duplicate product"].includes(String(error.detail)))
+      || (error.status === 409 && ["Product is inactive", "Product already offered"].includes(String(error.detail)))
+      || (error.status === 422 && error.detail === "Duplicate product")
     ) throw new Error("product_unavailable");
     if (Array.isArray(error.detail)) {
       const types = error.detail.flatMap((item: unknown) =>

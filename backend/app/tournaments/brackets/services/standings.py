@@ -1,15 +1,16 @@
 """Derive phase rankings from confirmed results and closed byes."""
 
 from app.tournaments.brackets.services.roster.eligibility import apply_disqualification_flags
-from app.tournaments.brackets.services.matches.scoring import first_blood_competitor
+from app.tournaments.brackets.services.matches.scoring import find_first_blood_competitor
 from app.tournaments.brackets.services.matches.penalty_effects import (
-    interrupting_competitors,
-    outside_red_deduction,
-    red_deduction_for_match,
+    find_match_interrupting_competitors,
+    sum_outside_match_red_card_deductions,
+    sum_match_red_card_deductions,
 )
+from app.tournaments.brackets.schemas.state import BracketState, CompetitorId, PhaseName, StandingRow
 
 
-def _award_normal_result(a, b, score_a, score_b):
+def _award_normal_result(a: StandingRow, b: StandingRow, score_a: int, score_b: int) -> None:
     if score_a == score_b:
         a["draws"] += 1
         b["draws"] += 1
@@ -24,7 +25,12 @@ def _award_normal_result(a, b, score_a, score_b):
     winner["units"] += 42 + min(84, 4 * bonus_margin)
 
 
-def _award_interrupted_result(remaining, offender, remaining_score, offender_score):
+def _award_interrupted_result(
+    remaining: StandingRow,
+    offender: StandingRow,
+    remaining_score: int,
+    offender_score: int,
+) -> None:
     remaining["wins"] += 1
     offender["losses"] += 1
     remaining["units"] += 42
@@ -33,7 +39,10 @@ def _award_interrupted_result(remaining, offender, remaining_score, offender_sco
         remaining["units"] += min(84, 4 * bonus_margin)
 
 
-def standings(state, phase="qualification"):
+def calculate_standings(
+    state: BracketState,
+    phase: PhaseName = "qualification",
+) -> list[StandingRow]:
     # Ranking units are 1/42 point. 1 + margin/10.5 = (42 + 4*margin)/42.
     apply_disqualification_flags(state)
     ids = (
@@ -41,7 +50,7 @@ def standings(state, phase="qualification"):
         if phase == "qualification"
         else {p for r in state[phase] for m in r["matches"] for p in (m["a"], m["b"])}
     )
-    rows = {
+    rows: dict[CompetitorId, StandingRow] = {
         p["id"]: {
             "id": p["id"],
             "name": p["name"],
@@ -64,8 +73,9 @@ def standings(state, phase="qualification"):
         if ids is None or p["id"] in ids
     }
     for r in state[phase]:
-        if r.get("bye") is not None and r.get("closed"):
-            row = rows[r["bye"]]
+        bye = r.get("bye")
+        if bye is not None and r.get("closed"):
+            row = rows[bye]
             row["units"] += 42
             row["byes"] += 1
         for m in r["matches"]:
@@ -77,14 +87,14 @@ def standings(state, phase="qualification"):
                 x["for"] += own
                 x["against"] += other
                 x["balance"] += own - other
-            first_blood = first_blood_competitor(m)
+            first_blood = find_first_blood_competitor(m)
             if first_blood:
                 rows[first_blood]["first_bloods"] += 1
             result = m.get("outcome", "normal")
-            interrupted = interrupting_competitors(state, m)
+            interrupted = find_match_interrupting_competitors(state, m)
             if result == "both_absent":
-                a["units"] -= 42 * red_deduction_for_match(state, m["id"], m["a"])
-                b["units"] -= 42 * red_deduction_for_match(state, m["id"], m["b"])
+                a["units"] -= 42 * sum_match_red_card_deductions(state, m["id"], m["a"])
+                b["units"] -= 42 * sum_match_red_card_deductions(state, m["id"], m["b"])
                 continue
             if result == "normal":
                 a["fights"] += 1
@@ -105,10 +115,10 @@ def standings(state, phase="qualification"):
                     _award_interrupted_result(a, b, sa, sb)
             elif len(interrupted) == 0:
                 _award_normal_result(a, b, sa, sb)
-            a["units"] -= 42 * red_deduction_for_match(state, m["id"], m["a"])
-            b["units"] -= 42 * red_deduction_for_match(state, m["id"], m["b"])
+            a["units"] -= 42 * sum_match_red_card_deductions(state, m["id"], m["a"])
+            b["units"] -= 42 * sum_match_red_card_deductions(state, m["id"], m["b"])
     for competitor_id, row in rows.items():
-        row["units"] -= 42 * outside_red_deduction(state, phase, competitor_id)
+        row["units"] -= 42 * sum_outside_match_red_card_deductions(state, phase, competitor_id)
     return sorted(
         rows.values(), key=lambda r: (-r["units"], -r["first_bloods"], r["id"])
     )

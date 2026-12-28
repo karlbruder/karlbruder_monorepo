@@ -157,7 +157,7 @@ test('owner cancels, registers again, and staff completes the old refund', async
     const localTime = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 19)
     await staff.getByLabel('Transferência realizada em (UTC−03:00)').fill(localTime)
     await staff.getByRole('checkbox', { name: 'Confirmei a transferência do valor integral.' }).check()
-    const completion = staff.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith(`/registrations/${number}/refunds/${queue.items[0].id}/complete`))
+    const completion = staff.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith(`/api/staff/tournaments/refunds/${queue.items[0].id}/complete`))
     await staff.getByRole('button', { name: 'Registrar devolução concluída' }).click()
     const saved = await completion
     expect(saved.ok()).toBeTruthy()

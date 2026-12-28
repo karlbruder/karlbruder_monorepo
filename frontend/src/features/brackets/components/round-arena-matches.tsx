@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { type Match, type Round } from "@/features/brackets/api/bracket";
+import type { Match, Round } from "@/features/brackets/api/schemas";
 import "@/features/brackets/styles/round-arenas.css";
 
 export function RoundArenaMatches({

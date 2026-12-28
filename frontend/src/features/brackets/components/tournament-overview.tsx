@@ -1,14 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useQuery, useQueries } from "@tanstack/react-query";
-import {
-  getBracket,
-  getPolicyDocuments,
-  getAdditionalDocuments,
-  getDocumentBlob,
-  type Overview,
-  type TournamentDocument,
-} from "@/features/brackets/api/bracket";
+import { getBracket } from "@/features/brackets/api/bracket";
+import { getPolicyDocuments, getAdditionalDocuments, getDocumentBlob } from "@/features/brackets/api/documents";
+import type { Overview, TournamentDocument } from "@/features/brackets/api/schemas";
 import { TournamentCover } from "@/features/brackets/components/tournament-cover";
 import { bracketAreas, disciplineLabels, type Tab } from "@/features/brackets/utils/bracket-view";
 import { PUBLIC_BRACKET_REFRESH_INTERVAL_MS } from "@/features/brackets/hooks/use-bracket";

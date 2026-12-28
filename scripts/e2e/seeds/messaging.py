@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
-from app.tournaments.registrations.services.discipline_entries import allocate_entries
+from app.tournaments.registrations.services.discipline_entries import allocate_discipline_entry_seats
 from sqlalchemy.orm import Session
 from seeds.disciplines import seed_tournament, seed_offering
 
@@ -16,7 +16,7 @@ from app.tournaments.registrations.schemas import RegistrationCreate
 from app.tournaments.registrations.services.registration_acceptances import (
     build_registration_acceptance_content,
     calculate_registration_acceptance_digest,
-    current_policy_versions,
+    load_current_policy_versions,
 )
 from app.tournaments.registrations.services.tournament_registrations import (
     create_tournament_registration,
@@ -42,7 +42,7 @@ def seed_messaging(session: Session, accounts: dict) -> dict:
         account = accounts[f'messaging-{label}']
         actor = User(id=account['id'], email=account['email'], app_metadata={'karlbruder_role': 'regular_user'})
         payload = RegistrationCreate(tournament_product_id=offering.id, price_id=price.id, acceptance_language='pt',
-            acceptance_token=calculate_registration_acceptance_digest(build_registration_acceptance_content(event, 'pt', current_policy_versions(session, [event.id])[event.id])),
+            acceptance_token=calculate_registration_acceptance_digest(build_registration_acceptance_content(event, 'pt', load_current_policy_versions(session, [event.id])[event.id])),
             full_name=f'Messaging {label}', birth_date='2000-01-01', identity_document_type='passport',
             identity_document_number=f'E2E-MSG-{label}', email=actor.email, phone='+55 11 0000-0000',
             city='Fixture City', country='Brazil', hema_experience_description='3 years', previous_tournament_count=0,
@@ -51,6 +51,6 @@ def seed_messaging(session: Session, accounts: dict) -> dict:
             accepts_rules=True, accepts_data_processing=True, acknowledges_inherent_risks=True, accepts_cancellation_policy=True)
         registration = create_tournament_registration(session, event.id, actor, payload, '127.0.0.1')
         if label == 'confirmed':
-            allocate_entries(session, registration)
+            allocate_discipline_entry_seats(session, registration)
         session.commit()
     return {'tournament_id': event.id}

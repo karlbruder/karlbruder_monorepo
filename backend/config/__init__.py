@@ -5,7 +5,10 @@ from .base import (
     JWKS_CACHE_LIFESPAN_SECONDS,
     JWKS_REQUEST_TIMEOUT_SECONDS,
 )
+from .base import Settings
 from .env import ENV_NAME
+
+settings: Settings
 
 match ENV_NAME:
     case "local":

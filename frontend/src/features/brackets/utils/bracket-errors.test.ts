@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BracketRequestError } from "@/features/brackets/api/bracket";
+import { BracketRequestError } from "@/features/brackets/api/request";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import { bracketErrorKeys } from "@/features/brackets/utils/bracket-error-keys";
 import { i18n } from "@/lib/i18n";

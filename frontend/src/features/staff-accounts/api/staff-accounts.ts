@@ -1,18 +1,5 @@
 import { apiFetch } from "@/lib/api-client";
-
-export const applicationRoles = ["regular_user", "guild_member", "admin"] as const;
-export type ApplicationRole = typeof applicationRoles[number];
-
-export type StaffAccount = {
-  id: string;
-  email: string | null;
-  role: ApplicationRole;
-};
-
-type StaffAccountPage = {
-  users: StaffAccount[];
-  next_page: number | null;
-};
+import type { ApplicationRole, StaffAccount, StaffAccountPage } from "@/features/staff-accounts/api/schemas";
 
 export class StaffAccountError extends Error {
   readonly status: number;

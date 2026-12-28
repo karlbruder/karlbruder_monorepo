@@ -13,11 +13,11 @@ import {
   useManageTournamentDocument,
   usePublishTournamentDocument,
 } from "@/features/tournament/hooks/use-staff-tournament-documents";
-import type { DocumentPurpose } from "@/features/tournament/api/tournament-event";
 import { StaffDocumentRemoveConfirm } from "@/features/tournament/components/staff-document-remove-confirm";
 import { StaffDocumentRenameForm } from "@/features/tournament/components/staff-document-rename-form";
 import { StaffPolicyRow } from "@/features/tournament/components/staff-policy-row";
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
+import type { DocumentPurpose } from "@/features/tournament/api/schemas";
 
 type DocumentUploadProps = {
   userId: string;
@@ -445,4 +445,3 @@ export function StaffDocumentUpload({
     </StaffPolicyRow>
   );
 }
-

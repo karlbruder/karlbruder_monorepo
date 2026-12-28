@@ -7,8 +7,6 @@ import type { User } from "@supabase/supabase-js";
 import { createRegistration, RegistrationRequestError } from "@/features/tournament/api/registrations";
 import { getTournament } from "@/features/tournament/api/tournament-event";
 import { stageParentalConsentForm } from "@/features/tournament/api/parental-consent";
-import type { AdditionalTournamentDocument, Tournament } from "@/features/tournament/api/tournament-event";
-import type { RegistrationCreated } from "@/features/tournament/api/registrations";
 import { useTournamentProducts } from "@/features/tournament/hooks/use-tournament-products";
 import { isMinorAtTournamentStart } from "@/features/tournament/utils/is-minor-at-tournament-start";
 import { validateParentalConsentFormFile } from "@/features/tournament/utils/validate-parental-consent-form-file";
@@ -23,6 +21,7 @@ import { TagChoices } from "@/features/tournament/components/tag-choices";
 import { useTournamentTags } from "@/features/tournament/hooks/use-tournament-tags";
 import { captureSessionScope } from "@/lib/session-scope";
 import { routes } from "@/routes";
+import type { AdditionalTournamentDocument, Tournament, RegistrationCreated } from "@/features/tournament/api/schemas";
 
 type Props = {
   tournament: Tournament;
@@ -140,7 +139,7 @@ export default function TournamentRegistrationForm({
       }
     } catch (error) {
       if (!scope.isCurrent()) return;
-      if (error instanceof RegistrationRequestError && error.status === 400 && error.detail === "Registration option is unavailable") {
+      if (error instanceof RegistrationRequestError && error.status === 409 && error.detail === "Registration option is unavailable") {
         setSelectedProductId(null);
         setRequestError("registrationOptionsChanged");
         await refreshProducts();

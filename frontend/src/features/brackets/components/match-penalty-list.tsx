@@ -2,17 +2,11 @@ import { PenaltyCardControl } from "@/features/brackets/components/penalty-card-
 import { useState } from "react";
 import { PenaltyEditDialog } from "@/features/brackets/components/penalty-edit-dialog";
 import { useTranslation } from "react-i18next";
-import type { Match, Penalty, PenaltyColor, Phase } from "@/features/brackets/api/bracket";
+import type { Match, Penalty, PenaltyColor } from "@/features/brackets/api/schemas";
+import type { PenaltyActions } from "@/features/brackets/types/penalty-actions";
 import { matchPenalties, yellowDeduction, redDeductionForMatch } from "@/features/brackets/utils/penalty-effects";
 import { ActionTime } from "@/features/brackets/components/action-time";
 import type { PenaltyTiming } from "@/features/brackets/components/penalty-edit-dialog";
-
-type PenaltyBody = { competitor_id: number; color: PenaltyColor; deduction?: number | null; match_id?: number | null; phase?: Phase | null; reason?: string | null; issued_at?: string | null };
-
-type PenaltyChange =
-  | { action: "create"; body: PenaltyBody }
-  | { action: "update"; penaltyId: number; body: PenaltyBody }
-  | { action: "delete"; penaltyId: number };
 
 function colorLabel(color: PenaltyColor, tr: (key: string) => string) {
   if (color === "white") return tr("white");
@@ -27,7 +21,7 @@ export function MatchPenaltyList({
   penalties,
   staff,
   busy,
-  mutatePenalty,
+  penaltyActions,
   part = "all",
 }: {
   match: Match;
@@ -35,13 +29,13 @@ export function MatchPenaltyList({
   penalties: Penalty[];
   staff: boolean;
   busy: boolean;
-  mutatePenalty?: (change: PenaltyChange) => Promise<unknown>;
+  penaltyActions?: PenaltyActions;
   part?: "all" | "issue" | "log";
 }) {
   const { t: tr } = useTranslation("bracket");
   const current = matchPenalties(penalties, match.id);
   const frozen = busy || match.confirmed;
-  const showIssue = part !== "log" && staff && !!mutatePenalty;
+  const showIssue = part !== "log" && staff && !!penaltyActions;
   const showLog = part !== "issue";
   const heading = part === "issue" ? tr("issueCardsHeading") : part === "log" ? tr("recordedCardsHeading") : tr("penaltiesHeading");
   const headingId = part === "issue" ? "bc-penalty-issue-title" : part === "log" ? "bc-penalty-log-title" : "bc-penalties-title";
@@ -53,9 +47,9 @@ export function MatchPenaltyList({
       {showLog && part === "log" ? (
         <div className="bc-table-wrap bc-penalty-log">
           <table className="bc-history bc-operation-log" aria-label={heading}>
-          <thead><tr>{["card", "athleteLabel", "action", "logPoints", "time", ...(staff && mutatePenalty ? ["logActions"] : [])].map(key => <th key={key} scope="col">{tr(key)}</th>)}</tr></thead>
+          <thead><tr>{["card", "athleteLabel", "action", "logPoints", "time", ...(staff && penaltyActions ? ["logActions"] : [])].map(key => <th key={key} scope="col">{tr(key)}</th>)}</tr></thead>
           <tbody>
-          {!current.length && <tr><td colSpan={staff && mutatePenalty ? 6 : 5}>{tr("noPenaltiesRecorded")}</td></tr>}
+          {!current.length && <tr><td colSpan={staff && penaltyActions ? 6 : 5}>{tr("noPenaltiesRecorded")}</td></tr>}
           {current.map(penalty => {
             const side = penalty.competitor_id === match.a ? "a" : "b";
             const athlete = `${names[penalty.competitor_id]} (${tr("athlete")} ${side.toUpperCase()})`;
@@ -67,7 +61,7 @@ export function MatchPenaltyList({
                 athleteName={names[penalty.competitor_id]}
                 staff={staff}
                 busy={frozen}
-                mutatePenalty={mutatePenalty}
+                penaltyActions={penaltyActions}
                 timing={{ startedAt: match.started_at ?? null, locked: match.confirmed }}
                 layout="log"
               />
@@ -102,17 +96,16 @@ export function MatchPenaltyList({
                     athlete={athlete}
                     staff={staff}
                     busy={frozen}
-                    mutatePenalty={mutatePenalty}
+                    penaltyActions={penaltyActions}
                     timing={{ startedAt: match.started_at ?? null, locked: match.confirmed }}
                   />
                 ))}
-                {showIssue && mutatePenalty && (
+                {showIssue && penaltyActions && (
                   <PenaltyIssuePanel
                     athleteId={athleteId}
-                    matchId={match.id}
                     athlete={athlete}
                     busy={frozen}
-                    mutatePenalty={mutatePenalty}
+                    penaltyActions={penaltyActions}
                   />
                 )}
               </section>
@@ -130,7 +123,7 @@ function PenaltyRow({
   athleteName,
   staff,
   busy,
-  mutatePenalty,
+  penaltyActions,
   timing,
   layout = "card",
 }: {
@@ -139,26 +132,26 @@ function PenaltyRow({
   athleteName?: string;
   staff: boolean;
   busy: boolean;
-  mutatePenalty?: (change: PenaltyChange) => Promise<unknown>;
+  penaltyActions?: PenaltyActions;
   timing?: PenaltyTiming;
   layout?: "card" | "log";
 }) {
   const { t: tr } = useTranslation("bracket");
   const [editing, setEditing] = useState(false);
   const label = penalty.color === "white" ? tr("whiteCard") : `${tr("card")} ${colorLabel(penalty.color, tr)}`;
-  const actions = staff && mutatePenalty ? <>
+  const actions = staff && penaltyActions ? <>
     <div className="bc-actions">
       <button type="button" className="bc-icon-button" disabled={busy} aria-label={tr("editPenalty")} onClick={() => setEditing(true)}>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5 13.5 4.5 6 12H4v-2zM10.2 3.8l2 2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       <button type="button" className="bc-icon-button" disabled={busy} aria-label={tr("deletePenalty")} onClick={() => {
         if (!window.confirm(tr("confirmDeletePenalty", { color: colorLabel(penalty.color, tr), athlete }))) return;
-        void mutatePenalty({ action: "delete", penaltyId: penalty.id });
+        void penaltyActions.remove(penalty.id);
       }}>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V3h4v1m-5 2v6m3-6v6m3-6v6M4 4l.6 9h6.8L12 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
     </div>
-    {editing && <PenaltyEditDialog penalty={penalty} athlete={athlete} timing={timing} busy={busy} mutatePenalty={mutatePenalty} onClose={() => setEditing(false)} />}
+    {editing && <PenaltyEditDialog penalty={penalty} athlete={athlete} timing={timing} busy={busy} penaltyActions={penaltyActions} onClose={() => setEditing(false)} />}
   </> : null;
   const deduction = <strong aria-label={penalty.deduction == null ? tr("noDeduction") : undefined}>{penalty.deduction != null ? tr("deductionPoints", { count: penalty.deduction }) : "—"}</strong>;
   if (layout === "log") return <tr className={`bc-penalty-${penalty.color}`}>
@@ -184,30 +177,24 @@ function PenaltyRow({
 
 function PenaltyIssuePanel({
   athleteId,
-  matchId,
   athlete,
   busy,
-  mutatePenalty,
+  penaltyActions,
 }: {
   athleteId: number;
-  matchId: number;
   athlete: string;
   busy: boolean;
-  mutatePenalty: (change: PenaltyChange) => Promise<unknown>;
+  penaltyActions: PenaltyActions;
 }) {
   const issue = (color: PenaltyColor, deduction: number | null) => {
     if (busy) return;
     const issuedAt = new Date().toISOString();
-    void mutatePenalty({
-      action: "create",
-      body: {
-        competitor_id: athleteId,
-        match_id: matchId,
-        color,
-        deduction,
-        reason: null,
-        issued_at: issuedAt,
-      },
+    void penaltyActions.create({
+      competitor_id: athleteId,
+      color,
+      deduction,
+      reason: null,
+      issued_at: issuedAt,
     }).catch(() => {});
   };
   return (
@@ -224,5 +211,3 @@ function PenaltyChoiceButtons({ athlete, busy, onChoose }: {
     {(["white", "black", "yellow", "red"] as const).map(color => <PenaltyCardControl key={color} color={color} athlete={athlete} disabled={busy} onChange={amount => onChoose(color, amount)} />)}
   </div>;
 }
-
-export type { PenaltyChange };

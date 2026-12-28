@@ -3,7 +3,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
 import { ArenaGenerationDialog } from "@/features/brackets/components/arena-generation-dialog";
 import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
-import { BracketRequestError, type Match, type Round } from "@/features/brackets/api/bracket";
+import { BracketRequestError } from "@/features/brackets/api/request";
+import type { Match, Round } from "@/features/brackets/api/schemas";
 
 const arenas = [
   { number: 1, judge_name: "Ana", club: "Karlbrüder" },
@@ -20,6 +21,7 @@ function match(id: number, arena: number, conflicts = 0): Match {
 }
 
 const round: Round = {
+  id: 1,
   number: 1, arenas, matches: [match(1, 1), match(2, 2, 1), match(3, 1)],
   bye: null, published: true, closed: false,
 };

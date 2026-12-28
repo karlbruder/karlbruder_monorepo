@@ -41,7 +41,7 @@ test('staff import external homonyms without registrations and retain them after
     name: 'external.csv', mimeType: 'text/csv', buffer: Buffer.from('nome;escola;anos_de_pratica\nAna;School;0\nAna;School;3\nAna;School;'),
   })
   await expect(page.getByRole('heading', { name: 'Prévia: external.csv (3 competidores)' })).toBeVisible()
-  const imported = page.waitForResponse(response => response.url().endsWith('/brackets/longsword/actions') && response.request().method() === 'POST')
+  const imported = page.waitForResponse(response => response.url().endsWith('/brackets/longsword/competitors/batch') && response.request().method() === 'POST')
   await page.getByRole('button', { name: 'Importar CSV (3)', exact: true }).click()
   const response = await imported
   expect(response.ok()).toBeTruthy()

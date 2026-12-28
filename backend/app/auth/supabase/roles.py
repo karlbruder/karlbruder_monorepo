@@ -1,4 +1,15 @@
+from typing import Literal, overload
+
 from app.auth.models import AnonymousUser, User
+from app.auth.supabase.schemas import ApplicationRole
+
+
+@overload
+def get_application_role(user: User) -> ApplicationRole: ...
+
+
+@overload
+def get_application_role(user: User | AnonymousUser) -> ApplicationRole | Literal["guest"]: ...
 
 
 def get_application_role(user: User | AnonymousUser) -> str:

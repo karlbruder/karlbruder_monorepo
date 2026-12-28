@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.karlmart.catalog.schemas import ProductDraft
 from app.tournaments.configuration.schemas.bracket_settings import BracketSettings, DisciplineSlug
+from typing import TypedDict
 
 
 class OfferingProductDraft(ProductDraft):
@@ -58,5 +59,10 @@ class OfferingCapacityUpdate(BaseModel):
 
 
 class OfferingCapacityRead(BaseModel):
+    id: int
+    consumes_capacity: bool
+
+
+class OfferingCapacityRecord(TypedDict):
     id: int
     consumes_capacity: bool

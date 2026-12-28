@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
-import { formatProductPrice, type OfferingSelection, type StaffProduct } from "@/features/tournament/api/staff-products";
+import { formatProductPrice } from "@/features/tournament/api/staff-products";
 import { useLanguage } from "@/hooks/use-language";
+import type { OfferingSelection, StaffProduct } from "@/features/tournament/api/schemas";
 
 type Props = { products: StaffProduct[]; selection: OfferingSelection; onChange: (selection: OfferingSelection) => void; excludeIds?: number[] };
 export function TournamentProductSelection({ products, selection, onChange, excludeIds = [] }: Props) {

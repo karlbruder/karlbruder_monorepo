@@ -1,9 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  getStaffTournament,
-  listAllStaffTournaments,
-  type StaffTournament,
-} from "@/features/tournament/api/staff-tournaments";
+import { getStaffTournament, listAllStaffTournaments } from "@/features/tournament/api/staff-tournaments";
+import type { StaffTournament } from "@/features/tournament/api/schemas";
 
 export function useStaffTournaments(userId: string) {
   return useQuery({

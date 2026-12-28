@@ -9,7 +9,7 @@ from app.messaging.models import Message, MessageRecipient
 from app.auth.models import User
 from app.auth.exceptions import AccountEmailReadError
 from app.messaging.schemas import PreviewRequest
-from app.messaging.services.messages import default_sender, preview, validate_message_sender
+from app.messaging.services.messages import derive_default_sender_address, create_message_preview, validate_message_sender
 from tests.tournaments.payments.services.test_payment_proof_reviews import _pending
 from tests.tournaments.registrations.services.test_tournament_registrations import _headers, setup as registration_setup
 
@@ -21,7 +21,7 @@ class Accounts:
     def read_emails(self, user_ids):
         return {user_id: self.read_email(user_id) for user_id in user_ids}
 
-    def email_owned_by_another_user(self, email, user_id):
+    def is_email_owned_by_another_user(self, email, user_id):
         return False
 
 
@@ -34,7 +34,7 @@ class Accounts:
 ])
 def test_default_sender_uses_guild_account_or_configured_smtp_address(email, expected):
     actor = User(id=uuid4(), email=email)
-    assert default_sender(actor, "Support <noreply@karlbruder.com>") == expected
+    assert derive_default_sender_address(actor, "Support <noreply@karlbruder.com>") == expected
 
 
 def test_sender_allows_signed_in_email_and_unregistered_guild_address():
@@ -58,7 +58,7 @@ def test_sender_rejects_guild_address_owned_by_another_account():
     actor = User(id=uuid4(), email="staff@gmail.test")
 
     class OwnedAccounts(Accounts):
-        def email_owned_by_another_user(self, email, user_id):
+        def is_email_owned_by_another_user(self, email, user_id):
             assert email == "other@karlbruder.com"
             assert user_id == actor.id
             return True
@@ -71,7 +71,7 @@ def test_sender_fails_closed_when_account_ownership_cannot_be_checked():
     actor = User(id=uuid4(), email="staff@gmail.test")
 
     class UnavailableAccounts(Accounts):
-        def email_owned_by_another_user(self, email, user_id):
+        def is_email_owned_by_another_user(self, email, user_id):
             raise AccountEmailReadError("unavailable")
 
     with pytest.raises(AccountEmailReadError):
@@ -124,7 +124,7 @@ def test_default_sender_rejects_ineligible_configured_fallback(setup, monkeypatc
     client, key, _, _ = setup
 
     class OwnedAccounts(Accounts):
-        def email_owned_by_another_user(self, email, user_id):
+        def is_email_owned_by_another_user(self, email, user_id):
             return owned
 
     monkeypatch.setattr(karlbruder_app.state, "account_email_reader", OwnedAccounts())
@@ -138,7 +138,7 @@ def test_default_sender_reports_account_lookup_outage(setup, monkeypatch):
     client, key, _, _ = setup
 
     class UnavailableAccounts(Accounts):
-        def email_owned_by_another_user(self, email, user_id):
+        def is_email_owned_by_another_user(self, email, user_id):
             raise AccountEmailReadError("unavailable")
 
     monkeypatch.setattr(karlbruder_app.state, "account_email_reader", UnavailableAccounts())
@@ -156,7 +156,7 @@ def test_preview_accepts_recipient_accounts_without_tournament_context():
     recipient = uuid4()
     payload = PreviewRequest.model_validate({"subject": "Hello", "recipients": [{"user_id": str(recipient), "name": "Person"}],
                                             "paragraphs": [{"runs": [{"text": "Hello"}]}]})
-    result = preview(actor, payload, Accounts(), "test-only-secret", "no-reply@karlbruder.com")
+    result = create_message_preview(actor, payload, Accounts(), "test-only-secret", "no-reply@karlbruder.com")
     assert result["recipients"][0]["email"] == f"{recipient}@example.test"
 
 
@@ -186,7 +186,7 @@ def test_recipient_list_and_preview_require_staff_and_scope_selection(setup):
     assert response.status_code == 200, response.text
     review = response.json()
     from config import settings
-    assert review["sender"] == default_sender(User(id=uuid4(), email="fixture@example.test"), settings.SMTP_FROM)
+    assert review["sender"] == derive_default_sender_address(User(id=uuid4(), email="fixture@example.test"), settings.SMTP_FROM)
     assert review["count"] == 1
     assert review["html"] == "<p><strong>&lt;script&gt;Olá&lt;/script&gt;</strong></p>"
     assert review["text"] == "<script>Olá</script>"
@@ -201,7 +201,7 @@ def test_recipient_list_and_preview_require_staff_and_scope_selection(setup):
 def test_recipient_list_batches_account_lookups(setup, monkeypatch):
     client, key, _, _ = setup
     ids = [uuid4() for _ in range(50)]
-    monkeypatch.setattr("app.tournaments.routers.staff.list_messaging_recipients", lambda *args: [
+    monkeypatch.setattr("app.tournaments.registrations.services.messaging_recipients.list_messaging_recipients", lambda *args: [
         {"user_id": str(user_id), "name": "Athlete"} for user_id in ids
     ])
 
@@ -226,7 +226,7 @@ def test_recipient_list_batches_account_lookups(setup, monkeypatch):
 
 def test_recipient_list_reports_account_database_failure(setup, monkeypatch):
     client, key, _, _ = setup
-    monkeypatch.setattr("app.tournaments.routers.staff.list_messaging_recipients", lambda *args: [
+    monkeypatch.setattr("app.tournaments.registrations.services.messaging_recipients.list_messaging_recipients", lambda *args: [
         {"user_id": str(uuid4()), "name": "Athlete"}
     ])
 
@@ -254,14 +254,14 @@ def test_preview_batches_accounts_and_reports_missing_individuals():
             self.calls.append(user_ids)
             return {user_id: f"{user_id}@example.test" for user_id in user_ids[:-1]}
 
-        def email_owned_by_another_user(self, email, user_id):
+        def is_email_owned_by_another_user(self, email, user_id):
             return False
 
     accounts = BatchAccounts()
     payload = PreviewRequest.model_validate({"subject": "Notice", "recipients": [
         {"user_id": str(user_id), "name": "Athlete"} for user_id in ids
     ], "paragraphs": [{"runs": [{"text": "Hello"}]}]})
-    result = preview(actor, payload, accounts, "test-only-secret", "no-reply@karlbruder.com")
+    result = create_message_preview(actor, payload, accounts, "test-only-secret", "no-reply@karlbruder.com")
     assert accounts.calls == [ids]
     assert result["recipients"][0]["email"] == f"{ids[0]}@example.test"
     assert result["recipients"][-1]["email"] is None
@@ -274,7 +274,7 @@ def test_preview_reports_account_database_failure(setup, monkeypatch):
         def read_email(self, user_id):
             raise AccountEmailReadError("unavailable")
 
-        def email_owned_by_another_user(self, email, user_id):
+        def is_email_owned_by_another_user(self, email, user_id):
             return False
 
         def read_emails(self, user_ids):

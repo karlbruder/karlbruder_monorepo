@@ -1,7 +1,6 @@
 import type { TranslationKey, AppLanguage } from "@/lib/i18n";
-import type { RegistrationCreate } from "@/features/tournament/api/registrations";
-import type { TournamentProduct } from "@/features/tournament/api/tournament-offered-products";
 import { isMinorAtTournamentStart } from "@/features/tournament/utils/is-minor-at-tournament-start";
+import type { RegistrationCreate, TournamentProduct } from "@/features/tournament/api/schemas";
 
 export type RegistrationFormErrors = Record<string, TranslationKey>;
 

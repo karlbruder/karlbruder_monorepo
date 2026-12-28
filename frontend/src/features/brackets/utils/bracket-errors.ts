@@ -1,4 +1,4 @@
-import { BracketRequestError } from "@/features/brackets/api/bracket";
+import { BracketRequestError } from "@/features/brackets/api/request";
 import { bracketErrors } from "@/locales/bracket-errors";
 import { bracketErrorKeys } from "@/features/brackets/utils/bracket-error-keys";
 

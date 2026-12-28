@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "@/hooks/use-language";
-import { addProductPrice, deactivateProduct, editProduct, reactivateProduct, type CatalogProduct } from "@/features/products/api/staff-catalog";
+import { addProductPrice, deactivateProduct, editProduct, reactivateProduct } from "@/features/products/api/staff-catalog";
 import { ProductChangeReview } from "@/features/products/components/product-change-review";
 import { ProductEditForm } from "@/features/products/components/product-edit-form";
 import { ProductPriceForm } from "@/features/products/components/product-price-form";
@@ -9,6 +9,7 @@ import { ProductPriceHistory } from "@/features/products/components/product-pric
 import type { KnownUsesSource } from "@/features/products/types/known-uses";
 import { captureSessionScope } from "@/lib/session-scope";
 import { formatBrlAmount, isValidBrlAmount, normalizeBrlAmount } from "@/utils/brl-amount";
+import type { CatalogProduct } from "@/features/products/api/schemas";
 
 type Change = "edit" | "price" | "deactivate" | "reactivate";
 type Props = {

@@ -3,9 +3,10 @@ import { useLanguage } from "@/hooks/use-language";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { completeRegistrationRefund, type StaffRegistrationRefund } from "@/features/tournament/api/registration-refunds";
+import { completeRegistrationRefund } from "@/features/tournament/api/registration-refunds";
 import { formatRefundAmount, formatRefundDeadline, formatRefundTime } from "@/features/tournament/utils/format-refund";
 import { routes } from "@/routes";
+import type { StaffRegistrationRefund } from "@/features/tournament/api/schemas";
 
 export function RefundCompletionForm({ refund, userId, onRecorded, onClose }: {
   refund: StaffRegistrationRefund;

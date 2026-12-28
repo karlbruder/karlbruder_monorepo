@@ -88,7 +88,7 @@ test('Real roles enforce staff, private-record, and catalog access through the p
   const staging = await upload.json()
   expect((await request.put(staging.upload_url, { headers: staging.required_headers, data: Buffer.from('%PDF-1.4\n% synthetic proof\n%%EOF\n') })).status()).toBe(200)
   expect((await get(ownerPath, 'other')).status()).toBe(404)
-  expect((await request.put(ownerPath, { headers: headers('other'), data: editable })).status()).toBe(404)
+  expect((await request.patch(ownerPath, { headers: headers('other'), data: editable })).status()).toBe(404)
   expect((await get(`${ownerPath}/payment`, 'other')).status()).toBe(404)
   expect((await request.post(`${ownerPath}/payment-proof/upload-url`, { headers: headers('other'), data: { original_file_name: 'other-proof.pdf' } })).status()).toBe(404)
   expect((await request.post(`${ownerPath}/payment-proof`, { headers: headers('other'), data: { storage_key: staging.storage_key, original_file_name: 'other-proof.pdf' } })).status()).toBe(404)

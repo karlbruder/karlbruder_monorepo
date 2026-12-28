@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import type { MatchExchange, Bracket, Match, Penalty, Phase, Round } from "@/features/brackets/api/bracket";
+import type { MatchExchange, Bracket, Match, Penalty, Phase, Round } from "@/features/brackets/api/schemas";
 import { AthleteIdentity } from "@/features/brackets/components/athlete-identity";
-import { MatchPenaltyList, type PenaltyChange } from "@/features/brackets/components/match-penalty-list";
+import { MatchPenaltyList } from "@/features/brackets/components/match-penalty-list";
+import type { MatchActions } from "@/features/brackets/hooks/use-match";
+import type { PenaltyActions } from "@/features/brackets/types/penalty-actions";
 import { matchResult } from "@/features/brackets/utils/match-result";
 import { interruptingCompetitorIds, netMatchScore, yellowDeduction } from "@/features/brackets/utils/penalty-effects";
-import { exchangeKinds, clubLabel, phaseLabel, isScorelessExchangeKind, scorelessExchangeKinds, type Act } from "@/features/brackets/utils/bracket-view";
+import { exchangeKinds, clubLabel, phaseLabel, isScorelessExchangeKind, scorelessExchangeKinds } from "@/features/brackets/utils/bracket-view";
 import { MatchClock } from "@/features/brackets/components/match-clock";
 import { MatchTiming } from "@/features/brackets/components/match-timing";
 import { elapsedSeconds, formatSignedClock, hasReachedDuration } from "@/features/brackets/utils/match-clock";
@@ -22,19 +24,19 @@ export type MatchScoringProps = {
   names: Record<string, string>;
   clubs: Record<string, string>;
   admin: boolean;
-  act: Act;
+  actions: MatchActions;
   busy: boolean;
   points: Bracket["state"]["points"];
   timeLimit?: number;
   penalties?: Penalty[];
-  mutatePenalty?: (change: PenaltyChange) => Promise<unknown>;
+  penaltyActions?: PenaltyActions;
   penaltyBusy?: boolean;
   unsavedRef?: RefObject<boolean>;
   onBack?: () => void;
 };
 
 export function MatchScoring({
-  m, round, phase, names, clubs, admin, act, busy, points, timeLimit = 180, penalties = [], mutatePenalty, penaltyBusy = false, unsavedRef, onBack,
+  m, round, phase, names, clubs, admin, actions, busy, points, timeLimit = 180, penalties = [], penaltyActions, penaltyBusy = false, unsavedRef, onBack,
 }: MatchScoringProps) {
   const { t: tr } = useTranslation("bracket");
   const { t: tErrors } = useTranslation("bracketErrors");
@@ -61,7 +63,6 @@ export function MatchScoring({
   const saveErrorFeedback = useMemo(() => saveFailure ? { error: true, text: tr("scoreSaveFailedHelp"), cause: saveFailure.cause } : null, [saveFailure, tr]);
   const [now, setNow] = useState(() => Date.now());
   const videoSaveInFlight = useRef(false);
-  const base = { phase, round_number: round.number, match_id: m.id };
   const arena = round.arenas?.find(item => item.number === m.arena_number);
   const result = matchResult(m, penalties);
   const editable = admin && !m.confirmed && round.published && !round.closed;
@@ -84,9 +85,7 @@ export function MatchScoring({
     void persistExchanges([...exchanges, { side, kind, occurred_at: occurredAt }]);
   };
   const pending = busy || penaltyBusy || savingExchange;
-  const scoreRequest = (confirmed: boolean, entries = exchanges) => ({
-    ...base,
-    action: "save_match",
+  const resultOf = (confirmed: boolean, entries = exchanges) => ({
     exchanges: entries.map(({ side, kind, occurred_at }) => ({ side, kind, occurred_at })),
     outcome,
     confirmed,
@@ -101,7 +100,7 @@ export function MatchScoring({
     setFeedback({ error: false, pending: true, text: tr("saving") });
     setExchanges(entries);
     try {
-      await act(scoreRequest(false, entries));
+      await actions.saveResult(resultOf(false, entries));
       savedExchanges.current = entries;
       acceptedOutcome.current = outcome;
       setSaveFailure(null);
@@ -118,7 +117,7 @@ export function MatchScoring({
     if (!editable || started || pending) return;
     setFeedback(null);
     try {
-      await act({ ...base, action: "start_match" });
+      await actions.start();
     } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
   };
   const confirmResult = async () => {
@@ -129,7 +128,7 @@ export function MatchScoring({
       || !hasReachedDuration(elapsedSeconds(m.started_at, Date.now()), durationSeconds + addedSeconds));
     if (endsEarly && !window.confirm(tr("confirmEarlyFinish"))) return;
     try {
-      await act(scoreRequest(true));
+      await actions.saveResult(resultOf(true));
       setSaveFailure(null);
       setFeedback({ error: false, text: tr("resultConfirmedNotice") });
     } catch (err) { setSaveFailure({ cause: err, confirmed: true, exchanges }); }
@@ -151,7 +150,7 @@ export function MatchScoring({
     videoSaveInFlight.current = true;
     setFeedback(null);
     try {
-      await act({ ...base, action: "video", video, publication_authorized: authorized || !video });
+      await actions.saveVideo({ video, publication_authorized: authorized || !video });
       setFeedback({ error: false, text: tr("videoLinkSaved") });
     } catch (err) {
       setFeedback({ error: true, text: "", cause: err });
@@ -164,7 +163,7 @@ export function MatchScoring({
     if (!window.confirm(tr("confirmReopenMatch"))) return;
     setFeedback(null);
     try {
-      await act({ ...base, action: "reopen_match" });
+      await actions.reopen();
       setFeedback({ error: false, text: tr("matchReopened") });
     } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
   };
@@ -174,7 +173,7 @@ export function MatchScoring({
     if (!window.confirm(tr("confirmRestartMatch"))) return;
     setFeedback(null);
     try {
-      await act({ ...base, action: "restart_match" });
+      await actions.restart();
       setSaveFailure(null);
       setExchanges([]);
       savedExchanges.current = [];
@@ -184,21 +183,31 @@ export function MatchScoring({
       setFeedback({ error: false, text: tr("matchRestarted") });
     } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
   };
-  const runPenalty = async (change: PenaltyChange) => {
-    if (!mutatePenalty || pending) return;
-    if (change.action === "create") {
-      const { color, competitor_id } = change.body;
-      if ((color === "red" || color === "black")
-        && !window.confirm(tr(color === "red" ? "confirmRedCard" : "confirmBlackCard", { athlete: names[competitor_id] }))) return;
-    }
+  const reportPenalty = async (change: () => Promise<unknown>) => {
     setFeedback(null);
     try {
-      await mutatePenalty(change);
+      await change();
       setFeedback({ error: false, text: tr("penaltySaved") });
     } catch (err) {
       setFeedback({ error: true, text: "", cause: err });
       throw err;
     }
+  };
+  const canChangePenalty = !!penaltyActions && !pending;
+  const reportedPenaltyActions: PenaltyActions = {
+    create: async card => {
+      const { color, competitor_id } = card;
+      if (!canChangePenalty) return;
+      if ((color === "red" || color === "black")
+        && !window.confirm(tr(color === "red" ? "confirmRedCard" : "confirmBlackCard", { athlete: names[competitor_id] }))) return;
+      await reportPenalty(() => penaltyActions.create(card));
+    },
+    update: async (penaltyId, changes) => {
+      if (canChangePenalty) await reportPenalty(() => penaltyActions.update(penaltyId, changes));
+    },
+    remove: async penaltyId => {
+      if (canChangePenalty) await reportPenalty(() => penaltyActions.remove(penaltyId));
+    },
   };
   return (
     <>
@@ -286,7 +295,7 @@ export function MatchScoring({
             penalties={penalties}
             staff={admin}
             busy={pending || !!saveFailure || !canScore}
-            mutatePenalty={admin ? runPenalty : undefined}
+            penaltyActions={admin ? reportedPenaltyActions : undefined}
             part="issue"
           />
           </div>}
@@ -340,7 +349,7 @@ export function MatchScoring({
             pointsFor={exchange => editable ? pts(exchange) : exchange.points ?? pts(exchange)}
             onUpdate={update}
             onRemove={index => { void persistExchanges(exchanges.filter((_, i) => i !== index)); }}
-            mutatePenalty={admin ? runPenalty : undefined}
+            penaltyActions={admin ? reportedPenaltyActions : undefined}
           />
         </div>
       </div>

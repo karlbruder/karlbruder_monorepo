@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
-import { BracketRequestError, isPairingAuthorizationRequired, type Bracket, type Phase } from "@/features/brackets/api/bracket";
+import { BracketRequestError, isPairingAuthorizationRequired } from "@/features/brackets/api/request";
+import type { Bracket, Phase } from "@/features/brackets/api/schemas";
 import { PairingAudit, SwissPairingEditor } from "@/features/brackets/components/swiss-pairing-editor";
 import { BracketRoster } from "@/features/brackets/components/bracket-roster";
 import { RoundCountSettings } from "@/features/brackets/components/round-count-settings";
@@ -11,13 +12,17 @@ import { RoundArenaMatches } from "@/features/brackets/components/round-arena-ma
 import { MatchCard } from "@/features/brackets/components/match-card";
 import { OutsideMatchPenalties } from "@/features/brackets/components/outside-match-penalties";
 import { RemainingOrderPanel } from "@/features/brackets/components/remaining-order-panel";
-import type { PenaltyChange } from "@/features/brackets/components/match-penalty-list";
-import { phaseLabel, type Act, type Selection } from "@/features/brackets/utils/bracket-view";
+import type { ArenaSelection } from "@/features/brackets/api/schemas";
+import type { PenaltyActions } from "@/features/brackets/types/penalty-actions";
+import type { BracketActions } from "@/features/brackets/hooks/use-bracket";
+import { phaseLabel, type Selection } from "@/features/brackets/utils/bracket-view";
 import { routes } from "@/routes";
 
 type GenerationRequest = {
   title: string;
-  body: Record<string, unknown>;
+  phase: "qualification" | "finals" | "final_ties" | "tag_ties";
+  allowRematches?: boolean;
+  create: (arenas: ArenaSelection) => Promise<unknown>;
   matchCount?: number;
   batch?: boolean;
 };
@@ -29,15 +34,15 @@ const REMAINING_ORDER_ERRORS = new Set([
 ]);
 
 export function BracketManage({
-  id, admin, data, act, busy, openMatch, mutatePenalty, penaltyBusy = false,
+  id, admin, data, actions, busy, openMatch, penaltyActions, penaltyBusy = false,
 }: {
   id: number;
   admin: string;
   data: Bracket;
-  act: Act;
+  actions: BracketActions;
   busy: boolean;
   openMatch: (s: Selection) => void;
-  mutatePenalty: (change: PenaltyChange) => Promise<unknown>;
+  penaltyActions: PenaltyActions;
   penaltyBusy?: boolean;
 }) {
   const { t: tr } = useTranslation("bracket");
@@ -62,20 +67,17 @@ export function BracketManage({
   const manualOptions = data.manual_tie_options ?? [];
   const selectedTie = manualOptions.find(item => item.id === manualTieId);
 
-  const run = (body: Record<string, unknown>) => void act(body).catch(() => {});
+  const run = (change: Promise<unknown>) => void change.catch(() => {});
   const needsRemainingOrder = (error: unknown) =>
     error instanceof BracketRequestError && !!error.code && REMAINING_ORDER_ERRORS.has(error.code);
 
   async function submitGeneration(request: GenerationRequest, arenaNumbers?: number[]) {
-    if (request.body.allow_rematches &&
+    if (request.allowRematches &&
         (blockedRevision !== data.revision || !rematchAuthorized)) {
       throw new Error("reauthorizeRoundException");
     }
     try {
-      await act({
-        ...request.body,
-        ...(arenaNumbers === undefined ? {} : { arena_numbers: arenaNumbers }),
-      });
+      await request.create(arenaNumbers === undefined ? {} : { arena_numbers: arenaNumbers });
       setGeneration(null);
       setBlockedRevision(null);
       setRematchAuthorized(false);
@@ -84,7 +86,7 @@ export function BracketManage({
         setGeneration(null);
         setBlockedRevision(data.revision);
         setRematchAuthorized(false);
-      } else if (needsRemainingOrder(error) && request.body.action === "generate_finals") {
+      } else if (needsRemainingOrder(error) && request.phase === "finals") {
         setGeneration(null);
         setRemainingAction("generate_finals");
       } else {
@@ -104,7 +106,9 @@ export function BracketManage({
   function generate(allowRematches = false) {
     requestGeneration({
       title: tr("generateRound", { number: state.qualification.length + 1 }),
-      body: { action: "generate_round", allow_rematches: allowRematches },
+      phase: "qualification",
+      allowRematches,
+      create: arenaBody => actions.generateRound({ ...arenaBody, allow_rematches: allowRematches }),
       matchCount: Math.floor(activeCount / 2),
     });
   }
@@ -135,9 +139,9 @@ export function BracketManage({
         <Link to={routes.staffTournamentHref(id)}>{tr("editInformationAndDocuments")}</Link>
       </div>
 
-      <BracketRoster id={id} admin={admin} data={data} act={act} busy={pending} />
+      <BracketRoster id={id} admin={admin} data={data} actions={actions} busy={pending} />
 
-      <OutsideMatchPenalties data={data} busy={pending} mutatePenalty={mutatePenalty} />
+      <OutsideMatchPenalties data={data} busy={pending} penaltyActions={penaltyActions} />
 
       {selectedTie && <RemainingOrderPanel
         key={selectedTie.id}
@@ -147,7 +151,7 @@ export function BracketManage({
         onCancel={() => setManualTieId(null)}
         onSubmit={resolvedIds => {
           if (!window.confirm(tr("confirmManualTieResolution"))) return;
-          void act({ action: "resolve_tie", tie_break_id: selectedTie.id, resolved_ids: resolvedIds, confirm_resolution: true }).then(() => setManualTieId(null)).catch(() => {});
+          void actions.resolveTieBreak(selectedTie.id, resolvedIds).then(() => setManualTieId(null)).catch(() => {});
         }}
       />}
 
@@ -162,13 +166,14 @@ export function BracketManage({
             if (action === "generate_finals") {
               requestGeneration({
                 title: tr("generateFinals"),
-                body: { action: "generate_finals", resolved_ids: resolvedIds },
+                phase: "finals",
+                create: arenaBody => actions.generateFinals({ ...arenaBody, resolved_ids: resolvedIds }),
                 matchCount: 2,
                 batch: true,
               });
               return;
             }
-            run({ action: "publish_results", resolved_ids: resolvedIds });
+            run(actions.publishResults(resolvedIds));
           }}
         />
       )}
@@ -176,7 +181,7 @@ export function BracketManage({
       <section className="bc-panel">
         <h3>{tr("roundsAndPublication")}</h3>
         {qualificationConfigured && !state.finals.length && !state.qualification_ties.length && !state.qualification_early_finish && (
-          <RoundCountSettings roundCount={state.qualification_round_count} configuredRoundCount={state.configured_round_count} busy={busy || !!last && !last.closed} act={act} completedRounds={state.qualification.length} onDraftChange={setRoundCountDirty} />
+          <RoundCountSettings roundCount={state.qualification_round_count} configuredRoundCount={state.configured_round_count} busy={busy || !!last && !last.closed} setRoundCount={actions.setRoundCount} completedRounds={state.qualification.length} onDraftChange={setRoundCountDirty} />
         )}
         {last && !last.closed && <p className="bc-muted">{tr("roundMustCloseBeforeChanges")}</p>}
         {roundCountDirty && <p className="bc-muted">{tr("unsavedChangesBlockGeneration")}</p>}
@@ -204,44 +209,46 @@ export function BracketManage({
             <button type="button" disabled={busy || roundCountDirty || !last?.closed}
               onClick={() => {
                 if (window.confirm(tr("confirmEarlyQualificationEnd"))) {
-                  run({ action: "finish_qualification_early", confirm_early_finish: true });
+                  run(actions.finishQualification());
                 }
               }}>{tr("endQualificationEarly")}</button>
           )}
           {finalsConfigured && <button disabled={pending || roundCountDirty || !canGenerateFinals}
             onClick={() => requestGeneration({
-              title: tr("generateFinals"), body: { action: "generate_finals" }, matchCount: 2, batch: true,
+              title: tr("generateFinals"), phase: "finals", create: actions.generateFinals, matchCount: 2, batch: true,
             })}>{tr("generateFinals")}</button>}
           {qualificationConfigured && <button disabled={pending || !qualifyingClosed || !(data.tie_break_can_generate?.tag_ties ?? !tagTies.length)}
             onClick={() => requestGeneration({
-              title: tr("generateTagTieBreak"), body: { action: "generate_ties", phase: "tag_ties" }, batch: true,
+              title: tr("generateTagTieBreak"), phase: "tag_ties", batch: true,
+              create: arenaBody => actions.generateTieBreaks({ ...arenaBody, phase: "tag_ties" }),
             })}>{tr("generateTagTieBreak")}</button>}
           {finalsConfigured && data.finals_format === "round_robin" && <button disabled={pending || !finalsClosed || !(data.tie_break_can_generate?.final_ties ?? !state.final_ties.length)}
             onClick={() => requestGeneration({
-              title: tr("generateFinalTieBreak"), body: { action: "generate_ties", phase: "finals" }, batch: true,
+              title: tr("generateFinalTieBreak"), phase: "final_ties", batch: true,
+              create: arenaBody => actions.generateTieBreaks({ ...arenaBody, phase: "final_ties" }),
             })}>{tr("generateFinalTieBreak")}</button>}
           {manualOptions.map(option => <button key={option.id} disabled={pending} onClick={() => setManualTieId(option.id)}>{tr("resolveTieManually")}{option.tag ? ` · ${option.tag}` : ` · ${tr(phaseLabel("finals"))}`}: {option.competitor_ids.map(id => names[id]).join(", ")}</button>)}
           <button disabled={pending || !canPublishResults}
             onClick={() => {
-              void act({ action: "publish_results" }).catch(error => {
+              void actions.publishResults().catch(error => {
                 if (needsRemainingOrder(error)) setRemainingAction("publish_results");
               });
             }}>{tr("publishFinalStandings")}</button>
           {!!tagTies.length && <button disabled={pending} onClick={() => {
             if (!window.confirm(tr("confirmInvalidatePhase"))) return;
-            run({ action: "invalidate_phase", phase: "tag_ties" });
+            run(actions.invalidatePhase("tag_ties"));
           }}>{tr("invalidateTagTies")}</button>}
           {!!state.qualification_ties.length && <button disabled={pending} onClick={() => {
             if (!window.confirm(tr("confirmInvalidatePhase"))) return;
-            run({ action: "invalidate_phase", phase: "qualification_ties" });
+            run(actions.invalidatePhase("qualification_ties"));
           }}>{tr("invalidateQualificationTies")}</button>}
           {!!state.finals.length && <button disabled={pending} onClick={() => {
             if (!window.confirm(tr("confirmInvalidatePhase"))) return;
-            run({ action: "invalidate_phase", phase: "finals" });
+            run(actions.invalidatePhase("finals"));
           }}>{tr("invalidateFinals")}</button>}
           {!!state.final_ties.length && <button disabled={pending} onClick={() => {
             if (!window.confirm(tr("confirmInvalidatePhase"))) return;
-            run({ action: "invalidate_phase", phase: "final_ties" });
+            run(actions.invalidatePhase("final_ties"));
           }}>{tr("invalidateFinalTies")}</button>}
         </div>
 
@@ -283,7 +290,7 @@ export function BracketManage({
                 {!r.published && !r.closed && (
                   <SwissPairingEditor key={`${r.number}-${data.revision}`} round={r}
                     participants={state.participants} prior={state.qualification.filter(previous => previous.number < r.number)}
-                    busy={busy} act={act} onDirtyChange={dirty => setDirtyRevision(dirty ? data.revision : null)} />
+                    busy={busy} editPairings={actions.editPairings} onDirtyChange={dirty => setDirtyRevision(dirty ? data.revision : null)} />
                 )}
               </>}
               <div className="bc-actions">
@@ -296,7 +303,7 @@ export function BracketManage({
                           if (!window.confirm(tr("confirmNamesAndMatchesPublication"))) return;
                           setPublishError(null);
                           try {
-                            await act({ action: "publish_round", phase, round_number: r.number, publication_authorized: true });
+                            await actions.publishRound(r.id);
                           } catch (error) {
                             setPublishError({ key: roundKey, error });
                           }
@@ -308,7 +315,7 @@ export function BracketManage({
                 )}
                 {!r.closed && (
                   <button disabled={busy || !r.published || !r.matches.every(m => m.confirmed)}
-                    onClick={() => run({ action: "close_round", phase, round_number: r.number })}>{tr("closeRound")}</button>
+                    onClick={() => run(actions.closeRound(r.id))}>{tr("closeRound")}</button>
                 )}
               </div>
             </div>
@@ -317,7 +324,7 @@ export function BracketManage({
       </section>
       {generation && (
         <ArenaGenerationDialog title={generation.title} arenas={arenas}
-          initialArenaNumbers={(generation.body.action === "generate_finals" || generation.body.phase === "finals" ? arenas.slice(0, 1) : arenas).map(arena => arena.number)}
+          initialArenaNumbers={(generation.phase === "finals" || generation.phase === "final_ties" ? arenas.slice(0, 1) : arenas).map(arena => arena.number)}
           matchCount={generation.matchCount} batch={generation.batch} busy={busy}
           onClose={() => setGeneration(null)}
           onConfirm={arenaNumbers => submitGeneration(generation, arenaNumbers)} />

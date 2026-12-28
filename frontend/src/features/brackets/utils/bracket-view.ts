@@ -1,9 +1,8 @@
 import { localeFor } from "@/lib/i18n";
-import type { MatchExchange, Phase } from "@/features/brackets/api/bracket";
+import type { MatchExchange, Phase } from "@/features/brackets/api/schemas";
 
 export type Tab = "qualification" | "finals" | "results" | "manage";
 export type Selection = { phase: Phase; round: number; match: number };
-export type Act = (body: Record<string, unknown>) => Promise<unknown>;
 
 export const disciplineLabels: Record<string, string> = {
   longsword: "longsword",

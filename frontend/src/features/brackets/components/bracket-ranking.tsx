@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguageContext } from "@/hooks/use-language";
-import type { Penalty, Standing } from "@/features/brackets/api/bracket";
+import type { Penalty, Standing } from "@/features/brackets/api/schemas";
 import { formatRankingUnits } from "@/features/brackets/utils/bracket-view";
 import { competitorCardSummary } from "@/features/brackets/utils/penalty-effects";
 

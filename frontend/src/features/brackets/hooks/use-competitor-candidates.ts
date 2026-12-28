@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getRegistrations } from "@/features/brackets/api/bracket";
+import { getRegistrations } from "@/features/brackets/api/competitors";
 
 export function useCompetitorCandidates(id: number, admin: string, enabled: boolean, discipline?: string) {
   return useQuery({

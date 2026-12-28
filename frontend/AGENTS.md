@@ -65,15 +65,29 @@ Inside a feature, use only the needed folders below. Create a folder with its fi
 
 | Feature folder | Owns |
 | --- | --- |
-| `api/` | Request functions, request errors, and the request or response types for those calls |
+| `api/` | Request functions, request errors, and `schemas.ts` for backend request and response shapes |
 | `hooks/` | React hooks, including query and mutation hooks that call `api/` |
-| `types/` | Feature types used by more than one module |
+| `types/` | Frontend types used by more than one module. No backend request or response shapes |
 | `stores/` | Zustand slices for client state read in distant places |
 | `utils/` | Plain functions only |
 | `components/` | UI only |
 | `assets/` | Images and other static feature files |
 
-Do not put hooks, stores, or request functions in `components/` or `utils/`. Keep a type beside its only caller until a second module needs it. Then move that type to `types/`, unless it is a request or response type that belongs in `api/`.
+Do not put hooks, stores, or request functions in `components/` or `utils/`.
+
+### Where types live
+
+`api/schemas.ts` and `types/` are different things.
+
+| Type | Location |
+| --- | --- |
+| Backend request or response shape | `features/<name>/api/schemas.ts`, even with one caller |
+| Frontend type used by more than one module | `features/<name>/types/` |
+| Component props | The component file |
+| Frontend type with one owner | The file that uses it |
+| Library or client type, such as `src/lib/` | The library file |
+
+Component props, one-owner types and library types need no type file or folder. An `api/` argument type that the backend never sees, such as a request scope, stays with its function. A small one-off response shape may stay inline in the call.
 
 - Use kebab-case folders and filenames, such as `sign-in-form.tsx` exporting `SignInForm`. Rename an edited or moved PascalCase file. Leave untouched filenames alone.
 - Use direct `@/` source imports, such as `@/features/auth/components/sign-in-form`. Do not add folder barrels or re-export-only `index.ts` files.
@@ -120,7 +134,7 @@ Mount providers at the lowest common ancestor of their consumers. Global mountin
 
 `features/<name>/api/` owns request functions and request errors. It is the service layer. Do not add `services/` or a repository layer that only forwards arguments. Feature endpoints stay here, outside shared clients in `src/lib`. Query and mutation hooks live in `hooks/` and call those request functions.
 
-Auth API modules adapt the configured Supabase client. Domain API modules call FastAPI through `apiFetch`. Private uploads use the backend-issued presigned URL and required headers. Routes own navigation. Keep request types beside their functions. Move a type to `types/` when UI or another module also needs it.
+Auth API modules adapt the configured Supabase client. Domain API modules call FastAPI through `apiFetch`. Private uploads use the backend-issued presigned URL and required headers. Routes own navigation. Put request and response shapes in `api/schemas.ts`. See [where types live](#where-types-live).
 
 Keep controlled fields and submission feedback near the form. Separate meaningful notices, summaries, and panels when that improves readability. For large forms, extract payload parsing, validation, or request-error mapping into feature utilities before introducing a universal form framework. Preserve input values, duplicate-submit protection, errors, translations, and success behavior.
 

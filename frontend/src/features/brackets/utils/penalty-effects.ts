@@ -1,4 +1,4 @@
-import type { Match, Penalty, Phase } from "@/features/brackets/api/bracket";
+import type { Match, Penalty, Phase } from "@/features/brackets/api/schemas";
 
 const INTERRUPTING_COLORS = new Set(["red", "black"]);
 

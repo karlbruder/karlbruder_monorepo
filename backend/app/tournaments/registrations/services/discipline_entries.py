@@ -1,28 +1,32 @@
 """Seat decisions share the tournament lock held by registration workflows."""
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.db.counters import count_objects
+from app.core.db.bulk import bulk_create_objects
+from app.tournaments.exceptions import RegistrationInvalidError
 from app.tournaments.exceptions import RegistrationConflictError
 from app.tournaments.configuration.models import TournamentDiscipline
 from app.tournaments.offerings.models import TournamentProduct
 from app.tournaments.registrations.models import TournamentDisciplineEntry, TournamentRegistration
-from app.tournaments.offerings.services.discipline_configuration import offering_disciplines
+from app.tournaments.offerings.services.discipline_configuration import load_offering_disciplines
+from collections.abc import Sequence
 
 
-def select_entries(
+def create_discipline_entries(
     session: Session,
     registration: TournamentRegistration,
     offering: TournamentProduct,
-    choices=(),
+    choices: Sequence[str] = (),
 ) -> None:
     if not offering.consumes_capacity:
         if choices:
-            raise RegistrationConflictError(
+            raise RegistrationInvalidError(
                 "An exempt offering cannot include disciplines."
             )
         return
-    available = offering_disciplines(session, offering)
+    available = load_offering_disciplines(session, offering)
     selected = list(choices or (available if len(available) == 1 else ()))
     if (
         not selected
@@ -30,35 +34,34 @@ def select_entries(
         or len(set(selected)) != len(selected)
         or not set(selected) <= available.keys()
     ):
-        raise RegistrationConflictError(
+        raise RegistrationInvalidError(
             "Select the disciplines included in the offering."
         )
-    session.add_all(
-        TournamentDisciplineEntry(
-            registration_id=registration.id, tournament_discipline_id=available[slug].id
-        )
-        for slug in selected
+    bulk_create_objects(
+        session,
+        [
+            TournamentDisciplineEntry(registration_id=registration.id, tournament_discipline_id=available[slug].id)
+            for slug in selected
+        ],
     )
 
 
-def occupied_seats(session: Session, discipline_id: int) -> int:
-    return session.scalar(
-        select(func.count())
-        .select_from(TournamentDisciplineEntry)
-        .where(
-            TournamentDisciplineEntry.tournament_discipline_id == discipline_id,
-            TournamentDisciplineEntry.status == "confirmed",
-        )
+def count_occupied_discipline_seats(session: Session, discipline_id: int) -> int:
+    return count_objects(
+        session,
+        TournamentDisciplineEntry,
+        TournamentDisciplineEntry.tournament_discipline_id == discipline_id,
+        TournamentDisciplineEntry.status == "confirmed",
     )
 
 
-def allocate_entries(
+def allocate_discipline_entry_seats(
     session: Session,
     registration: TournamentRegistration,
     *,
-    require_space=False,
-    discipline_id=None,
-    waitlist_only=False,
+    require_space: bool = False,
+    discipline_id: int | None = None,
+    waitlist_only: bool = False,
 ) -> None:
     rows = session.execute(
         select(TournamentDisciplineEntry, TournamentDiscipline)
@@ -87,7 +90,7 @@ def allocate_entries(
         if entry.status == "confirmed":
             continue
         limit = discipline.competitor_capacity
-        if limit is not None and occupied_seats(session, discipline.id) >= limit:
+        if limit is not None and count_occupied_discipline_seats(session, discipline.id) >= limit:
             if require_space:
                 raise RegistrationConflictError("No seat is available")
             entry.status = "waitlist"

@@ -11,7 +11,7 @@ from app.tournaments.models import (
     RoundArena,
     TournamentDiscipline,
 )
-from app.tournaments.brackets.services.roster.competitors import prepare_competitors
+from app.tournaments.brackets.services.roster.competitors import build_new_competitors
 from tests.tournaments.registrations.services.test_tournament_registrations import (
     _create_event,
     _event,
@@ -20,10 +20,7 @@ from tests.tournaments.registrations.services.test_tournament_registrations impo
     _registration,
     setup as registration_setup,
 )
-from tests.tournaments.brackets.services.test_store_lifecycle import (
-    _add_competitors,
-    _generate_round,
-)
+from tests.tournaments.brackets.staff_client import StaffClient, ok
 
 
 @pytest.fixture(name="setup")
@@ -137,7 +134,7 @@ def test_selected_entries_confirm_independently_and_do_not_duplicate_price(
     setup, initial_places
 ):
     from app.tournaments.models import Discipline, TournamentRegistration
-    from app.tournaments.registrations.services.discipline_entries import allocate_entries
+    from app.tournaments.registrations.services.discipline_entries import allocate_discipline_entry_seats
 
     client, key, session, _ = setup
     event = _create_event(
@@ -167,7 +164,7 @@ def test_selected_entries_confirm_independently_and_do_not_duplicate_price(
             TournamentRegistration.tournament_id == event
         )
     )
-    allocate_entries(session, registration)
+    allocate_discipline_entry_seats(session, registration)
     session.commit()
     headers = _headers(key, role="admin")
     base = f"/api/staff/tournaments/{event}"
@@ -202,14 +199,14 @@ def test_selected_entries_confirm_independently_and_do_not_duplicate_price(
     assert len(client.get(base + "/competitor-candidates", headers=headers).json()) == 1
     assert client.get(
         base + "/competitor-candidates?modality=sabre", headers=headers
-    ).status_code == 422
+    ).status_code == 400
     assert client.get(
         base + "/competitor-candidates?discipline=longsword&modality=sabre",
         headers=headers,
-    ).status_code == 422
+    ).status_code == 400
     assert client.get(
         base + "/competitor-candidates?modality=", headers=headers
-    ).status_code == 422
+    ).status_code == 400
     assert len(
         client.get(
             base + "/competitor-candidates?unrelated=value", headers=headers
@@ -235,10 +232,10 @@ def test_selected_entries_confirm_independently_and_do_not_duplicate_price(
 def test_only_selected_competitors_use_roster_capacity():
     existing = [{"registration_id": i, "active": i < 40} for i in range(55)]
     external = [(None, f"External {i}", "Club", None) for i in range(21)]
-    assert len(prepare_competitors(existing, external[:20], 60)) == 20
+    assert len(build_new_competitors(existing, external[:20], 60)) == 20
     with pytest.raises(ValueError, match="Capacity reached"):
-        prepare_competitors(existing, external, 60)
-    assert len(prepare_competitors(existing, external * 4, None)) == 84
+        build_new_competitors(existing, external, 60)
+    assert len(build_new_competitors(existing, external * 4, None)) == 84
 
 
 def test_publication_freezes_phase_limit_and_control_and_video_preserves_row_ids(setup):
@@ -260,20 +257,14 @@ def test_publication_freezes_phase_limit_and_control_and_video_preserves_row_ids
     )
     headers = _headers(key, role="admin")
     path = f"/api/staff/tournaments/{event}/brackets/longsword"
-    revision = _add_competitors(client, path, headers, 4)
-    generated = _generate_round(client, path, headers, revision, "frozen")
+    staff = StaffClient(client, path, headers)
+    revision = staff.add_athletes(4)
+    generated = staff.draw_round(revision, "frozen")
     assert generated["state"]["qualification_planned_round_count"] == 6
 
-    def act(previous, action, **values):
-        response = client.post(
-            path + "/actions",
-            headers=headers,
-            json={"revision": previous["revision"], "action": action, **values},
-        )
-        assert response.status_code == 200, response.text
-        return response.json()
-
-    published = act(generated, "publish_round", publication_authorized=True)
+    published = ok(staff.publish_round(
+        staff.round_id(), generated["revision"], publication_authorized=True
+    ))
     match = published["state"]["qualification"][0]["matches"][0]
     discipline = session.scalar(
         select(TournamentDiscipline).where(TournamentDiscipline.tournament_id == event)
@@ -281,15 +272,14 @@ def test_publication_freezes_phase_limit_and_control_and_video_preserves_row_ids
     discipline.rules.control_points_value = 5
     discipline.rules.max_exchanges_per_match_by_phase = {}
     session.commit()
-    started = act(published, "start_match", match_id=match["id"])
-    scored = act(
-        started,
-        "save_match",
-        match_id=match["id"],
+    started = ok(staff.start_match(match["id"], published["revision"]))
+    scored = ok(staff.record_result(
+        match["id"],
+        started["revision"],
         confirmed=True,
         exchanges=[{"kind": "control", "side": "a"}],
-    )
-    saved = scored["state"]["qualification"][0]
+    ))
+    saved = staff.read_bracket()["state"]["qualification"][0]
     assert saved["matches"][0]["score_a"] == 2
     assert saved["max_exchanges_per_match"] == 1
     assert saved["policy_version"] == 1
@@ -302,13 +292,12 @@ def test_publication_freezes_phase_limit_and_control_and_video_preserves_row_ids
 
     before = identities()
     assert all(before)
-    act(
-        scored,
-        "video",
-        match_id=match["id"],
+    ok(staff.update_video(
+        match["id"],
+        scored["revision"],
         video="https://youtu.be/test",
         publication_authorized=True,
-    )
+    ))
     assert identities() == before
 
 
@@ -318,24 +307,17 @@ def test_staff_can_replace_absentees_but_cannot_overfill_a_roster(setup):
     headers = _headers(key, role="admin")
     base = f"/api/staff/tournaments/{event}"
     path = base + "/brackets/longsword"
-    revision = _add_competitors(client, path, headers, 2)
-    reduced = client.put(base, headers=headers, json=_event(competitor_capacity=1))
+    staff = StaffClient(client, path, headers)
+    revision = staff.add_athletes(2)
+    reduced = client.patch(base, headers=headers, json=_event(competitor_capacity=1))
     assert reduced.status_code == 409, reduced.text
-    roster = client.get(path, headers=headers).json()["state"]["participants"]
-    change = {
-        "action": "active",
-        "participant_id": roster[0]["id"],
-        "revision": revision,
-        "active": False,
-    }
-    absent = client.post(path + "/actions", headers=headers, json=change)
+    roster = staff.read_bracket()["state"]["participants"]
+    absent = staff.update_competitor(roster[0]["id"], revision, active=False)
     assert absent.status_code == 200, absent.text
-    revision = _add_competitors(client, path, headers, 1, absent.json()["revision"])
-    change.update(active=True, revision=revision)
-    assert (
-        client.post(path + "/actions", headers=headers, json=change).status_code == 409
-    )
-    roster = client.get(path, headers=headers).json()["state"]["participants"]
+    revision = staff.add_athletes(1, absent.json()["revision"])
+    returned = staff.update_competitor(roster[0]["id"], revision, active=True)
+    assert returned.status_code == 409
+    roster = staff.read_bracket()["state"]["participants"]
     assert len(roster) == 3 and sum(person["active"] for person in roster) == 2
 
 
@@ -347,19 +329,15 @@ def test_unlimited_requires_staff_round_count_and_capacity_change_expires_previe
     headers = _headers(key, role="admin")
     base = f"/api/staff/tournaments/{event}"
     path = base + "/brackets/longsword"
-    revision = _add_competitors(client, path, headers, 4)
-    request = {
-        "action": "generate_round",
-        "revision": revision,
-        "pairing_seed": "unlimited",
-    }
-    missing = client.post(path + "/actions", headers=headers, json=request)
-    assert missing.status_code == 409 and "unlimited" in missing.text
-    changed = client.put(base, headers=headers, json=_event(competitor_capacity=100))
+    staff = StaffClient(client, path, headers)
+    revision = staff.add_athletes(4)
+    missing = staff.generate_round(revision, pairing_seed="unlimited")
+    assert missing.status_code == 422 and "unlimited" in missing.text
+    changed = client.patch(base, headers=headers, json=_event(competitor_capacity=100))
     assert changed.status_code == 200, changed.text
-    stale = client.post(path + "/actions", headers=headers, json=request)
+    stale = staff.generate_round(revision, pairing_seed="unlimited")
     assert stale.status_code == 409 and "Refresh" in stale.text
-    current = client.get(path, headers=headers).json()
+    current = staff.read_bracket()
     assert current["state"]["qualification_round_count"] == 7
 
 
@@ -373,17 +351,9 @@ def test_draft_tracks_arena_edits_until_publication(setup):
     event = _create_event(client, key, bracket_settings=settings)
     base = f"/api/staff/tournaments/{event}"
     path = base + "/brackets/longsword"
-    revision = _add_competitors(client, path, headers, 4)
-    draft = client.post(
-        path + "/actions",
-        headers=headers,
-        json={
-            "revision": revision,
-            "action": "generate_round",
-            "arena_numbers": [1],
-            "pairing_seed": "arena",
-        },
-    )
+    staff = StaffClient(client, path, headers)
+    revision = staff.add_athletes(4)
+    draft = staff.generate_round(revision, arena_numbers=[1], pairing_seed="arena")
     assert draft.status_code == 200, draft.text
     pairs = draft.json()["state"]["qualification"][0]["matches"]
     for order, pair in enumerate(pairs):
@@ -395,22 +365,18 @@ def test_draft_tracks_arena_edits_until_publication(setup):
         assert assignment.number == pair["arena_number"]
     for judge in ("B", "C"):
         settings["arenas"][0]["judge_name"] = judge
-        updated = client.put(
+        updated = client.patch(
             base, headers=headers, json=_event(bracket_settings=settings)
         )
         assert updated.status_code == 200, updated.text
-        current = client.get(path, headers=headers).json()
+        current = staff.read_bracket()
         arena = current["state"]["qualification"][0]["arenas"][0]
         assert arena["name"] == "East" and arena["judge_name"] == "B"
         if judge == "B":
-            response = client.post(
-                path + "/actions",
-                headers=headers,
-                json={
-                    "revision": current["revision"],
-                    "action": "publish_round",
-                    "publication_authorized": True,
-                },
+            response = staff.publish_round(
+                staff.round_id(),
+                current["revision"],
+                publication_authorized=True,
             )
             assert response.status_code == 200, response.text
 
@@ -431,7 +397,7 @@ def test_club_preferences_are_opt_in_and_shared_while_match_rules_are_independen
     initial = client.get(base, headers=headers).json()["bracket_settings"]
     assert not initial["avoid_club_opponents"] and not initial["avoid_club_judges"]
     settings["avoid_club_opponents"] = True
-    updated = client.put(base, headers=headers, json=_event(bracket_settings=settings))
+    updated = client.patch(base, headers=headers, json=_event(bracket_settings=settings))
     assert updated.status_code == 200, updated.text
     assert [
         m["control_points"] for m in updated.json()["bracket_settings"]["disciplines"]

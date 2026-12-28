@@ -1,9 +1,9 @@
-import type { StaffTournament } from "@/features/tournament/api/staff-tournaments";
 import { tournamentDateInputValue } from "@/features/tournament/utils/staff-tournament-dates";
 import type {
   StaffTournamentAdministrativeField,
   StaffTournamentFieldValues,
 } from "@/features/tournament/types/staff-tournament-fields";
+import type { StaffTournament } from "@/features/tournament/api/schemas";
 
 export const staffTournamentAdministrativeFields: StaffTournamentAdministrativeField[] = [
   { key: "name", payloadKey: "name", labelKey: "name", required: true, wide: true, maxLength: 200 },

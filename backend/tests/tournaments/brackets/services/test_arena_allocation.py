@@ -5,8 +5,8 @@ from random import Random
 
 import pytest
 
-from app.tournaments.brackets.services.arena_allocation import allocate_round, select_arenas
-from app.tournaments.brackets.services.club_names import normalize_club, similar_clubs
+from app.tournaments.brackets.services.arena_allocation import assign_arenas_and_judges_to_round, select_arenas
+from app.tournaments.brackets.services.club_names import normalize_club_name, are_club_names_similar
 
 
 def example(schools):
@@ -52,7 +52,7 @@ def test_assigns_real_matches_once_and_balances_even_with_more_arenas():
         round_data, participants = example(["Wolfsherz", "Gladius"] * match_count)
         original = deepcopy(round_data["matches"])
         arenas = arenas_for(*(["Karlbrüder"] * arena_count))
-        allocate_round(round_data, participants, arenas)
+        assign_arenas_and_judges_to_round(round_data, participants, arenas)
         counts = Counter(m["arena_number"] for m in round_data["matches"])
         loads = [counts[a["number"]] for a in arenas]
         assert sum(loads) == match_count
@@ -69,7 +69,7 @@ def test_avoids_club_aliases_and_preserves_judge_snapshot():
         "A COMPAGNIA", "Compaginia de Marte",
     ])
     arenas = arenas_for("Karlbrüder", "Stahlfechter", "Compagnia Di Marte")
-    allocate_round(round_data, participants, arenas, avoid_club_judges=True)
+    assign_arenas_and_judges_to_round(round_data, participants, arenas, avoid_club_judges=True)
     assert [m["judge_club_conflict_count"] for m in round_data["matches"]] == [0, 0, 0]
     assert len({m["arena_number"] for m in round_data["matches"]}) == 3
     arenas[0]["judge_name"] = "Outro juiz"
@@ -78,13 +78,13 @@ def test_avoids_club_aliases_and_preserves_judge_snapshot():
 
 def test_reports_unavoidable_conflicts_and_missing_clubs():
     round_data, participants = example(["Grifo de Fogo Bauru", "Grifo de fogo", "", "Gladius"])
-    allocate_round(round_data, participants, arenas_for("Grifo de Fogo"))
+    assign_arenas_and_judges_to_round(round_data, participants, arenas_for("Grifo de Fogo"))
     first, second = round_data["matches"]
     assert first["judge_club_conflict_count"] == 2
     assert not first["judge_or_competitor_club_missing"]
     assert second["judge_club_conflict_count"] == 0
     assert second["judge_or_competitor_club_missing"]
-    allocate_round(round_data, participants, arenas_for(""))
+    assign_arenas_and_judges_to_round(round_data, participants, arenas_for(""))
     assert all(m["judge_or_competitor_club_missing"] for m in round_data["matches"])
     assert all(m["judge_club_conflict_count"] == 0 for m in round_data["matches"])
 
@@ -96,10 +96,10 @@ def test_assignment_is_globally_minimal_among_balanced_solutions():
         for _ in range(16):
             round_data, participants = example([rng.choice(options) for _ in range(2 * n)])
             arenas = arenas_for(*(rng.choice(options) for _ in range(k)))
-            clubs = {p["id"]: normalize_club(p["club"]) for p in participants}
-            judges = [normalize_club(a["club"]) for a in arenas]
+            clubs = {p["id"]: normalize_club_name(p["club"]) for p in participants}
+            judges = [normalize_club_name(a["club"]) for a in arenas]
             hits = [
-                [sum(similar_clubs(clubs[m[side]], judge) for side in ("a", "b")) for judge in judges]
+                [sum(are_club_names_similar(clubs[m[side]], judge) for side in ("a", "b")) for judge in judges]
                 for m in round_data["matches"]
             ]
 
@@ -112,18 +112,18 @@ def test_assignment_is_globally_minimal_among_balanced_solutions():
                 if max(assignment.count(j) for j in range(k)) - min(assignment.count(j) for j in range(k)) <= 1
             )
             expected = min(map(objective, balanced))
-            allocate_round(round_data, participants, arenas, avoid_club_judges=True)
+            assign_arenas_and_judges_to_round(round_data, participants, arenas, avoid_club_judges=True)
             actual = tuple(m["arena_number"] - 1 for m in round_data["matches"])
             assert objective(actual) == expected
             snapshot = deepcopy(round_data)
-            allocate_round(round_data, participants, arenas, avoid_club_judges=True)
+            assign_arenas_and_judges_to_round(round_data, participants, arenas, avoid_club_judges=True)
             assert round_data == snapshot
 
 
 def test_legacy_without_arenas_remains_unchanged():
     round_data, participants = example(["A", "B"])
     original = deepcopy(round_data)
-    allocate_round(round_data, participants, [])
+    assign_arenas_and_judges_to_round(round_data, participants, [])
     assert round_data == original
 
 
@@ -143,8 +143,8 @@ def test_arena_selection_returns_stable_error_identifiers():
 def test_disabled_judge_preference_keeps_balanced_queues_and_reports_conflicts():
     draft, players = example(["Karlbrüder", "Karlbrüder", "Stahlfechter", "Stahlfechter"])
     arenas = arenas_for("Karlbrüder", "Stahlfechter")
-    allocate_round(draft, players, arenas, avoid_club_judges=True)
+    assign_arenas_and_judges_to_round(draft, players, arenas, avoid_club_judges=True)
     assert [m["arena_number"] for m in draft["matches"]] == [2, 1]
-    allocate_round(draft, players, arenas, avoid_club_judges=False)
+    assign_arenas_and_judges_to_round(draft, players, arenas, avoid_club_judges=False)
     assert [m["arena_number"] for m in draft["matches"]] == [1, 2]
     assert [m["judge_club_conflict_count"] for m in draft["matches"]] == [2, 2]

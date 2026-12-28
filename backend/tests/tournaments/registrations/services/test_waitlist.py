@@ -94,7 +94,7 @@ def test_minor_without_consent_remains_on_waitlist(setup):
     session.flush()
     path = f'/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/confirm'
     response = client.post(path, headers=_headers(key, role='admin'))
-    assert response.status_code == 422
+    assert response.status_code == 409
     assert registration.registration_status == 'waitlist'
 
 

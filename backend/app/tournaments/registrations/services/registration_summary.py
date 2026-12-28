@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy import and_, case, func, select
+from sqlalchemy import Row, and_, case, func, select
 from sqlalchemy.orm import Session
 
 from app.auth.exceptions import AdminAccessRequiredException
@@ -18,11 +18,12 @@ from app.tournaments.offerings.models import TournamentProduct
 from app.tournaments.registrations.models import (
     RegistrationUpgradeEvent, TournamentDisciplineEntry, TournamentRegistration,
 )
+from app.tournaments.registrations.schemas import RegistrationSummaryRecord, SummaryCountsRecord, SummaryMetricRecord, SummaryProductRecord
 
 
 def read_tournament_registration_summary(
     session: Session, actor: User, tournament_id: int
-) -> dict:
+) -> RegistrationSummaryRecord:
     if get_application_role(actor) != "admin":
         raise AdminAccessRequiredException()
 
@@ -117,31 +118,33 @@ def read_tournament_registration_summary(
     if not rows:
         raise RegistrationResourceNotFoundError("Tournament not found")
 
-    products = [
+    products: list[SummaryProductRecord] = [
         {
             "tournament_product_id": row.offering_id,
             "name": row.name,
             "available_for_registration": bool(row.is_active and row.has_active_price),
             "consumes_capacity": row.consumes_capacity,
-            "counts": _summary_counts(row),
+            "counts": _build_summary_counts(row),
             "money": {
                 "currency": "BRL",
-                "registration_prices": _summary_metric(row.prices, row.missing_prices),
-                "discounts": _summary_metric(row.discounts),
-                "after_discounts": _summary_metric(row.prices - row.discounts, row.missing_prices),
-                "received": _summary_metric(row.received),
+                "registration_prices": _build_summary_metric(row.prices, row.missing_prices),
+                "discounts": _build_summary_metric(row.discounts),
+                "after_discounts": _build_summary_metric(row.prices - row.discounts, row.missing_prices),
+                "received": _build_summary_metric(row.received),
             },
         }
         for row in rows
         if row.offering_id is not None
     ]
-    totals = {
-        key: sum(product["counts"][key] for product in products)
-        for key in ("total", "confirmed", "cancelled", "occupied_seats")
+    totals: SummaryCountsRecord = {
+        "total": sum(product["counts"]["total"] for product in products),
+        "confirmed": sum(product["counts"]["confirmed"] for product in products),
+        "cancelled": sum(product["counts"]["cancelled"] for product in products),
+        "occupied_seats": sum(product["counts"]["occupied_seats"] for product in products),
     }
     missing = sum(row.missing_prices for row in rows)
-    from app.tournaments.registrations.services.capacity import discipline_capacities
-    capacities = discipline_capacities(session,tournament_id)
+    from app.tournaments.registrations.services.capacity import list_discipline_capacities
+    capacities = list_discipline_capacities(session,tournament_id)
     return {
         "tournament_id": tournament_id,
         "generated_at": datetime.now(UTC),
@@ -149,16 +152,16 @@ def read_tournament_registration_summary(
         "disciplines": capacities,
         "money": {
             "currency": "BRL",
-            "registration_prices": _summary_metric(sum(row.prices for row in rows), missing),
-            "discounts": _summary_metric(sum(row.discounts for row in rows)),
-            "after_discounts": _summary_metric(sum(row.prices - row.discounts for row in rows), missing),
-            "received": _summary_metric(sum(row.received for row in rows)),
+            "registration_prices": _build_summary_metric(sum(row.prices for row in rows), missing),
+            "discounts": _build_summary_metric(sum(row.discounts for row in rows)),
+            "after_discounts": _build_summary_metric(sum(row.prices - row.discounts for row in rows), missing),
+            "received": _build_summary_metric(sum(row.received for row in rows)),
         },
         "products": products,
     }
 
 
-def _summary_metric(amount: Decimal, missing: int = 0) -> dict:
+def _build_summary_metric(amount: Decimal, missing: int = 0) -> SummaryMetricRecord:
     return {
         "amount": f"{Decimal(amount):.2f}",
         "complete": missing == 0,
@@ -166,7 +169,7 @@ def _summary_metric(amount: Decimal, missing: int = 0) -> dict:
     }
 
 
-def _summary_counts(row) -> dict:
+def _build_summary_counts(row: Row) -> SummaryCountsRecord:
     return {
         "total": row.total,
         "confirmed": row.confirmed,

@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { fixturePassword } from '../fixture-data'
+import { StaffClient } from '../staff-client'
 import { capture } from '../visual-evidence'
 
 test.use({ trace: 'off' })
@@ -38,39 +39,22 @@ async function createDiscipline(request: APIRequestContext, token: string, name:
   expect(created.ok()).toBeTruthy()
   const id = (await created.json()).id as number
   const path = `/api/staff/tournaments/${id}/brackets/longsword`
-  const imported = await request.post(`${path}/actions`, {
-    headers: { Authorization: `Bearer ${token}` },
-    data: {
-      action: 'import_csv',
-      revision: 0,
-      competitors: [
-        { name: 'Ana', club: 'Clube A' },
-        { name: 'Bia', club: 'Clube B' },
-        { name: 'Caio', club: 'Clube C' },
-        { name: 'Duda', club: 'Clube D' },
-      ],
-    },
-  })
-  expect(imported.ok(), await imported.text()).toBeTruthy()
-  return { id, path, body: await imported.json() }
-}
-
-async function act(request: APIRequestContext, token: string, path: string, data: Record<string, unknown>) {
-  const response = await request.post(`${path}/actions`, {
-    headers: { Authorization: `Bearer ${token}` },
-    data,
-  })
-  expect(response.ok(), await response.text()).toBeTruthy()
-  return response.json()
+  const staff = new StaffClient(request, token, path)
+  const body = await staff.addCompetitorBatch(0, [
+      { name: 'Ana', club: 'Clube A' },
+      { name: 'Bia', club: 'Clube B' },
+      { name: 'Caio', club: 'Clube C' },
+      { name: 'Duda', club: 'Clube D' },
+    ])
+  return { id, path, body }
 }
 
 async function openPublishedMatch(request: APIRequestContext, token: string, path: string, revision: number) {
-  let body = await act(request, token, path, { action: 'set_round_count', revision, qualification_round_count: 1 })
-  body = await act(request, token, path, { action: 'generate_round', revision: body.revision, pairing_seed: 'match-clock' })
+  const staff = new StaffClient(request, token, path)
+  let body = await staff.setRoundCount(revision, 1)
+  body = await staff.generateRound(body.revision, 'match-clock')
   const round = body.state.qualification[0]
-  body = await act(request, token, path, {
-    action: 'publish_round', revision: body.revision, phase: 'qualification', round_number: 1, publication_authorized: true,
-  })
+  body = await staff.publishRound(await staff.roundId('qualification', 1), body.revision)
   return { body, match: round.matches[0], names: Object.fromEntries(body.state.participants.map((person: { id: number; name: string }) => [person.id, person.name])) }
 }
 
@@ -129,8 +113,7 @@ test('staff time entries and cards when they happen and keep those times through
   await expect(page.getByRole('button', { name: 'Cabeça +3' }).first()).toBeEnabled()
 
   let saves = 0
-  await page.route('**/matches/*/actions', async route => {
-    if (!route.request().postData()?.includes('save_match')) return route.continue()
+  await page.route('**/matches/*/record-result', async route => {
     saves += 1
     await new Promise(resolve => setTimeout(resolve, 1500))
     if (saves === 1) return route.abort()
@@ -142,7 +125,7 @@ test('staff time entries and cards when they happen and keep those times through
   await page.waitForTimeout(3000)
   await page.getByRole('button', { name: 'Tentar salvar novamente', exact: true }).click()
   await expect(page.getByText('Salvo', { exact: true })).toBeVisible()
-  await page.unroute('**/matches/*/actions')
+  await page.unroute('**/matches/*/record-result')
 
   let current = await readMatch(request, token, path, match.id)
   const firstEntry = current.match.exchanges[0]
@@ -361,8 +344,7 @@ test('automatic saves persist scoring and every zero-point action across reload 
   const expectedKinds = ['head', 'double', 'afterblow', 'inconclusive', 'ringout']
   await expect(page.getByText('Salvo', { exact: true })).toBeVisible()
   expect((await readMatch(request, token, path, match.id)).match.exchanges).toHaveLength(4)
-  await page.route('**/matches/*/actions', route => {
-    if (route.request().postDataJSON()?.action !== 'save_match') return route.continue()
+  await page.route('**/matches/*/record-result', route => {
     return route.fulfill({ status: 500, contentType: 'text/plain', body: 'Internal Server Error' })
   })
   await page.getByRole('button', { name: 'Ringout', exact: true }).click()
@@ -386,8 +368,8 @@ test('automatic saves persist scoring and every zero-point action across reload 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
   await capture(page, testInfo, '07-save-failure-visible-phone')
   await page.setViewportSize(desktopViewport)
-  await page.unroute('**/matches/*/actions')
-  const saveResponse = page.waitForResponse(response => response.url().endsWith(`/api/staff/tournaments/${id}/matches/${match.id}/actions`) && response.request().postDataJSON()?.action === 'save_match')
+  await page.unroute('**/matches/*/record-result')
+  const saveResponse = page.waitForResponse(response => response.url().endsWith(`/api/staff/tournaments/${id}/matches/${match.id}/record-result`) && response.request().method() === 'POST')
   await page.getByRole('button', { name: 'Tentar salvar novamente', exact: true }).click()
   expect((await saveResponse).ok()).toBeTruthy()
   await expect(page.getByRole('alert')).toHaveCount(0)
@@ -478,8 +460,8 @@ test('match action feedback uses floating themed toasts that dismiss automatical
   await expect(page.getByRole('timer')).toBeVisible()
   let releaseSave!: () => void
   const saveGate = new Promise<void>(resolve => { releaseSave = resolve })
-  await page.route('**/matches/*/actions', async route => {
-    if (route.request().postDataJSON()?.action === 'save_match') await saveGate
+  await page.route('**/matches/*/record-result', async route => {
+    await saveGate
     await route.continue()
   })
   await page.getByRole('button', { name: 'Cabeça +3', exact: true }).first().click()
@@ -490,7 +472,7 @@ test('match action feedback uses floating themed toasts that dismiss automatical
   await capture(page, testInfo, '10-saving-toast-with-loader')
   releaseSave()
   await expect(page.getByText('Salvo', { exact: true })).toBeVisible()
-  await page.unroute('**/matches/*/actions')
+  await page.unroute('**/matches/*/record-result')
   await expect(page.locator('.bc-match-finish')).not.toContainText('Salvo')
   const liveScore = page.getByRole('status', { name: 'Placar da luta', exact: true })
   await expect(liveScore).toHaveText('3:0')

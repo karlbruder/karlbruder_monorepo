@@ -1,11 +1,13 @@
 """Load and save bracket sporting state from relational tables."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import ValidationError
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.db.bulk import bulk_create_objects, bulk_delete_objects, bulk_update_objects
+from app.core.db.crud import create_object, delete_object, get_or_create_object, list_objects
 from app.tournaments.brackets.models import (
     Bracket,
     Round,
@@ -29,88 +31,94 @@ from app.tournaments.registrations.models import (
 )
 from app.tournaments.brackets.services.roster.eligibility import apply_disqualification_flags
 from app.tournaments.brackets.schemas.pairing_audit import validate_pairing_audit
-from app.tournaments.configuration.services.bracket_settings import tournament_discipline_for_slug
+from app.tournaments.configuration.services.bracket_settings import find_tournament_discipline_by_slug
 from app.tournaments.brackets.exceptions import BracketError
-from app.tournaments.brackets.services.matches.scoring import first_blood_competitor
+from app.tournaments.brackets.services.matches.scoring import find_first_blood_competitor
 from app.tournaments.brackets.services.state import create_bracket_state
+from app.tournaments.brackets.schemas.state import (
+    BracketState,
+    CompetitorId,
+    EarlyFinish,
+    MatchState,
+    PairingAuditRecord,
+    PairingRoundRecord,
+    RoundState,
+)
+from app.tournaments.brackets.schemas.state import PHASE_NAMES, PhaseName
+from typing import cast, overload
+from app.tournaments.configuration.schemas.bracket_settings import ArenaRecord
 
-PHASE_KINDS = ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties")
+PHASE_KINDS = PHASE_NAMES
 
 
-def tournament_is_finished(session: Session, tournament_id: int) -> bool:
-    disciplines = session.scalars(
-        select(TournamentDiscipline).where(
-            TournamentDiscipline.tournament_id == tournament_id
-        )
-    ).all()
+def is_tournament_finished(session: Session, tournament_id: int) -> bool:
+    disciplines = list_objects(session, TournamentDiscipline, TournamentDiscipline.tournament_id == tournament_id).all()
     if not disciplines:
         return False
-    brackets = session.scalars(
-        select(Bracket).where(
-            Bracket.tournament_discipline_id.in_([row.id for row in disciplines])
-        )
-    ).all()
+    brackets = list_objects(session, Bracket, Bracket.tournament_discipline_id.in_([row.id for row in disciplines])).all()
     if len(brackets) != len(disciplines):
         return False
     return all(bracket.completed for bracket in brackets)
 
 
 def load_bracket(session: Session, tournament_id: int, discipline: str) -> Bracket | None:
-    tournament_discipline = tournament_discipline_for_slug(
+    tournament_discipline = find_tournament_discipline_by_slug(
         session, tournament_id, discipline
     )
     if tournament_discipline is None:
         return None
-    return session.scalar(
-        select(Bracket).where(
-            Bracket.tournament_discipline_id == tournament_discipline.id
-        )
-    )
+    return list_objects(
+        session,
+        Bracket,
+        Bracket.tournament_discipline_id == tournament_discipline.id,
+    ).one_or_none()
 
 
-def ensure_bracket(session: Session, tournament: Tournament, discipline: str) -> Bracket:
-    tournament_discipline = tournament_discipline_for_slug(
+def get_or_create_bracket(session: Session, tournament: Tournament, discipline: str) -> Bracket:
+    tournament_discipline = find_tournament_discipline_by_slug(
         session, tournament.id, discipline
     )
     if tournament_discipline is None:
         raise BracketError(
             "This discipline is not configured for the tournament."
         )
-    bracket = session.scalar(
-        select(Bracket).where(
-            Bracket.tournament_discipline_id == tournament_discipline.id
-        )
+    bracket, _ = get_or_create_object(
+        session,
+        Bracket,
+        Bracket.tournament_discipline_id == tournament_discipline.id,
+        create=lambda: Bracket(tournament_discipline_id=tournament_discipline.id, revision=0),
     )
-    if bracket is None:
-        bracket = Bracket(tournament_discipline_id=tournament_discipline.id, revision=0)
-        session.add(bracket)
-        session.flush()
     return bracket
 
 
 def load_bracket_state(
-    session: Session, tournament: Tournament, discipline: str, points: dict
-) -> tuple[Bracket | None, dict]:
+    session: Session,
+    tournament: Tournament,
+    discipline: str,
+    points: dict[str, int],
+) -> tuple[Bracket | None, BracketState]:
     bracket = load_bracket(session, tournament.id, discipline)
     if bracket is None:
         state = create_bracket_state(points)
     else:
-        state = _state_from_bracket(session, bracket, points)
-    tournament_discipline = tournament_discipline_for_slug(session, tournament.id, discipline)
+        state = _build_state_from_bracket(session, bracket, points)
+    tournament_discipline = find_tournament_discipline_by_slug(session, tournament.id, discipline)
     if tournament_discipline:
         state["capacity"] = tournament_discipline.competitor_capacity
     state["discipline"] = discipline
-    state["avoid_club_opponents"] = tournament.bracket_settings.avoid_club_opponents
-    state["avoid_club_judges"] = tournament.bracket_settings.avoid_club_judges
+    shared = tournament.bracket_settings
+    assert shared is not None
+    state["avoid_club_opponents"] = shared.avoid_club_opponents
+    state["avoid_club_judges"] = shared.avoid_club_judges
     return bracket, state
 
 
 def freeze_published_round_settings(
-    round_data: dict,
-    points: dict,
+    round_data: RoundState,
+    points: dict[str, int],
     match_time_limit_seconds: int,
     *,
-    control_points: int,
+    control_points: int | None,
     max_exchanges_per_match: int,
 ) -> None:
     round_data.setdefault("control_points", control_points)
@@ -126,8 +134,8 @@ def freeze_published_round_settings(
         round_data["match_time_limit_seconds"] = match_time_limit_seconds
 
 
-def save_bracket_state(session: Session, bracket: Bracket, state: dict) -> None:
-    discipline = session.get(TournamentDiscipline, bracket.tournament_discipline_id)
+def save_bracket_state(session: Session, bracket: Bracket, state: BracketState) -> None:
+    discipline = list_objects(session, TournamentDiscipline, TournamentDiscipline.id == bracket.tournament_discipline_id).one()
     rules = discipline.rules
     current_points = {
         "limbs": rules.points_limbs,
@@ -135,7 +143,7 @@ def save_bracket_state(session: Session, bracket: Bracket, state: dict) -> None:
         "head": rules.points_head,
     }
     for kind in PHASE_KINDS:
-        for round_data in state.get(kind) or []:
+        for round_data in state[kind]:
             if round_data.get("published"):
                 freeze_published_round_settings(
                     round_data,
@@ -155,7 +163,7 @@ def save_bracket_state(session: Session, bracket: Bracket, state: dict) -> None:
     bracket.qualification_field_size = state.get("qualification_field_size")
     _save_early_finish(bracket, state.get("qualification_early_finish"))
     _save_competitors(session, bracket, state)
-    if _swiss_plan_from_bracket(session, bracket) != (state.get("swiss_plan") or []):
+    if _build_swiss_plan_from_bracket(session, bracket) != (state.get("swiss_plan") or []):
         _delete_swiss_plan(session, bracket)
         _save_swiss_plan(session, bracket, state.get("swiss_plan"))
     _save_final_positions(session, bracket, state.get("final_order"))
@@ -163,19 +171,20 @@ def save_bracket_state(session: Session, bracket: Bracket, state: dict) -> None:
     session.flush()
 
 
-def _validated_pairing(payload: dict) -> dict:
+def _validate_pairing_payload(payload: object) -> PairingAuditRecord:
     try:
-        return validate_pairing_audit(payload)
+        # Validated against the schema that this shape mirrors.
+        return cast(PairingAuditRecord, validate_pairing_audit(payload))
     except ValidationError as error:
         raise BracketError("The pairing audit is invalid.") from error
 
 
-def _save_early_finish(bracket: Bracket, early_finish: dict | None) -> None:
+def _save_early_finish(bracket: Bracket, early_finish: EarlyFinish | None) -> None:
     if not early_finish:
         bracket.qualification_early_finish_actor = None
         bracket.qualification_early_finish_at = None
         return
-    finished_at = early_finish.get("at")
+    finished_at: str | datetime | None = early_finish.get("at")
     if isinstance(finished_at, str):
         finished_at = datetime.fromisoformat(finished_at)
     if not early_finish.get("actor") or finished_at is None:
@@ -187,23 +196,18 @@ def _save_early_finish(bracket: Bracket, early_finish: dict | None) -> None:
 
 
 def _delete_swiss_plan(session: Session, bracket: Bracket) -> None:
-    session.execute(
-        delete(SwissPlanPairing).where(SwissPlanPairing.bracket_id == bracket.id)
-    )
-    session.flush()
+    bulk_delete_objects(session, SwissPlanPairing, SwissPlanPairing.bracket_id == bracket.id)
 
 
 def _save_swiss_plan(
-    session: Session, bracket: Bracket, swiss_plan: list | None
+    session: Session,
+    bracket: Bracket,
+    swiss_plan: list[PairingRoundRecord] | None,
 ) -> None:
     if not swiss_plan:
         return
-    roster = {
-        row.id: row
-        for row in session.scalars(
-            select(Competitor).where(Competitor.bracket_id == bracket.id)
-        )
-    }
+    roster = {row.id: row for row in list_objects(session, Competitor, Competitor.bracket_id == bracket.id)}
+    pairings: list[SwissPlanPairing] = []
     for sequence, round_data in enumerate(swiss_plan, start=1):
         bye_competitor_id = round_data.get("bye")
         if bye_competitor_id is not None:
@@ -211,7 +215,7 @@ def _save_swiss_plan(
                 raise BracketError(
                     "The Swiss plan refers to an unknown athlete."
                 )
-            session.add(
+            pairings.append(
                 SwissPlanPairing(
                     bracket_id=bracket.id,
                     sequence=sequence,
@@ -224,7 +228,7 @@ def _save_swiss_plan(
                 raise BracketError(
                     "The Swiss plan refers to an unknown athlete."
                 )
-            session.add(
+            pairings.append(
                 SwissPlanPairing(
                     bracket_id=bracket.id,
                     sequence=sequence,
@@ -232,15 +236,15 @@ def _save_swiss_plan(
                     competitor_b_id=competitor_b_id,
                 )
             )
-    session.flush()
+    bulk_create_objects(session, pairings)
 
 
 def _save_final_positions(
-    session: Session, bracket: Bracket, final_order: list | None
+    session: Session,
+    bracket: Bracket,
+    final_order: list[CompetitorId] | None,
 ) -> None:
-    competitors = session.scalars(
-        select(Competitor).where(Competitor.bracket_id == bracket.id)
-    ).all()
+    competitors = list_objects(session, Competitor, Competitor.bracket_id == bracket.id).all()
     current = [
         c.id
         for c in sorted(competitors, key=lambda c: c.final_position or 0)
@@ -248,9 +252,7 @@ def _save_final_positions(
     ]
     if current == (final_order or []):
         return
-    for competitor in competitors:
-        competitor.final_position = None
-    session.flush()
+    bulk_update_objects(session, competitors, {"final_position": None})
     if not final_order:
         return
     roster = {competitor.id: competitor for competitor in competitors}
@@ -263,13 +265,13 @@ def _save_final_positions(
     session.flush()
 
 
-def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dict:
+def _build_state_from_bracket(
+    session: Session,
+    bracket: Bracket,
+    points: dict[str, int],
+) -> BracketState:
     state = create_bracket_state(points)
-    competitors = session.scalars(
-        select(Competitor)
-        .where(Competitor.bracket_id == bracket.id)
-        .order_by(Competitor.id)
-    ).all()
+    competitors = list_objects(session, Competitor, Competitor.bracket_id == bracket.id, order_by=[Competitor.id]).all()
     links = dict(
         session.execute(
             select(
@@ -288,8 +290,8 @@ def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dic
         for row in competitors
         if row.discipline_entry_id in links
     ]
-    tags_by_registration = {}
-    birth_dates = {}
+    tags_by_registration: dict[int, list[str]] = {}
+    birth_dates: dict[int, date | None] = {}
     if registration_ids:
         for registration_id, tag_name in session.execute(
             select(RegistrationTag.registration_id, TournamentTag.name)
@@ -305,56 +307,54 @@ def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dic
                 ).where(TournamentRegistration.id.in_(registration_ids))
             ).all()
         )
+    registrations = {
+        row.id: links.get(row.discipline_entry_id) if row.discipline_entry_id is not None else None
+        for row in competitors
+    }
     state["participants"] = [
         {
             "id": row.id,
-            "registration_id": links.get(row.discipline_entry_id),
+            "registration_id": registrations[row.id],
             "name": row.display_name,
             "club": row.club,
             "experience": row.experience,
             "experience_known": row.experience_known,
             "active": row.active,
-            "tags": tags_by_registration.get(links.get(row.discipline_entry_id), []),
-            "birth_date": birth_dates.get(links.get(row.discipline_entry_id)),
+            "tags": tags_by_registration.get(registrations[row.id] or 0, []),
+            "birth_date": birth_dates.get(registrations[row.id] or 0),
         }
         for row in competitors
     ]
-    phases = {
-        phase.kind: phase
-        for phase in session.scalars(
-            select(Phase).where(Phase.bracket_id == bracket.id)
-        )
-    }
+    phases = {phase.kind: phase for phase in list_objects(session, Phase, Phase.bracket_id == bracket.id)}
     state["phase_ids"] = {kind: phase.id for kind, phase in phases.items()}
     for kind in PHASE_KINDS:
         phase = phases.get(kind)
-        state[kind] = _rounds_from_phase(session, phase) if phase is not None else []
-    tie_breaks = session.scalars(
-        select(TieBreak).where(TieBreak.bracket_id == bracket.id).order_by(TieBreak.id)
-    ).all()
+        state[kind] = _build_rounds_from_phase(session, phase) if phase is not None else []
+    tie_breaks = list_objects(session, TieBreak, TieBreak.bracket_id == bracket.id, order_by=[TieBreak.id]).all()
     tie_break_ids = [item.id for item in tie_breaks]
-    matches_by_tie = {item.id: [] for item in tie_breaks}
-    placements_by_tie = {item.id: [] for item in tie_breaks}
-    for item in session.scalars(
+    matches_by_tie: dict[int, list[int]] = {item.id: [] for item in tie_breaks}
+    placements_by_tie: dict[int, list[int]] = {item.id: [] for item in tie_breaks}
+    for linked in session.scalars(
         select(TieBreakMatch).where(TieBreakMatch.tie_break_id.in_(tie_break_ids)).order_by(TieBreakMatch.id)
     ):
-        matches_by_tie[item.tie_break_id].append(item.match_id)
-    for item in session.scalars(
+        matches_by_tie[linked.tie_break_id].append(linked.match_id)
+    for placement in session.scalars(
         select(TieBreakPlacement).where(TieBreakPlacement.tie_break_id.in_(tie_break_ids)).order_by(TieBreakPlacement.position)
     ):
-        placements_by_tie[item.tie_break_id].append(item.competitor_id)
+        placements_by_tie[placement.tie_break_id].append(placement.competitor_id)
     tags = {
         item.id: item.name
-        for item in session.scalars(
-            select(TournamentTag).where(TournamentTag.id.in_([item.tag_id for item in tie_breaks if item.tag_id is not None]))
+        for item in list_objects(
+            session, TournamentTag, TournamentTag.id.in_([item.tag_id for item in tie_breaks if item.tag_id is not None])
         )
     }
-    phase_names = {phase.id: kind for kind, phase in phases.items()}
+    # The column only stores phase names.
+    phase_names = {phase.id: cast(PhaseName, kind) for kind, phase in phases.items()}
     state["tie_break_sets"] = [
         {
             "id": item.id,
-            "phase": phase_names.get(item.phase_id),
-            "tag": tags.get(item.tag_id),
+            "phase": phase_names[item.phase_id],
+            "tag": tags.get(item.tag_id) if item.tag_id is not None else None,
             "tag_id": item.tag_id,
             "previous_id": item.previous_tie_break_id,
             "set_number": item.set_number,
@@ -387,7 +387,7 @@ def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dic
     state["qualification_round_count"] = bracket.qualification_round_count
     if bracket.qualification_field_size is not None:
         state["qualification_field_size"] = bracket.qualification_field_size
-    swiss_plan = _swiss_plan_from_bracket(session, bracket)
+    swiss_plan = _build_swiss_plan_from_bracket(session, bracket)
     if swiss_plan:
         state["swiss_plan"] = swiss_plan
     if bracket.qualification_early_finish_at is not None:
@@ -400,7 +400,7 @@ def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dic
     placed = [row for row in competitors if row.final_position is not None]
     if placed:
         state["final_order"] = [
-            row.id for row in sorted(placed, key=lambda row: row.final_position)
+            row.id for row in sorted(placed, key=lambda row: row.final_position or 0)
         ]
     state["completed"] = bracket.completed
     state["published"] = bracket.published
@@ -408,15 +408,14 @@ def _state_from_bracket(session: Session, bracket: Bracket, points: dict) -> dic
     return state
 
 
-def _swiss_plan_from_bracket(session: Session, bracket: Bracket) -> list[dict]:
-    pairings = session.scalars(
-        select(SwissPlanPairing)
-        .where(SwissPlanPairing.bracket_id == bracket.id)
-        .order_by(SwissPlanPairing.sequence, SwissPlanPairing.id)
+def _build_swiss_plan_from_bracket(session: Session, bracket: Bracket) -> list[PairingRoundRecord]:
+    pairings = list_objects(
+        session, SwissPlanPairing, SwissPlanPairing.bracket_id == bracket.id,
+        order_by=[SwissPlanPairing.sequence, SwissPlanPairing.id],
     ).all()
-    swiss_plan = []
+    swiss_plan: list[PairingRoundRecord] = []
     current_sequence = None
-    current_round = None
+    current_round: PairingRoundRecord = {"pairs": [], "bye": None}
     for pairing in pairings:
         if pairing.sequence != current_sequence:
             current_sequence = pairing.sequence
@@ -431,71 +430,61 @@ def _swiss_plan_from_bracket(session: Session, bracket: Bracket) -> list[dict]:
     return swiss_plan
 
 
-def _rounds_from_phase(session: Session, phase: Phase) -> list[dict]:
-    rounds = session.scalars(
-        select(Round).where(Round.phase_id == phase.id).order_by(Round.number)
-    ).all()
+def _build_rounds_from_phase(session: Session, phase: Phase) -> list[RoundState]:
+    rounds = list_objects(session, Round, Round.phase_id == phase.id, order_by=[Round.number]).all()
     result = []
     for round_row in rounds:
-        arenas = session.scalars(
-            select(RoundArena)
-            .where(RoundArena.round_id == round_row.id)
-            .order_by(RoundArena.id)
-        ).all()
+        arenas = list_objects(session, RoundArena, RoundArena.round_id == round_row.id, order_by=[RoundArena.id]).all()
         arena_numbers = {arena.id: arena.number for arena in arenas}
-        matches = session.scalars(
-            select(Match)
-            .where(Match.round_id == round_row.id)
-            .order_by(Match.display_order, Match.id)
-        ).all()
-        round_data = {
+        matches = list_objects(session, Match, Match.round_id == round_row.id, order_by=[Match.display_order, Match.id]).all()
+        round_data: RoundState = {
+            "id": round_row.id,
             "number": round_row.number,
             "bye": round_row.bye_competitor_id,
             "closed": round_row.closed,
             "published": round_row.published,
             "matches": [
-                _match_from_row(session, match, arena_numbers) for match in matches
+                _build_match_from_row(session, match, arena_numbers) for match in matches
             ],
         }
         if round_row.published:
             round_data.update(
-                control_points=round_row.control_points,
-                max_exchanges_per_match=round_row.max_exchanges_per_match,
-                policy_version=round_row.policy_version,
+                {
+                    "control_points": round_row.control_points,
+                    "max_exchanges_per_match": round_row.max_exchanges_per_match,
+                    "policy_version": round_row.policy_version,
+                }
             )
         if round_row.pairing_audit is not None:
-            round_data["pairing_audit"] = _validated_pairing(round_row.pairing_audit)
+            round_data["pairing_audit"] = _validate_pairing_payload(round_row.pairing_audit)
         if round_row.points_limbs is not None:
+            # The three regions are always saved together.
             round_data["points"] = {
                 "limbs": round_row.points_limbs,
-                "torso": round_row.points_torso,
-                "head": round_row.points_head,
+                "torso": cast(int, round_row.points_torso),
+                "head": cast(int, round_row.points_head),
             }
         if round_row.match_time_limit_seconds is not None:
             round_data["match_time_limit_seconds"] = round_row.match_time_limit_seconds
         if arenas:
-            round_data["arenas"] = [
-                {
-                    "number": arena.number,
-                    **({"name": arena.name} if arena.name else {}),
-                    "club": arena.club,
-                    "judge_name": arena.judge_name,
-                }
-                for arena in arenas
-            ]
+            records: list[ArenaRecord] = []
+            for arena in arenas:
+                record: ArenaRecord = {"number": arena.number, "club": arena.club, "judge_name": arena.judge_name}
+                if arena.name:
+                    record["name"] = arena.name
+                records.append(record)
+            round_data["arenas"] = records
         result.append(round_data)
     return result
 
 
-def _match_from_row(
-    session: Session, match: Match, arena_numbers: dict[int, int]
-) -> dict:
-    exchanges = session.scalars(
-        select(MatchExchange)
-        .where(MatchExchange.match_id == match.id)
-        .order_by(MatchExchange.number)
-    ).all()
-    data = {
+def _build_match_from_row(
+    session: Session,
+    match: Match,
+    arena_numbers: dict[int, int],
+) -> MatchState:
+    exchanges = list_objects(session, MatchExchange, MatchExchange.match_id == match.id, order_by=[MatchExchange.number]).all()
+    data: MatchState = {
         "id": match.id,
         "a": match.competitor_a_id,
         "b": match.competitor_b_id,
@@ -514,10 +503,11 @@ def _match_from_row(
         "confirmed": match.confirmed,
         "video": match.video,
         "outcome": match.outcome,
+        "first_blood": None,
         "started_at": match.started_at,
         "finished_at": match.finished_at,
     }
-    data["first_blood"] = first_blood_competitor(data)
+    data["first_blood"] = find_first_blood_competitor(data)
     if match.round_arena_id is not None:
         data["arena_number"] = arena_numbers[match.round_arena_id]
     if match.judge_club_conflict_count is not None:
@@ -529,7 +519,18 @@ def _match_from_row(
     return data
 
 
-def _mapped_competitor_id(value, id_map: dict):
+@overload
+def _map_competitor_id(value: None, id_map: dict[CompetitorId, int]) -> None: ...
+
+
+@overload
+def _map_competitor_id(value: CompetitorId, id_map: dict[CompetitorId, int]) -> CompetitorId: ...
+
+
+def _map_competitor_id(
+    value: CompetitorId | None,
+    id_map: dict[CompetitorId, int],
+) -> CompetitorId | None:
     if value is None:
         return None
     if value in id_map:
@@ -539,20 +540,23 @@ def _mapped_competitor_id(value, id_map: dict):
     return value
 
 
-def _remap_pairs(pairs, id_map: dict):
+def _remap_pairs(
+    pairs: list[list[CompetitorId]],
+    id_map: dict[CompetitorId, int],
+) -> list[list[CompetitorId]]:
     return [
-        [_mapped_competitor_id(first, id_map), _mapped_competitor_id(second, id_map)]
+        [_map_competitor_id(first, id_map), _map_competitor_id(second, id_map)]
         for first, second in pairs
     ]
 
 
-def _remap_pairing_block(block, id_map: dict) -> None:
+def _remap_pairing_block(block: object, id_map: dict[CompetitorId, int]) -> None:
     if not isinstance(block, dict):
         return
     if "pairs" in block:
         block["pairs"] = _remap_pairs(block["pairs"], id_map)
     if "bye" in block:
-        block["bye"] = _mapped_competitor_id(block.get("bye"), id_map)
+        block["bye"] = _map_competitor_id(block.get("bye"), id_map)
     if "generated" in block:
         _remap_pairing_block(block["generated"], id_map)
     if "certificate" in block:
@@ -562,7 +566,7 @@ def _remap_pairing_block(block, id_map: dict) -> None:
     if isinstance(pairing_input, dict):
         if "active_ids" in pairing_input:
             pairing_input["active_ids"] = [
-                _mapped_competitor_id(competitor_id, id_map)
+                _map_competitor_id(competitor_id, id_map)
                 for competitor_id in pairing_input["active_ids"]
             ]
         for key in ("previous", "edge_costs", "club_conflicts"):
@@ -573,16 +577,16 @@ def _remap_pairing_block(block, id_map: dict) -> None:
                 if key == "club_conflicts":
                     remapped.append(
                         [
-                            _mapped_competitor_id(item[0], id_map),
-                            _mapped_competitor_id(item[1], id_map),
+                            _map_competitor_id(item[0], id_map),
+                            _map_competitor_id(item[1], id_map),
                         ]
                     )
                 else:
                     remapped.append(
                         [
                             [
-                                _mapped_competitor_id(item[0][0], id_map),
-                                _mapped_competitor_id(item[0][1], id_map),
+                                _map_competitor_id(item[0][0], id_map),
+                                _map_competitor_id(item[0][1], id_map),
                             ],
                             item[1],
                         ]
@@ -591,29 +595,29 @@ def _remap_pairing_block(block, id_map: dict) -> None:
         for key in ("deficits", "byes"):
             if key in pairing_input and isinstance(pairing_input[key], dict):
                 pairing_input[key] = {
-                    str(_mapped_competitor_id(competitor_id, id_map)): value
+                    str(_map_competitor_id(competitor_id, id_map)): value
                     for competitor_id, value in pairing_input[key].items()
                 }
 
 
-def _remap_competitor_ids(state: dict, id_map: dict) -> None:
+def _remap_competitor_ids(state: BracketState, id_map: dict[CompetitorId, int]) -> None:
     if not id_map:
         return
     if state.get("final_order"):
         state["final_order"] = [
-            _mapped_competitor_id(competitor_id, id_map)
+            _map_competitor_id(competitor_id, id_map)
             for competitor_id in state["final_order"]
         ]
     if state.get("swiss_plan"):
         for item in state["swiss_plan"]:
             _remap_pairing_block(item, id_map)
     for kind in PHASE_KINDS:
-        for round_data in state.get(kind) or []:
-            round_data["bye"] = _mapped_competitor_id(round_data.get("bye"), id_map)
+        for round_data in state[kind]:
+            round_data["bye"] = _map_competitor_id(round_data.get("bye"), id_map)
             for match in round_data.get("matches") or []:
-                match["a"] = _mapped_competitor_id(match["a"], id_map)
-                match["b"] = _mapped_competitor_id(match["b"], id_map)
-                match["first_blood"] = _mapped_competitor_id(
+                match["a"] = _map_competitor_id(match["a"], id_map)
+                match["b"] = _map_competitor_id(match["b"], id_map)
+                match["first_blood"] = _map_competitor_id(
                     match.get("first_blood"), id_map
                 )
             if round_data.get("pairing_audit"):
@@ -629,14 +633,9 @@ def _remap_competitor_ids(state: dict, id_map: dict) -> None:
                     )
 
 
-def _save_competitors(session: Session, bracket: Bracket, state: dict) -> dict:
+def _save_competitors(session: Session, bracket: Bracket, state: BracketState) -> dict[CompetitorId, int]:
     participants = state.get("participants") or []
-    existing = {
-        row.id: row
-        for row in session.scalars(
-            select(Competitor).where(Competitor.bracket_id == bracket.id)
-        )
-    }
+    existing = {row.id: row for row in list_objects(session, Competitor, Competitor.bracket_id == bracket.id)}
     registration_ids = [
         person["registration_id"]
         for person in participants
@@ -673,12 +672,11 @@ def _save_competitors(session: Session, bracket: Bracket, state: dict) -> dict:
                 display_name=person["name"],
                 club=person.get("club") or "",
             )
-            session.add(row)
-            session.flush()
+            create_object(session, row)
         source = person.get("registration_id")
         if source is not None and source not in sources:
             raise BracketError("Missing discipline entry.")
-        row.discipline_entry_id, row.user_id = sources.get(source, (None, None))
+        row.discipline_entry_id, row.user_id = sources.get(source, (None, None)) if source is not None else (None, None)
         row.display_name = person["name"]
         row.club = person.get("club") or ""
         row.experience = person.get("experience")
@@ -692,17 +690,14 @@ def _save_competitors(session: Session, bracket: Bracket, state: dict) -> dict:
     session.flush()
     for competitor_id, row in existing.items():
         if competitor_id not in kept:
-            session.delete(row)
+            delete_object(session, row)
     session.flush()
     _remap_competitor_ids(state, id_map)
     return id_map
 
 
-def _save_phases(session: Session, bracket: Bracket, state: dict) -> None:
-    phases = {
-        p.kind: p
-        for p in session.scalars(select(Phase).where(Phase.bracket_id == bracket.id))
-    }
+def _save_phases(session: Session, bracket: Bracket, state: BracketState) -> None:
+    phases = {p.kind: p for p in list_objects(session, Phase, Phase.bracket_id == bracket.id)}
     rounds = {
         (r.phase_id, r.number): r
         for r in session.scalars(
@@ -710,16 +705,10 @@ def _save_phases(session: Session, bracket: Bracket, state: dict) -> None:
         )
     }
     ids = [r.id for r in rounds.values()]
-    arenas = {
-        (a.round_id, a.number): a
-        for a in session.scalars(select(RoundArena).where(RoundArena.round_id.in_(ids)))
-    }
+    arenas = {(a.round_id, a.number): a for a in list_objects(session, RoundArena, RoundArena.round_id.in_(ids))}
     new_matches = []
     kept_round_ids = set()
-    matches = {
-        (m.round_id, m.id): m
-        for m in session.scalars(select(Match).where(Match.round_id.in_(ids)))
-    }
+    matches = {(m.round_id, m.id): m for m in list_objects(session, Match, Match.round_id.in_(ids))}
     exchanges = {
         (e.match_id, e.number): e
         for e in session.scalars(
@@ -727,21 +716,21 @@ def _save_phases(session: Session, bracket: Bracket, state: dict) -> None:
         )
     }
     for kind in PHASE_KINDS:
-        for data in state.get(kind, []):
+        for data in state[kind]:
             if kind not in phases:
                 phases[kind] = Phase(bracket_id=bracket.id, kind=kind)
-                session.add(phases[kind])
-                session.flush()
+                create_object(session, phases[kind])
             phase = phases[kind]
             row = rounds.get((phase.id, data["number"]))
             if row is None:
                 row = Round(phase_id=phase.id, number=data["number"])
                 session.add(row)
-            row.bye_competitor_id = data.get("bye")
+            # _save_competitors has already replaced temporary IDs.
+            row.bye_competitor_id = cast("int | None", data.get("bye"))
             row.closed = bool(data.get("closed"))
             row.published = bool(data.get("published"))
             row.pairing_audit = (
-                _validated_pairing(data["pairing_audit"])
+                dict(_validate_pairing_payload(data["pairing_audit"]))
                 if data.get("pairing_audit") is not None
                 else None
             )
@@ -770,13 +759,14 @@ def _save_phases(session: Session, bracket: Bracket, state: dict) -> None:
             if any(arena.id is None for arena in assigned.values()):
                 session.flush()
             for display_order, item in enumerate(data["matches"]):
-                if item.get("id") is None:
+                match_id = item.get("id")
+                if match_id is None:
                     match = Match(round_id=row.id)
                     new_matches.append((item, match))
                 else:
-                    match = matches.pop((row.id, item["id"]))
+                    match = matches.pop((row.id, match_id))
                 match.display_order = display_order
-                match.competitor_a_id, match.competitor_b_id = item["a"], item["b"]
+                match.competitor_a_id, match.competitor_b_id = cast(int, item["a"]), cast(int, item["b"])
                 number = item.get("arena_number")
                 match.round_arena_id = (
                     assigned[number].id if number is not None else None
@@ -809,8 +799,8 @@ def _save_phases(session: Session, bracket: Bracket, state: dict) -> None:
             item["id"] = match.id
     # Removed draft pairs, discarded later-phase rounds and provisional exchanges disappear.
     for discarded in (*exchanges.values(), *matches.values(), *arenas.values()):
-        session.delete(discarded)
+        delete_object(session, discarded)
     session.flush()
     for round_row in rounds.values():
         if round_row.id not in kept_round_ids:
-            session.delete(round_row)
+            delete_object(session, round_row)

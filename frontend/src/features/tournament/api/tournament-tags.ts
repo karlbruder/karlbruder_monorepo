@@ -1,6 +1,5 @@
 import { apiFetch } from "@/lib/api-client";
-
-export type TournamentTag = { id: number; tournament_id: number; name: string; eligibility_description: string };
+import type { TournamentTag } from "@/features/tournament/api/schemas";
 
 export class TagRequestError extends Error {
   readonly status: number;
@@ -23,6 +22,6 @@ async function readTags(userId: string, path: string, signal?: AbortSignal): Pro
 }
 export const getTags = (userId: string, id: number | string, signal?: AbortSignal) => readTags(userId, `${tournamentPath(id)}/tags`, signal);
 export const getSelection = (userId: string, id: number | string, number: string, staff = false, signal?: AbortSignal) => readTags(userId, `${staff ? "/staff" : ""}${registrationPath(id, number)}`, signal);
-export const saveSelection = (userId: string, id: number | string, number: string, tagIds: number[], staff = false) => request<TournamentTag[]>(userId, `${staff ? "/staff" : ""}${registrationPath(id, number)}`, { method: "PUT", body: JSON.stringify({ tag_ids: tagIds }) });
-export const saveTag = (userId: string, id: number | string, values: { name: string; eligibility_description: string }, tagId?: number) => request<TournamentTag>(userId, `/staff${tournamentPath(id)}/tags${tagId ? `/${tagId}` : ""}`, { method: tagId ? "PUT" : "POST", body: JSON.stringify(values) });
+export const saveSelection = (userId: string, id: number | string, number: string, tagIds: number[], staff = false) => request<TournamentTag[]>(userId, `${staff ? "/staff" : ""}${registrationPath(id, number)}`, { method: "PATCH", body: JSON.stringify({ tag_ids: tagIds }) });
+export const saveTag = (userId: string, id: number | string, values: { name: string; eligibility_description: string }, tagId?: number) => request<TournamentTag>(userId, `/staff${tournamentPath(id)}/tags${tagId ? `/${tagId}` : ""}`, { method: tagId ? "PATCH" : "POST", body: JSON.stringify(values) });
 export const deleteTag = (userId: string, id: number | string, tagId: number) => request<void>(userId, `/staff${tournamentPath(id)}/tags/${tagId}`, { method: "DELETE" });

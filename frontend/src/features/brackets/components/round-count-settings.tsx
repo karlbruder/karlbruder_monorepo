@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { BracketActions } from "@/features/brackets/hooks/use-bracket";
 
 type Props = {
   roundCount: number | null;
   configuredRoundCount: number | null | undefined;
   busy: boolean;
-  act: (body: Record<string, unknown>) => Promise<unknown>;
+  setRoundCount: BracketActions["setRoundCount"];
   completedRounds?: number;
   onDraftChange?: (dirty: boolean) => void;
 };
 
-export function RoundCountSettings({ roundCount, configuredRoundCount, busy, act, completedRounds = 0, onDraftChange }: Props) {
+export function RoundCountSettings({ roundCount, configuredRoundCount, busy, setRoundCount, completedRounds = 0, onDraftChange }: Props) {
   const { t } = useTranslation("bracket");
   const [draft, setDraft] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -18,7 +19,7 @@ export function RoundCountSettings({ roundCount, configuredRoundCount, busy, act
   async function save(value: number | null) {
     setSaved(false);
     try {
-      await act({ action: "set_round_count", qualification_round_count: value });
+      await setRoundCount(value);
       setDraft(null);
       onDraftChange?.(false);
       setSaved(true);

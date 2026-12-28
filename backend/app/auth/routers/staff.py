@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/staff")
 
 
 @router.get("/users")
-def list_accounts(
+def list_user_accounts(
     actor: Annotated[User, Depends(require_admin)],
     page: Annotated[int, Query(ge=1, le=2_147_483_647)] = 1,
     per_page: Annotated[int, Query(ge=1, le=100)] = 50,
@@ -21,7 +21,7 @@ def list_accounts(
 
 
 @router.patch("/users/{user_id}")
-def update_account_role(
+def update_user_account_role(
     user_id: UUID,
     update: RoleUpdate,
     actor: Annotated[User, Depends(require_admin)],

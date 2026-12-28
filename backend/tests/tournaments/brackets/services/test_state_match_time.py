@@ -9,8 +9,8 @@ from app.tournaments.models import Tournament
 from app.tournaments.configuration.schemas.bracket_settings import TournamentDisciplineSettings
 from app.tournaments.brackets.services.state import create_bracket_state, create_match_state
 from app.tournaments.configuration.services.bracket_settings import replace_bracket_settings
-from app.tournaments.brackets.services.store import ensure_bracket, save_bracket_state
-from tests.tournaments.brackets.match_start_helpers import start_matches
+from app.tournaments.brackets.services.store import get_or_create_bracket, save_bracket_state
+from tests.tournaments.brackets.staff_client import StaffClient, start_matches
 from tests.tournaments.registrations.services.test_tournament_registrations import _create_event, _headers, setup as registration_setup
 
 
@@ -39,19 +39,21 @@ def test_exchange_time_beyond_the_discipline_limit_is_kept(setup, phase):
     match = create_match_state("a", "b")
     state[phase] = [{"number": 1, "matches": [match], "bye": None, "closed": False, "published": True}]
     state["published"] = True
-    bracket = ensure_bracket(session, tournament, "longsword")
+    bracket = get_or_create_bracket(session, tournament, "longsword")
     save_bracket_state(session, bracket, state)
     session.commit()
     start_matches(session, [match["id"]])
     path = f"/api/staff/tournaments/{tournament_id}/brackets/longsword"
     headers = _headers(key, role="admin")
+    staff = StaffClient(client, path, headers)
     occurred = datetime(2027, 3, 1, 10, 9, tzinfo=UTC)
-    response = client.post(path + "/actions", headers=headers, json={
-        "action": "save_match", "revision": 0, "phase": phase, "round_number": 1,
-        "match_id": match["id"], "exchanges": [{"side": "a", "kind": "limbs", "occurred_at": occurred.isoformat()}],
-    })
+    response = staff.record_result(
+        match["id"],
+        0,
+        exchanges=[{"side": "a", "kind": "limbs", "occurred_at": occurred.isoformat()}],
+    )
     assert response.status_code == 200, response.text
-    saved = client.get(path, headers=headers).json()
+    saved = staff.read_bracket()
     assert saved["disciplines"][0]["match_time_limit_seconds"] == 180
     exchange = saved["state"][phase][0]["matches"][0]["exchanges"][0]
     assert datetime.fromisoformat(exchange["occurred_at"]) == occurred

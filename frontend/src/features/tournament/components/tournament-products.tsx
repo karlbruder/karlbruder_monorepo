@@ -3,11 +3,12 @@ import { useTranslation } from "react-i18next";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { addTournamentProducts, normalizedDraft, validProductDraft, type OfferingSelection } from "@/features/tournament/api/staff-products";
+import { addTournamentProducts, normalizedDraft, validProductDraft } from "@/features/tournament/api/staff-products";
 import { useStaffProducts } from "@/features/tournament/hooks/use-staff-products";
 import { StaffTournamentError } from "@/features/tournament/api/staff-tournaments";
 import { TournamentProductChange, type CatalogProductActions } from "@/features/tournament/components/tournament-product-change";
 import { TournamentProductSelection } from "@/features/tournament/components/tournament-product-selection";
+import type { OfferingSelection } from "@/features/tournament/api/schemas";
 
 const emptySelection = (): OfferingSelection => ({ existing_product_ids: [], new_products: [] });
 function message(error: unknown, t: TFunction<"staffTournament">) {

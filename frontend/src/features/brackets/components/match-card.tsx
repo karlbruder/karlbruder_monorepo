@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Match, Penalty, Round } from "@/features/brackets/api/bracket";
+import type { Match, Penalty, Round } from "@/features/brackets/api/schemas";
 import { AthleteIdentity } from "@/features/brackets/components/athlete-identity";
 import { matchResult } from "@/features/brackets/utils/match-result";
 import { elapsedSeconds, formatSignedClock } from "@/features/brackets/utils/match-clock";

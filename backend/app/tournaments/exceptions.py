@@ -2,8 +2,8 @@ class TournamentError(Exception):
     """A tournament operation could not satisfy its domain requirements."""
 
 
-class RegistrationNotAllowedError(TournamentError):
-    """The registration inputs or current event configuration do not permit creation."""
+class RegistrationInvalidError(TournamentError):
+    """The request body is readable but its content is wrong."""
 
 
 class RegistrationResourceNotFoundError(TournamentError):
@@ -12,6 +12,13 @@ class RegistrationResourceNotFoundError(TournamentError):
 
 class RegistrationConflictError(TournamentError):
     """A duplicate or lifecycle conflict prevents the operation."""
+
+
+class CombinedFieldRuleError(TournamentError, ValueError):
+    """Two fields that are each valid break a rule together.
+
+    A ValueError too, so create schemas can raise it while validating a body.
+    """
 
 
 class RegistrationDocumentInvalidError(TournamentError):

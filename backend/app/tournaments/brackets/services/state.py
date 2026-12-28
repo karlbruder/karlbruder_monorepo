@@ -1,7 +1,9 @@
 """Factories for bracket and match state."""
 
+from app.tournaments.brackets.schemas.state import BracketState, CompetitorId, MatchState
 
-def create_bracket_state(points):
+
+def create_bracket_state(points: dict[str, int]) -> BracketState:
     return {
         "points": points,
         "participants": [],
@@ -18,7 +20,7 @@ def create_bracket_state(points):
     }
 
 
-def create_match_state(competitor_a_id, competitor_b_id):
+def create_match_state(competitor_a_id: CompetitorId, competitor_b_id: CompetitorId) -> MatchState:
     return {
         "id": None,
         "a": competitor_a_id,
