@@ -34,26 +34,35 @@ from app.tournaments.brackets.services.phases.invalidation import (
 from app.tournaments.brackets.services.publication import clear_published_results
 from app.tournaments.brackets.services.resources import find_tie_break_discipline
 from app.tournaments.configuration.models import TournamentTag
+from app.tournaments.configuration.schemas.bracket_settings import ArenaRecord
+from app.tournaments.brackets.models import Bracket
+from app.tournaments.brackets.schemas.views import BracketView
+from collections.abc import Callable
+from app.tournaments.brackets.schemas.state import CompetitorId, TieBreakPlan
 
 
-def _select_payload_arenas(change: BracketChange, payload: ArenaSelection):
+def _select_payload_arenas(change: BracketChange, payload: ArenaSelection) -> list[ArenaRecord]:
     try:
         return select_arenas(change.settings, payload.arena_count, payload.arena_numbers)
     except ValueError as error:
         fail(str(error))
 
 
-def _require_qualification_phase(change: BracketChange):
+def _require_qualification_phase(change: BracketChange) -> None:
     if change.settings["qualification_format"] == "none":
         fail("The qualification phase is not configured.")
 
 
 def set_qualification_round_count(
-    session: Session, tournament_id: int, discipline: str, payload: BracketUpdate, admin: User
-):
+    session: Session,
+    tournament_id: int,
+    discipline: str,
+    payload: BracketUpdate,
+    admin: User,
+) -> BracketView:
     count = payload.qualification_round_count
 
-    def apply_round_count(change: BracketChange):
+    def apply_round_count(change: BracketChange) -> None:
         _require_qualification_phase(change)
         state = change.state
         if state["finals"] or state.get("qualification_ties") or state.get("qualification_early_finish"):
@@ -71,9 +80,13 @@ def set_qualification_round_count(
 
 
 def finish_bracket_qualification(
-    session: Session, tournament_id: int, discipline: str, payload: QualificationFinish, admin: User
-):
-    def apply_qualification_finish(change: BracketChange):
+    session: Session,
+    tournament_id: int,
+    discipline: str,
+    payload: QualificationFinish,
+    admin: User,
+) -> BracketView:
+    def apply_qualification_finish(change: BracketChange) -> None:
         _require_qualification_phase(change)
         qualification.finish_qualification_early_in_state(
             change.state, confirmed=payload.confirm_early_finish, actor=change.actor
@@ -88,8 +101,8 @@ def create_qualification_round_in_bracket(
     discipline: str,
     payload: QualificationRoundCreate,
     admin: User,
-):
-    def apply_qualification_round(change: BracketChange):
+) -> BracketView:
+    def apply_qualification_round(change: BracketChange) -> None:
         arenas = _select_payload_arenas(change, payload)
         _require_qualification_phase(change)
         qualification_pairings.add_qualification_round_to_state(
@@ -105,9 +118,13 @@ def create_qualification_round_in_bracket(
 
 
 def create_finals_phase(
-    session: Session, tournament_id: int, discipline: str, payload: FinalsCreate, admin: User
-):
-    def apply_finals_creation(change: BracketChange):
+    session: Session,
+    tournament_id: int,
+    discipline: str,
+    payload: FinalsCreate,
+    admin: User,
+) -> BracketView:
+    def apply_finals_creation(change: BracketChange) -> None:
         arenas = _select_payload_arenas(change, payload)
         if change.settings["finals_format"] == "none":
             fail("The finals phase is not configured.")
@@ -124,9 +141,13 @@ def create_finals_phase(
 
 
 def create_tie_break_matches(
-    session: Session, tournament_id: int, discipline: str, payload: TieBreakCreate, admin: User
-):
-    def apply_tie_break_creation(change: BracketChange):
+    session: Session,
+    tournament_id: int,
+    discipline: str,
+    payload: TieBreakCreate,
+    admin: User,
+) -> BracketView:
+    def apply_tie_break_creation(change: BracketChange) -> Callable[[Bracket], None]:
         arenas = _select_payload_arenas(change, payload)
         if payload.phase == "final_ties" and change.settings["finals_format"] != "round_robin":
             fail("The configured final format does not allow extra matches.")
@@ -140,7 +161,13 @@ def create_tie_break_matches(
     )
 
 
-def _save_tie_break_records(session, row, tournament_id, phase_kind, plans):
+def _save_tie_break_records(
+    session: Session,
+    row: Bracket,
+    tournament_id: int,
+    phase_kind: str,
+    plans: list[TieBreakPlan],
+) -> None:
     """Record which saved matches decide each tie."""
     tie_phase = session.scalar(select(Phase).where(Phase.bracket_id == row.id, Phase.kind == phase_kind))
     for plan in plans:
@@ -154,6 +181,7 @@ def _save_tie_break_records(session, row, tournament_id, phase_kind, plans):
             if len(tags) != 1:
                 fail("The tag is missing or ambiguous.")
             tag_id = tags[0].id
+        assert tie_phase is not None
         tie_set = TieBreak(
             bracket_id=row.id,
             phase_id=tie_phase.id,
@@ -172,11 +200,11 @@ def resolve_tie_break_order(
     tie_break_id: int,
     payload: TieBreakPlacementsWrite,
     admin: User,
-):
+) -> BracketView:
     discipline = find_tie_break_discipline(session, tournament_id, tie_break_id)
-    order = list(payload.competitor_ids)
+    order: list[CompetitorId] = list(payload.competitor_ids)
 
-    def apply_tie_break_order(change: BracketChange):
+    def apply_tie_break_order(change: BracketChange) -> Callable[[Bracket], None]:
         state = change.state
         if not payload.confirm_resolution:
             fail("Confirm the tie-break order before saving.")
@@ -190,7 +218,7 @@ def resolve_tie_break_order(
         expected = {competitor for group in groups for competitor in group}
         if len(order) != len(expected) or set(order) != expected:
             fail("The tie-break ended in a tie. Staff must record the remaining order.")
-        indexes = {competitor: index for index, competitor in enumerate(order)}
+        indexes: dict[CompetitorId, int] = {competitor: index for index, competitor in enumerate(order)}
         if any(
             max(indexes[i] for i in left) >= min(indexes[i] for i in right)
             for left, right in zip(groups, groups[1:])
@@ -205,8 +233,12 @@ def resolve_tie_break_order(
     )
 
 
-def _save_tie_break_placements(session, tie_break_id, order):
-    session.get(TieBreak, tie_break_id).manual_resolution_confirmed = True
+def _save_tie_break_placements(
+    session: Session,
+    tie_break_id: int,
+    order: list[CompetitorId],
+) -> None:
+    session.get_one(TieBreak, tie_break_id).manual_resolution_confirmed = True
     session.add_all(
         TieBreakPlacement(tie_break_id=tie_break_id, competitor_id=competitor_id, position=position)
         for position, competitor_id in enumerate(order, 1)
@@ -214,9 +246,13 @@ def _save_tie_break_placements(session, tie_break_id, order):
 
 
 def publish_bracket_results(
-    session: Session, tournament_id: int, discipline: str, payload: ResultsPublication, admin: User
-):
-    def apply_results_publication(change: BracketChange):
+    session: Session,
+    tournament_id: int,
+    discipline: str,
+    payload: ResultsPublication,
+    admin: User,
+) -> BracketView:
+    def apply_results_publication(change: BracketChange) -> None:
         finals.record_final_results_in_state(
             change.state,
             finals_configured=change.settings["finals_format"] != "none",
@@ -235,10 +271,10 @@ def invalidate_later_bracket_phase(
     phase: str,
     payload: RevisionedWrite,
     admin: User,
-):
+) -> BracketView:
     """Discard a later phase and every phase that depends on it."""
 
-    def apply_phase_invalidation(change: BracketChange):
+    def apply_phase_invalidation(change: BracketChange) -> None:
         state, row = change.state, change.row
         match_ids = collect_discarded_match_ids(state, phase)
         remove_later_phase_from_state(state, phase)

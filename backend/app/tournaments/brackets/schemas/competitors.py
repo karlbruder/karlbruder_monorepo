@@ -1,4 +1,6 @@
-"""Roster inputs."""
+"""Roster inputs and candidate shapes."""
+
+from typing import TypedDict
 
 from pydantic import Field
 
@@ -28,3 +30,24 @@ class CompetitorRegistrationImport(RevisionedWrite):
 
 class CompetitorUpdate(RevisionedWrite):
     active: bool
+
+
+# Registration ID, name, club and years of experience.
+CompetitorEntry = tuple[int | None, str, str, int | None]
+
+
+class CompetitorCandidate(TypedDict):
+    id: int
+    name: str
+    club: str
+    pass_id: int
+    pass_name: str
+    registration_status: str
+    source_tournament_id: int
+    source_tournament_name: str
+
+
+class CompetitorRegistrationRow(CompetitorCandidate):
+    """A candidate plus what is needed to import it. Never sent to the browser."""
+
+    hema_started_year: int | None

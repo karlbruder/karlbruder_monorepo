@@ -90,13 +90,13 @@ _CLEANER = nh3.Cleaner(
 
 
 class _PlainText(HTMLParser):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.parts: list[str] = []
         self.inline_ids: list[int] = []
         self.links: list[str | None] = []
 
-    def handle_starttag(self, tag, attrs):
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
         if tag == "img":
             source = _CID.fullmatch(values.get("src") or "")
@@ -113,7 +113,7 @@ class _PlainText(HTMLParser):
         elif tag in _BLOCK or tag == "br":
             self.parts.append("\n")
 
-    def handle_endtag(self, tag):
+    def handle_endtag(self, tag: str) -> None:
         if tag in _BLOCK:
             self.parts.append("\n")
         elif tag == "a" and self.links:
@@ -123,7 +123,7 @@ class _PlainText(HTMLParser):
         elif tag in {"td", "th"}:
             self.parts.append(" ")
 
-    def handle_data(self, data):
+    def handle_data(self, data: str) -> None:
         self.parts.append(data)
 
     def build_plain_text(self) -> str:

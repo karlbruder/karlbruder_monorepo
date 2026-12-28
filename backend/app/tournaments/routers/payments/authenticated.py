@@ -13,7 +13,6 @@ from app.tournaments.payments.schemas import (
     PaymentProofUploadUrlCreate,
     RegistrationPaymentInstructions,
     RegistrationRefundCollectionRead,
-    RegistrationRefundObligationRead,
 )
 from app.tournaments.schemas import PaymentProofDownloadUrlRead, PaymentProofUploadUrlRead
 from app.tournaments.registrations.schemas import RegistrationRead
@@ -38,11 +37,8 @@ def get_registration_refunds(
     tournament_id: int, registration_number: str, user: AuthenticatedUser,
     session: Annotated[Session, Depends(get_session)],
 ) -> RegistrationRefundCollectionRead:
-    refunds = registration_cancellations.read_registration_refunds(session, tournament_id, registration_number, user)
-    return RegistrationRefundCollectionRead(
-        refund_status=("awaiting_refund" if any(r.refund_status == "awaiting_refund" for r in refunds)
-                       else "completed" if refunds else None),
-        obligations=[RegistrationRefundObligationRead.model_validate(item, from_attributes=True) for item in refunds],
+    return registration_cancellations.read_registration_refund_summary(
+        session, tournament_id, registration_number, user
     )
 
 

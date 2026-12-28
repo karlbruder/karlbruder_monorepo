@@ -88,7 +88,7 @@ class PairingAudit(BaseModel):
 PairingAudit.model_rebuild()
 
 
-def _rename_legacy_conflict_key(payload: dict) -> dict:
+def _rename_legacy_conflict_key(payload: object) -> object:
     """Accept the earlier school_conflicts key when reading a stored audit."""
     if not isinstance(payload, dict):
         return payload
@@ -107,7 +107,7 @@ def _rename_legacy_conflict_key(payload: dict) -> dict:
     return normalized
 
 
-def validate_pairing_audit(payload: dict) -> dict:
+def validate_pairing_audit(payload: object) -> dict[str, object]:
     """Reject a pairing document that does not match the stored audit schema."""
     dumped = PairingAudit.model_validate(_rename_legacy_conflict_key(payload)).model_dump(mode="json")
     if dumped.get("original") is None:

@@ -11,6 +11,7 @@ from app.core.db.session import get_session
 from app.tournaments.brackets.schemas.revisions import RevisionedWrite
 from app.tournaments.brackets.schemas.rounds import PairingsWrite, RoundPublication
 from app.tournaments.brackets.services.phases import round_changes
+from app.tournaments.brackets.schemas.views import BracketView
 
 router = APIRouter(prefix="/api/staff/tournaments")
 DB = Annotated[Session, Depends(get_session)]
@@ -18,16 +19,16 @@ Admin = Annotated[User, Depends(require_admin)]
 ROUND = "/{tournament_id}/rounds/{round_id}"
 
 
-@router.put(ROUND + "/pairings")
-def replace_bracket_round_pairings(tournament_id: int, round_id: int, payload: PairingsWrite, session: DB, admin: Admin):
+@router.put(ROUND + "/pairings", response_model=None)
+def replace_bracket_round_pairings(tournament_id: int, round_id: int, payload: PairingsWrite, session: DB, admin: Admin) -> BracketView:
     return round_changes.replace_round_pairings(session, tournament_id, round_id, payload, admin)
 
 
-@router.post(ROUND + "/publish")
-def publish_bracket_round(tournament_id: int, round_id: int, payload: RoundPublication, session: DB, admin: Admin):
+@router.post(ROUND + "/publish", response_model=None)
+def publish_bracket_round(tournament_id: int, round_id: int, payload: RoundPublication, session: DB, admin: Admin) -> BracketView:
     return round_changes.publish_round(session, tournament_id, round_id, payload, admin)
 
 
-@router.post(ROUND + "/close")
-def close_bracket_round(tournament_id: int, round_id: int, payload: RevisionedWrite, session: DB, admin: Admin):
+@router.post(ROUND + "/close", response_model=None)
+def close_bracket_round(tournament_id: int, round_id: int, payload: RevisionedWrite, session: DB, admin: Admin) -> BracketView:
     return round_changes.close_round(session, tournament_id, round_id, payload, admin)

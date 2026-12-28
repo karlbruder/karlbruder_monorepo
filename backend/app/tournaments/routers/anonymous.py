@@ -20,13 +20,12 @@ from app.tournaments.configuration.schemas.tournaments import (
     TournamentRead,
     additional_document_read,
 )
-from app.tournaments.registrations.services.registration_acceptances import load_current_policy_versions
 from app.tournaments.configuration.services.catalog import (
     list_visible_tournaments,
-    build_tournament_read,
-    load_visible_tournament,
+    read_visible_tournament,
 )
 from app.tournaments.offerings.services.tournament_products import list_tournament_products
+from app.tournaments.schemas import SignedDownloadRecord
 
 router = APIRouter(prefix="/api")
 
@@ -62,11 +61,7 @@ def get_tournament(
     user: Annotated[User | AnonymousUser, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_session)],
 ) -> TournamentRead:
-    tournament = load_visible_tournament(session, tournament_id, user)
-    versions = load_current_policy_versions(
-        session, [tournament_id], public_only=isinstance(user, AnonymousUser)
-    )[tournament_id]
-    return build_tournament_read(tournament, versions)
+    return read_visible_tournament(session, tournament_id, user)
 
 
 @router.get("/tournaments/{tournament_id}/products", response_model=list[TournamentProductRead])
@@ -86,7 +81,7 @@ def get_current_policy_documents(
     tournament_id: int,
     user: Annotated[User | AnonymousUser, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_session)],
-):
+) -> dict[str | None, PolicyDocumentRead]:
     return {purpose: policy_document_read(document) for purpose, document in tournament_documents.list_current_policy_documents(session, tournament_id, user).items()}
 
 
@@ -98,7 +93,7 @@ def get_policy_document_download_url(
     user: Annotated[User | AnonymousUser, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
-):
+) -> SignedDownloadRecord:
     return tournament_documents.create_tournament_document_download(session, storage, tournament_id, purpose, document_id, user)
 
 
@@ -107,7 +102,7 @@ def get_additional_documents(
     tournament_id: int,
     user: AuthenticatedUser,
     session: Annotated[Session, Depends(get_session)],
-):
+) -> list[AdditionalDocumentRead]:
     return [
         additional_document_read(document)
         for document in tournament_documents.list_additional_documents(session, tournament_id, user)
@@ -121,7 +116,7 @@ def get_additional_document_download_url(
     user: AuthenticatedUser,
     session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
-):
+) -> SignedDownloadRecord:
     return tournament_documents.create_tournament_document_download(session, storage, tournament_id, None, version_id, user)
 
 
@@ -140,5 +135,5 @@ def get_public_tournament_document_download_url(
     document_id: int,
     session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
-):
+) -> SignedDownloadRecord:
     return tournament_documents.create_public_document_download(session, storage, document_id)

@@ -20,18 +20,24 @@ from app.tournaments.brackets.services.views import get_discipline_settings, bui
 from app.tournaments.configuration.services.bracket_settings import load_bracket_settings
 from app.tournaments.configuration.services.catalog import load_visible_tournament
 from app.tournaments.models import Tournament
+from app.tournaments.brackets.schemas.views import BracketView
+from app.tournaments.brackets.schemas.state import TIE_PHASES, BracketState
+from app.tournaments.configuration.schemas.bracket_settings import (
+    BracketSettingsRecord,
+    DisciplineOption,
+)
 
 
 @dataclass
 class BracketChange:
     session: Session
     tournament: Tournament
-    settings: dict
-    option: dict
+    settings: BracketSettingsRecord
+    option: DisciplineOption
     actor: str
     # None until the first change creates the bracket.
     row: Bracket | None
-    state: dict
+    state: BracketState
 
 
 # A change may return work that needs the saved bracket rows.
@@ -47,7 +53,7 @@ def apply_bracket_change(
     apply: Apply,
     *,
     correction: bool = False,
-) -> dict:
+) -> BracketView:
     """Apply a change and return the staff projection.
 
     Corrections stay allowed after the tournament or bracket is finished.
@@ -70,7 +76,7 @@ def apply_bracket_change(
     row, state = load_bracket_state(session, tournament, discipline, points)
     if revision != (row.revision if row else 0):
         raise BracketError("The data changed. Refresh the page before trying again.")
-    for phase in ("qualification_ties", "final_ties", "tag_ties"):
+    for phase in TIE_PHASES:
         state.setdefault(phase, [])
     try:
         if state["completed"] and not correction:

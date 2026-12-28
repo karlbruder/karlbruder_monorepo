@@ -18,9 +18,13 @@ from app.tournaments.brackets.services.roster.registrations import (
     load_competitor_registration_rows,
     build_competitor_entries_from_registrations,
 )
+from app.tournaments.brackets.schemas.state import BracketState, CompetitorId
+from app.tournaments.brackets.schemas.views import BracketView
+from app.tournaments.brackets.schemas.competitors import CompetitorEntry
+from app.tournaments.configuration.schemas.bracket_settings import DisciplineOption
 
 
-def _add_competitor_entries(change: BracketChange, entries):
+def _add_competitor_entries(change: BracketChange, entries: list[CompetitorEntry]) -> None:
     try:
         additions = build_new_competitors(
             change.state["participants"], entries, change.option["competitor_capacity"]
@@ -31,9 +35,13 @@ def _add_competitor_entries(change: BracketChange, entries):
 
 
 def create_single_competitor(
-    session: Session, tournament_id: int, discipline: str, payload: CompetitorCreate, admin: User
-):
-    entries = [(None, payload.name, payload.club, payload.experience)]
+    session: Session,
+    tournament_id: int,
+    discipline: str,
+    payload: CompetitorCreate,
+    admin: User,
+) -> BracketView:
+    entries: list[CompetitorEntry] = [(None, payload.name, payload.club, payload.experience)]
     return apply_bracket_change(
         session, tournament_id, discipline, admin, payload.revision,
         lambda change: _add_competitor_entries(change, entries),
@@ -41,9 +49,13 @@ def create_single_competitor(
 
 
 def create_competitor_batch(
-    session: Session, tournament_id: int, discipline: str, payload: CompetitorBatchCreate, admin: User
-):
-    entries = [(None, item.name, item.club, item.experience) for item in payload.competitors]
+    session: Session,
+    tournament_id: int,
+    discipline: str,
+    payload: CompetitorBatchCreate,
+    admin: User,
+) -> BracketView:
+    entries: list[CompetitorEntry] = [(None, item.name, item.club, item.experience) for item in payload.competitors]
     return apply_bracket_change(
         session, tournament_id, discipline, admin, payload.revision,
         lambda change: _add_competitor_entries(change, entries),
@@ -56,8 +68,8 @@ def import_registered_competitors(
     discipline: str,
     payload: CompetitorRegistrationImport,
     admin: User,
-):
-    def apply_registration_import(change: BracketChange):
+) -> BracketView:
+    def apply_registration_import(change: BracketChange) -> None:
         if not payload.pass_ids or not payload.registration_ids:
             fail("Select the passes and registrations to import.")
         registrations = load_competitor_registration_rows(
@@ -73,17 +85,26 @@ def import_registered_competitors(
 
 
 def update_competitor_attendance(
-    session: Session, tournament_id: int, competitor_id: int, payload: CompetitorUpdate, admin: User
-):
+    session: Session,
+    tournament_id: int,
+    competitor_id: int,
+    payload: CompetitorUpdate,
+    admin: User,
+) -> BracketView:
     discipline = find_competitor_discipline(session, tournament_id, competitor_id)
 
-    def apply_attendance_update(change: BracketChange):
+    def apply_attendance_update(change: BracketChange) -> None:
         _apply_attendance_change(change.state, competitor_id, payload.active, change.option)
 
     return apply_bracket_change(session, tournament_id, discipline, admin, payload.revision, apply_attendance_update)
 
 
-def _apply_attendance_change(state, competitor_id, active, option):
+def _apply_attendance_change(
+    state: BracketState,
+    competitor_id: CompetitorId,
+    active: bool,
+    option: DisciplineOption,
+) -> None:
     if state["finals"] or state["qualification_ties"]:
         fail("Attendance cannot change after tie-breaks have been generated.")
     if state["qualification"] and not state["qualification"][-1]["closed"]:

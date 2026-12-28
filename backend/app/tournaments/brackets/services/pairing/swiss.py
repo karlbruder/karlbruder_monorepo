@@ -14,54 +14,81 @@ import networkx as nx
 
 from app.tournaments.brackets.exceptions import AuthorizationRequired, PairingError
 from app.tournaments.brackets.services.club_names import normalize_club_name, are_club_names_similar
+from app.tournaments.brackets.schemas.state import (
+    CompetitorId,
+    PairingAuditRecord,
+    PairingRoundRecord,
+    Participant,
+    StandingRow,
+)
+from collections.abc import Iterable, Mapping, Sequence
+from app.tournaments.brackets.services.pairing.types import (
+    PairingContext,
+    PairingCost,
+    PairingCosts,
+    PairingEdge,
+    PairingPlan,
+)
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from scipy.optimize import OptimizeResult
 
 VERSION = "swiss-blossom-lookahead-v5"
 BYE = "__bye__"
 
 
-def build_competitor_sort_key(value):
+def build_competitor_sort_key(value: CompetitorId) -> tuple[int, int | str]:
     """Keep integer competitor IDs ordered ahead of the bye sentinel."""
     if value == BYE:
         return (1, 0)
     return (0, value)
 
 
-def sort_competitor_vertices(vertices):
+def sort_competitor_vertices(vertices: Iterable[CompetitorId]) -> list[CompetitorId]:
     return sorted(vertices, key=build_competitor_sort_key)
 
 
-def sort_pairing_edges(edges):
+def sort_pairing_edges(edges: Iterable[PairingEdge]) -> list[PairingEdge]:
     return sorted(edges, key=lambda pair: (build_competitor_sort_key(pair[0]), build_competitor_sort_key(pair[1])))
 
 
-def calculate_experience_difference(a, b):
+def calculate_experience_difference(a: int | None, b: int | None) -> int:
     """Unknown practice years do not create an artificial experience penalty."""
-    if (
-        all(isinstance(value, int) and not isinstance(value, bool) for value in (a, b))
-        and 0 <= a <= 100
-        and 0 <= b <= 100
-    ):
-        return abs(a - b)
-    return 0
+    known = [
+        value
+        for value in (a, b)
+        if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 100
+    ]
+    return abs(known[0] - known[1]) if len(known) == 2 else 0
 
 
-def build_pairing_edge(a, b):
-    return tuple(sort_competitor_vertices((a, b)))
+def build_pairing_edge(a: CompetitorId, b: CompetitorId) -> PairingEdge:
+    first, second = sort_competitor_vertices((a, b))
+    return first, second
 
 
-def encode_round_pairings(pairs, bye=None):
+def encode_round_pairings(
+    pairs: Iterable[Sequence[CompetitorId]],
+    bye: CompetitorId | None = None,
+) -> list[PairingEdge]:
     return sort_pairing_edges(
         [build_pairing_edge(a, b) for a, b in pairs] + ([build_pairing_edge(bye, BYE)] if bye is not None else [])
     )
 
 
-def decode_round_pairings(round_edges):
+def decode_round_pairings(round_edges: list[PairingEdge]) -> PairingRoundRecord:
     pairs = [list(e) for e in round_edges if BYE not in e]
     bye = next((b if a == BYE else a for a, b in round_edges if BYE in (a, b)), None)
     return {"pairs": pairs, "bye": bye}
 
 
-def calculate_seeded_random_cost(seed, a, b, salt="current"):
+def calculate_seeded_random_cost(
+    seed: str,
+    a: CompetitorId,
+    b: CompetitorId,
+    salt: str = "current",
+) -> int:
     return (
         int.from_bytes(sha256(f"{seed}:{salt}:{a}:{b}".encode()).digest()[:4], "big")
         % 1024
@@ -69,14 +96,21 @@ def calculate_seeded_random_cost(seed, a, b, salt="current"):
 
 
 def build_pairing_context(
-    players, rows, history, remaining, first, seed, *, avoid_club_opponents=False
-):
+    players: list[Participant],
+    rows: list[StandingRow],
+    history: Mapping[frozenset[CompetitorId], int],
+    remaining: int,
+    first: bool,
+    seed: str,
+    *,
+    avoid_club_opponents: bool = False,
+) -> PairingContext:
     ids = sort_competitor_vertices(p["id"] for p in players)
     if BYE in ids or len(ids) != len(set(ids)) or len(ids) < 2:
         raise PairingError("The athlete list is invalid for pairing.")
     ranks = {r["id"]: i for i, r in enumerate(r for r in rows if r["id"] in ids)}
     stats = {r["id"]: r for r in rows}
-    values = (
+    experience: dict[CompetitorId, int | None] = (
         {
             p["id"]: p.get("experience")
             if p.get("experience_known", p.get("experience") not in (None, 0))
@@ -84,8 +118,9 @@ def build_pairing_context(
             for p in players
         }
         if first
-        else {i: stats[i]["units"] for i in ids}
+        else {}
     )
+    units = {i: stats[i]["units"] for i in ids}
     vertices = ids + ([BYE] if len(ids) % 2 else [])
     deficits = {i: 0 for i in ids}
     byes = {i: stats[i]["byes"] for i in ids}
@@ -95,7 +130,7 @@ def build_pairing_context(
         if len(e) == 2 and all(i in ids for i in e)
     }
     clubs = {p["id"]: normalize_club_name(p.get("club")) for p in players} if first else {}
-    club_conflicts = (
+    club_conflicts: set[PairingEdge] = (
         {
             (a, b)
             for a, b in combinations(ids, 2)
@@ -105,13 +140,13 @@ def build_pairing_context(
         if first
         else set()
     )
-    costs = {}
+    costs: PairingCosts = {}
     for a, b in combinations(sort_competitor_vertices(vertices), 2):
         club_cost = (int((a, b) in club_conflicts),) if first else ()
         # Avoid using an unknown year as a cost-free substitute for a known
         # opponent. Compare known experience whenever club eligibility allows.
         mixed_experience = (
-            (int((values.get(a) is None) != (values.get(b) is None)),)
+            (int((experience.get(a) is None) != (experience.get(b) is None)),)
             if first and BYE not in (a, b)
             else ((0,) if first else ())
         )
@@ -139,9 +174,9 @@ def build_pairing_context(
                 0,
                 *club_cost,
                 *mixed_experience,
-                calculate_experience_difference(values[a], values[b])
+                calculate_experience_difference(experience[a], experience[b])
                 if first
-                else abs(values[a] - values[b]),
+                else abs(units[a] - units[b]),
                 0 if first else abs(ranks[a] - ranks[b]),
                 abs(stats[a]["first_bloods"] - stats[b]["first_bloods"]),
                 calculate_seeded_random_cost(seed, a, b),
@@ -160,13 +195,13 @@ def build_pairing_context(
     }
 
 
-def calculate_total_pairing_cost(pairs, costs):
+def calculate_total_pairing_cost(pairs: Iterable[PairingEdge], costs: PairingCosts) -> PairingCost:
     return tuple(
         sum(costs[e][k] for e in pairs) for k in range(len(next(iter(costs.values()))))
     )
 
 
-def convert_costs_to_integer_weights(costs, m):
+def convert_costs_to_integer_weights(costs: PairingCosts, m: int) -> list[int]:
     """Global lexicographic weights, not merely per-edge priorities."""
     maxima = [
         max(v[k] for v in costs.values())
@@ -180,7 +215,10 @@ def convert_costs_to_integer_weights(costs, m):
     return weights
 
 
-def find_minimum_cost_matching(vertices, costs):
+def find_minimum_cost_matching(
+    vertices: list[CompetitorId],
+    costs: PairingCosts,
+) -> list[PairingEdge] | None:
     if not costs:
         return None
     weights = convert_costs_to_integer_weights(costs, len(vertices) // 2)
@@ -198,8 +236,14 @@ def find_minimum_cost_matching(vertices, costs):
 
 
 def filter_eligible_pairing_edges(
-    ctx, strict, deficits=None, remaining=None, used=None, *, first_round=True
-):
+    ctx: PairingContext,
+    strict: bool,
+    deficits: dict[CompetitorId, int] | None = None,
+    remaining: int | None = None,
+    used: set[PairingEdge] | None = None,
+    *,
+    first_round: bool = True,
+) -> PairingCosts:
     deficits = ctx["deficits"] if deficits is None else deficits
     remaining = ctx["remaining"] if remaining is None else remaining
     used = set(ctx["previous"]) if used is None else used
@@ -211,7 +255,7 @@ def filter_eligible_pairing_edges(
     }
 
 
-def is_round_pairing_valid(ctx, edges, strict):
+def is_round_pairing_valid(ctx: PairingContext, edges: list[PairingEdge], strict: bool) -> bool:
     actual = [i for e in edges for i in e]
     if sort_competitor_vertices(actual) != ctx["vertices"] or any(
         e not in ctx["costs"] for e in edges
@@ -221,11 +265,11 @@ def is_round_pairing_valid(ctx, edges, strict):
     return all(e in allowed for e in edges)
 
 
-def is_round_plan_valid(ctx, plan, strict=True):
+def is_round_plan_valid(ctx: PairingContext, plan: PairingPlan | None, strict: bool = True) -> bool:
     if plan is None or len(plan) != ctx["remaining"]:
         return False
     used = set(ctx["previous"])
-    counts = Counter()
+    counts: Counter[CompetitorId] = Counter()
     for round_index, pairs in enumerate(plan):
         if sort_competitor_vertices(i for e in pairs for i in e) != ctx["vertices"]:
             return False
@@ -241,7 +285,10 @@ def is_round_plan_valid(ctx, plan, strict=True):
     return all(counts[i] >= d for i, d in ctx["deficits"].items())
 
 
-def load_valid_reserve_plan(ctx, reserve):
+def load_valid_reserve_plan(
+    ctx: PairingContext,
+    reserve: list[PairingRoundRecord] | None,
+) -> PairingPlan | None:
     if not reserve:
         return None
     try:
@@ -251,7 +298,10 @@ def load_valid_reserve_plan(ctx, reserve):
     return plan if is_round_plan_valid(ctx, plan) else None
 
 
-def build_round_robin_circle_plan(ctx, first=None):
+def build_round_robin_circle_plan(
+    ctx: PairingContext,
+    first: list[PairingEdge] | None = None,
+) -> PairingPlan | None:
     """Constructive 1-factorization of a complete graph (dummy for odd N)."""
     if ctx["previous"] or ctx["remaining"] > len(ctx["vertices"]) - 1:
         return None
@@ -272,7 +322,12 @@ def build_round_robin_circle_plan(ctx, first=None):
     return plan if is_round_plan_valid(ctx, plan) else None
 
 
-def find_round_plan_greedily(ctx, first, strict, attempts=3):
+def find_round_plan_greedily(
+    ctx: PairingContext,
+    first: list[PairingEdge] | None,
+    strict: bool,
+    attempts: int = 3,
+) -> PairingPlan | None:
     """Try cheap matching completions; every returned certificate is validated."""
     for attempt in range(attempts):
         plan = [first] if first is not None else []
@@ -280,7 +335,7 @@ def find_round_plan_greedily(ctx, first, strict, attempts=3):
         deficits = ctx["deficits"].copy()
         byes = ctx["byes"].copy()
 
-        def record_round_pairs_as_used(pairs):
+        def record_round_pairs_as_used(pairs: list[PairingEdge]) -> None:
             for e in pairs:
                 if BYE in e:
                     byes[e[1] if e[0] == BYE else e[0]] += 1
@@ -296,7 +351,7 @@ def find_round_plan_greedily(ctx, first, strict, attempts=3):
             allowed = filter_eligible_pairing_edges(
                 ctx, strict, deficits, remaining, used, first_round=not plan
             )
-            costs = {}
+            costs: PairingCosts = {}
             for a, b in allowed:
                 i = b if a == BYE else a
                 costs[a, b] = (
@@ -326,7 +381,7 @@ def find_round_plan_greedily(ctx, first, strict, attempts=3):
     return None
 
 
-def is_strict_pairing_impossible(ctx):
+def is_strict_pairing_impossible(ctx: PairingContext) -> bool:
     r = ctx["remaining"]
     allowed = [e for e in ctx["costs"] if BYE not in e and e not in ctx["previous"]]
     degree = Counter(i for e in allowed for i in e)
@@ -335,7 +390,13 @@ def is_strict_pairing_impossible(ctx):
     ) < r * (len(ctx["ids"]) // 2)
 
 
-def solve_round_plan_with_milp(ctx, first=None, limit=3.0, optimize=False, fallback=None):
+def solve_round_plan_with_milp(
+    ctx: PairingContext,
+    first: list[PairingEdge] | None = None,
+    limit: float = 3.0,
+    optimize: bool = False,
+    fallback: PairingPlan | None = None,
+) -> tuple[PairingPlan | None, str]:
     """Binary feasibility/optimization model using HiGHS MILP.
 
     Optimize current-round criteria in separate integer-valued stages so
@@ -358,13 +419,13 @@ def solve_round_plan_with_milp(ctx, first=None, limit=3.0, optimize=False, fallb
     indices = {v: k for k, v in enumerate(variables)}
     # One assignment per vertex/round, at most one actual confrontation per pair,
     # and enough actual confrontations for every athlete over the horizon.
-    rows = []
-    cols = []
-    vals = []
-    lows = []
-    highs = []
+    rows: list[int] = []
+    cols: list[int] = []
+    vals: list[int] = []
+    lows: list[float] = []
+    highs: list[float] = []
 
-    def add_linear_constraint(entries, lo, hi):
+    def add_linear_constraint(entries: Iterable[tuple[int, int]], lo: float, hi: float) -> None:
         row = len(lows)
         for j, v in entries:
             rows.append(row)
@@ -401,10 +462,10 @@ def solve_round_plan_with_milp(ctx, first=None, limit=3.0, optimize=False, fallb
             low[indices[0, e]] = high[indices[0, e]] = int(e in first)
     best = fallback if is_round_plan_valid(ctx, fallback) else None
 
-    def extract_round_plan_from_solution(result):
+    def extract_round_plan_from_solution(result: "OptimizeResult") -> PairingPlan | None:
         if result.x is None:
             return None
-        plan = [[] for _ in range(rcount)]
+        plan: PairingPlan = [[] for _ in range(rcount)]
         for (r, e), value in zip(variables, result.x):
             if value > 0.5:
                 plan[r].append(e)
@@ -454,6 +515,7 @@ def solve_round_plan_with_milp(ctx, first=None, limit=3.0, optimize=False, fallb
                 best,
                 "infeasible" if result.status == 2 and best is None else "limit",
             )
+        assert stage is not None
         optimum = calculate_total_pairing_cost(found[0], ctx["costs"])[stage]
         add_linear_constraint(
             (
@@ -467,7 +529,12 @@ def solve_round_plan_with_milp(ctx, first=None, limit=3.0, optimize=False, fallb
     return best, "optimal" if best is not None else "limit"
 
 
-def choose_round_pairing(ctx, reserve=None, allow_rematches=False, manual=None):
+def choose_round_pairing(
+    ctx: PairingContext,
+    reserve: list[PairingRoundRecord] | None = None,
+    allow_rematches: bool = False,
+    manual: list[PairingEdge] | None = None,
+) -> tuple[list[PairingEdge], PairingPlan, str, bool]:
     """Return current matching, its certificate, and honest optimization status."""
     if ctx["remaining"] < 1:
         raise PairingError("No qualification rounds remain.")
@@ -480,7 +547,7 @@ def choose_round_pairing(ctx, reserve=None, allow_rematches=False, manual=None):
     current = manual if manual is not None else find_minimum_cost_matching(ctx["vertices"], strict_costs)
     strict_possible = not is_strict_pairing_impossible(ctx)
     if current is not None and is_round_pairing_valid(ctx, current, True) and strict_possible:
-        certificate = None
+        certificate: PairingPlan | None = None
         if old and current in old:
             certificate = [current] + [r for r in old if r != current]
         if not is_round_plan_valid(ctx, certificate):
@@ -539,7 +606,14 @@ def choose_round_pairing(ctx, reserve=None, allow_rematches=False, manual=None):
     )
 
 
-def build_pairing_audit(ctx, current, method, strict, actor, authorized):
+def build_pairing_audit(
+    ctx: PairingContext,
+    current: list[PairingEdge],
+    method: str,
+    strict: bool,
+    actor: str | None,
+    authorized: bool,
+) -> PairingAuditRecord:
     import scipy
 
     return {

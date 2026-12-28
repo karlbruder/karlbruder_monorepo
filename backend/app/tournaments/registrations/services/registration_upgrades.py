@@ -21,6 +21,7 @@ from app.tournaments.configuration.services.catalog import load_visible_tourname
 from app.tournaments.registrations.services.tournament_registrations import (
     require_registration_eligibility,
 )
+from app.tournaments.registrations.schemas import UpgradeExecutionRecord, UpgradeRequestQueueRecord, UpgradeTargetRecord
 
 
 def _require_admin(actor: User) -> None:
@@ -28,13 +29,15 @@ def _require_admin(actor: User) -> None:
         raise AdminAccessRequiredException()
 
 
-def _lock_tournament_and_registration_for_upgrade(session: Session, tournament_id: int, number: str):
+def _lock_tournament_and_registration_for_upgrade(
+    session: Session, tournament_id: int, number: str
+) -> tuple[Tournament, TournamentRegistration]:
     tournament = session.scalar(select(Tournament).where(Tournament.id == tournament_id).with_for_update())
     registration = session.scalar(select(TournamentRegistration).where(
         TournamentRegistration.tournament_id == tournament_id,
         TournamentRegistration.registration_number == number,
     ).with_for_update(of=TournamentRegistration).execution_options(populate_existing=True)) if tournament else None
-    if registration is None:
+    if tournament is None or registration is None:
         raise RegistrationResourceNotFoundError("Registration not found")
     return tournament, registration
 
@@ -44,7 +47,9 @@ def _count_registration_upgrades(session: Session, registration_id: int) -> int:
         RegistrationUpgradeEvent.registration_id == registration_id)) or 0
 
 
-def _load_upgrade_target_offering(session: Session, registration: TournamentRegistration, target_id: int):
+def _load_upgrade_target_offering(
+    session: Session, registration: TournamentRegistration, target_id: int
+) -> tuple[TournamentProduct, Product, Price]:
     offering = session.scalar(select(TournamentProduct).where(
         TournamentProduct.id == target_id, TournamentProduct.tournament_id == registration.tournament_id))
     source = session.get(TournamentProduct, registration.tournament_product_id)
@@ -52,17 +57,23 @@ def _load_upgrade_target_offering(session: Session, registration: TournamentRegi
         raise RegistrationConflictError("Upgrade transition is not permitted")
     product = session.scalar(select(Product).where(Product.id == offering.product_id).with_for_update())
     price = catalog.find_active_price(session, product.id) if product and product.is_active else None
-    if price is None:
+    if product is None or price is None:
         raise RegistrationConflictError("Target offering is unavailable")
     last_event = session.scalar(select(RegistrationUpgradeEvent).where(
         RegistrationUpgradeEvent.registration_id == registration.id).order_by(RegistrationUpgradeEvent.id.desc()).limit(1))
-    source_price = last_event.price_amount if last_event else registration.order_item.unit_amount
+    if last_event:
+        source_price = last_event.price_amount
+    else:
+        assert registration.order_item is not None
+        source_price = registration.order_item.unit_amount
     if price.amount < source_price or (source.consumes_capacity and price.amount == source_price):
         raise RegistrationConflictError("Upgrade transition is not permitted")
     return offering, product, price
 
 
-def create_upgrade_request(session: Session, actor: User, tournament_id: int, number: str, target_id: int, expected_version: int):
+def create_upgrade_request(
+    session: Session, actor: User, tournament_id: int, number: str, target_id: int, expected_version: int
+) -> RegistrationUpgradeRequest:
     try:
         load_visible_tournament(session, tournament_id, actor)
         _, registration = _lock_tournament_and_registration_for_upgrade(session, tournament_id, number)
@@ -97,7 +108,7 @@ def create_upgrade_request(session: Session, actor: User, tournament_id: int, nu
 
 def execute_registration_upgrade(session: Session, actor: User, tournament_id: int, number: str, *, target_id: int,
                     expected_version: int, mode: str, request_id: int | None, requirements_checked: bool,
-                    expected_price_amount: Decimal | None, expected_received: Decimal | None):
+                    expected_price_amount: Decimal | None, expected_received: Decimal | None) -> UpgradeExecutionRecord:
     _require_admin(actor)
     try:
         tournament, registration = _lock_tournament_and_registration_for_upgrade(session, tournament_id, number)
@@ -107,7 +118,7 @@ def execute_registration_upgrade(session: Session, actor: User, tournament_id: i
         if not requirements_checked:
             raise RegistrationConflictError("Eligibility confirmation is required")
         require_registration_eligibility(session, tournament, registration)
-        source = session.get(TournamentProduct, registration.tournament_product_id)
+        source = session.get_one(TournamentProduct, registration.tournament_product_id)
         from app.tournaments.offerings.services.discipline_configuration import load_offering_disciplines
         from app.tournaments.registrations.services.discipline_entries import (
             create_discipline_entries,
@@ -131,6 +142,7 @@ def execute_registration_upgrade(session: Session, actor: User, tournament_id: i
                 raise RegistrationConflictError("Upgrade request is stale or unavailable")
         elif mode != "complimentary" or request_id is not None:
             raise RegistrationConflictError("Invalid upgrade mode")
+        assert registration.order_item is not None
         receipts = session.scalar(select(func.coalesce(func.sum(Payment.amount_received), 0)).where(
             Payment.order_id == registration.order_item.order_id)) or Decimal("0.00")
         previous_discount = session.scalar(select(func.coalesce(func.sum(RegistrationUpgradeEvent.discount_increment), 0)).where(
@@ -151,7 +163,7 @@ def execute_registration_upgrade(session: Session, actor: User, tournament_id: i
         if request:
             request.status = "completed"
         session.flush()
-        result = {"version": expected_version + 1, "price_amount": price.amount, "received": receipts,
+        result: UpgradeExecutionRecord = {"version": expected_version + 1, "price_amount": price.amount, "received": receipts,
                   "previous_discount": previous_discount, "discount_increment": increment,
                   "total_discount": previous_discount + increment}
         session.commit()
@@ -161,7 +173,9 @@ def execute_registration_upgrade(session: Session, actor: User, tournament_id: i
         raise
 
 
-def list_upgrade_requests(session: Session, actor: User, tournament_id: int, number: str):
+def list_upgrade_requests(
+    session: Session, actor: User, tournament_id: int, number: str
+) -> list[RegistrationUpgradeRequest]:
     load_visible_tournament(session, tournament_id, actor)
     registration = session.scalar(select(TournamentRegistration).where(
         TournamentRegistration.tournament_id == tournament_id,
@@ -172,7 +186,9 @@ def list_upgrade_requests(session: Session, actor: User, tournament_id: int, num
         RegistrationUpgradeRequest.registration_id == registration.id).order_by(RegistrationUpgradeRequest.id)))
 
 
-def list_upgrade_target_offerings(session: Session, actor: User, tournament_id: int, number: str):
+def list_upgrade_target_offerings(
+    session: Session, actor: User, tournament_id: int, number: str
+) -> list[UpgradeTargetRecord]:
     load_visible_tournament(session, tournament_id, actor)
     registration = session.scalar(select(TournamentRegistration).where(
         TournamentRegistration.tournament_id == tournament_id,
@@ -181,10 +197,14 @@ def list_upgrade_target_offerings(session: Session, actor: User, tournament_id: 
         raise RegistrationResourceNotFoundError("Registration not found")
     if registration.registration_status != "confirmed":
         return []
-    source = session.get(TournamentProduct, registration.tournament_product_id)
+    source = session.get_one(TournamentProduct, registration.tournament_product_id)
     last_event = session.scalar(select(RegistrationUpgradeEvent).where(
         RegistrationUpgradeEvent.registration_id == registration.id).order_by(RegistrationUpgradeEvent.id.desc()).limit(1))
-    source_price = last_event.price_amount if last_event else registration.order_item.unit_amount
+    if last_event:
+        source_price = last_event.price_amount
+    else:
+        assert registration.order_item is not None
+        source_price = registration.order_item.unit_amount
     latest_price = (select(Price.id).where(Price.product_id == Product.id, Price.is_active.is_(True))
                     .order_by(Price.id.desc()).limit(1).correlate(Product).scalar_subquery())
     rows = session.execute(select(TournamentProduct, Product, Price)
@@ -199,7 +219,9 @@ def list_upgrade_target_offerings(session: Session, actor: User, tournament_id: 
              "price_id": price.id, "amount": price.amount} for offering, product, price in rows]
 
 
-def list_pending_upgrade_requests(session: Session, actor: User, *, offset: int = 0, limit: int = 50):
+def list_pending_upgrade_requests(
+    session: Session, actor: User, *, offset: int = 0, limit: int = 50
+) -> UpgradeRequestQueueRecord:
     """List actionable requests across tournaments without exposing registration details."""
     _require_admin(actor)
     version = select(func.count(RegistrationUpgradeEvent.id)).where(

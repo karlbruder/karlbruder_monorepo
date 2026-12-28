@@ -22,6 +22,7 @@ from pydantic import (
 from app.tournaments.configuration.schemas.bracket_settings import BracketSettings
 from app.tournaments.configuration.services.slugs import TOURNAMENT_SLUG_PATTERN
 from app.tournaments.offerings.schemas import OfferingProductDraft
+from typing import TypedDict
 
 
 class TournamentCreate(BaseModel):
@@ -270,6 +271,11 @@ def policy_document_read(document) -> PolicyDocumentRead:
     )
 
 
+def tournament_document_read(version) -> PolicyDocumentRead | AdditionalDocumentRead:
+    """Policy documents have a purpose. Additional documents do not."""
+    return policy_document_read(version) if version.document.purpose else additional_document_read(version)
+
+
 class PublicDocumentRead(BaseModel):
     """A document staff made public. Carries no registration or payment data."""
 
@@ -288,3 +294,12 @@ class PublicDocumentList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class CoverFileRecord(TypedDict):
+    original_file_name: str
+    content_type: str | None
+
+
+class CoverUrlRecord(TypedDict):
+    url: str | None

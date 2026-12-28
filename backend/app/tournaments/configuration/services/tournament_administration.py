@@ -41,6 +41,7 @@ from app.tournaments.payments.services.tournament_payment_settings import (
     create_tournament_payment_settings,
 )
 from app.tournaments.configuration.services.slugs import resolve_tournament_slug
+from app.tournaments.configuration.schemas.bracket_settings import BracketSettings, BracketSettingsRecord
 
 
 def _require_admin(actor: User) -> None:
@@ -254,9 +255,9 @@ def _apply_tournament_disciplines(session: Session, tournament: Tournament, payl
     if settings is None:
         if "bracket_settings" in payload.model_fields_set:
             raise RegistrationConflictError("Select at least one discipline.")
-        values = load_bracket_settings(session, tournament)
+        values: BracketSettingsRecord | BracketSettings | None = load_bracket_settings(session, tournament)
     else:
-        values = settings.model_dump(exclude_unset=True)
+        values = settings
     if not values:
         raise RegistrationConflictError("Select at least one discipline.")
     replace_bracket_settings(session, tournament, values)

@@ -23,9 +23,15 @@ from app.tournaments.exceptions import RegistrationConflictError, RegistrationRe
 from app.tournaments.models import Tournament
 from app.tournaments.payments.models import PaymentProofPayment, PaymentProofReview
 from app.tournaments.registrations.models import TournamentRegistration, TournamentRegistrationDocument
-from app.tournaments.payments.schemas import StaffRegistrationRefundQueue, StaffRegistrationRefundRead
+from app.tournaments.payments.schemas import (
+    StaffRegistrationRefundQueue,
+    StaffRegistrationRefundRead,
+    RegistrationRefundCollectionRead,
+    RegistrationRefundObligationRead,
+)
 from app.tournaments.configuration.services.tournament_local_dates import calculate_refund_due_date
 from app.tournaments.configuration.services.catalog import load_visible_tournament
+from typing import Literal
 
 
 logger = logging.getLogger(__name__)
@@ -70,6 +76,24 @@ def read_registration_refunds(
         .join(OrderItem, OrderItem.order_id == Payment.order_id)
         .where(OrderItem.id == registration.order_item_id).order_by(Refund.id)
     ))
+
+
+def read_registration_refund_summary(
+    session: Session, tournament_id: int, registration_number: str, user: User
+) -> RegistrationRefundCollectionRead:
+    refunds = read_registration_refunds(session, tournament_id, registration_number, user)
+    status: Literal["awaiting_refund", "completed"] | None = None
+    if any(refund.refund_status == "awaiting_refund" for refund in refunds):
+        status = "awaiting_refund"
+    elif refunds:
+        status = "completed"
+    return RegistrationRefundCollectionRead(
+        refund_status=status,
+        obligations=[
+            RegistrationRefundObligationRead.model_validate(refund, from_attributes=True)
+            for refund in refunds
+        ],
+    )
 
 
 def list_pending_registration_refunds(
@@ -180,7 +204,7 @@ def record_registration_refund_completion(
     try:
         # Lock in the same order as cancellation: tournament, registration, refund.
         _, registration = _lock_registration_for_refund(session, tournament_id, number, user)
-        refund = session.scalar(select(Refund).where(Refund.id == refund_id).with_for_update())
+        refund = session.scalars(select(Refund).where(Refund.id == refund_id).with_for_update()).one()
         if registration.registration_status != "cancelled" or refund.refund_status != "awaiting_refund":
             raise RegistrationConflictError("Refund is not awaiting completion")
         if completed_at.tzinfo is None or completed_at < refund.obligated_at or completed_at > datetime.now(UTC):
@@ -193,7 +217,7 @@ def record_registration_refund_completion(
     except (SQLAlchemyError, RegistrationConflictError, RegistrationResourceNotFoundError):
         session.rollback()
         raise
-    details = {"refund_id": refund_id}
+    details: dict[str, object] = {"refund_id": refund_id}
     if not application_base_url:
         logger.error("refund_notification", extra={**details, "delivery_result": "unavailable"})
         return "unavailable"

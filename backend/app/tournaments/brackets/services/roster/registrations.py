@@ -8,11 +8,48 @@ from app.tournaments.registrations.models import TournamentDisciplineEntry
 from app.tournaments.offerings.models.tournament_product import TournamentProduct
 from app.tournaments.registrations.models.tournament_registration import TournamentRegistration
 from app.tournaments.brackets.services.roster.competitors import calculate_practice_years_from_start
+from app.tournaments.configuration.services.catalog import load_visible_tournament
+from app.tournaments.brackets.schemas.competitors import (
+    CompetitorCandidate,
+    CompetitorEntry,
+    CompetitorRegistrationRow,
+)
+from sqlalchemy.orm import Session
+from app.tournaments.models import Tournament
+from app.auth.models import User
+
+def list_competitor_candidates(
+    session: Session,
+    tournament_id: int,
+    actor: User,
+    *,
+    discipline: str | None = None,
+) -> list[CompetitorCandidate]:
+    tournament = load_visible_tournament(session, tournament_id, actor)
+    rows = load_competitor_registration_rows(session, tournament, discipline=discipline)
+    # Registration rows hold more than staff need to pick a competitor.
+    return [
+        {
+            "id": row["id"],
+            "name": row["name"],
+            "club": row["club"],
+            "pass_id": row["pass_id"],
+            "pass_name": row["pass_name"],
+            "registration_status": row["registration_status"],
+            "source_tournament_id": row["source_tournament_id"],
+            "source_tournament_name": row["source_tournament_name"],
+        }
+        for row in rows
+    ]
 
 
 def load_competitor_registration_rows(
-    session, tournament, registration_ids=None, pass_ids=None, discipline=None
-):
+    session: Session,
+    tournament: Tournament,
+    registration_ids: list[int] | None = None,
+    pass_ids: list[int] | None = None,
+    discipline: str | None = None,
+) -> list[CompetitorRegistrationRow]:
     query = (
         select(TournamentRegistration, TournamentProduct.id, Product.name)
         .join(
@@ -66,7 +103,9 @@ def load_competitor_registration_rows(
     ]
 
 
-def build_competitor_entries_from_registrations(rows):
+def build_competitor_entries_from_registrations(
+    rows: list[CompetitorRegistrationRow],
+) -> list[CompetitorEntry]:
     return [
         (
             row["id"],

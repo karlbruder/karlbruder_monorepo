@@ -16,6 +16,7 @@ from app.tournaments.models import Tournament
 from app.tournaments.offerings.models import TournamentProductDiscipline
 from app.tournaments.registrations.models import TournamentDisciplineEntry
 from app.tournaments.configuration.schemas.bracket_settings import BracketSettings
+from app.tournaments.configuration.schemas.bracket_settings import BracketSettingsRecord
 
 DISCIPLINE_SLUGS = (
     "longsword",
@@ -39,7 +40,7 @@ def ensure_disciplines_exist(session: Session) -> dict[str, Discipline]:
     return existing
 
 
-def load_bracket_settings(session: Session, tournament: Tournament) -> dict | None:
+def load_bracket_settings(session: Session, tournament: Tournament) -> BracketSettingsRecord | None:
     disciplines = session.execute(
         select(TournamentDiscipline, Discipline.slug)
         .join(Discipline, Discipline.id == TournamentDiscipline.discipline_id)
@@ -49,6 +50,7 @@ def load_bracket_settings(session: Session, tournament: Tournament) -> dict | No
     if not disciplines:
         return None
     shared = tournament.bracket_settings
+    assert shared is not None
     first = disciplines[0][0].rules
     arenas = session.scalars(
         select(TournamentArena)
@@ -131,17 +133,17 @@ def reject_removing_started_discipline(
 
 
 def replace_bracket_settings(
-    session: Session, tournament: Tournament, settings: dict | BracketSettings | None
+    session: Session, tournament: Tournament, settings: BracketSettingsRecord | BracketSettings | None
 ) -> None:
     if settings is None:
         tournament.bracket_settings = None
-        existing = session.scalars(
+        configured = session.scalars(
             select(TournamentDiscipline).where(
                 TournamentDiscipline.tournament_id == tournament.id
             )
         ).all()
-        for row in existing:
-            reject_removing_started_discipline(session, row)
+        for configured_row in configured:
+            reject_removing_started_discipline(session, configured_row)
         session.execute(
             delete(TournamentArena).where(
                 TournamentArena.tournament_id == tournament.id
@@ -203,22 +205,22 @@ def replace_bracket_settings(
             "competitor_capacity", row.competitor_capacity if row else None
         )
         if row and capacity is not None:
-            occupied = session.scalar(
+            occupied = session.scalars(
                 select(func.count())
                 .select_from(TournamentDisciplineEntry)
                 .where(
                     TournamentDisciplineEntry.tournament_discipline_id == row.id,
                     TournamentDisciplineEntry.status == "confirmed",
                 )
-            )
-            active = session.scalar(
+            ).one()
+            active = session.scalars(
                 select(func.count(Competitor.id))
                 .join(Bracket, Bracket.id == Competitor.bracket_id)
                 .where(
                     Bracket.tournament_discipline_id == row.id,
                     Competitor.active.is_(True),
                 )
-            )
+            ).one()
             if capacity < active:
                 raise RegistrationConflictError(
                     "Capacity cannot be below the active roster"

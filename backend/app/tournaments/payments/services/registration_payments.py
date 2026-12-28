@@ -27,6 +27,10 @@ from app.tournaments.registrations.services.registration_documents import (
     validate_staged_payment_proof_storage_key,
 )
 from app.tournaments.configuration.services.catalog import load_visible_tournament
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.tournaments.payments.schemas import RegistrationPaymentInstructions
 
 _PAYMENT_PROOF_UPLOAD_STATUSES = frozenset({"awaiting_payment", "awaiting_payment_confirmation"})
 
@@ -170,7 +174,7 @@ def read_registration_payment_instructions(
     tournament_id: int,
     registration_number: str,
     user: User,
-):
+) -> "RegistrationPaymentInstructions":
     """Return payment instructions for the tournament registration owner only."""
 
     from app.tournaments.payments.schemas import (

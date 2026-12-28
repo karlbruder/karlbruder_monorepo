@@ -1,14 +1,12 @@
 """Registration, waitlist, upgrade and recipient routes requiring guild staff."""
 
 from typing import Annotated
-from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import require_admin
 from app.auth.models import User
-from app.auth.exceptions import AccountEmailReadError
 from app.core.db.session import get_session
 from app.tournaments.registrations.services import (
     registration_upgrades,
@@ -29,9 +27,22 @@ from app.tournaments.registrations.schemas import (
     UpgradeExecuteRead,
     WaitlistConfirmationRead,
 )
-from app.tournaments.registrations.services.messaging_recipients import list_messaging_recipients
+from app.tournaments.registrations.services.messaging_recipients import (
+    list_messaging_recipients_with_emails,
+)
 from app.tournaments.configuration.schemas.tournaments import TagRead, TagSelection
 from app.tournaments.configuration.services import tournament_tags
+from app.tournaments.configuration.models import TournamentTag
+from app.tournaments.registrations.schemas import (
+    MessagingRecipientEmailRecord,
+    RegistrationStatusRecord,
+    RegistrationSummaryRecord,
+    RegistrationTotalsRecord,
+    StaffRegistrationSummaryRecord,
+    UpgradeExecutionRecord,
+    UpgradeRequestQueueRecord,
+    WaitlistRecord,
+)
 
 router = APIRouter(prefix="/api/staff/tournaments")
 
@@ -42,7 +53,7 @@ def list_staff_pending_upgrade_requests(
     session: Annotated[Session, Depends(get_session)],
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
-):
+) -> UpgradeRequestQueueRecord:
     return registration_upgrades.list_pending_upgrade_requests(session, admin, offset=offset, limit=limit)
 
 
@@ -54,7 +65,7 @@ def list_staff_tournament_registrations(
     tournament_id: int,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-):
+) -> list[StaffRegistrationSummaryRecord]:
     return tournament_registrations.list_tournament_registrations_for_staff(session, tournament_id, admin)
 
 
@@ -63,7 +74,7 @@ def get_tournament_waitlist(
     tournament_id: int,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-):
+) -> WaitlistRecord:
     return waitlist.read_waitlist(session, tournament_id, admin)
 
 
@@ -77,7 +88,7 @@ def confirm_waitlist_registration(
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
     discipline_id: int | None = None,
-):
+) -> RegistrationStatusRecord:
     return waitlist.confirm_waitlist_registration(session, tournament_id, registration_number, admin, discipline_id)
 
 
@@ -87,7 +98,7 @@ def get_staff_registration_tags(
     number: str,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-):
+) -> list[TournamentTag]:
     return tournament_tags.read_or_replace_registration_tags(session, tournament_id, number, admin, staff=True)
 
 
@@ -98,24 +109,24 @@ def set_staff_registration_tags(
     payload: TagSelection,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-):
+) -> list[TournamentTag]:
     return tournament_tags.read_or_replace_registration_tags(session, tournament_id, number, admin, payload.tag_ids, staff=True)
 
 
 @router.get("/{tournament_id}/registration-totals", response_model=StaffRegistrationTotals)
-def get_registration_totals(tournament_id: int, admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)]):
+def get_registration_totals(tournament_id: int, admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)]) -> RegistrationTotalsRecord:
     return tournament_registrations.count_tournament_registrations(session, admin, tournament_id)
 
 
 @router.get("/{tournament_id}/registration-summary", response_model=RegistrationSummaryRead)
-def get_registration_summary(tournament_id: int, admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)]):
+def get_registration_summary(tournament_id: int, admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)]) -> RegistrationSummaryRecord:
     return read_tournament_registration_summary(session, admin, tournament_id)
 
 
 @router.post("/{tournament_id}/registrations/{registration_number}/upgrade", response_model=UpgradeExecuteRead)
 def upgrade_registration(tournament_id: int, registration_number: str, payload: UpgradeExecuteCreate,
                          admin: Annotated[User, Depends(require_admin)],
-                         session: Annotated[Session, Depends(get_session)]):
+                         session: Annotated[Session, Depends(get_session)]) -> UpgradeExecutionRecord:
     return registration_upgrades.execute_registration_upgrade(session, admin, tournament_id, registration_number,
         target_id=payload.target_offering_id, expected_version=payload.expected_version,
         mode=payload.mode, request_id=payload.request_id, requirements_checked=payload.requirements_checked,
@@ -128,14 +139,7 @@ def list_message_recipients(
     request: Request,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-):
-    rows = list_messaging_recipients(session, admin, tournament_id)
-    try:
-        emails = request.app.state.account_email_reader.read_emails(
-            [UUID(row["user_id"]) for row in rows]
-        )
-    except AccountEmailReadError as error:
-        raise HTTPException(status_code=503, detail="Account emails unavailable") from error
-    for row in rows:
-        row["email"] = emails.get(UUID(row["user_id"]))
-    return rows
+) -> list[MessagingRecipientEmailRecord]:
+    return list_messaging_recipients_with_emails(
+        session, admin, tournament_id, request.app.state.account_email_reader
+    )

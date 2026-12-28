@@ -31,10 +31,14 @@ from app.tournaments.configuration.schemas.tournaments import (
     StaffTournamentCreate,
     TournamentRead,
     additional_document_read,
+    tournament_document_read,
 )
 from app.tournaments.configuration.services.tournament_administration import (
     create_tournament_configuration,
 )
+from app.tournaments.configuration.models import TournamentTag
+from app.tournaments.schemas import UploadTicketRecord
+from app.tournaments.configuration.schemas.tournaments import CoverFileRecord
 
 router = APIRouter(prefix="/api/staff/tournaments")
 
@@ -106,7 +110,7 @@ def create_tournament_tag(
     payload: TagInput,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-):
+) -> TournamentTag:
     return tournament_tags.save_tournament_tag(
         session, tournament_id, admin, payload.name, payload.eligibility_description
     )
@@ -119,7 +123,7 @@ def update_tournament_tag(
     payload: TagInput,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-):
+) -> TournamentTag:
     return tournament_tags.save_tournament_tag(
         session, tournament_id, admin, payload.name, payload.eligibility_description, tag_id
     )
@@ -131,7 +135,7 @@ def delete_staff_tournament_tag(
     tag_id: int,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-):
+) -> Response:
     tournament_tags.delete_tournament_tag(session, tournament_id, tag_id, admin)
     return Response(status_code=204)
 
@@ -142,26 +146,21 @@ def create_tournament_cover_upload_url(
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
-):
+) -> UploadTicketRecord:
     return tournament_cover.create_tournament_cover_upload(session, storage, tournament_id, admin)
 
 
-@router.post("/{tournament_id}/cover", status_code=201)
+@router.post("/{tournament_id}/cover", status_code=201, response_model=None)
 def publish_tournament_cover(
     tournament_id: int,
     payload: PolicyDocumentPublish,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
-):
-    tournament = tournament_cover.publish_tournament_cover(
+) -> CoverFileRecord:
+    return tournament_cover.publish_tournament_cover(
         session, storage, tournament_id, admin, payload.storage_key, payload.original_file_name
     )
-    cover = tournament.cover_archive.file if tournament.cover_archive is not None else None
-    return {
-        "original_file_name": cover.original_file_name if cover is not None else payload.original_file_name,
-        "content_type": cover.content_type if cover is not None else None,
-    }
 
 
 @router.delete("/{tournament_id}/cover", status_code=204)
@@ -169,7 +168,7 @@ def remove_tournament_cover(
     tournament_id: int,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-):
+) -> Response:
     tournament_cover.remove_tournament_cover(session, tournament_id, admin)
     return Response(status_code=204)
 
@@ -181,7 +180,7 @@ def create_policy_document_upload_url(
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
-):
+) -> UploadTicketRecord:
     return tournament_documents.create_tournament_document_upload(session, storage, tournament_id, purpose, admin)
 
 
@@ -193,7 +192,7 @@ def publish_policy_document(
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
-):
+) -> PolicyDocumentRead:
     document = tournament_documents.publish_tournament_document_version(session, storage, tournament_id, purpose, admin, payload.storage_key, payload.original_file_name)
     return policy_document_read(document)
 
@@ -204,7 +203,7 @@ def create_additional_document_upload_url(
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
-):
+) -> UploadTicketRecord:
     return tournament_documents.create_tournament_document_upload(session, storage, tournament_id, None, admin)
 
 
@@ -215,7 +214,7 @@ def publish_additional_document(
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
-):
+) -> AdditionalDocumentRead:
     document = tournament_documents.publish_tournament_document_version(
         session, storage, tournament_id, None, admin, payload.storage_key,
         payload.original_file_name, title=payload.title,
@@ -223,31 +222,31 @@ def publish_additional_document(
     return additional_document_read(document)
 
 
-@router.patch("/{tournament_id}/documents/{document_id}")
+@router.patch("/{tournament_id}/documents/{document_id}", response_model=None)
 def update_tournament_document(
     tournament_id: int, document_id: int, payload: DocumentUpdate,
     admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)],
-):
+) -> PolicyDocumentRead | AdditionalDocumentRead:
     version = tournament_documents.update_tournament_document(
         session, tournament_id, document_id, admin, title=payload.title, is_public=payload.is_public
     )
-    return policy_document_read(version) if version.document.purpose else additional_document_read(version)
+    return tournament_document_read(version)
 
 
 @router.delete("/{tournament_id}/documents/{document_id}", status_code=204)
 def remove_tournament_document(
     tournament_id: int, document_id: int, admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
-):
+) -> Response:
     tournament_documents.remove_tournament_document(session, tournament_id, document_id, admin)
     return Response(status_code=204)
 
 
-@router.post("/{tournament_id}/documents/{document_id}/versions", status_code=201)
+@router.post("/{tournament_id}/documents/{document_id}/versions", status_code=201, response_model=None)
 def replace_tournament_document(
     tournament_id: int, document_id: int, payload: PolicyDocumentPublish,
     admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)],
     storage: Annotated[FileStorage, Depends(get_file_storage)],
-):
+) -> PolicyDocumentRead | AdditionalDocumentRead:
     version = tournament_documents.publish_tournament_document_version(session, storage, tournament_id, None, admin, payload.storage_key, payload.original_file_name, document_id=document_id)
-    return policy_document_read(version) if version.document.purpose else additional_document_read(version)
+    return tournament_document_read(version)

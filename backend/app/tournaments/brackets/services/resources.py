@@ -1,15 +1,26 @@
 """Find the bracket that owns a resource addressed by its own ID."""
 
-from sqlalchemy import select
+from typing import TypeVarTuple, cast
+
+from sqlalchemy import Row, Select, select
 from sqlalchemy.orm import Session
 
 from app.tournaments.brackets.models import Bracket, Competitor, Penalty, Phase, Round, TieBreak
 from app.tournaments.configuration.models.discipline import Discipline
 from app.tournaments.configuration.models.tournament_discipline import TournamentDiscipline
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
+from app.tournaments.brackets.schemas.state import PhaseName
 
 
-def _find_bracket_record_in_tournament(session: Session, tournament_id: int, query, missing: str):
+RecordTs = TypeVarTuple("RecordTs")
+
+
+def _find_bracket_record_in_tournament(
+    session: Session,
+    tournament_id: int,
+    query: Select[*RecordTs],
+    missing: str,
+) -> Row[*RecordTs]:
     """The query must already join Bracket."""
     found = session.execute(
         query.join(TournamentDiscipline, Bracket.tournament_discipline_id == TournamentDiscipline.id)
@@ -21,7 +32,7 @@ def _find_bracket_record_in_tournament(session: Session, tournament_id: int, que
     return found
 
 
-def find_round_location(session: Session, tournament_id: int, round_id: int) -> tuple[str, str, int]:
+def find_round_location(session: Session, tournament_id: int, round_id: int) -> tuple[str, PhaseName, int]:
     """Return the discipline, phase kind and round number."""
     query = (
         select(Discipline.slug, Phase.kind, Round.number)
@@ -30,7 +41,10 @@ def find_round_location(session: Session, tournament_id: int, round_id: int) -> 
         .join(Bracket, Phase.bracket_id == Bracket.id)
         .where(Round.id == round_id)
     )
-    return tuple(_find_bracket_record_in_tournament(session, tournament_id, query, "Round not found."))
+    found = _find_bracket_record_in_tournament(session, tournament_id, query, "Round not found.")
+    discipline, kind, number = found
+    # The column only stores phase names.
+    return discipline, cast(PhaseName, kind), number
 
 
 def find_competitor_discipline(session: Session, tournament_id: int, competitor_id: int) -> str:

@@ -7,9 +7,10 @@ from app.tournaments.brackets.services.matches.penalty_effects import (
     sum_outside_match_red_card_deductions,
     sum_match_red_card_deductions,
 )
+from app.tournaments.brackets.schemas.state import BracketState, CompetitorId, PhaseName, StandingRow
 
 
-def _award_normal_result(a, b, score_a, score_b):
+def _award_normal_result(a: StandingRow, b: StandingRow, score_a: int, score_b: int) -> None:
     if score_a == score_b:
         a["draws"] += 1
         b["draws"] += 1
@@ -24,7 +25,12 @@ def _award_normal_result(a, b, score_a, score_b):
     winner["units"] += 42 + min(84, 4 * bonus_margin)
 
 
-def _award_interrupted_result(remaining, offender, remaining_score, offender_score):
+def _award_interrupted_result(
+    remaining: StandingRow,
+    offender: StandingRow,
+    remaining_score: int,
+    offender_score: int,
+) -> None:
     remaining["wins"] += 1
     offender["losses"] += 1
     remaining["units"] += 42
@@ -33,7 +39,10 @@ def _award_interrupted_result(remaining, offender, remaining_score, offender_sco
         remaining["units"] += min(84, 4 * bonus_margin)
 
 
-def calculate_standings(state, phase="qualification"):
+def calculate_standings(
+    state: BracketState,
+    phase: PhaseName = "qualification",
+) -> list[StandingRow]:
     # Ranking units are 1/42 point. 1 + margin/10.5 = (42 + 4*margin)/42.
     apply_disqualification_flags(state)
     ids = (
@@ -41,7 +50,7 @@ def calculate_standings(state, phase="qualification"):
         if phase == "qualification"
         else {p for r in state[phase] for m in r["matches"] for p in (m["a"], m["b"])}
     )
-    rows = {
+    rows: dict[CompetitorId, StandingRow] = {
         p["id"]: {
             "id": p["id"],
             "name": p["name"],
@@ -64,8 +73,9 @@ def calculate_standings(state, phase="qualification"):
         if ids is None or p["id"] in ids
     }
     for r in state[phase]:
-        if r.get("bye") is not None and r.get("closed"):
-            row = rows[r["bye"]]
+        bye = r.get("bye")
+        if bye is not None and r.get("closed"):
+            row = rows[bye]
             row["units"] += 42
             row["byes"] += 1
         for m in r["matches"]:

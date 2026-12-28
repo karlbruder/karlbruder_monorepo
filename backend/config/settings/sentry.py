@@ -3,12 +3,13 @@
 import random
 from functools import partial
 from logging import LogRecord
-from typing import Any
+from typing import Any, cast
 
 import sentry_sdk
 from pydantic import Field
 from pydantic_settings import BaseSettings
 from sentry_sdk.integrations.logging import ignore_logger
+from sentry_sdk.types import Event, Hint
 
 
 def _is_structlog_log_record(record: LogRecord) -> bool:
@@ -25,7 +26,7 @@ def _traces_sampler(context: dict[str, Any], *, health_paths: tuple[str, ...]) -
     return 0.0 if path in health_paths else 1.0
 
 
-def _before_send(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any] | None:
+def _before_send(event: Event, hint: Hint) -> Event | None:
     record = hint.get("log_record")
     if isinstance(record, LogRecord) and (
         _is_structlog_log_record(record)
@@ -39,18 +40,19 @@ def _before_send(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any] 
 
 
 def _before_send_transaction(
-    event: dict[str, Any],
-    _hint: dict[str, Any],
+    event: Event,
+    _hint: Hint,
     *,
     rate: float,
     health_paths: tuple[str, ...],
-) -> dict[str, Any] | None:
+) -> Event | None:
     if event.get("transaction", "").split(" ", 1)[-1] in health_paths:
         return None
-    trace = event.get("contexts", {}).get("trace", {})
+    # The SDK types span payloads as objects. They are string keyed dictionaries.
+    trace: dict[str, Any] = event.get("contexts", {}).get("trace", {})
     if trace.get("data", {}).get("error_captured"):
         return event
-    spans = event.get("spans", [])
+    spans = cast("list[dict[str, Any]]", event.get("spans", []))
     for span in [trace, *spans]:
         if span.get("status") not in (None, "ok", "unknown"):
             return event

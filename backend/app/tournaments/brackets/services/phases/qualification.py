@@ -6,9 +6,12 @@ from app.tournaments.brackets.exceptions import fail
 from app.tournaments.brackets.services.matches.scoring import find_first_blood_competitor
 from app.tournaments.brackets.services.pairing.monomachia import FINALIST_COUNT
 from app.tournaments.brackets.services.standings import calculate_standings
+from collections.abc import Sequence, Set as AbstractSet
+from app.tournaments.brackets.schemas.state import BracketState, CompetitorId, StandingRow, TieGroup
+from datetime import date
 
 
-def update_qualification_round_target(state):
+def update_qualification_round_target(state: BracketState) -> None:
     """Use the configured count, or calculate the default before qualification."""
     rounds = state["qualification"]
     if state["completed"] or state["finals"] or state.get("qualification_ties"):
@@ -22,7 +25,12 @@ def update_qualification_round_target(state):
     state["qualification_round_count"] = max((size - 1).bit_length(), len(rounds))
 
 
-def finish_qualification_early_in_state(state, *, confirmed, actor):
+def finish_qualification_early_in_state(
+    state: BracketState,
+    *,
+    confirmed: bool,
+    actor: str,
+) -> None:
     if not confirmed:
         fail("Confirm the early end of qualification.")
     if (
@@ -50,7 +58,7 @@ def finish_qualification_early_in_state(state, *, confirmed, actor):
     state.pop("swiss_plan", None)
 
 
-def is_qualification_complete(state):
+def is_qualification_complete(state: BracketState) -> bool:
     return (
         bool(state["qualification"])
         and all(round_["closed"] for round_ in state["qualification"])
@@ -61,7 +69,10 @@ def is_qualification_complete(state):
     )
 
 
-def calculate_qualification_score_difference(state, competitor_id):
+def calculate_qualification_score_difference(
+    state: BracketState,
+    competitor_id: CompetitorId,
+) -> int:
     total = 0
     for round_data in state.get("qualification") or []:
         for match_data in round_data.get("matches") or []:
@@ -76,7 +87,7 @@ def calculate_qualification_score_difference(state, competitor_id):
     return total
 
 
-def count_qualification_first_bloods(state, competitor_id):
+def count_qualification_first_bloods(state: BracketState, competitor_id: CompetitorId) -> int:
     total = 0
     for round_data in state.get("qualification") or []:
         for match_data in round_data.get("matches") or []:
@@ -88,14 +99,19 @@ def count_qualification_first_bloods(state, competitor_id):
     return total
 
 
-def _find_participant_birth_date(state, competitor_id):
+def _find_participant_birth_date(state: BracketState, competitor_id: CompetitorId) -> date | None:
     for person in state.get("participants") or []:
         if person["id"] == competitor_id:
             return person.get("birth_date")
     return None
 
 
-def _order_tied_group_at_qualification_cut(state, rows, group, resolved_ids):
+def _order_tied_group_at_qualification_cut(
+    state: BracketState,
+    rows: list[StandingRow],
+    group: TieGroup,
+    resolved_ids: Sequence[CompetitorId],
+) -> list[StandingRow]:
     ordered = sorted(
         (rows[index] for index, _ in group),
         key=lambda row: (
@@ -125,12 +141,9 @@ def _order_tied_group_at_qualification_cut(state, rows, group, resolved_ids):
             remaining.extend(tied)
         else:
             dates = [_find_participant_birth_date(state, row["id"]) for row in tied]
-            if all(dates) and len(set(dates)) == len(dates):
-                remaining.extend(
-                    sorted(
-                        tied, key=lambda row: _find_participant_birth_date(state, row["id"])
-                    )
-                )
+            known = [born for born in dates if born]
+            if len(known) == len(dates) and len(set(known)) == len(known):
+                remaining.extend(row for _, row in sorted(zip(known, tied), key=lambda pair: pair[0]))
             else:
                 tied_ids = [row["id"] for row in tied]
                 manual = [
@@ -150,14 +163,19 @@ def _order_tied_group_at_qualification_cut(state, rows, group, resolved_ids):
     return remaining
 
 
-def order_competitors_for_qualification_cut(state, resolved_ids=None, *, keep_ids=frozenset()):
+def order_competitors_for_qualification_cut(
+    state: BracketState,
+    resolved_ids: Sequence[CompetitorId] | None = None,
+    *,
+    keep_ids: AbstractSet[CompetitorId] = frozenset(),
+) -> list[StandingRow]:
     """Order eligible athletes. ``keep_ids`` stay ranked despite a black card."""
     rows = [
         row
         for row in calculate_standings(state, "qualification")
         if row["active"] and (not row.get("disqualified") or row["id"] in keep_ids)
     ]
-    grouped = {}
+    grouped: dict[int, TieGroup] = {}
     for index, row in enumerate(rows):
         grouped.setdefault(row["units"], []).append((index, row["id"]))
     manual = list(resolved_ids or [])

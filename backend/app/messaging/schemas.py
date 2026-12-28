@@ -5,6 +5,7 @@ from uuid import UUID
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from typing import TypedDict
 
 
 FileKind = Literal["inline", "attachment"]
@@ -124,4 +125,62 @@ class MessageRead(BaseModel):
     html: str
     created_at: datetime
     recipients: list[MessageRecipientRead]
+    files: list[MessageFileRead]
+
+
+class MessageRecipientRecord(TypedDict):
+    user_id: str
+    name: str
+    destination: str | None
+    outcome: str
+    attempted_at: datetime | None
+    completed_at: datetime | None
+
+
+class MessageRecord(TypedDict):
+    id: int
+    author_id: str
+    sender: str
+    subject: str
+    text: str
+    html: str
+    created_at: datetime
+    files: list[MessageFileRead]
+    recipients: list[MessageRecipientRecord]
+
+
+class SelectedRecipientRecord(TypedDict):
+    user_id: str
+    name: str
+    email: str | None
+
+
+class ReviewedFileRecord(TypedDict):
+    id: int
+    sha256: str | None
+    name: str
+    content_type: str
+    size: int
+    kind: str
+
+
+class ReviewedMessageRecord(TypedDict):
+    """The content signed into a review token."""
+
+    actor: str
+    actor_email: str
+    sender: str
+    subject: str
+    text: str
+    html: str
+    recipients: list[SelectedRecipientRecord]
+    key: str
+    inline_ids: list[int]
+    attachment_ids: list[int]
+    file_snapshot: list[ReviewedFileRecord]
+
+
+class MessagePreviewRecord(ReviewedMessageRecord):
+    token: str
+    count: int
     files: list[MessageFileRead]

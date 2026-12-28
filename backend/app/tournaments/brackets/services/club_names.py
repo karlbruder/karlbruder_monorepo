@@ -23,7 +23,7 @@ UNKNOWN_CLUBS = {
 }
 
 
-def are_club_names_similar(a, b):
+def are_club_names_similar(a: str, b: str) -> bool:
     """Compare substantial names conservatively and deterministically."""
     if not a or not b:
         return False
@@ -35,7 +35,7 @@ def are_club_names_similar(a, b):
     return SequenceMatcher(None, a, b, autojunk=False).ratio() >= CLUB_SIMILARITY
 
 
-def normalize_club_name(club):
+def normalize_club_name(club: str | None) -> str:
     """Resolve known aliases without modifying the athlete's stored club."""
     if not club:
         return ""

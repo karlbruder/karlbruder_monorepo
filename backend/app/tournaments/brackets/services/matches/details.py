@@ -13,9 +13,22 @@ from app.tournaments.configuration.models.tournament_discipline import Tournamen
 from app.tournaments.configuration.services.bracket_settings import load_bracket_settings
 from app.tournaments.configuration.services.catalog import load_visible_tournament
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
+from app.auth.models import AnonymousUser, User
+from app.tournaments.brackets.schemas.views import MatchDetails
+from app.tournaments.brackets.schemas.state import PhaseName
+from sqlalchemy.orm import Session
+from app.tournaments.models import Tournament
+from typing import cast
 
 
-def load_visible_match_context(session, tournament_id, match_id, user, *, staff=False):
+def load_visible_match_context(
+    session: Session,
+    tournament_id: int,
+    match_id: int,
+    user: User | AnonymousUser,
+    *,
+    staff: bool = False,
+) -> tuple[Tournament, tuple[str, PhaseName, int]]:
     tournament = load_visible_tournament(session, tournament_id, user)
     query = (
         select(Discipline.slug, Phase.kind, Round.number)
@@ -32,10 +45,19 @@ def load_visible_match_context(session, tournament_id, match_id, user, *, staff=
     context = session.execute(query).one_or_none()
     if context is None:
         raise RegistrationResourceNotFoundError("Match not found")
-    return tournament, context
+    discipline, kind, number = context
+    # The column only stores phase names.
+    return tournament, (discipline, cast(PhaseName, kind), number)
 
 
-def read_match_details(session, tournament_id, match_id, user, *, staff=False):
+def read_match_details(
+    session: Session,
+    tournament_id: int,
+    match_id: int,
+    user: User | AnonymousUser,
+    *,
+    staff: bool = False,
+) -> MatchDetails:
     tournament, (discipline, phase, number) = load_visible_match_context(
         session, tournament_id, match_id, user, staff=staff
     )

@@ -1,15 +1,13 @@
 """Award published matches that a disqualified competitor cannot fight."""
 
 from app.tournaments.brackets.services.roster.eligibility import apply_disqualification_flags
+from app.tournaments.brackets.schemas.state import PHASE_NAMES, BracketState
 
 
-PHASES = ("qualification", "finals", "qualification_ties", "final_ties", "tag_ties")
-
-
-def apply_published_walkovers(state):
+def apply_published_walkovers(state: BracketState) -> None:
     blocked = apply_disqualification_flags(state)
-    for phase in PHASES:
-        for round_data in state.get(phase) or []:
+    for phase in PHASE_NAMES:
+        for round_data in state[phase]:
             if not round_data.get("published"):
                 continue
             for match in round_data.get("matches") or []:

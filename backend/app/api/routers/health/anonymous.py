@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.health.services import check_auth_database_connection, check_domain_database_connection
 from config import settings
+from app.api.health.schemas import DatabaseHealthRecord
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -17,8 +18,8 @@ def read_api_liveness() -> Response:
     return Response(status_code=status.HTTP_200_OK)
 
 
-@router.get(settings.HEALTH_DB_CHECK_PATH)
-def read_domain_database_health():
+@router.get(settings.HEALTH_DB_CHECK_PATH, response_model=None)
+def read_domain_database_health() -> DatabaseHealthRecord | JSONResponse:
     try:
         return check_domain_database_connection()
     except Exception:
@@ -30,8 +31,8 @@ def read_domain_database_health():
         )
 
 
-@router.get(settings.HEALTH_AUTH_CHECK_PATH)
-def read_auth_database_health():
+@router.get(settings.HEALTH_AUTH_CHECK_PATH, response_model=None)
+def read_auth_database_health() -> DatabaseHealthRecord | JSONResponse:
     try:
         return check_auth_database_connection()
     except Exception:

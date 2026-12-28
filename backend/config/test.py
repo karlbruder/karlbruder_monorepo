@@ -35,6 +35,6 @@ class TestSettings(Settings):
     SMTP_HOST: str = "mailpit"
     SMTP_PORT: int = 1025
     SMTP_STARTTLS_ENABLED: bool = False
-    APP_BASE_URL: AnyHttpUrl = "https://app.example.test"
+    APP_BASE_URL: AnyHttpUrl = "https://app.example.test"  # type: ignore[assignment]
 
     SENTRY_DSN: str = Field(default="https://test-project@example.invalid/1", min_length=1)

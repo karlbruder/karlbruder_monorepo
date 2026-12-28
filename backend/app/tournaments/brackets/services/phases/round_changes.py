@@ -14,14 +14,19 @@ from app.tournaments.brackets.services.phases.invalidation import detach_penalti
 from app.tournaments.brackets.services.resources import find_round_location
 from app.tournaments.brackets.services.rounds import find_round_in_state, require_prior_rounds_closed
 from app.tournaments.brackets.services.store import freeze_published_round_settings
+from app.tournaments.brackets.schemas.views import BracketView
 
 
 def replace_round_pairings(
-    session: Session, tournament_id: int, round_id: int, payload: PairingsWrite, admin: User
-):
+    session: Session,
+    tournament_id: int,
+    round_id: int,
+    payload: PairingsWrite,
+    admin: User,
+) -> BracketView:
     discipline, phase, number = find_round_location(session, tournament_id, round_id)
 
-    def apply_pairing_replacement(change: BracketChange):
+    def apply_pairing_replacement(change: BracketChange) -> None:
         if phase != "qualification":
             fail("Pairing review is only available during qualification.")
         rounds = change.state["qualification"]
@@ -41,11 +46,15 @@ def replace_round_pairings(
 
 
 def publish_round(
-    session: Session, tournament_id: int, round_id: int, payload: RoundPublication, admin: User
-):
+    session: Session,
+    tournament_id: int,
+    round_id: int,
+    payload: RoundPublication,
+    admin: User,
+) -> BracketView:
     discipline, phase, number = find_round_location(session, tournament_id, round_id)
 
-    def apply_round_publication(change: BracketChange):
+    def apply_round_publication(change: BracketChange) -> None:
         state, option = change.state, change.option
         round_data = find_round_in_state(state, phase, number)
         require_prior_rounds_closed(state, phase, number)
@@ -74,11 +83,15 @@ def publish_round(
 
 
 def close_round(
-    session: Session, tournament_id: int, round_id: int, payload: RevisionedWrite, admin: User
-):
+    session: Session,
+    tournament_id: int,
+    round_id: int,
+    payload: RevisionedWrite,
+    admin: User,
+) -> BracketView:
     discipline, phase, number = find_round_location(session, tournament_id, round_id)
 
-    def apply_round_closing(change: BracketChange):
+    def apply_round_closing(change: BracketChange) -> None:
         round_data = find_round_in_state(change.state, phase, number)
         require_prior_rounds_closed(change.state, phase, number)
         if not round_data["published"] or not all(match["confirmed"] for match in round_data["matches"]):

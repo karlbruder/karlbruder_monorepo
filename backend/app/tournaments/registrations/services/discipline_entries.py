@@ -8,13 +8,14 @@ from app.tournaments.configuration.models import TournamentDiscipline
 from app.tournaments.offerings.models import TournamentProduct
 from app.tournaments.registrations.models import TournamentDisciplineEntry, TournamentRegistration
 from app.tournaments.offerings.services.discipline_configuration import load_offering_disciplines
+from collections.abc import Sequence
 
 
 def create_discipline_entries(
     session: Session,
     registration: TournamentRegistration,
     offering: TournamentProduct,
-    choices=(),
+    choices: Sequence[str] = (),
 ) -> None:
     if not offering.consumes_capacity:
         if choices:
@@ -42,23 +43,23 @@ def create_discipline_entries(
 
 
 def count_occupied_discipline_seats(session: Session, discipline_id: int) -> int:
-    return session.scalar(
+    return session.scalars(
         select(func.count())
         .select_from(TournamentDisciplineEntry)
         .where(
             TournamentDisciplineEntry.tournament_discipline_id == discipline_id,
             TournamentDisciplineEntry.status == "confirmed",
         )
-    )
+    ).one()
 
 
 def allocate_discipline_entry_seats(
     session: Session,
     registration: TournamentRegistration,
     *,
-    require_space=False,
-    discipline_id=None,
-    waitlist_only=False,
+    require_space: bool = False,
+    discipline_id: int | None = None,
+    waitlist_only: bool = False,
 ) -> None:
     rows = session.execute(
         select(TournamentDisciplineEntry, TournamentDiscipline)

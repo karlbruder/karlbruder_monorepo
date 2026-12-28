@@ -45,6 +45,19 @@ class PolicyVersionDescriptor(TypedDict):
 PolicyVersions = dict[str, PolicyVersionDescriptor]
 
 
+class AcceptedPolicy(TypedDict):
+    document: PolicyVersionDescriptor | None
+
+
+class AcceptanceContent(TypedDict):
+    """What a participant accepts. Its digest is the acceptance token."""
+
+    language: str
+    declarations: dict[str, str]
+    equipment_requirements: str | None
+    policies: dict[str, AcceptedPolicy]
+
+
 def load_current_policy_versions(
     session: Session, tournament_ids: list[int], *, public_only: bool = False
 ) -> dict[int, PolicyVersions]:
@@ -84,9 +97,9 @@ def load_current_policy_versions(
 
 def build_registration_acceptance_content(
     tournament: Tournament, language: str, versions: PolicyVersions | None = None
-) -> dict:
+) -> AcceptanceContent:
     versions = versions or {}
-    policies = {
+    policies: dict[str, AcceptedPolicy] = {
         purpose: {"document": versions.get(purpose)}
         for purpose in ("rules", "cancellation_policy")
     }
@@ -98,18 +111,19 @@ def build_registration_acceptance_content(
     }
 
 
-def calculate_registration_acceptance_digest(content: dict) -> str:
-    policies = {}
+def calculate_registration_acceptance_digest(content: AcceptanceContent) -> str:
+    # Renaming a document does not change what was accepted, so titles are left out.
+    policies: dict[str, dict[str, dict[str, object] | None]] = {}
     for purpose, policy in content["policies"].items():
         document = policy["document"]
         policies[purpose] = {"document": (
             {key: value for key, value in document.items() if key != "title"}
             if document else None
         )}
-    content = {**content, "policies": policies}
+    digested = {**content, "policies": policies}
     return hashlib.sha256(
         json.dumps(
-            content, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+            digested, sort_keys=True, ensure_ascii=False, separators=(",", ":")
         ).encode()
     ).hexdigest()
 

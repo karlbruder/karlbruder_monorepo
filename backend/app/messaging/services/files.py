@@ -30,6 +30,7 @@ from app.messaging.exceptions import (
 )
 from app.messaging.models import MessageFile
 from app.messaging.schemas import FileKind, MessageFilePrepare, MessageFileRead, MessageFileUpload
+from typing import cast
 
 logger = logging.getLogger(__name__)
 MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -111,7 +112,8 @@ def _has_pdf_structure(body: bytes) -> bool:
 
 def build_message_file_read(row: MessageFile) -> MessageFileRead:
     return MessageFileRead(
-        id=row.id, kind=row.kind, file_name=row.file.original_file_name,
+        # The column only stores file kinds.
+        id=row.id, kind=cast(FileKind, row.kind), file_name=row.file.original_file_name,
         content_type=row.file.content_type, size_bytes=row.file.size_bytes, cid=row.cid,
     )
 
@@ -161,7 +163,7 @@ def complete_message_file(
     body = storage.read_object_bytes(staged_key, start=0, end=size - 1)
     if len(body) != size:
         raise MessagingFileInvalidError("The uploaded file is incomplete")
-    _, content_type = _validate_upload(row.file.original_file_name, declared_type, row.kind, body)
+    _, content_type = _validate_upload(row.file.original_file_name, declared_type, cast(FileKind, row.kind), body)
     if content_type != row.file.content_type:
         raise MessagingFileTypeError("The uploaded file type does not match the selected file")
     final_key = f"messaging/{uuid4()}{_STORAGE_EXTENSION[content_type]}"

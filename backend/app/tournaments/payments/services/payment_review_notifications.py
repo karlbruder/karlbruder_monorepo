@@ -37,7 +37,7 @@ def send_payment_review_notice(
     from_address: str,
 ) -> DeliveryResult:
     """Attempt once after commit and log the result and any failure."""
-    details = {"review_id": notice.review_id, "notification_type": notice.outcome}
+    details: dict[str, object] = {"review_id": notice.review_id, "notification_type": notice.outcome}
     if application_base_url is None:
         logger.error("payment_review_notification", extra={**details, "delivery_result": "unavailable"})
         return "unavailable"

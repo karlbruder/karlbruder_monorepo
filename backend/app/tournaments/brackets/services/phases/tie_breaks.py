@@ -15,9 +15,22 @@ from app.tournaments.brackets.services.phases.tie_break_calculations import (
     find_tag_tie_groups,
     find_tied_groups,
 )
+from app.tournaments.configuration.schemas.bracket_settings import ArenaRecord
+from app.tournaments.brackets.schemas.state import (
+    BracketState,
+    CompetitorId,
+    PhaseName,
+    StandingRow,
+)
+from collections.abc import Sequence
 
 
-def add_tie_rounds_to_state(state, phase, *, arenas=None):
+def add_tie_rounds_to_state(
+    state: BracketState,
+    phase: PhaseName,
+    *,
+    arenas: list[ArenaRecord] | None = None,
+) -> None:
     if phase == "qualification":
         fail("Qualification-cut ties are decided without extra matches.")
     if phase == "tag_ties":
@@ -30,7 +43,7 @@ def add_tie_rounds_to_state(state, phase, *, arenas=None):
             fail("There is no deciding tie in this phase.")
         state["tag_ties"] = build_tie_rounds_from_groups(state, groups, arenas)
         return
-    key = "final_ties"
+    key: PhaseName = "final_ties"
     if state[key]:
         fail("Tie-break matches have already been generated.")
     if not state[phase] or not all(r["closed"] for r in state[phase]):
@@ -43,7 +56,11 @@ def add_tie_rounds_to_state(state, phase, *, arenas=None):
     state[key] = build_tie_rounds_from_groups(state, groups, arenas)
 
 
-def order_standings_with_resolved_ties(state, phase, resolved_ids=None):
+def order_standings_with_resolved_ties(
+    state: BracketState,
+    phase: PhaseName,
+    resolved_ids: Sequence[CompetitorId] | None = None,
+) -> list[StandingRow]:
     if phase == "qualification":
         return order_competitors_for_qualification_cut(state, resolved_ids)
     rows = [
@@ -62,7 +79,7 @@ def order_standings_with_resolved_ties(state, phase, resolved_ids=None):
             for (index, _), row in zip(group, ordered):
                 rows[index] = row
         return rows
-    key = "final_ties"
+    key: PhaseName = "final_ties"
     if not state[key] or not all(r["closed"] for r in state[key]):
         fail(
             "There is a deciding tie. Generate and complete the tie-break matches first."

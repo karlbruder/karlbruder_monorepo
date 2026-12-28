@@ -20,6 +20,7 @@ from app.tournaments.registrations.services.tournament_registrations import (
     list_tournament_registrations_for_staff,
     require_registration_eligibility,
 )
+from app.tournaments.registrations.schemas import RegistrationStatusRecord, WaitlistRecord
 
 
 def _require_admin(actor: User) -> None:
@@ -27,7 +28,7 @@ def _require_admin(actor: User) -> None:
         raise AdminAccessRequiredException()
 
 
-def read_waitlist(session: Session, tournament_id: int, actor: User) -> dict:
+def read_waitlist(session: Session, tournament_id: int, actor: User) -> WaitlistRecord:
     _require_admin(actor)
     registrations = list_tournament_registrations_for_staff(session, tournament_id, actor)
     return {
@@ -38,7 +39,7 @@ def read_waitlist(session: Session, tournament_id: int, actor: User) -> dict:
 
 def confirm_waitlist_registration(
     session: Session, tournament_id: int, registration_number: str, actor: User, discipline_id: int | None = None,
-) -> dict:
+) -> RegistrationStatusRecord:
     _require_admin(actor)
     tournament = session.scalar(
         select(Tournament).where(Tournament.id == tournament_id)
@@ -50,7 +51,7 @@ def confirm_waitlist_registration(
             TournamentRegistration.registration_number == registration_number,
         ).with_for_update(of=TournamentRegistration).execution_options(populate_existing=True)
     ) if tournament else None
-    if registration is None or registration.registration_status != "waitlist":
+    if tournament is None or registration is None or registration.registration_status != "waitlist":
         raise RegistrationConflictError("Registration is no longer on the waitlist")
     require_registration_eligibility(session, tournament, registration)
     if does_registration_consume_capacity(session, registration):

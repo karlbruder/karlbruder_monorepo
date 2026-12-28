@@ -29,6 +29,7 @@ from app.messaging.schemas import (
     PreviewResponse,
 )
 from config import settings
+from app.messaging.schemas import MessagePreviewRecord, MessageRecord
 
 router = APIRouter(prefix="/api/staff/messaging")
 
@@ -39,7 +40,7 @@ def create_message_file_upload(
     actor: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
     storage_factory: Annotated[Callable[[], FileStorage], Depends(provide_file_storage_factory)],
-):
+) -> MessageFileUpload:
     return prepare_message_file_upload(session, actor, storage_factory, payload)
 
 
@@ -49,7 +50,7 @@ def complete_message_file_upload(
     actor: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
     storage_factory: Annotated[Callable[[], FileStorage], Depends(provide_file_storage_factory)],
-):
+) -> MessageFileRead:
     return complete_message_file(session, actor, file_id, storage_factory)
 
 
@@ -89,7 +90,7 @@ def read_default_message_sender(request: Request, actor: Annotated[User, Depends
 @router.post("/preview", response_model=PreviewResponse)
 def preview_staff_message(payload: PreviewRequest, request: Request,
                     actor: Annotated[User, Depends(require_admin)],
-                    session: Annotated[Session, Depends(get_session)]):
+                    session: Annotated[Session, Depends(get_session)]) -> MessagePreviewRecord:
     return services.create_message_preview(actor, payload, request.app.state.account_email_reader,
                             settings.SUPABASE_SERVICE_ROLE_KEY, settings.SMTP_FROM, session=session)
 
@@ -98,7 +99,7 @@ def preview_staff_message(payload: PreviewRequest, request: Request,
 def send_previewed_staff_message(payload: ConfirmationRequest, request: Request,
                     actor: Annotated[User, Depends(require_admin)],
                     session: Annotated[Session, Depends(get_session)],
-                    storage_factory: Annotated[Callable[[], FileStorage], Depends(provide_file_storage_factory)]):
+                    storage_factory: Annotated[Callable[[], FileStorage], Depends(provide_file_storage_factory)]) -> MessageRecord:
     return dispatch.send_previewed_message(session, actor, payload.token, settings.SUPABASE_SERVICE_ROLE_KEY,
                             request.app.state.account_email_reader, request.app.state.mail_sender,
                             storage_factory=storage_factory)
@@ -106,11 +107,11 @@ def send_previewed_staff_message(payload: ConfirmationRequest, request: Request,
 
 @router.get("/messages", response_model=list[MessageRead])
 def list_sent_staff_messages(actor: Annotated[User, Depends(require_admin)],
-                  session: Annotated[Session, Depends(get_session)]):
+                  session: Annotated[Session, Depends(get_session)]) -> list[MessageRecord]:
     return dispatch.read_sent_messages(session, actor)
 
 
 @router.get("/messages/{message_id}", response_model=MessageRead)
 def read_sent_staff_message(message_id: int, actor: Annotated[User, Depends(require_admin)],
-                 session: Annotated[Session, Depends(get_session)]):
+                 session: Annotated[Session, Depends(get_session)]) -> MessageRecord:
     return dispatch.read_sent_messages(session, actor, message_id)

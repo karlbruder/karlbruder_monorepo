@@ -16,6 +16,7 @@ from app.tournaments.models import Tournament
 from app.tournaments.registrations.models import RegistrationUpgradeEvent, TournamentRegistration
 from app.tournaments.offerings.models import TournamentProduct, TournamentProductDiscipline
 from app.tournaments.offerings.schemas import OfferingInput, StaffProductRead, TournamentProductRead
+from app.tournaments.offerings.schemas import LinkedTournamentRead, OfferingCapacityRecord
 
 
 def list_tournament_products(
@@ -49,7 +50,7 @@ def list_tournament_products(
         row["id"]: row["capacity"] is not None and row["occupied"] >= row["capacity"]
         for row in list_discipline_capacities(session, tournament_id)
     }
-    availability = {}
+    availability: dict[int, list[bool]] = {}
     for offering_id, discipline_id in session.execute(
         select(TournamentProductDiscipline.tournament_product_id,
                TournamentProductDiscipline.tournament_discipline_id)
@@ -83,15 +84,16 @@ def list_staff_tournament_products(
         .join(Tournament, Tournament.id == TournamentProduct.tournament_id)
         .order_by(Tournament.name, Tournament.id)
     ).all()
-    tournaments: dict[int, list[dict]] = {}
+    tournaments: dict[int, list[LinkedTournamentRead]] = {}
     for product_id, event_id, name, offering_id, consumes_capacity, purchased in links:
-        tournaments.setdefault(product_id, []).append({"id": event_id, "name": name, "offering_id": offering_id,
-                                                       "consumes_capacity": consumes_capacity, "capacity_editable": not purchased})
+        tournaments.setdefault(product_id, []).append(LinkedTournamentRead(
+            id=event_id, name=name, offering_id=offering_id,
+            consumes_capacity=consumes_capacity, capacity_editable=not purchased))
     return [
         StaffProductRead(**product.model_dump(), tournaments=tournaments.get(product.id, []))
         for product in products
         if tournament_id is None or any(
-            event["id"] == tournament_id for event in tournaments.get(product.id, [])
+            event.id == tournament_id for event in tournaments.get(product.id, [])
         )
     ]
 
@@ -141,7 +143,7 @@ def _require_admin(actor: User) -> None:
 
 def update_offering_capacity(
     session: Session, actor: User, tournament_id: int, offering_id: int, consumes_capacity: bool,
-) -> dict:
+) -> OfferingCapacityRecord:
     """Protect classification changes with the same tournament lock as registration."""
     _require_admin(actor)
     try:
@@ -166,7 +168,7 @@ def update_offering_capacity(
             offering.consumes_capacity = consumes_capacity
             replace_offering_disciplines(session, offering)
         session.flush()
-        result = {"id": offering.id, "consumes_capacity": offering.consumes_capacity}
+        result: OfferingCapacityRecord = {"id": offering.id, "consumes_capacity": offering.consumes_capacity}
         session.commit()
         return result
     except Exception:

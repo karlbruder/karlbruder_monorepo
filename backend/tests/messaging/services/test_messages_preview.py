@@ -201,7 +201,7 @@ def test_recipient_list_and_preview_require_staff_and_scope_selection(setup):
 def test_recipient_list_batches_account_lookups(setup, monkeypatch):
     client, key, _, _ = setup
     ids = [uuid4() for _ in range(50)]
-    monkeypatch.setattr("app.tournaments.routers.registrations.staff.list_messaging_recipients", lambda *args: [
+    monkeypatch.setattr("app.tournaments.registrations.services.messaging_recipients.list_messaging_recipients", lambda *args: [
         {"user_id": str(user_id), "name": "Athlete"} for user_id in ids
     ])
 
@@ -226,7 +226,7 @@ def test_recipient_list_batches_account_lookups(setup, monkeypatch):
 
 def test_recipient_list_reports_account_database_failure(setup, monkeypatch):
     client, key, _, _ = setup
-    monkeypatch.setattr("app.tournaments.routers.registrations.staff.list_messaging_recipients", lambda *args: [
+    monkeypatch.setattr("app.tournaments.registrations.services.messaging_recipients.list_messaging_recipients", lambda *args: [
         {"user_id": str(uuid4()), "name": "Athlete"}
     ])
 

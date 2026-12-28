@@ -2,6 +2,8 @@
 
 from datetime import date
 from uuid import uuid4
+from app.tournaments.brackets.schemas.competitors import CompetitorEntry
+from app.tournaments.brackets.schemas.state import Participant
 
 
 def calculate_practice_years_from_start(year: int | None) -> int | None:
@@ -16,7 +18,11 @@ def calculate_practice_years_from_start(year: int | None) -> int | None:
     return None
 
 
-def build_new_competitors(existing, entries, capacity: int | None):
+def build_new_competitors(
+    existing: list[Participant],
+    entries: list[CompetitorEntry],
+    capacity: int | None,
+) -> list[Participant]:
     """Return additions atomically, deduplicating only known registration IDs."""
     if not entries:
         raise ValueError("No competitors selected.")
@@ -24,7 +30,7 @@ def build_new_competitors(existing, entries, capacity: int | None):
     linked = {
         p["registration_id"] for p in existing if p.get("registration_id") is not None
     }
-    additions = []
+    additions: list[Participant] = []
     for registration_id, name, club, experience in entries:
         name, club = name.strip(), club.strip()
         if experience is not None and (

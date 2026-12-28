@@ -6,13 +6,23 @@ from app.tournaments.brackets.services.arena_allocation import assign_arenas_and
 from app.tournaments.brackets.exceptions import fail
 from app.tournaments.brackets.services.state import create_match_state
 from app.tournaments.brackets.services.standings import calculate_standings
+from app.tournaments.configuration.schemas.bracket_settings import ArenaRecord
+from app.tournaments.brackets.schemas.state import (
+    BracketState,
+    CompetitorId,
+    MatchState,
+    PhaseName,
+    RoundState,
+    TieGroup,
+)
+from collections.abc import Iterable
 
 
-def find_tied_groups(state, phase):
+def find_tied_groups(state: BracketState, phase: PhaseName) -> list[TieGroup]:
     rows = [
         r for r in calculate_standings(state, phase) if r["active"] and not r.get("disqualified")
     ]
-    grouped = {}
+    grouped: dict[int, TieGroup] = {}
     for i, row in enumerate(rows):
         grouped.setdefault(row["units"], []).append((i, row["id"]))
     if phase == "qualification":
@@ -20,8 +30,8 @@ def find_tied_groups(state, phase):
     return [group for group in grouped.values() if len(group) > 1]
 
 
-def find_tag_tie_groups(state):
-    groups = []
+def find_tag_tie_groups(state: BracketState) -> list[TieGroup]:
+    groups: list[TieGroup] = []
     tag_names = sorted(
         {
             tag
@@ -52,7 +62,12 @@ def find_tag_tie_groups(state):
     return groups
 
 
-def rank_tie_set_groups(state, phase, competitor_ids, matches):
+def rank_tie_set_groups(
+    state: BracketState,
+    phase: PhaseName,
+    competitor_ids: Iterable[CompetitorId],
+    matches: list[MatchState],
+) -> list[list[CompetitorId]]:
     """Rank a single complete set without adding its points to other phases."""
     competitor_ids = list(competitor_ids)
     if len(competitor_ids) < 2 or len(set(competitor_ids)) != len(competitor_ids):
@@ -63,8 +78,10 @@ def rank_tie_set_groups(state, phase, competitor_ids, matches):
         fail("The tie-break matches do not match the tied athletes.")
     if not all(match.get("confirmed") for match in matches):
         fail("Complete all matches in the tie-break first.")
-    result = calculate_standings({**state, phase: [{"matches": matches}]}, phase)
-    groups = []
+    single = state.copy()
+    single[phase] = [{"number": 1, "matches": matches, "bye": None, "closed": False, "published": False}]
+    result = calculate_standings(single, phase)
+    groups: list[list[CompetitorId]] = []
     last_units = None
     for row in result:
         if not groups or row["units"] != last_units:
@@ -74,10 +91,14 @@ def rank_tie_set_groups(state, phase, competitor_ids, matches):
     return groups
 
 
-def build_tie_rounds_from_groups(state, groups, arenas):
-    rounds = []
+def build_tie_rounds_from_groups(
+    state: BracketState,
+    groups: list[TieGroup],
+    arenas: list[ArenaRecord] | None,
+) -> list[RoundState]:
+    rounds: list[RoundState] = []
     for group in groups:
-        ids = [i for _, i in group]
+        ids: list[CompetitorId | None] = [i for _, i in group]
         if len(ids) % 2:
             ids.append(None)
         for n in range(len(ids) - 1):

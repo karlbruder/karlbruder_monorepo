@@ -11,6 +11,10 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, 
 
 from app.tournaments.configuration.schemas.bracket_settings import DisciplineSlug
 from app.tournaments.configuration.schemas.tournaments import TagRead
+from collections.abc import Sequence
+from typing import TypedDict
+from sqlalchemy import RowMapping
+from app.tournaments.configuration.models import TournamentTag
 
 
 class RegistrationDetails(BaseModel):
@@ -379,3 +383,115 @@ class StaffMessageRecipient(BaseModel):
     user_id: UUID
     name: str
     email: str | None
+
+
+class PersonalRegistrationRecord(TypedDict):
+    tournament_id: int
+    tournament_name: str
+    registration_number: str
+    registration_status: str
+
+
+class StaffRegistrationSummaryRecord(TypedDict):
+    registration_number: str
+    full_name: str
+    social_name: str | None
+    registration_status: str
+    payment_status: str
+    product_name: str | None
+    consumes_capacity: bool
+    parental_consent_required: bool
+    tags: list[TournamentTag]
+
+
+class DisciplineCapacityRecord(TypedDict):
+    id: int
+    discipline: str
+    capacity: int | None
+    occupied: int
+
+
+class WaitlistRecord(TypedDict):
+    disciplines: list[DisciplineCapacityRecord]
+    registrations: list[StaffRegistrationSummaryRecord]
+
+
+class RegistrationStatusRecord(TypedDict):
+    registration_status: str
+
+
+class RegistrationTotalsRecord(TypedDict):
+    total: int
+    confirmed_count: int
+
+
+class MessagingRecipientRecord(TypedDict):
+    user_id: str
+    name: str
+
+
+class MessagingRecipientEmailRecord(MessagingRecipientRecord):
+    email: str | None
+
+
+class SummaryMetricRecord(TypedDict):
+    amount: str
+    complete: bool
+    missing_registration_count: int
+
+
+class SummaryCountsRecord(TypedDict):
+    total: int
+    confirmed: int
+    cancelled: int
+    occupied_seats: int
+
+
+class SummaryMoneyRecord(TypedDict):
+    currency: str
+    registration_prices: SummaryMetricRecord
+    discounts: SummaryMetricRecord
+    after_discounts: SummaryMetricRecord
+    received: SummaryMetricRecord
+
+
+class SummaryProductRecord(TypedDict):
+    tournament_product_id: int
+    name: str
+    available_for_registration: bool
+    consumes_capacity: bool
+    counts: SummaryCountsRecord
+    money: SummaryMoneyRecord
+
+
+class RegistrationSummaryRecord(TypedDict):
+    tournament_id: int
+    generated_at: datetime
+    counts: SummaryCountsRecord
+    disciplines: list[DisciplineCapacityRecord]
+    money: SummaryMoneyRecord
+    products: list[SummaryProductRecord]
+
+
+class UpgradeExecutionRecord(TypedDict):
+    version: int
+    price_amount: Decimal
+    received: Decimal
+    previous_discount: Decimal
+    discount_increment: Decimal
+    total_discount: Decimal
+
+
+class UpgradeTargetRecord(TypedDict):
+    offering_id: int
+    name: str
+    description: str | None
+    price_id: int
+    amount: Decimal
+
+
+class UpgradeRequestQueueRecord(TypedDict):
+    items: Sequence[RowMapping]
+    total: int
+    offset: int
+    limit: int

@@ -20,9 +20,12 @@ from app.tournaments.brackets.services.phases import tie_break_sets
 from app.tournaments.brackets.services.publication import clear_published_results
 from app.tournaments.brackets.services.roster.eligibility import find_disqualified_competitor_ids
 from app.tournaments.brackets.services.rounds import find_round_in_state, require_prior_rounds_closed
+from app.tournaments.brackets.schemas.views import MatchDetails
+from app.tournaments.brackets.schemas.state import MatchState, PhaseName, RoundState
+from typing import Literal
 
 
-def validate_video_url(value):
+def validate_video_url(value: str) -> str:
     value = value.strip()
     if not value:
         return ""
@@ -43,11 +46,11 @@ def _apply_match_change(
     match_id: int,
     admin: User,
     revision: int,
-    apply: Callable[[BracketChange, str, dict, dict], None],
-):
+    apply: Callable[[BracketChange, PhaseName, RoundState, MatchState], None],
+) -> MatchDetails:
     _, (discipline, phase, number) = load_visible_match_context(session, tournament_id, match_id, admin, staff=True)
 
-    def apply_change_to_match(change: BracketChange):
+    def apply_change_to_match(change: BracketChange) -> None:
         round_data = find_round_in_state(change.state, phase, number)
         match = next((item for item in round_data["matches"] if item["id"] == match_id), None)
         if not match:
@@ -60,15 +63,24 @@ def _apply_match_change(
     return read_match_details(session, tournament_id, match_id, admin, staff=True)
 
 
-def _require_open_round(round_data):
+def _require_open_round(round_data: RoundState) -> None:
     if not round_data["published"] or round_data["closed"]:
         fail("The round must be published and open.")
 
 
 def start_match(
-    session: Session, tournament_id: int, match_id: int, payload: RevisionedWrite, admin: User
-):
-    def apply_match_start(change, phase, round_data, match):
+    session: Session,
+    tournament_id: int,
+    match_id: int,
+    payload: RevisionedWrite,
+    admin: User,
+) -> MatchDetails:
+    def apply_match_start(
+        change: BracketChange,
+        phase: PhaseName,
+        round_data: RoundState,
+        match: MatchState,
+    ) -> None:
         require_prior_rounds_closed(change.state, phase, round_data["number"])
         _require_open_round(round_data)
         if match["confirmed"]:
@@ -82,9 +94,18 @@ def start_match(
 
 
 def save_match_result(
-    session: Session, tournament_id: int, match_id: int, payload: MatchResultWrite, admin: User
-):
-    def apply_match_result(change, phase, round_data, match):
+    session: Session,
+    tournament_id: int,
+    match_id: int,
+    payload: MatchResultWrite,
+    admin: User,
+) -> MatchDetails:
+    def apply_match_result(
+        change: BracketChange,
+        phase: PhaseName,
+        round_data: RoundState,
+        match: MatchState,
+    ) -> None:
         state = change.state
         require_prior_rounds_closed(state, phase, round_data["number"])
         if match["confirmed"]:
@@ -96,6 +117,7 @@ def save_match_result(
             fail("Start the match before scoring it.")
         if payload.video and not payload.publication_authorized and payload.video != match["video"]:
             fail("Confirm authorization to publish the video.")
+        scored = payload.model_dump(include={"exchanges", "confirmed"})
         match_scoring.score_match_exchanges(
             {
                 **state,
@@ -106,7 +128,8 @@ def save_match_result(
             },
             match,
             {
-                **payload.model_dump(include={"exchanges", "confirmed"}),
+                "exchanges": scored["exchanges"],
+                "confirmed": scored["confirmed"],
                 "outcome": payload.outcome,
                 "video": validate_video_url(payload.video),
             },
@@ -120,9 +143,18 @@ def save_match_result(
 
 
 def save_match_video(
-    session: Session, tournament_id: int, match_id: int, payload: MatchVideoWrite, admin: User
-):
-    def apply_match_video(change, phase, round_data, match):
+    session: Session,
+    tournament_id: int,
+    match_id: int,
+    payload: MatchVideoWrite,
+    admin: User,
+) -> MatchDetails:
+    def apply_match_video(
+        change: BracketChange,
+        phase: PhaseName,
+        round_data: RoundState,
+        match: MatchState,
+    ) -> None:
         if payload.video and not payload.publication_authorized:
             fail("Confirm authorization to publish the video.")
         match["video"] = validate_video_url(payload.video)
@@ -131,14 +163,24 @@ def save_match_video(
 
 
 def reopen_match(
-    session: Session, tournament_id: int, match_id: int, payload: RevisionedWrite, admin: User
-):
-    def apply_match_reopening(change, phase, round_data, match):
+    session: Session,
+    tournament_id: int,
+    match_id: int,
+    payload: RevisionedWrite,
+    admin: User,
+) -> MatchDetails:
+    def apply_match_reopening(
+        change: BracketChange,
+        phase: PhaseName,
+        round_data: RoundState,
+        match: MatchState,
+    ) -> None:
         state = change.state
         if not match["confirmed"]:
             fail("Only a confirmed match can be reopened.")
         tie_break_sets.invalidate_manual_tie_orders(session, state, phase, [match["a"], match["b"]], match["id"])
-        walkover_side = {"a_walkover": "a", "b_walkover": "b"}.get(match["outcome"])
+        sides: dict[str, Literal["a", "b"]] = {"a_walkover": "a", "b_walkover": "b"}
+        walkover_side = sides.get(match["outcome"])
         if walkover_side and match[walkover_side] not in find_disqualified_competitor_ids(state):
             match["outcome"] = "normal"
         match["confirmed"] = False
@@ -150,11 +192,20 @@ def reopen_match(
 
 
 def restart_match(
-    session: Session, tournament_id: int, match_id: int, payload: RevisionedWrite, admin: User
-):
+    session: Session,
+    tournament_id: int,
+    match_id: int,
+    payload: RevisionedWrite,
+    admin: User,
+) -> MatchDetails:
     """Clear one fight's exchanges, cards and times. Other matches keep their cards."""
 
-    def apply_match_restart(change, phase, round_data, match):
+    def apply_match_restart(
+        change: BracketChange,
+        phase: PhaseName,
+        round_data: RoundState,
+        match: MatchState,
+    ) -> None:
         state = change.state
         require_prior_rounds_closed(state, phase, round_data["number"])
         _require_open_round(round_data)
@@ -166,13 +217,15 @@ def restart_match(
             penalty for penalty in state.get("penalties") or [] if penalty.get("match_id") != match["id"]
         ]
         match.update(
-            exchanges=[],
-            score_a=0,
-            score_b=0,
-            first_blood=None,
-            outcome="normal",
-            started_at=None,
-            finished_at=None,
+            {
+                "exchanges": [],
+                "score_a": 0,
+                "score_b": 0,
+                "first_blood": None,
+                "outcome": "normal",
+                "started_at": None,
+                "finished_at": None,
+            }
         )
         apply_published_walkovers(state)
 

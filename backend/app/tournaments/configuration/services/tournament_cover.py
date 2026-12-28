@@ -29,6 +29,8 @@ from app.tournaments.services.document_uploads import (
     validate_stored_object_size_and_type,
 )
 from app.tournaments.configuration.services.catalog import load_visible_tournament
+from app.tournaments.schemas import UploadTicketRecord
+from app.tournaments.configuration.schemas.tournaments import CoverFileRecord
 
 COVER_CONTENT_TYPES = ("image/png", "image/jpeg")
 URL_EXPIRY = 900
@@ -44,7 +46,7 @@ def _build_staged_cover_prefix(tournament_id: int, user: User) -> str:
     return f"tournaments/{tournament_id}/staging/{user.id}/cover/"
 
 
-def create_tournament_cover_upload(session: Session, storage: FileStorage, tournament_id: int, user: User):
+def create_tournament_cover_upload(session: Session, storage: FileStorage, tournament_id: int, user: User) -> UploadTicketRecord:
     _require_admin(user)
     load_visible_tournament(session, tournament_id, user)
     key = _build_staged_cover_prefix(tournament_id, user) + str(uuid4())
@@ -64,7 +66,7 @@ def publish_tournament_cover(
     user: User,
     key: str,
     filename: str,
-) -> Tournament:
+) -> CoverFileRecord:
     _require_admin(user)
     tournament = load_visible_tournament(session, tournament_id, user, lock=True)
     prefix = _build_staged_cover_prefix(tournament_id, user)
@@ -108,11 +110,16 @@ def publish_tournament_cover(
         raise
     finally:
         delete_storage_object_quietly(storage, key)
-    return session.scalar(
+    published = session.scalars(
         select(Tournament)
         .where(Tournament.id == tournament_id)
         .options(joinedload(Tournament.cover_archive).joinedload(ArchivedFile.file))
-    )
+    ).one()
+    cover = published.cover_archive.file if published.cover_archive is not None else None
+    return {
+        "original_file_name": cover.original_file_name if cover is not None else filename,
+        "content_type": cover.content_type if cover is not None else None,
+    }
 
 
 def remove_tournament_cover(session: Session, tournament_id: int, user: User) -> None:

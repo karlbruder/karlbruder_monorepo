@@ -6,10 +6,11 @@ from sqlalchemy.orm import Session
 from app.tournaments.exceptions import RegistrationConflictError
 from app.tournaments.configuration.models import Discipline, TournamentDiscipline
 from app.tournaments.offerings.models import TournamentProduct, TournamentProductDiscipline
+from collections.abc import Sequence
 
 
 def replace_offering_disciplines(
-    session: Session, offering: TournamentProduct, choices=(), limit=1
+    session: Session, offering: TournamentProduct, choices: Sequence[str] = (), limit: int = 1
 ) -> None:
     session.flush()
     session.execute(

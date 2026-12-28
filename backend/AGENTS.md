@@ -137,7 +137,7 @@ summary. Add the audience when the service or another route has the same name.
 A route function declares the contract, calls one service, and maps the result to
 a response schema. It holds no domain or business logic. Deciding a status,
 filtering fields, combining several services, or joining records belongs in a
-service. Some existing routes still do this. Do not copy them.
+service.
 
 ```python
 @router.post(MATCH + "/restart")
@@ -187,6 +187,37 @@ Keep queries, commits, record access, and calculations in services. Pass the ver
 Use explicit response schemas to prevent private-field leaks. Preserve routes, status codes, error shapes, and pagination during structural refactors. Do not introduce response envelopes as a side effect.
 
 Schemas validate types, required fields, formats, and consistency between submitted values, such as rejecting an end date before the start date. Services decide registration windows and actor permissions. Validators do not query databases, fetch settings, or authorize. Services may accept schemas without a duplicate DTO.
+
+### Types
+
+Annotate every parameter and return value. Name each shape instead of passing a bare `dict`, `list`, or `Any`.
+
+| Shape | Use | Example |
+| --- | --- | --- |
+| Request or response contract | Pydantic model | `RevisionedWrite` in a `schemas` module |
+| Dict that stays a dict inside the app | `TypedDict` | `BracketState` in `tournaments/brackets/schemas/state.py` |
+| Internal value object | dataclass | `BracketChange` in `tournaments/brackets/services/changes.py` |
+
+```python
+# Correct: the shape is named and the response stays as the service built it
+@router.get(MATCH, response_model=None)
+def read_staff_match(tournament_id: int, match_id: int, session: DB, admin: Admin) -> MatchDetails:
+    return read_match_details(session, tournament_id, match_id, admin, staff=True)
+
+# Wrong: nothing says what a match holds
+def read_match_details(session, tournament_id, match_id, actor, staff) -> dict:
+```
+
+FastAPI turns a route's return annotation into its response schema, which drops
+undeclared fields. When the annotation is a `TypedDict`, set
+`response_model=None`. Declare a Pydantic `response_model` only after checking
+every field the frontend reads.
+
+Check types from the repository root:
+
+```sh
+docker compose -f compose.test.yml -p kb-test-your-name run --rm backend mypy app config --ignore-missing-imports
+```
 
 ## HTTP route design
 

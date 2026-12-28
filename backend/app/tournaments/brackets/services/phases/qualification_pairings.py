@@ -12,9 +12,24 @@ from app.tournaments.brackets.services.pairing.monomachia import FINALIST_COUNT
 from app.tournaments.brackets.services.standings import calculate_standings
 from app.tournaments.brackets.services.state import create_match_state
 from app.tournaments.brackets.services.phases.qualification import update_qualification_round_target
+from app.tournaments.configuration.schemas.bracket_settings import ArenaRecord
+from app.tournaments.brackets.schemas.state import (
+    BracketState,
+    CompetitorId,
+    PairingAuditRecord,
+    PairingRoundRecord,
+    RoundState,
+)
+from app.tournaments.brackets.services.pairing.types import PairingContext, PairingEdge
+from collections.abc import Sequence
 
 
-def build_qualification_pairing_context(state, seed, *, require_finalists=True):
+def build_qualification_pairing_context(
+    state: BracketState,
+    seed: str,
+    *,
+    require_finalists: bool = True,
+) -> PairingContext:
     players = list_eligible_competitors(state)
     if len(players) < 2:
         fail("At least two active athletes are required.")
@@ -29,18 +44,26 @@ def build_qualification_pairing_context(state, seed, *, require_finalists=True):
         for r in state["qualification"]
         for m in r["matches"]
     )
+    target = state["qualification_round_count"]
+    assert target is not None
     return swiss.build_pairing_context(
         players,
         calculate_standings(state),
         previous,
-        state["qualification_round_count"] - len(state["qualification"]),
+        target - len(state["qualification"]),
         not state["qualification"],
         seed,
         avoid_club_opponents=state.get("avoid_club_opponents", False),
     )
 
 
-def choose_audited_pairing(ctx, allow_rematches, actor, manual=None, reserve=None):
+def choose_audited_pairing(
+    ctx: PairingContext,
+    allow_rematches: bool,
+    actor: str | None,
+    manual: list[PairingEdge] | None = None,
+    reserve: list[PairingRoundRecord] | None = None,
+) -> tuple[PairingRoundRecord, list[PairingRoundRecord], PairingAuditRecord]:
     if allow_rematches and not actor:
         fail("An organizer must authorize rematches.")
     try:
@@ -61,14 +84,14 @@ def choose_audited_pairing(ctx, allow_rematches, actor, manual=None, reserve=Non
 
 
 def add_qualification_round_to_state(
-    state,
+    state: BracketState,
     *,
-    allow_rematches=False,
-    actor=None,
-    seed=None,
-    arenas=None,
-    require_finalists=True,
-):
+    allow_rematches: bool = False,
+    actor: str | None = None,
+    seed: str | None = None,
+    arenas: list[ArenaRecord] | None = None,
+    require_finalists: bool = True,
+) -> None:
     if (
         state["completed"]
         or state["finals"]
@@ -79,7 +102,7 @@ def add_qualification_round_to_state(
     rounds = state["qualification"]
     if rounds and not rounds[-1]["closed"]:
         fail("Close the previous round before generating another.")
-    working = {**state}
+    working = state.copy()
     update_qualification_round_target(working)
     if not working["qualification_round_count"] and working.get("capacity") is None:
         fail("Enter a round count for unlimited capacity.")
@@ -94,7 +117,7 @@ def add_qualification_round_to_state(
     chosen, plan, info = choose_audited_pairing(
         ctx, allow_rematches, actor, reserve=state.get("swiss_plan")
     )
-    draft = {
+    draft: RoundState = {
         "number": len(rounds) + 1,
         "matches": [create_match_state(a, b) for a, b in chosen["pairs"]],
         "bye": chosen["bye"],
@@ -118,7 +141,15 @@ def add_qualification_round_to_state(
     state["swiss_plan"] = plan
 
 
-def replace_draft_round_pairing(state, round_number, pairs, bye, *, allow_rematches=False, actor=None):
+def replace_draft_round_pairing(
+    state: BracketState,
+    round_number: int,
+    pairs: Sequence[Sequence[CompetitorId]],
+    bye: CompetitorId | None,
+    *,
+    allow_rematches: bool = False,
+    actor: str | None = None,
+) -> None:
     rounds = state["qualification"]
     if not rounds or rounds[-1]["number"] != round_number:
         fail("Only the latest qualification draft can be changed.")
@@ -133,25 +164,23 @@ def replace_draft_round_pairing(state, round_number, pairs, bye, *, allow_rematc
         fail("Only a draft without results or videos can be changed.")
     if not actor:
         fail("Identify the organizer responsible for the review.")
-    prior = {**state, "qualification": rounds[:-1]}
+    prior: BracketState = {**state, "qualification": rounds[:-1]}
     update_qualification_round_target(prior)
     old_info = draft.get("pairing_audit", {})
     ctx = build_qualification_pairing_context(
         prior, old_info.get("seed") or token_hex(16), require_finalists=False
     )
     current = swiss.encode_round_pairings(pairs, bye)
-    old_pairs = {
+    old_pairs: PairingRoundRecord = {
         "pairs": [[m["a"], m["b"]] for m in draft["matches"]],
         "bye": draft["bye"],
     }
     reserve = [old_pairs, *state.get("swiss_plan", [])]
     chosen, plan, info = choose_audited_pairing(ctx, allow_rematches, actor, current, reserve)
     # Keep original generation and append an audit entry for every manual edit.
-    info["original"] = old_info.get(
-        "original",
-        {k: v for k, v in old_info.items() if k != "edits"}
-        or {"generated": old_pairs, "method": "legacy"},
-    )
+    legacy: dict[str, object] = {k: v for k, v in old_info.items() if k != "edits"}
+    generated_only: dict[str, object] = {"generated": old_pairs, "method": "legacy"}
+    info["original"] = old_info.get("original", legacy or generated_only)
     info["edits"] = [
         *old_info.get("edits", []),
         {
@@ -182,13 +211,13 @@ def replace_draft_round_pairing(state, round_number, pairs, bye, *, allow_rematc
     state["swiss_plan"] = plan
 
 
-def validate_pairing_publication(state, draft):
+def validate_pairing_publication(state: BracketState, draft: RoundState) -> None:
     if draft.get("published"):
         return
     info = draft.get("pairing_audit")
     if not info:
         fail("This draft is outdated. Review and save the pairings before publication.")
-    prior = {**state, "qualification": state["qualification"][:-1]}
+    prior: BracketState = {**state, "qualification": state["qualification"][:-1]}
     ctx = build_qualification_pairing_context(prior, info["seed"], require_finalists=False)
     current = swiss.encode_round_pairings([(m["a"], m["b"]) for m in draft["matches"]], draft["bye"])
     if not swiss.is_round_pairing_valid(ctx, current, info["strict_future"]):

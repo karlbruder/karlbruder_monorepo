@@ -26,14 +26,16 @@ from app.messaging.services.files import (
 from app.messaging.exceptions import MessageConflictError, MessageNotFoundError
 from app.messaging.models import Message, MessageFile, MessageRecipient
 from app.messaging.services.messages import derive_review_token_key, validate_message_sender
+from app.messaging.schemas import MessageRecord
+from typing import overload
 
 
-def _require_admin(actor: User):
+def _require_admin(actor: User) -> None:
     if get_application_role(actor) != "admin":
         raise AdminAccessRequiredException()
 
 
-def _build_message_read(session: Session, message: Message, files: list[MessageFile]) -> dict:
+def _build_message_read(session: Session, message: Message, files: list[MessageFile]) -> MessageRecord:
     rows = session.scalars(select(MessageRecipient).where(
         MessageRecipient.message_id == message.id).order_by(MessageRecipient.id)).all()
     return {"id": message.id, "author_id": str(message.author_id), "sender": message.sender,
@@ -46,7 +48,17 @@ def _build_message_read(session: Session, message: Message, files: list[MessageF
                            for r in rows]}
 
 
-def read_sent_messages(session: Session, actor: User, message_id: int | None = None):
+@overload
+def read_sent_messages(session: Session, actor: User) -> list[MessageRecord]: ...
+
+
+@overload
+def read_sent_messages(session: Session, actor: User, message_id: int) -> MessageRecord: ...
+
+
+def read_sent_messages(
+    session: Session, actor: User, message_id: int | None = None
+) -> MessageRecord | list[MessageRecord]:
     _require_admin(actor)
     query = select(Message)
     if message_id is not None:
@@ -62,7 +74,7 @@ def read_sent_messages(session: Session, actor: User, message_id: int | None = N
 
 def send_previewed_message(session: Session, actor: User, token: str,
             secret: str, accounts: AccountEmailReader, sender: MailSender,
-            *, storage_factory: Callable[[], FileStorage] = get_file_storage):
+            *, storage_factory: Callable[[], FileStorage] = get_file_storage) -> MessageRecord:
     _require_admin(actor)
     mail_files = None
     try:

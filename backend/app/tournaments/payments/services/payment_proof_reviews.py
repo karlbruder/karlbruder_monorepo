@@ -50,6 +50,8 @@ from app.tournaments.registrations.services.registration_documents import (
     create_parental_consent_form_download_url,
     create_payment_proof_download_url,
 )
+from app.tournaments.registrations.schemas import DisciplineCapacity
+from typing import Literal, cast
 
 
 def _require_admin(user: User) -> None:
@@ -166,7 +168,7 @@ def read_payment_review(
             select(OrderItem.unit_amount).where(OrderItem.id == registration.order_item_id)
         ),
         payment_due_at=tournament.payment_due_at,
-        disciplines=list_discipline_capacities(session, tournament.id),
+        disciplines=[DisciplineCapacity(**row) for row in list_discipline_capacities(session, tournament.id)],
         equipment_requirements=tournament.equipment_requirements,
         latest_document_id=selected_id,
         documents=[
@@ -232,12 +234,12 @@ def _lock_registration_for_review(
     )
     if tournament is None:
         raise RegistrationResourceNotFoundError("Registration not found")
-    registration = session.scalar(
+    registration = session.scalars(
         select(TournamentRegistration)
         .where(TournamentRegistration.registration_number == registration_number)
         .with_for_update(of=TournamentRegistration)
         .execution_options(populate_existing=True)
-    )
+    ).one()
     return tournament, registration
 
 
@@ -270,7 +272,7 @@ def _require_reviewable_proof(
         registration.registration_status not in ("awaiting_payment_confirmation", "confirmed", "waitlist", "cancelled")
         or (initial and registration.registration_status not in ("awaiting_payment_confirmation", "cancelled"))
         or (initial and latest_id != document_id)
-        or (not initial and document_id <= first_approved)
+        or (first_approved is not None and document_id <= first_approved)
         or reviewed is not None
     ):
         raise RegistrationConflictError("Payment proof is no longer reviewable")
@@ -290,6 +292,7 @@ def _approve_registration_payment(
     order_id = session.scalar(
         select(OrderItem.order_id).where(OrderItem.id == registration.order_item_id)
     )
+    assert order_id is not None
     payment = add_payment_record(
         session,
         order_id=order_id,
@@ -352,6 +355,8 @@ def record_payment_review_decision(
         session.add(review)
         session.flush()
         if payload.decision == "approved":
+            # The request schema requires an amount for an approval.
+            assert payload.amount_received is not None
             _approve_registration_payment(
                 session, tournament, registration, review, payload.amount_received, initial
             )
@@ -370,7 +375,9 @@ def record_payment_review_decision(
                 user_id=registration.user_id,
                 tournament_id=tournament.id,
                 registration_number=registration.registration_number,
-                outcome=("rejected" if initial else "additional_rejected") if payload.decision == "rejected" else registration.registration_status,
+                outcome=("rejected" if initial else "additional_rejected") if payload.decision == "rejected" else cast(
+                    Literal["confirmed", "waitlist"], registration.registration_status
+                ),
                 rejection_reason=payload.rejection_reason,
             )
         session.commit()

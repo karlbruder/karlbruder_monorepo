@@ -51,6 +51,16 @@ def load_visible_tournament(
     return tournament
 
 
+def read_visible_tournament(
+    session: Session, tournament_id: int, user: User | AnonymousUser
+) -> TournamentRead:
+    tournament = load_visible_tournament(session, tournament_id, user)
+    versions = load_current_policy_versions(
+        session, [tournament_id], public_only=isinstance(user, AnonymousUser)
+    )[tournament_id]
+    return build_tournament_read(tournament, versions)
+
+
 def build_tournament_read(
     tournament: Tournament, versions: PolicyVersions | None = None
 ) -> TournamentRead:

@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth.exceptions import AccountEmailReadError
 from app.core.mail import validate_email_address
+from typing import cast
 
 
 @dataclass(frozen=True)
@@ -39,11 +40,12 @@ class SupabaseAccountEmailReader:
                 rows = connection.execute(statement, {"user_ids": list(dict.fromkeys(user_ids))}).all()
         except SQLAlchemyError as error:
             raise AccountEmailReadError("Current account emails unavailable") from error
-        emails = {}
+        emails: dict[UUID, str] = {}
         for user_id, email in rows:
             if isinstance(email, str):
                 try:
-                    emails[user_id] = validate_email_address(email)
+                    # auth.users.id is a uuid column. Text queries are untyped.
+                    emails[cast(UUID, user_id)] = validate_email_address(email)
                 except ValueError:
                     continue
         return emails

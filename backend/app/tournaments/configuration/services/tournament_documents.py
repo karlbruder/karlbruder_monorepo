@@ -1,10 +1,10 @@
 """Manage tournament policies, additional documents and their public visibility."""
 
-from typing import Literal
+from typing import Any, Literal, cast
 from uuid import uuid4
 
 import structlog
-from sqlalchemy import exists, func, select
+from sqlalchemy import Select, exists, func, select
 from sqlalchemy.orm import Session, aliased, selectinload
 
 from app.auth.exceptions import AdminAccessRequiredException, InvalidCredentialsException
@@ -33,6 +33,7 @@ from app.tournaments.services.document_uploads import (
     validate_stored_object_size_and_type,
 )
 from app.tournaments.configuration.services.catalog import load_visible_tournament
+from app.tournaments.schemas import SignedDownloadRecord, UploadTicketRecord
 
 PolicyPurpose = Literal["rules", "cancellation_policy"]
 URL_EXPIRY = 900
@@ -49,7 +50,7 @@ def _build_staged_document_prefix(tournament_id: int, purpose: PolicyPurpose | N
     return f"tournaments/{tournament_id}/staging/{user.id}/{document_path}/"
 
 
-def create_tournament_document_upload(session: Session, storage: FileStorage, tournament_id: int, purpose: PolicyPurpose | None, user: User):
+def create_tournament_document_upload(session: Session, storage: FileStorage, tournament_id: int, purpose: PolicyPurpose | None, user: User) -> UploadTicketRecord:
     _require_admin(user)
     load_visible_tournament(session, tournament_id, user)
     key = _build_staged_document_prefix(tournament_id, purpose, user) + str(uuid4())
@@ -76,7 +77,8 @@ def publish_tournament_document_version(
         document = _load_tournament_document(session, tournament_id, document_id)
         if not document.is_current:
             raise RegistrationResourceNotFoundError("Tournament document not found")
-        purpose = document.purpose
+        # The column only stores policy purposes or nothing.
+        purpose = cast(PolicyPurpose | None, document.purpose)
         title = document.title
     elif purpose is None:
         title = (title or "").strip()
@@ -180,7 +182,7 @@ def update_tournament_document(
     return document.current_version
 
 
-def remove_tournament_document(session: Session, tournament_id: int, document_id: int, user: User):
+def remove_tournament_document(session: Session, tournament_id: int, document_id: int, user: User) -> None:
     _require_admin(user)
     load_visible_tournament(session, tournament_id, user, lock=True)
     document = _load_tournament_document(session, tournament_id, document_id)
@@ -190,12 +192,14 @@ def remove_tournament_document(session: Session, tournament_id: int, document_id
     session.commit()
 
 
-def list_current_policy_documents(session: Session, tournament_id: int, user: User | AnonymousUser):
+def list_current_policy_documents(session: Session, tournament_id: int, user: User | AnonymousUser) -> dict[str | None, TournamentDocumentVersion]:
     versions = _list_current_document_versions(session, tournament_id, user, additional=False)
     return {version.document.purpose: version for version in versions}
 
 
-def list_additional_documents(session: Session, tournament_id: int, user: User):
+def list_additional_documents(
+    session: Session, tournament_id: int, user: User
+) -> list[TournamentDocumentVersion]:
     return _list_current_document_versions(session, tournament_id, user, additional=True)
 
 
@@ -222,7 +226,7 @@ def _list_current_document_versions(
     return [version for document in documents if (version := document.current_version) is not None]
 
 
-def _select_public_document_versions(*columns):
+def _select_public_document_versions(*columns: Any) -> Select:
     """Only the latest version of a public document in a non-internal event is public."""
     newer = aliased(TournamentDocumentVersion)
     return (
@@ -244,7 +248,7 @@ def _select_public_document_versions(*columns):
     )
 
 
-def _create_signed_download(storage: FileStorage, storage_key: str, content_type: str) -> dict:
+def _create_signed_download(storage: FileStorage, storage_key: str, content_type: str) -> SignedDownloadRecord:
     return {
         "download_url": storage.create_presigned_get_url(storage_key, expires_in=URL_EXPIRY),
         "content_type": content_type,
@@ -259,7 +263,7 @@ def create_tournament_document_download(
     purpose: PolicyPurpose | None,
     document_id: int,
     user: User | AnonymousUser,
-):
+) -> SignedDownloadRecord:
     if purpose is None and isinstance(user, AnonymousUser):
         raise InvalidCredentialsException()
     load_visible_tournament(session, tournament_id, user)
@@ -282,7 +286,7 @@ def create_tournament_document_download(
 def list_public_documents(session: Session, *, name: str | None, limit: int, offset: int) -> PublicDocumentList:
     """List public documents, optionally filtered by a title substring."""
 
-    def apply_title_filter(*columns):
+    def apply_title_filter(*columns: Any) -> Select:
         query = _select_public_document_versions(*columns)
         if name is not None:
             escaped = name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -313,7 +317,7 @@ def list_public_documents(session: Session, *, name: str | None, limit: int, off
     )
 
 
-def create_public_document_download(session: Session, storage: FileStorage, document_id: int) -> dict:
+def create_public_document_download(session: Session, storage: FileStorage, document_id: int) -> SignedDownloadRecord:
     """Sign a short-lived download for a public document's current version.
 
     Unknown, private, removed, and internal-tournament documents all return 404.
