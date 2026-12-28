@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -30,7 +30,15 @@ function BracketPanel({
 }) {
   const { t: tr } = useTranslation("bracket");
   const { t: tErrors } = useTranslation("bracketErrors");
-  const [round, setRound] = useState<number | null>(null);
+  const [params, setParams] = useSearchParams();
+  const roundValue = Number(params.get("round"));
+  const round = Number.isSafeInteger(roundValue) && roundValue > 0 ? roundValue : null;
+  const setRound = (value: number | null) => {
+    const next = new URLSearchParams(params);
+    if (value === null) next.delete("round");
+    else next.set("round", String(value));
+    setParams(next);
+  };
   const navigate = useNavigate();
   const openMatch = (selection: Selection) => {
     navigate(routes.tournamentMatchHref(id, selection.match), { state: { bracketPath: routes.tournamentHref(id) } });
@@ -192,6 +200,7 @@ function TournamentBracketOverview({
   const tab = bracketAreas.find(area => area.id === requested && area.id !== "manage")?.id;
   const choose = (view?: Tab, discipline?: string) => {
     const next = new URLSearchParams(params);
+    if (view !== tab || discipline !== params.get("discipline")) next.delete("round");
     if (view) next.set("view", view);
     else next.delete("view");
     if (discipline) next.set("discipline", discipline);

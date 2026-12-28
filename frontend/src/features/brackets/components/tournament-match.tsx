@@ -15,7 +15,14 @@ export function TournamentMatch({ id, matchId, viewerKey }: { id: number; matchI
   const bracketPath = routes.tournamentHref(id);
   const back = () => {
     if (location.state?.bracketPath === bracketPath) navigate(-1);
-    else navigate(`${bracketPath}?${new URLSearchParams({ discipline: data.discipline })}`);
+    else {
+      const params = new URLSearchParams({
+        discipline: data.discipline,
+        view: data.phase === "finals" || data.phase === "final_ties" ? "finals" : "qualification",
+      });
+      if (data.phase === "qualification" || data.phase === "finals") params.set("round", String(data.round.number));
+      navigate(`${bracketPath}?${params}`);
+    }
   };
   return <MatchView
     m={data.match}

@@ -64,3 +64,16 @@ it("renders qualification rounds and English number formatting", async () => {
   expect(await screen.findByRole("button", { name: /Round 1.*0 of 0 matches completed/ })).toBeInTheDocument();
   window.localStorage.removeItem("registrationLanguage");
 });
+
+it("restores the selected qualification round from a deep link", async () => {
+  const data = {
+    revision: 1, disciplines: [],
+    state: { points: { limbs: 1, torso: 3, head: 3 }, participants: [], qualification: [{ id: 1, number: 2, matches: [], bye: null, closed: true, published: true }], finals: [], qualification_ties: [], final_ties: [], qualification_round_count: 2, completed: false, published: false },
+    standings: [], final_standings: [], round_standings: {},
+  } as Bracket;
+  vi.spyOn(bracketApi, "getOverview").mockResolvedValue({ id: 1, name: "Torneio", description: null, location: null, starts_at: "2026-01-01", disciplines: [{ discipline: "longsword", points: data.state.points }] });
+  vi.spyOn(bracketApi, "getBracket").mockResolvedValue(data);
+  render(<MemoryRouter initialEntries={["/tournaments/1?view=qualification&discipline=longsword&round=2"]}><TournamentBracket id={1} viewerKey="guest" /></MemoryRouter>);
+  expect(await screen.findByRole("heading", { name: "Rodada 2" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /voltar às rodadas/i })).toBeInTheDocument();
+});

@@ -1,7 +1,7 @@
 # Karlbrüder shared UI components
 
 **Created**: 2026-11-04
-**Last updated**: 2026-12-27
+**Last updated**: 2026-12-28
 
 | Field | Value |
 | --- | --- |
@@ -64,6 +64,8 @@ Approved on 2026-12-27. See [implementation gaps](../../docs/implementation-gaps
 - **KBUI-047:** Use shared sidebar items, active indicators, context labels, breadcrumbs and drawer behavior for staff and public workspaces. Route layouts provide destinations and visibility. Indicate the current destination with text weight and a surface or boundary treatment, plus programmatic current-page state. Preserve keyboard focus and the no-underline policy for navigation. Use tabs only for closely related views inside a section. Keep discipline selection a labeled selector rather than another navigation level. Desktop breadcrumbs and mobile context labels must identify the tournament and current section.
 - **KBUI-048:** The drawer has an accessible name, expanded state, a visible close control and a scrollable destination list. Move focus inside on opening, contain focus while modal and make background content inert. Escape, the platform back action and a backdrop tap dismiss it. Restore focus to the trigger on dismissal. After destination selection, close the drawer and move focus to the destination heading. Opening or closing navigation must not reset form values. Preserve a usable layout with long translated labels, large text, short screens and reduced motion.
 - **KBUI-049:** Keep stable URLs, reloadable deep links and browser Back/Forward behavior. Switching sections preserves the selected tournament and relevant discipline. Returning to a catalog restores its search, filters and page. A match returns to its originating phase, discipline and round where known. Keep the existing compact match workspace rather than adding persistent navigation around scoring controls. Navigation changes must not submit or silently discard edited form data. Keep domain authorization and status rules unchanged.
+
+  Public competition URLs may include a `round` query parameter alongside `view` and `discipline` to restore the selected round after a reload or match visit.
 
 ### Surfaces, cards and information density
 
