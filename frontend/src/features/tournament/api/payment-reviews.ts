@@ -3,13 +3,17 @@ import type { ReviewQueue, ReviewDetail, ReviewDecision, DecisionResult } from "
 
 export class PaymentReviewRequestError extends Error {
   readonly status: number;
-  constructor(status: number) { super(`Payment review request failed: ${status}`); this.status = status; }
+  readonly detail: unknown;
+  constructor(status: number, detail?: unknown) { super(`Payment review request failed: ${status}`); this.status = status; this.detail = detail; }
 }
 async function request<T>(userId: string, path = "", init: RequestInit = {}): Promise<T> {
   const response = await apiFetch(`/staff/tournaments/payment-reviews${path}`, {
     ...init, headers: { ...(init.body ? { "Content-Type": "application/json" } : {}), ...init.headers },
   }, { authentication: "required", expectedAccountId: userId });
-  if (!response.ok) throw new PaymentReviewRequestError(response.status);
+  if (!response.ok) {
+    const body: { detail?: unknown } | null = await response.json().catch(() => null);
+    throw new PaymentReviewRequestError(response.status, body?.detail);
+  }
   return response.json();
 }
 export function listPendingPaymentProofs(userId: string, filter: string, offset: number, signal?: AbortSignal) {

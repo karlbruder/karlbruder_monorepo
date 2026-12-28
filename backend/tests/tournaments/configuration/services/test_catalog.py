@@ -211,7 +211,7 @@ def test_list_filters_by_name_and_event_dates_and_duplicate_slug_conflicts(clien
             "/api/tournaments",
             params={"starts_from": "2028-02-01", "starts_to": "2028-01-01"},
         ).status_code
-        == 422
+        == 400
     )
 
     duplicate = test_client.post(
@@ -472,7 +472,7 @@ def test_policy_versions_are_scoped_visible_and_retained(client, db_session):
     first_pdf = b"%PDF-1.4 first"
     first = publish(public_tournament_id, "rules", first_pdf)
     staff_path = f"/api/staff/tournaments/{public_tournament_id}"
-    assert test_client.patch(staff_path, headers=admin, json=_event(refunds_allowed=True)).status_code == 422
+    assert test_client.patch(staff_path, headers=admin, json=_event(refunds_allowed=True)).status_code == 409
     cancellation = publish(public_tournament_id, "cancellation_policy", b"%PDF-1.4 cancel")
     saved = test_client.patch(staff_path, headers=admin, json=_event(refunds_allowed=True))
     assert saved.status_code == 200, saved.text

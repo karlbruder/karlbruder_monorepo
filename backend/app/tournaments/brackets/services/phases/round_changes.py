@@ -2,6 +2,7 @@
 
 from sqlalchemy.orm import Session
 
+from app.tournaments.brackets.exceptions import fail_input
 from app.auth.models import User
 from app.tournaments.brackets.exceptions import fail
 from app.tournaments.brackets.schemas.revisions import RevisionedWrite
@@ -59,7 +60,7 @@ def publish_round(
         round_data = find_round_in_state(state, phase, number)
         require_prior_rounds_closed(state, phase, number)
         if not payload.publication_authorized:
-            fail("Confirm authorization to publish names and results.")
+            fail_input("Confirm authorization to publish names and results.")
         if phase == "qualification":
             qualification_pairings.validate_pairing_publication(state, round_data)
         if not round_data["published"]:

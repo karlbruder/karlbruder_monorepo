@@ -411,12 +411,12 @@ def test_authentication_owner_claims_and_required_input(setup):
         {"authorizes_image_use": "false"},
     ):
         response = _post_registration(client, event_id, owner, _registration(**changes))
-        assert response.status_code in (400, 422), (changes, response.text)
+        assert response.status_code == 422, (changes, response.text)
     assert (
         _post_registration(
             client, event_id, owner, _registration(email="someone-else@example.test")
         ).status_code
-        == 400
+        == 422
     )
     assert (
         _post_registration(
@@ -448,7 +448,7 @@ def test_registration_window_and_staff_closure(setup, monkeypatch):
     client, key, db_session, _storage = setup
     event_id = _create_event(client, key)
     owner = _headers(key)
-    for today, expected in ((date(2026, 9, 30), 400), (date(2026, 10, 1), 201)):
+    for today, expected in ((date(2026, 9, 30), 409), (date(2026, 10, 1), 201)):
         monkeypatch.setattr(
             tournament_local_dates,
             "get_current_local_calendar_date",
@@ -459,7 +459,7 @@ def test_registration_window_and_staff_closure(setup, monkeypatch):
         update(TournamentRegistration).values(registration_status="cancelled")
     )
     db_session.commit()
-    for today, expected in ((date(2026, 10, 31), 201), (date(2026, 11, 1), 400)):
+    for today, expected in ((date(2026, 10, 31), 201), (date(2026, 11, 1), 409)):
         monkeypatch.setattr(
             tournament_local_dates,
             "get_current_local_calendar_date",
@@ -487,7 +487,7 @@ def test_registration_window_and_staff_closure(setup, monkeypatch):
         {"registration_closes_on": None},
     ):
         event = _create_event(client, key, **changes)
-        assert _post_registration(client, event, owner).status_code == 400
+        assert _post_registration(client, event, owner).status_code == 409
     assert _post_registration(
         client, 99999, owner, _registration(tournament_product_id=1, price_id=1)
     ).status_code == 404
@@ -1722,7 +1722,7 @@ def test_existing_registration_consent_rejects_wrong_owner_storage_and_invalid_f
     base = f"/api/tournaments/{event_id}/registrations/{number}"
     upload = client.post(f"/api/tournaments/{event_id}/registrations/parental-consent-form/upload-url", headers=owner).json()
     payload = {"storage_key": upload["storage_key"], "original_file_name": "term.pdf"}
-    assert client.post(f"{base}/parental-consent-form", headers=owner, json=payload).status_code == 422
+    assert client.post(f"{base}/parental-consent-form", headers=owner, json=payload).status_code == 409
     assert client.patch(f"/api/staff/tournaments/{event_id}", headers=_headers(key, role="admin"), json=_staff_update_payload(client, event_id, key, starts_at="2027-01-15T12:00:00Z")).status_code == 200
     assert client.post(f"{base}/parental-consent-form", headers=owner, json={**payload, "storage_key": "wrong-prefix"}).status_code == 422
     storage.objects[upload["storage_key"]] = (b"bad file", "application/pdf")
@@ -1779,7 +1779,7 @@ def test_tournament_tags_enforce_scope_ownership_and_deletion(setup):
     assert client.get(path, headers=other).status_code == 404
     assert client.patch(path, headers=other, json={"tag_ids": []}).status_code == 404
     for invalid_ids in ([tag_id, tag_id], [foreign_tag_id]):
-        assert client.patch(path, headers=owner, json={"tag_ids": invalid_ids}).status_code == 400
+        assert client.patch(path, headers=owner, json={"tag_ids": invalid_ids}).status_code == 422
         assert [tag["id"] for tag in client.get(path, headers=owner).json()] == [tag_id]
     tag_path = f"/api/staff/tournaments/{tournament_id}/tags/{tag_id}"
     assert client.delete(tag_path, headers=owner).status_code == 403
@@ -1809,13 +1809,13 @@ def test_tag_editing_closes_after_inclusive_deadline_and_staff_can_still_edit(
     monkeypatch.setattr(tournament_local_dates, "get_current_local_calendar_date", lambda: date(2026, 10, 31))
     assert client.patch(path, headers=owner, json={"tag_ids": [tag_id]}).status_code == 200
     monkeypatch.setattr(tournament_local_dates, "get_current_local_calendar_date", lambda: date(2026, 11, 1))
-    assert client.patch(path, headers=owner, json={"tag_ids": []}).status_code == 400
+    assert client.patch(path, headers=owner, json={"tag_ids": []}).status_code == 409
     assert client.patch(staff_path, headers=admin, json={"tag_ids": []}).status_code == 200
     monkeypatch.setattr(tournament_local_dates, "get_current_local_calendar_date", lambda: date(2026, 10, 19))
     tournament = session.get(Tournament, tournament_id)
     tournament.is_registration_closed = True
     session.flush()
-    assert client.patch(path, headers=owner, json={"tag_ids": [tag_id]}).status_code == 400
+    assert client.patch(path, headers=owner, json={"tag_ids": [tag_id]}).status_code == 409
     assert client.patch(staff_path, headers=admin, json={"tag_ids": [tag_id]}).status_code == 200
 
 

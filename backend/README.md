@@ -1,7 +1,7 @@
 # Karlbrüder backend
 
 **Created**: 2026-01-09
-**Last updated**: 2026-12-27
+**Last updated**: 2026-12-28
 
 FastAPI service for the Karlbrüder application, using PostgreSQL for persistence and Poetry for dependency management.
 
@@ -129,7 +129,8 @@ Keep the privileged Supabase key on the backend.
 - `PATCH /api/staff/users/{user_id}` accepts only `role`. Valid values are
   `regular_user`, `guild_member` and `admin`. The backend updates only
   `app_metadata.karlbruder_role` through Supabase Auth administration.
-  Invalid requests return 422, missing accounts 404 and provider outages 503.
+  Invalid request bodies return 422 and invalid IDs or query values 400. Missing
+  accounts return 404 and provider outages 503.
   Admin promotions log the actor and target IDs.
 
 Missing or unrecognized role claims resolve to regular user. If the last admin

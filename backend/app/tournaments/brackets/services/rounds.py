@@ -1,5 +1,6 @@
 """Round lookups shared by round and match changes."""
 
+from app.tournaments.exceptions import RegistrationResourceNotFoundError
 from app.tournaments.brackets.exceptions import fail
 from app.tournaments.brackets.schemas.state import BracketState, PhaseName, RoundState
 
@@ -7,7 +8,7 @@ from app.tournaments.brackets.schemas.state import BracketState, PhaseName, Roun
 def find_round_in_state(state: BracketState, phase: PhaseName, number: int) -> RoundState:
     round_data = next((item for item in state[phase] if item["number"] == number), None)
     if not round_data:
-        fail("Round not found.")
+        raise RegistrationResourceNotFoundError("Round not found.")
     return round_data
 
 

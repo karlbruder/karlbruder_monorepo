@@ -4,6 +4,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from secrets import token_hex
 
+from app.tournaments.brackets.exceptions import fail_input
 from app.tournaments.brackets.services.arena_allocation import assign_arenas_and_judges_to_round
 from app.tournaments.brackets.exceptions import BracketError, PairingAuthorizationRequired, fail
 from app.tournaments.brackets.services.roster.eligibility import list_eligible_competitors
@@ -105,7 +106,7 @@ def add_qualification_round_to_state(
     working = state.copy()
     update_qualification_round_target(working)
     if not working["qualification_round_count"] and working.get("capacity") is None:
-        fail("Enter a round count for unlimited capacity.")
+        fail_input("Enter a round count for unlimited capacity.")
     if (
         not working["qualification_round_count"]
         or len(rounds) >= working["qualification_round_count"]

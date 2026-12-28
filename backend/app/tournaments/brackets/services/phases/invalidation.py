@@ -2,6 +2,7 @@
 
 from sqlalchemy import select
 
+from app.core.db.crud import delete_object
 from app.tournaments.brackets.exceptions import fail
 from app.tournaments.brackets.models import Penalty
 from app.tournaments.brackets.services.publication import clear_published_results
@@ -31,7 +32,7 @@ def detach_penalties_from_discarded_matches(
         if record.color == "black":
             record.match_id = None
         else:
-            session.delete(record)
+            delete_object(session, record)
     session.flush()
     state["penalties"] = [
         penalty

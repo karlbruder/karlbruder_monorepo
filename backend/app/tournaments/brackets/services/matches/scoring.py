@@ -1,5 +1,6 @@
 """Apply the published scoring rules to an ordered exchange list."""
 
+from app.tournaments.brackets.exceptions import fail_input
 from app.tournaments.brackets.services.matches.penalty_effects import (
     apply_yellow_deductions,
     find_match_interrupting_competitors,
@@ -54,11 +55,11 @@ def score_match_exchanges(state: BracketState, m: MatchState, data: MatchResultU
     for index, item in enumerate(exchanges):
         if item["kind"] in SCORELESS_KINDS:
             if item["side"] != "none":
-                fail("A non-scoring exchange cannot have a winning side.")
+                fail_input("A non-scoring exchange cannot have a winning side.")
             item["points"] = 0
         else:
             if item["side"] not in ("a", "b"):
-                fail("Select the side that scored.")
+                fail_input("Select the side that scored.")
             points = (
                 _read_control_points(state) if item["kind"] == "control" else state["points"][item["kind"]]
             )

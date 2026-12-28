@@ -2,6 +2,7 @@
 
 from datetime import date
 from uuid import uuid4
+from app.tournaments.brackets.exceptions import BracketError, BracketInputError
 from app.tournaments.brackets.schemas.competitors import CompetitorEntry
 from app.tournaments.brackets.schemas.state import Participant
 
@@ -25,7 +26,7 @@ def build_new_competitors(
 ) -> list[Participant]:
     """Return additions atomically, deduplicating only known registration IDs."""
     if not entries:
-        raise ValueError("No competitors selected.")
+        raise BracketInputError("No competitors selected.")
     active = sum(p.get("active", True) for p in existing)
     linked = {
         p["registration_id"] for p in existing if p.get("registration_id") is not None
@@ -38,17 +39,17 @@ def build_new_competitors(
             or isinstance(experience, bool)
             or not 0 <= experience <= 100
         ):
-            raise ValueError(
+            raise BracketInputError(
                 "Enter between 0 and 100 years of experience, or leave it blank."
             )
         if not name or (registration_id is None and not club):
-            raise ValueError("Enter the name and club of each external competitor.")
+            raise BracketInputError("Enter the name and club of each external competitor.")
         if len(name) > 200 or len(club) > 200:
-            raise ValueError("Names and clubs must have at most 200 characters.")
+            raise BracketInputError("Names and clubs must have at most 200 characters.")
         if registration_id is not None and registration_id in linked:
             continue
         if capacity is not None and active + len(additions) >= capacity:
-            raise ValueError(
+            raise BracketError(
                 "Capacity reached. No competitors from this batch were added."
             )
         additions.append(

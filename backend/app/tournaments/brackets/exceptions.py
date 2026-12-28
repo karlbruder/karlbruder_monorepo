@@ -7,6 +7,10 @@ class BracketError(ValueError):
     pass
 
 
+class BracketInputError(BracketError):
+    """The request itself is wrong, whatever the bracket's state."""
+
+
 class PairingAuthorizationRequired(BracketError):
     pass
 
@@ -21,3 +25,7 @@ class AuthorizationRequired(PairingError):
 
 def fail(message: str) -> NoReturn:
     raise BracketError(message)
+
+
+def fail_input(message: str) -> NoReturn:
+    raise BracketInputError(message)

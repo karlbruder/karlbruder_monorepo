@@ -289,7 +289,7 @@ def test_minor_without_parental_form_cannot_be_approved(setup):
     registration.birth_date = datetime(2012, 1, 1).date()
     setup[2].flush()
     _clients()
-    assert _decide(setup, registration, documents[-1]).status_code == 422
+    assert _decide(setup, registration, documents[-1]).status_code == 409
     assert setup[2].scalar(select(func.count()).select_from(PaymentProofReview)) == 0
 
 

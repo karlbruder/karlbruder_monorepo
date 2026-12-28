@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.db.crud import create_object, delete_object, list_objects
+from app.tournaments.brackets.exceptions import fail, fail_input
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
@@ -29,7 +31,6 @@ from app.tournaments.brackets.services.store import (
 )
 from app.tournaments.brackets.services.views import get_discipline_settings, get_discipline_points, build_bracket_view
 from app.tournaments.brackets.services.matches.scoring import rescore_saved_match
-from app.tournaments.brackets.exceptions import BracketError, fail
 from app.tournaments.brackets.services.phases.tie_break_sets import invalidate_manual_tie_orders
 from app.tournaments.configuration.services.catalog import load_visible_tournament
 from app.tournaments.configuration.schemas.bracket_settings import BracketSettingsRecord
@@ -123,7 +124,7 @@ def _apply_penalty_change(
         match_id = penalty.match_id
         competitor_id, color, phase_id = penalty.competitor_id, penalty.color, penalty.phase_id
         if deleting:
-            session.delete(penalty)
+            delete_object(session, penalty)
         session.flush()
         _, state = load_bracket_state(session, tournament, discipline, points)
         # White cards have no sporting effect.
@@ -162,7 +163,7 @@ def _add_penalty_record(
     phase_kind = payload.phase if isinstance(payload, OutsidePenaltyCreate) else None
     competitor, match, phase = _validate_penalty_targets(session, bracket_id, payload, match_id, phase_kind)
     if match is not None:
-        match_round = session.get_one(Round, match.round_id)
+        match_round = list_objects(session, Round, Round.id == match.round_id).one()
         if not match_round.published:
             fail("Publish the round before recording a match penalty.")
         if _is_match_confirmed(state, match.id):
@@ -181,8 +182,7 @@ def _add_penalty_record(
         reason=payload.reason,
         issued_at=payload.issued_at or datetime.now(UTC),
     )
-    session.add(penalty)
-    return penalty
+    return create_object(session, penalty)
 
 
 def _apply_penalty_edits(penalty: Penalty, payload: PenaltyUpdate) -> bool:
@@ -190,7 +190,7 @@ def _apply_penalty_edits(penalty: Penalty, payload: PenaltyUpdate) -> bool:
     supplied = payload.model_fields_set
     if "issued_at" in supplied:
         if payload.issued_at is None:
-            fail("The penalty time cannot be cleared.")
+            fail_input("The penalty time cannot be cleared.")
         penalty.issued_at = payload.issued_at
     if "reason" in supplied:
         penalty.reason = payload.reason
@@ -257,38 +257,41 @@ def _validate_penalty_targets(
     match_id: int | None,
     phase_kind: str | None,
 ) -> tuple[Competitor, Match | None, Phase | None]:
-    competitor = session.get(Competitor, payload.competitor_id)
+    competitor = list_objects(session, Competitor, Competitor.id == payload.competitor_id).one_or_none()
     if competitor is None or competitor.bracket_id != bracket_id:
-        fail("The athlete does not belong to this discipline.")
+        fail_input("The athlete does not belong to this discipline.")
     _validate_color_and_deduction(payload.color, payload.deduction)
     match = None
     phase = None
     if match_id is not None:
-        match = session.get(Match, match_id)
+        match = list_objects(session, Match, Match.id == match_id).one_or_none()
         if match is None:
-            fail("Match not found.")
+            raise RegistrationResourceNotFoundError("Match not found.")
         if competitor.id not in (match.competitor_a_id, match.competitor_b_id):
-            fail("The athlete is not in this match.")
+            fail_input("The athlete is not in this match.")
     elif phase_kind is not None:
-        phase = session.scalar(
-            select(Phase).where(Phase.bracket_id == bracket_id, Phase.kind == phase_kind)
-        )
+        phase = list_objects(
+            session,
+            Phase,
+            Phase.bracket_id == bracket_id,
+            Phase.kind == phase_kind,
+        ).one_or_none()
         if phase is None:
-            fail("Phase not found.")
+            raise RegistrationResourceNotFoundError("Phase not found.")
         if payload.color != "red":
-            fail("Only an outside-match red card uses a phase.")
+            fail_input("Only an outside-match red card uses a phase.")
     elif payload.color in ("white", "yellow", "red"):
-        fail("This card needs a match or, for an outside red card, a phase.")
+        fail_input("This card needs a match or, for an outside red card, a phase.")
     return competitor, match, phase
 
 
 def _validate_color_and_deduction(color: str, deduction: int | None) -> None:
     if color in ("yellow", "red"):
         if deduction not in (1, 2, 3):
-            fail("Yellow and red deductions must be an integer from 1 to 3.")
+            fail_input("Yellow and red deductions must be an integer from 1 to 3.")
         return
     if deduction is not None:
-        fail("White and black cards have no deduction.")
+        fail_input("White and black cards have no deduction.")
 
 
 def _rescore_match_in_state(
@@ -311,4 +314,4 @@ def _rescore_match_in_state(
                     round_data.get("control_points") or option["control_points"],
                 )
                 return
-    raise BracketError("Match not found.")
+    raise RegistrationResourceNotFoundError("Match not found.")

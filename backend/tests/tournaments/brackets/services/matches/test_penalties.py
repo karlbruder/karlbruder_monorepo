@@ -146,7 +146,7 @@ def test_invalid_deduction_wrong_athlete_and_non_admin_leave_penalties_unchanged
         color="yellow",
         deduction=4,
     )
-    assert invalid.status_code == 409
+    assert invalid.status_code == 422
     outsider = next(
         participant["id"]
         for participant in saved["state"]["participants"]
@@ -159,7 +159,7 @@ def test_invalid_deduction_wrong_athlete_and_non_admin_leave_penalties_unchanged
         color="yellow",
         deduction=1,
     )
-    assert wrong.status_code == 409
+    assert wrong.status_code == 422
     forbidden = staff.as_user(_headers(key, role="regular_user")).add_match_penalty(
         match["id"],
         saved["revision"],

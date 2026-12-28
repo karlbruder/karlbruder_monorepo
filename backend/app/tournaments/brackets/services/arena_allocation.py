@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from app.tournaments.brackets.exceptions import BracketError, BracketInputError
 from app.tournaments.brackets.services.club_names import normalize_club_name, are_club_names_similar
 from app.tournaments.configuration.schemas.bracket_settings import (
     ArenaRecord,
@@ -19,7 +20,7 @@ def select_arenas(
     configured = settings.get("arenas") or []
     if numbers is not None:
         if count is not None:
-            raise ValueError("arena_selection_conflict")
+            raise BracketInputError("arena_selection_conflict")
         available = {arena["number"]: arena for arena in configured}
         if (
             not numbers
@@ -31,18 +32,18 @@ def select_arenas(
                 for number in numbers
             )
         ):
-            raise ValueError("invalid_arena_selection")
+            raise BracketInputError("invalid_arena_selection")
         return [arena.copy() for arena in configured if arena["number"] in numbers]
     if not configured:
         if count is not None:
-            raise ValueError("arenas_not_configured")
+            raise BracketError("arenas_not_configured")
         return []
     if (
         not isinstance(count, int)
         or isinstance(count, bool)
         or not 1 <= count <= len(configured)
     ):
-        raise ValueError("invalid_arena_count")
+        raise BracketInputError("invalid_arena_count")
     return [arena.copy() for arena in configured[:count]]
 
 

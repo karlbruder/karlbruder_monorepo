@@ -4,9 +4,11 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
-from sqlalchemy import delete
+from app.core.db.bulk import bulk_delete_objects
 from sqlalchemy.orm import Session
 
+from app.tournaments.exceptions import RegistrationResourceNotFoundError
+from app.tournaments.brackets.exceptions import fail_input
 from app.auth.models import User
 from app.tournaments.brackets.exceptions import fail
 from app.tournaments.brackets.models import Penalty
@@ -36,7 +38,7 @@ def validate_video_url(value: str) -> str:
         "m.youtube.com",
         "youtu.be",
     }:
-        fail("Enter an HTTPS YouTube link.")
+        fail_input("Enter an HTTPS YouTube link.")
     return value
 
 
@@ -54,7 +56,7 @@ def _apply_match_change(
         round_data = find_round_in_state(change.state, phase, number)
         match = next((item for item in round_data["matches"] if item["id"] == match_id), None)
         if not match:
-            fail("Match not found.")
+            raise RegistrationResourceNotFoundError("Match not found.")
         apply(change, phase, round_data, match)
 
     apply_bracket_change(
@@ -116,7 +118,7 @@ def save_match_result(
         if scores_or_confirms and not has_clock:
             fail("Start the match before scoring it.")
         if payload.video and not payload.publication_authorized and payload.video != match["video"]:
-            fail("Confirm authorization to publish the video.")
+            fail_input("Confirm authorization to publish the video.")
         scored = payload.model_dump(include={"exchanges", "confirmed"})
         match_scoring.score_match_exchanges(
             {
@@ -156,7 +158,7 @@ def save_match_video(
         match: MatchState,
     ) -> None:
         if payload.video and not payload.publication_authorized:
-            fail("Confirm authorization to publish the video.")
+            fail_input("Confirm authorization to publish the video.")
         match["video"] = validate_video_url(payload.video)
 
     return _apply_match_change(session, tournament_id, match_id, admin, payload.revision, apply_match_video)
@@ -211,7 +213,7 @@ def restart_match(
         _require_open_round(round_data)
         if match["confirmed"]:
             fail("The result is confirmed. Reopen the match before restarting it.")
-        session.execute(delete(Penalty).where(Penalty.match_id == match["id"]))
+        bulk_delete_objects(session, Penalty, Penalty.match_id == match["id"])
         session.flush()
         state["penalties"] = [
             penalty for penalty in state.get("penalties") or [] if penalty.get("match_id") != match["id"]

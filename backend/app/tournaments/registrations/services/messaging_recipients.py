@@ -2,6 +2,7 @@
 
 from uuid import UUID
 
+from app.core.db.counters import object_exists
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -28,7 +29,7 @@ def list_messaging_recipients_with_emails(
 def list_messaging_recipients(session: Session, actor: User, tournament_id: int) -> list[MessagingRecipientRecord]:
     if get_application_role(actor) != "admin":
         raise AdminAccessRequiredException()
-    if session.get(Tournament, tournament_id) is None:
+    if not object_exists(session, Tournament, Tournament.id == tournament_id):
         raise RegistrationResourceNotFoundError("Tournament not found")
     rows = session.execute(
         select(

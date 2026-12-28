@@ -330,6 +330,23 @@ identifiers, and trailing slashes until migration is scoped. Update callers, tes
 and owning API documentation together. Routing cleanup does not authorize database
 identity changes or API versioning.
 
+## Status codes
+
+Follow [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5).
+
+| Code | Meaning | Example |
+| --- | --- | --- |
+| 400 | The request cannot be read | Broken JSON, bad path or query parameter |
+| 401 | Not signed in | Missing or invalid token |
+| 403 | Signed in without permission | Staff route for a regular user |
+| 404 | No such resource in the caller's scope | Unknown match |
+| 409 | The current state blocks the request | Stale revision, duplicate, closed registration |
+| 422 | The body is readable but its content is wrong | Invalid field, unknown tag |
+
+Choose between 409 and 422 by asking what would have to change. If the same body
+could succeed after the state changes, it is a 409. If the client must change the
+body, it is a 422. FastAPI's own body validation already returns 422.
+
 ## Services and transactions
 
 - Use functions unless a class owns meaningful state or dependencies. Group related workflows or rules, such as `tournament_registrations.py` and `tournament_local_dates.py`.
@@ -340,6 +357,53 @@ identity changes or API versioning.
 - The top-level workflow owns commit and rollback. Session scopes close without committing. Helpers use the caller's session without creating another session or committing partway through. Preserve locking and atomicity.
 - Translate known database conflicts into domain errors. Do not treat every `IntegrityError` as a duplicate. Unexpected failures remain visible.
 - Group related constants and functions. Use type hints to clarify contracts and update docstrings when responsibilities move.
+
+## Reading and writing rows
+
+Services use the generic functions in `app/core/db/`. None of them commit.
+
+| Module | Function | Use | Service function name |
+| --- | --- | --- | --- |
+| `crud.py` | `create_object(session, row)` | Insert one row | `create_<thing>` |
+| `crud.py` | `get_or_create_object(session, Model, *conditions, create=factory, lock=False)` | Return `(row, created)` | `get_or_create_<thing>` |
+| `crud.py` | `retrieve_object(session, Model, *conditions, missing=error, lock=False)` | Load one row or raise | `read_<thing>` |
+| `crud.py` | `list_objects(session, Model, *conditions, order_by=, limit=, lock=False)` | Queryset, empty without a match | `list_<things>`, `find_<thing>` |
+| `crud.py` | `list_objects_paginated(session, query, limit=, offset=)` | Total and one page | `list_<things>` |
+| `crud.py` | `update_object(session, row, changes)` | Assign fields | `update_<thing>` |
+| `crud.py` | `delete_object(session, row)` | Delete one loaded row | `delete_<thing>` |
+| `bulk.py` | `bulk_create_objects(session, rows)` | Insert many rows | |
+| `bulk.py` | `bulk_update_objects(session, rows, changes)` | Assign the same fields to many rows | |
+| `bulk.py` | `bulk_delete_objects(session, Model, *conditions)` | Delete matches without loading them | |
+| `counters.py` | `count_objects(session, Model, *conditions)` | Count without loading | |
+| `counters.py` | `object_exists(session, Model, *conditions)` | Check without loading | |
+| `conflicts.py` | `unique_conflict(session, error, is_duplicate=)` | Turn a duplicate key into a domain conflict | |
+
+Use `retrieve_object` when the row must exist. `missing` covers no match only, and
+several matches raise `MultipleObjectsFoundError`. When a missing row is a normal
+answer, narrow `list_objects` instead. `.one_or_none()` returns `None`, `.first()`
+takes the first of several and `.all()` returns them all. Pass `limit=` when the
+conditions can match many rows and you need only some.
+
+`lock=True` takes a row lock. Use it when a decision made from the row leads to a
+write. It cannot lock a missing row, so `get_or_create_object` needs a unique
+constraint or a lock on the parent.
+
+The service authorizes, locks, checks its rules, and commits.
+
+```python
+tag = retrieve_object(
+    session, TournamentTag, TournamentTag.tournament_id == tournament_id, TournamentTag.id == tag_id,
+    missing=RegistrationResourceNotFoundError("Tag not found"), lock=True,
+)
+update_object(session, tag, payload.model_dump(exclude_unset=True))
+session.commit()
+```
+
+Put every condition that scopes the row in the query. A row outside the scope
+raises the same 404. Call `session` directly for joins, loader options such as
+eager loading, `skip_locked`, selecting columns and aggregates. The
+bracket phase sync also calls `session.add`, because it adds rows first and
+flushes them together.
 
 ## Models and errors
 

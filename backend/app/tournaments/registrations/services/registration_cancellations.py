@@ -4,10 +4,13 @@ import logging
 from datetime import UTC, datetime
 from urllib.parse import urlencode
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.core.db.bulk import bulk_update_objects
+from app.core.db.crud import list_objects, list_objects_paginated, retrieve_object
+from app.tournaments.exceptions import RegistrationInvalidError
 from app.auth.exceptions import AccountEmailReadError
 from app.auth.services.account_email import AccountEmailReader
 from app.auth.exceptions import AdminAccessRequiredException
@@ -41,15 +44,15 @@ def _lock_registration_for_refund(
     session: Session, tournament_id: int, number: str, user: User
 ) -> tuple[Tournament, TournamentRegistration]:
     tournament = load_visible_tournament(session, tournament_id, user, lock=True)
-    registration = session.scalar(
-        select(TournamentRegistration)
-        .where(TournamentRegistration.tournament_id == tournament_id,
-               TournamentRegistration.registration_number == number)
-        .with_for_update(of=TournamentRegistration)
-        .execution_options(populate_existing=True)
+    missing = RegistrationResourceNotFoundError("Registration not found")
+    registration = retrieve_object(
+        session, TournamentRegistration,
+        TournamentRegistration.tournament_id == tournament_id,
+        TournamentRegistration.registration_number == number,
+        missing=missing, lock=True,
     )
-    if registration is None or (registration.user_id != user.id and get_application_role(user) != "admin"):
-        raise RegistrationResourceNotFoundError("Registration not found")
+    if registration.user_id != user.id and get_application_role(user) != "admin":
+        raise missing
     return tournament, registration
 
 
@@ -65,10 +68,12 @@ def read_registration_refunds(
     session: Session, tournament_id: int, registration_number: str, user: User
 ) -> list[Refund]:
     load_visible_tournament(session, tournament_id, user)
-    registration = session.scalar(select(TournamentRegistration).where(
+    registration = list_objects(
+        session,
+        TournamentRegistration,
         TournamentRegistration.tournament_id == tournament_id,
         TournamentRegistration.registration_number == registration_number,
-    ))
+    ).one_or_none()
     if registration is None or (registration.user_id != user.id and get_application_role(user) != "admin"):
         raise RegistrationResourceNotFoundError("Registration not found")
     return list(session.scalars(
@@ -133,10 +138,10 @@ def list_pending_registration_refunds(
         pending = pending.where(
             TournamentRegistration.registration_number == registration_number
         )
-    total = session.scalar(select(func.count()).select_from(pending.subquery())) or 0
-    rows = session.execute(
-        pending.order_by(Refund.due_on, Refund.id).limit(limit).offset(offset)
-    ).mappings()
+    total, result = list_objects_paginated(
+        session, pending.order_by(Refund.due_on, Refund.id), limit=limit, offset=offset
+    )
+    rows = result.mappings()
     return StaffRegistrationRefundQueue(
         items=[StaffRegistrationRefundRead.model_validate(row) for row in rows],
         total=total,
@@ -167,8 +172,11 @@ def cancel_tournament_registration(session: Session, tournament_id: int, number:
             if approved_proof is None:
                 raise RegistrationConflictError("Payment requires approved registration proof before cancellation")
         from app.tournaments.registrations.models import TournamentDisciplineEntry
-        for entry in session.scalars(select(TournamentDisciplineEntry).where(TournamentDisciplineEntry.registration_id == registration.id)):
-            entry.status = "cancelled"
+        bulk_update_objects(
+            session,
+            list_objects(session, TournamentDisciplineEntry, TournamentDisciplineEntry.registration_id == registration.id),
+            {"status": "cancelled"},
+        )
         registration.registration_status = "cancelled"
         now = datetime.now(UTC)
         if tournament.refunds_allowed:
@@ -204,11 +212,11 @@ def record_registration_refund_completion(
     try:
         # Lock in the same order as cancellation: tournament, registration, refund.
         _, registration = _lock_registration_for_refund(session, tournament_id, number, user)
-        refund = session.scalars(select(Refund).where(Refund.id == refund_id).with_for_update()).one()
+        refund = list_objects(session, Refund, Refund.id == refund_id, lock=True).one()
         if registration.registration_status != "cancelled" or refund.refund_status != "awaiting_refund":
             raise RegistrationConflictError("Refund is not awaiting completion")
         if completed_at.tzinfo is None or completed_at < refund.obligated_at or completed_at > datetime.now(UTC):
-            raise RegistrationConflictError("Refund completion time is invalid")
+            raise RegistrationInvalidError("Refund completion time is invalid")
         refund.refund_status = "completed"
         refund.completed_at = completed_at
         refund.completed_by_user_id = user.id

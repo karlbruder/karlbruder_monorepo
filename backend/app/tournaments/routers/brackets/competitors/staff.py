@@ -34,7 +34,7 @@ def list_competitor_candidates(
     discipline: str | None = None,
 ) -> list[CompetitorCandidate]:
     if "modality" in request.query_params:
-        raise HTTPException(422, "Use the discipline query parameter.")
+        raise HTTPException(400, "Use the discipline query parameter.")
     return roster_registrations.list_competitor_candidates(
         session, tournament_id, admin, discipline=discipline
     )

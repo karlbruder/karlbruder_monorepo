@@ -3,6 +3,8 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
 
 from app.auth.exceptions import (
@@ -34,14 +36,18 @@ from app.messaging.exceptions import (
     MessagingFileTooLargeError,
     MessagingFileTypeError,
 )
-from app.tournaments.brackets.exceptions import BracketError, PairingAuthorizationRequired
+from app.tournaments.brackets.exceptions import (
+    BracketError,
+    BracketInputError,
+    PairingAuthorizationRequired,
+)
 from app.tournaments.exceptions import (
     CombinedFieldRuleError,
     RegistrationConflictError,
     RegistrationDocumentInvalidError,
     RegistrationDocumentTooLargeError,
     RegistrationDocumentTypeNotAllowedError,
-    RegistrationNotAllowedError,
+    RegistrationInvalidError,
     RegistrationResourceNotFoundError,
     TournamentError,
 )
@@ -54,6 +60,8 @@ logger = logging.getLogger(__name__)
 
 _ERROR_STATUS = {
     MessageRejectedError: 422,
+    ParentalConsentFormRequiredError: 422,
+    ParentalConsentFormNotAllowedError: 422,
     MessageConflictError: 409,
     MessageNotFoundError: 404,
     MessagingFileNotFoundError: 404,
@@ -68,15 +76,13 @@ _ERROR_STATUS = {
     InvalidCredentialsException: 401,
     AuthenticationUnavailableException: 503,
     AdminAccessRequiredException: 403,
-    RegistrationNotAllowedError: 400,
+    RegistrationInvalidError: 422,
     RegistrationResourceNotFoundError: 404,
     RegistrationConflictError: 409,
     RegistrationDocumentInvalidError: 422,
     CombinedFieldRuleError: 422,
     RegistrationDocumentTooLargeError: 413,
     RegistrationDocumentTypeNotAllowedError: 415,
-    ParentalConsentFormRequiredError: 422,
-    ParentalConsentFormNotAllowedError: 422,
 }
 
 
@@ -109,6 +115,19 @@ def register_api_exception_handlers(app: FastAPI) -> None:
             headers=headers,
         )
 
+    @app.exception_handler(RequestValidationError)
+    async def handle_request_validation_error(
+        request: Request, error: RequestValidationError
+    ) -> JSONResponse:
+        response = await request_validation_exception_handler(request, error)
+        # 400 when the request cannot be read, 422 when the body's content is wrong.
+        if any(
+            item["type"] == "json_invalid" or item["loc"][0] != "body"
+            for item in error.errors()
+        ):
+            response.status_code = 400
+        return response
+
     @app.exception_handler(BracketError)
     def handle_bracket_error(_request: Request, error: BracketError) -> JSONResponse:
         detail = (
@@ -116,7 +135,8 @@ def register_api_exception_handlers(app: FastAPI) -> None:
             if isinstance(error, PairingAuthorizationRequired)
             else str(error)
         )
-        return JSONResponse(status_code=409, content={"detail": detail})
+        status_code = 422 if isinstance(error, BracketInputError) else 409
+        return JSONResponse(status_code=status_code, content={"detail": detail})
 
     @app.exception_handler(AccountEmailReadError)
     def handle_account_email_error(

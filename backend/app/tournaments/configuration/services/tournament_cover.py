@@ -6,6 +6,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.db.crud import create_object
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import AnonymousUser, User
 from app.auth.supabase.roles import get_application_role
@@ -86,8 +87,7 @@ def publish_tournament_cover(
             raise UploadDisallowedTypeError()
         archive = archive_file(storage, body=payload, original_file_name=filename, content_type=content_type)
         archive_key = archive.file.storage_key
-        session.add(archive)
-        session.flush()
+        create_object(session, archive)
         tournament.cover_archive_id = archive.id
         commit_started = True
         session.commit()

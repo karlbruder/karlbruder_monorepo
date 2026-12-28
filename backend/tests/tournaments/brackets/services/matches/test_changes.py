@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.tournaments.brackets.exceptions import BracketError
+from app.tournaments.exceptions import RegistrationResourceNotFoundError
 from app.tournaments.brackets.schemas.matches import MatchResultWrite, MatchVideoWrite
 from app.tournaments.brackets.schemas.revisions import RevisionedWrite
 from app.tournaments.brackets.services.matches import changes
@@ -36,7 +37,7 @@ def rejection_check(monkeypatch):
             lambda _session, _tid, _discipline, _admin, _revision, apply, **k: apply(SimpleNamespace(state=state, option={})),
         )
         before = deepcopy(state)
-        with pytest.raises(BracketError, match=message):
+        with pytest.raises((BracketError, RegistrationResourceNotFoundError), match=message):
             change(None, 1, match_id, payload or RevisionedWrite(revision=0), None)
         assert state == before
 

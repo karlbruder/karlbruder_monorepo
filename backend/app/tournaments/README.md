@@ -70,7 +70,7 @@ The client cannot choose the owner, status, registration number, or staff safety
 note.
 
 Creation requires an open registration window. Missing window configuration,
-staff closure, or dates outside the window return 400. Active duplicate owners,
+staff closure, or dates outside the window return 409. Active duplicate owners,
 normalized emails, or normalized identity documents within a tournament return
 409. A cancelled registration permits a replacement.
 
@@ -105,8 +105,8 @@ initial `amount`, without linking a tournament. It returns 201.
 including internal tournaments and inactive products.
 `GET /api/staff/tournaments/{id}/products` lists products linked to that event.
 `POST` to that path accepts the same two arrays and adds all links atomically.
-A missing tournament or product returns 404. A duplicate link, repeated ID, or
-inactive product returns 409. Invalid input returns 422 and commits nothing.
+A missing tournament or product returns 404. A repeated ID or invalid input
+returns 422. A duplicate link or inactive product returns 409. Nothing is committed.
 
 `PATCH /api/staff/products/{id}` replaces name and description. `POST
 /api/staff/products/{id}/prices` accepts `amount` and creates a price when the
@@ -338,7 +338,7 @@ tournament ID, then document ID. `total` counts every match, before paging.
 `purpose` is `rules`, `cancellation_policy`, or `null` for an additional
 document. A list contains a document only when it is current, public, and in a
 tournament that is not internal. Internal tournaments never appear, even for
-staff, because this is a public API. Invalid parameters return 422.
+staff, because this is a public API. Invalid parameters return 400.
 
 `GET /api/tournament-documents/{document_id}/download-url` takes the
 `document_id` from the list, not a version ID. It returns the signed GET URL of
@@ -428,7 +428,7 @@ The amount received can differ from the purchased price. The server records the
 actor and time.
 
 Stale or repeated decisions return 409. Initial approval of an active minor’s
-registration also requires a parental form.
+registration also requires a parental form, and returns 409 without one.
 Payment deadlines and closed registration windows do not prevent review.
 
 Approval records the review, payment, association, and participation outcome in
@@ -492,7 +492,9 @@ Follow the [tournament hierarchy](../../../docs/tournament-model.md#tournament-h
 
 The discipline defines `max_exchanges_per_match`. A value in `max_exchanges_per_match_by_phase` overrides it for that phase. Publication freezes the effective limit on the round. `Round.pairing_audit` holds the Swiss draw evidence and authorization history. Match rows identify the actual opponents.
 
-Keep bracket and Arena error identifiers stable in English for translation. The shared exception handlers return 409 for them and mark a rematch decision with `PAIRING_AUTHORIZATION_REQUIRED`. The application explains the conflict in the selected language.
+Keep bracket and Arena error identifiers stable in English for translation. The shared exception handlers return 409 when the bracket state blocks a change
+and 422 when the request content is wrong. A missing round, match, athlete, phase
+or tie-break returns 404. They mark a rematch decision with `PAIRING_AUTHORIZATION_REQUIRED`. The application explains the conflict in the selected language.
 
 Staff send and receive `bracket_settings` on the tournament API. The
 shared `TournamentBracketSettings` stores `qualification_format` and
@@ -510,7 +512,7 @@ projection used by the frontend.
 Tournament settings and bracket responses use `disciplines` for the
 collection and `discipline` for each slug. Staff filter
 `/api/staff/tournaments/{tournament_id}/competitor-candidates` with the
-`discipline` query parameter. The old `modality` filter returns 422.
+`discipline` query parameter. The old `modality` filter returns 400.
 Browser links also use `discipline`. The earlier names are not supported. A link
 with only the old `modality` parameter falls back to the first discipline.
 

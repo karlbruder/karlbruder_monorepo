@@ -2,8 +2,8 @@ class TournamentError(Exception):
     """A tournament operation could not satisfy its domain requirements."""
 
 
-class RegistrationNotAllowedError(TournamentError):
-    """The registration inputs or current event configuration do not permit creation."""
+class RegistrationInvalidError(TournamentError):
+    """The request body is readable but its content is wrong."""
 
 
 class RegistrationResourceNotFoundError(TournamentError):

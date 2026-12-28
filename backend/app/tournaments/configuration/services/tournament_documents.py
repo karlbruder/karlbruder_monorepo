@@ -4,9 +4,10 @@ from typing import Any, Literal, cast
 from uuid import uuid4
 
 import structlog
-from sqlalchemy import Select, exists, func, select
+from sqlalchemy import Select, exists, select
 from sqlalchemy.orm import Session, aliased, selectinload
 
+from app.core.db.crud import create_object, list_objects, list_objects_paginated, retrieve_object, update_object
 from app.auth.exceptions import AdminAccessRequiredException, InvalidCredentialsException
 from app.auth.models import AnonymousUser, User
 from app.auth.supabase.roles import get_application_role
@@ -102,23 +103,20 @@ def publish_tournament_document_version(
         archive = archive_file(storage, body=payload, original_file_name=filename, content_type=content_type)
         archive_key = archive.file.storage_key
         if document is None and purpose is not None:
-            document = session.scalar(
-                select(TournamentDocument).where(
-                    TournamentDocument.tournament_id == tournament_id,
-                    TournamentDocument.purpose == purpose,
-                )
-            )
+            document = list_objects(
+                session,
+                TournamentDocument,
+                TournamentDocument.tournament_id == tournament_id,
+                TournamentDocument.purpose == purpose,
+            ).one_or_none()
         if document is None:
             document = TournamentDocument(
                 tournament_id=tournament_id,
                 purpose=purpose,
                 title=title,
             )
-            session.add(document)
         document.is_current = True
-        version = TournamentDocumentVersion(document=document, archive=archive)
-        session.add(version)
-        session.flush()
+        version = create_object(session, TournamentDocumentVersion(document=document, archive=archive))
         commit_started = True
         session.commit()
     except UploadEmptyError as error:
@@ -145,12 +143,11 @@ def publish_tournament_document_version(
 
 
 def _load_tournament_document(session: Session, tournament_id: int, document_id: int) -> TournamentDocument:
-    document = session.scalar(select(TournamentDocument).where(
-        TournamentDocument.tournament_id == tournament_id, TournamentDocument.id == document_id
-    ))
-    if document is None:
-        raise RegistrationResourceNotFoundError("Tournament document not found")
-    return document
+    return retrieve_object(
+        session, TournamentDocument,
+        TournamentDocument.tournament_id == tournament_id, TournamentDocument.id == document_id,
+        missing=RegistrationResourceNotFoundError("Tournament document not found"),
+    )
 
 
 def update_tournament_document(
@@ -171,13 +168,15 @@ def update_tournament_document(
     document = _load_tournament_document(session, tournament_id, document_id)
     if not document.is_current:
         raise RegistrationResourceNotFoundError("Tournament document not found")
+    changes: dict[str, object] = {}
     if title is not None:
         title = title.strip()
         if not title or len(title) > 200:
             raise RegistrationDocumentInvalidError("Invalid document title")
-        document.title = title
+        changes["title"] = title
     if is_public is not None:
-        document.is_public = is_public
+        changes["is_public"] = is_public
+    update_object(session, document, changes)
     session.commit()
     return document.current_version
 
@@ -293,8 +292,8 @@ def list_public_documents(session: Session, *, name: str | None, limit: int, off
             query = query.where(TournamentDocument.title.ilike(f"%{escaped}%", escape="\\"))
         return query
 
-    total = session.scalar(apply_title_filter(func.count(TournamentDocument.id))) or 0
-    rows = session.execute(
+    total, result = list_objects_paginated(
+        session,
         apply_title_filter(
             TournamentDocument.id.label("document_id"),
             Tournament.id.label("tournament_id"),
@@ -305,10 +304,11 @@ def list_public_documents(session: Session, *, name: str | None, limit: int, off
             StoredFile.content_type,
             StoredFile.size_bytes,
         )
-        .order_by(Tournament.starts_at, Tournament.id, TournamentDocument.id)
-        .limit(limit)
-        .offset(offset)
-    ).mappings().all()
+        .order_by(Tournament.starts_at, Tournament.id, TournamentDocument.id),
+        limit=limit,
+        offset=offset,
+    )
+    rows = result.mappings().all()
     return PublicDocumentList(
         items=[PublicDocumentRead.model_validate(row) for row in rows],
         total=total,

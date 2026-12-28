@@ -1,9 +1,10 @@
 """Configure the disciplines available through a tournament offering."""
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.tournaments.exceptions import RegistrationConflictError
+from app.core.db.bulk import bulk_create_objects, bulk_delete_objects
+from app.tournaments.exceptions import RegistrationInvalidError
 from app.tournaments.configuration.models import Discipline, TournamentDiscipline
 from app.tournaments.offerings.models import TournamentProduct, TournamentProductDiscipline
 from collections.abc import Sequence
@@ -13,14 +14,10 @@ def replace_offering_disciplines(
     session: Session, offering: TournamentProduct, choices: Sequence[str] = (), limit: int = 1
 ) -> None:
     session.flush()
-    session.execute(
-        delete(TournamentProductDiscipline).where(
-            TournamentProductDiscipline.tournament_product_id == offering.id
-        )
-    )
+    bulk_delete_objects(session, TournamentProductDiscipline, TournamentProductDiscipline.tournament_product_id == offering.id)
     if not offering.consumes_capacity:
         if choices:
-            raise RegistrationConflictError(
+            raise RegistrationInvalidError(
                 "An exempt offering cannot include disciplines."
             )
         offering.max_disciplines_per_registration = 0
@@ -42,13 +39,14 @@ def replace_offering_disciplines(
         or not set(selected) <= available.keys()
         or limit > len(selected)
     ):
-        raise RegistrationConflictError("Invalid offering disciplines.")
+        raise RegistrationInvalidError("Invalid offering disciplines.")
     offering.max_disciplines_per_registration = limit
-    session.add_all(
-        TournamentProductDiscipline(
-            tournament_product_id=offering.id, tournament_discipline_id=available[slug]
-        )
-        for slug in selected
+    bulk_create_objects(
+        session,
+        [
+            TournamentProductDiscipline(tournament_product_id=offering.id, tournament_discipline_id=available[slug])
+            for slug in selected
+        ],
     )
 
 

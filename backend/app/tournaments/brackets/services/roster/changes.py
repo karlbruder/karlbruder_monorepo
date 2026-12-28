@@ -2,6 +2,8 @@
 
 from sqlalchemy.orm import Session
 
+from app.tournaments.exceptions import RegistrationResourceNotFoundError
+from app.tournaments.brackets.exceptions import fail_input
 from app.auth.models import User
 from app.tournaments.brackets.exceptions import fail
 from app.tournaments.brackets.schemas.competitors import (
@@ -25,12 +27,9 @@ from app.tournaments.configuration.schemas.bracket_settings import DisciplineOpt
 
 
 def _add_competitor_entries(change: BracketChange, entries: list[CompetitorEntry]) -> None:
-    try:
-        additions = build_new_competitors(
-            change.state["participants"], entries, change.option["competitor_capacity"]
-        )
-    except ValueError as error:
-        fail(str(error))
+    additions = build_new_competitors(
+        change.state["participants"], entries, change.option["competitor_capacity"]
+    )
     change.state["participants"].extend(additions)
 
 
@@ -71,7 +70,7 @@ def import_registered_competitors(
 ) -> BracketView:
     def apply_registration_import(change: BracketChange) -> None:
         if not payload.pass_ids or not payload.registration_ids:
-            fail("Select the passes and registrations to import.")
+            fail_input("Select the passes and registrations to import.")
         registrations = load_competitor_registration_rows(
             session, change.tournament, payload.registration_ids, payload.pass_ids, discipline
         )
@@ -111,7 +110,7 @@ def _apply_attendance_change(
         fail("Close the round before changing attendance.")
     person = next((item for item in state["participants"] if item["id"] == competitor_id), None)
     if not person:
-        fail("Athlete not found.")
+        raise RegistrationResourceNotFoundError("Athlete not found.")
     limit = option["competitor_capacity"]
     if (
         active

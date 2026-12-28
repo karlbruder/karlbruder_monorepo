@@ -9,6 +9,10 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, object_session, selectinload
 
+from app.core.db.conflicts import unique_conflict
+from app.core.db.counters import object_exists
+from app.core.db.bulk import bulk_create_objects
+from app.core.db.crud import create_object, list_objects, retrieve_object, update_object
 from app.auth.supabase.roles import get_application_role
 from app.core.files import FileStorage, FileStorageError
 from app.auth.exceptions import AdminAccessRequiredException
@@ -16,7 +20,7 @@ from app.auth.models import User
 from app.tournaments.exceptions import (
     RegistrationConflictError,
     RegistrationDocumentInvalidError,
-    RegistrationNotAllowedError,
+    RegistrationInvalidError,
     RegistrationResourceNotFoundError,
 )
 from app.tournaments.registrations.exceptions import (
@@ -115,7 +119,7 @@ def list_personal_registrations(session: Session, user: User) -> list[PersonalRe
 def list_tournament_registrations_for_staff(session: Session, tournament_id: int, actor: User) -> list[StaffRegistrationSummaryRecord]:
     """Return registration summaries for staff without private contact details."""
     if get_application_role(actor) != "admin":
-        raise RegistrationNotAllowedError("Guild staff access is required")
+        raise AdminAccessRequiredException()
     load_visible_tournament(session, tournament_id, actor)
     registrations = session.execute(
         select(TournamentRegistration, TournamentProduct.consumes_capacity)
@@ -191,18 +195,15 @@ def update_tournament_registration(
 ) -> TournamentRegistration:
     """Correct a registration for its owner or guild staff without changing evidence."""
     load_visible_tournament(session, tournament_id, user, lock=True)
-    registration = session.scalar(
-        select(TournamentRegistration)
-        .where(
-            TournamentRegistration.tournament_id == tournament_id,
-            TournamentRegistration.registration_number == registration_number,
-        )
-        .with_for_update(of=TournamentRegistration)
+    missing = RegistrationResourceNotFoundError("Registration not found")
+    registration = retrieve_object(
+        session, TournamentRegistration,
+        TournamentRegistration.tournament_id == tournament_id,
+        TournamentRegistration.registration_number == registration_number,
+        missing=missing, lock=True,
     )
-    if registration is None or (
-        registration.user_id != user.id and get_application_role(user) != "admin"
-    ):
-        raise RegistrationResourceNotFoundError("Registration not found")
+    if registration.user_id != user.id and get_application_role(user) != "admin":
+        raise missing
     if registration.registration_status == "cancelled" and get_application_role(user) != "admin":
         raise RegistrationConflictError("Cancelled registration is read-only")
     changes = payload.model_dump(exclude_unset=True)
@@ -215,18 +216,16 @@ def update_tournament_registration(
         changes.get("identity_document_number", registration.identity_document_number)
     )
     if len(email.split("@")) != 2 or not all(email.split("@")) or not document:
-        raise RegistrationNotAllowedError("Invalid email or identity document")
-    for key, value in changes.items():
-        setattr(registration, key, value)
-    registration.email_normalized = email
-    registration.identity_document_number_normalized = document
-    try:
+        raise RegistrationInvalidError("Invalid email or identity document")
+    with unique_conflict(
+        session,
+        RegistrationConflictError("Registration already exists"),
+        is_duplicate=is_duplicate_tournament_registration,
+    ):
+        update_object(session, registration, {
+            **changes, "email_normalized": email, "identity_document_number_normalized": document,
+        })
         session.commit()
-    except IntegrityError as exc:
-        session.rollback()
-        if is_duplicate_tournament_registration(exc):
-            raise RegistrationConflictError("Registration already exists") from exc
-        raise
     return registration
 
 
@@ -250,21 +249,23 @@ def create_tournament_registration(
     )
     email_parts = email_normalized.split("@")
     if len(email_parts) != 2 or not all(email_parts) or not document_normalized:
-        raise RegistrationNotAllowedError("Invalid email or identity document")
+        raise RegistrationInvalidError("Invalid email or identity document")
     if email_normalized != account_email_normalized:
-        raise RegistrationNotAllowedError("Registration email must match account email")
+        raise RegistrationInvalidError("Registration email must match account email")
 
     tournament = load_visible_tournament(session, tournament_id, user, lock=True)
     from app.tournaments.configuration.services.tournament_tags import validate_tournament_tag_ids
     validate_tournament_tag_ids(session, tournament_id, payload.tag_ids)
-    offering = session.scalar(select(TournamentProduct).where(
+    offering = list_objects(
+        session,
+        TournamentProduct,
         TournamentProduct.id == payload.tournament_product_id,
         TournamentProduct.tournament_id == tournament.id,
-    ))
+    ).one_or_none()
     product = catalog.get_product(session, offering.product_id, lock=True) if offering else None
     price = catalog.find_active_price(session, product.id) if product else None
     if offering is None or product is None or not product.is_active or price is None or price.id != payload.price_id:
-        raise RegistrationNotAllowedError("Registration option is unavailable")
+        raise RegistrationConflictError("Registration option is unavailable")
     tournament_product = offering
     today = tournament_local_dates.get_current_local_calendar_date()
     if (
@@ -275,7 +276,7 @@ def create_tournament_registration(
         <= today
         <= tournament.registration_closes_on
     ):
-        raise RegistrationNotAllowedError("Registration is closed")
+        raise RegistrationConflictError("Registration is closed")
     if tournament.next_registration_number > MAX_TOURNAMENT_REGISTRATION_NUMBER:
         raise RegistrationConflictError("Registration number capacity exhausted")
 
@@ -304,8 +305,7 @@ def create_tournament_registration(
         session, tournament, user.id, payload, accepted_from_ip
     )
     order = Order(user_id=user.id, status="pending", currency=price.currency)
-    session.add(order)
-    session.flush()
+    create_object(session, order)
     order_item = OrderItem(
         order_id=order.id,
         price_id=price.id,
@@ -314,8 +314,7 @@ def create_tournament_registration(
         unit_amount=price.amount,
         currency=price.currency,
     )
-    session.add(order_item)
-    session.flush()
+    create_object(session, order_item)
     serial = tournament.next_registration_number
     tournament.next_registration_number = serial + 1
     tournament_registration = TournamentRegistration(
@@ -344,52 +343,49 @@ def create_tournament_registration(
         identity_document_number_normalized=document_normalized,
     )
     tournament_registration.acceptances.append(acceptance)
-    session.add(tournament_registration)
     final_storage_key: str | None = None
     try:
-        session.flush()
-        from app.tournaments.registrations.services.discipline_entries import create_discipline_entries
-        create_discipline_entries(session, tournament_registration, tournament_product, payload.disciplines)
-        from app.tournaments.registrations.models import RegistrationTag
-        session.add_all(RegistrationTag(registration_id=tournament_registration.id, tournament_id=tournament.id, tag_id=tag_id) for tag_id in payload.tag_ids)
-        if has_staged_parental_consent_form:
-            assert staged_storage_key is not None and file_storage is not None
-            final_storage_key, content_type, size_bytes = (
-                promote_staged_parental_consent_form_to_registration(
-                    file_storage,
-                    staged_storage_key=staged_storage_key,
-                    tournament_id=tournament.id,
-                    registration_id=tournament_registration.id,
-                )
+        with unique_conflict(
+            session,
+            RegistrationConflictError("Registration already exists"),
+            is_duplicate=is_duplicate_tournament_registration,
+        ):
+            create_object(session, tournament_registration)
+            from app.tournaments.registrations.services.discipline_entries import create_discipline_entries
+            create_discipline_entries(session, tournament_registration, tournament_product, payload.disciplines)
+            from app.tournaments.registrations.models import RegistrationTag
+            bulk_create_objects(
+                session,
+                [
+                    RegistrationTag(registration_id=tournament_registration.id, tournament_id=tournament.id, tag_id=tag_id)
+                    for tag_id in payload.tag_ids
+                ],
             )
-            session.add(
-                TournamentRegistrationDocument(
-                    registration_id=tournament_registration.id,
-                    document_type="parental_consent_form",
-                    file=StoredFile(
-                        storage_key=final_storage_key,
-                        original_file_name=original_file_name
-                        or "parental-consent-form",
-                        content_type=content_type,
-                        size_bytes=size_bytes,
-                    ),
+            if has_staged_parental_consent_form:
+                assert staged_storage_key is not None and file_storage is not None
+                final_storage_key, content_type, size_bytes = (
+                    promote_staged_parental_consent_form_to_registration(
+                        file_storage,
+                        staged_storage_key=staged_storage_key,
+                        tournament_id=tournament.id,
+                        registration_id=tournament_registration.id,
+                    )
                 )
-            )
-        session.commit()
-    except IntegrityError as exc:
-        session.rollback()
-        if final_storage_key is not None:
-            assert file_storage is not None
-            delete_storage_object_quietly(file_storage, final_storage_key)
-        if is_duplicate_tournament_registration(exc):
-            raise RegistrationConflictError("Registration already exists") from exc
-        raise
-    except FileStorageError:
-        session.rollback()
-        if final_storage_key is not None:
-            assert file_storage is not None
-            delete_storage_object_quietly(file_storage, final_storage_key)
-        raise
+                create_object(
+                    session,
+                    TournamentRegistrationDocument(
+                        registration_id=tournament_registration.id,
+                        document_type="parental_consent_form",
+                        file=StoredFile(
+                            storage_key=final_storage_key,
+                            original_file_name=original_file_name
+                            or "parental-consent-form",
+                            content_type=content_type,
+                            size_bytes=size_bytes,
+                        ),
+                    )
+                )
+            session.commit()
     except Exception:
         session.rollback()
         if final_storage_key is not None:
@@ -410,12 +406,12 @@ def read_tournament_registration_parental_consent_form_download(
     """Return a presigned download URL for the parental consent form when the caller may read it."""
 
     load_visible_tournament(session, tournament_id, user)
-    tournament_registration = session.scalar(
-        select(TournamentRegistration).where(
-            TournamentRegistration.tournament_id == tournament_id,
-            TournamentRegistration.registration_number == registration_number,
-        )
-    )
+    tournament_registration = list_objects(
+        session,
+        TournamentRegistration,
+        TournamentRegistration.tournament_id == tournament_id,
+        TournamentRegistration.registration_number == registration_number,
+    ).one_or_none()
     if tournament_registration is None or (
         tournament_registration.user_id != user.id
         and get_application_role(user) != "admin"
@@ -478,28 +474,25 @@ def submit_registration_parental_consent_form(
     final_key = None
     try:
         tournament = load_visible_tournament(session, tournament_id, user, lock=True)
-        registration = session.scalar(
-            select(TournamentRegistration)
-            .where(
-                TournamentRegistration.tournament_id == tournament_id,
-                TournamentRegistration.registration_number == registration_number,
-            )
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
+        registration = list_objects(
+            session,
+            TournamentRegistration,
+            TournamentRegistration.tournament_id == tournament_id,
+            TournamentRegistration.registration_number == registration_number,
+            lock=True,
+        ).one_or_none()
         if registration is None or registration.user_id != user.id:
             raise RegistrationResourceNotFoundError("Registration not found")
         if registration.registration_status == "cancelled" or not is_minor_at_tournament_start(
             registration.birth_date, tournament.starts_at
         ):
-            raise ParentalConsentFormNotAllowedError("Parental consent form is not required")
-        existing = session.scalar(
-            select(TournamentRegistrationDocument.id).where(
-                TournamentRegistrationDocument.registration_id == registration.id,
-                TournamentRegistrationDocument.document_type == "parental_consent_form",
-            ).limit(1)
-        )
-        if existing is not None:
+            raise RegistrationConflictError("Parental consent form is not required")
+        if object_exists(
+            session,
+            TournamentRegistrationDocument,
+            TournamentRegistrationDocument.registration_id == registration.id,
+            TournamentRegistrationDocument.document_type == "parental_consent_form",
+        ):
             raise RegistrationConflictError("Parental consent form already exists")
         name = original_file_name.strip()
         if not name:
@@ -510,7 +503,7 @@ def submit_registration_parental_consent_form(
             file_storage, staged_storage_key=storage_key,
             tournament_id=tournament_id, registration_id=registration.id,
         )
-        session.add(TournamentRegistrationDocument(
+        create_object(session, TournamentRegistrationDocument(
             registration_id=registration.id,
             document_type="parental_consent_form",
             file=StoredFile(storage_key=final_key, original_file_name=name,
@@ -526,12 +519,12 @@ def submit_registration_parental_consent_form(
 
 def require_registration_eligibility(session: Session, tournament: Tournament, registration: TournamentRegistration) -> None:
     """Require the existing parental evidence before confirming participation."""
-    if is_minor_at_tournament_start(registration.birth_date, tournament.starts_at) and not session.scalar(
-        select(TournamentRegistrationDocument.id).where(
-            TournamentRegistrationDocument.registration_id == registration.id,
-            TournamentRegistrationDocument.document_type == "parental_consent_form").limit(1)
+    if is_minor_at_tournament_start(registration.birth_date, tournament.starts_at) and not object_exists(
+        session, TournamentRegistrationDocument,
+        TournamentRegistrationDocument.registration_id == registration.id,
+        TournamentRegistrationDocument.document_type == "parental_consent_form",
     ):
-        raise ParentalConsentFormRequiredError("Parental consent form required")
+        raise RegistrationConflictError("Parental consent form required")
 
 
 def is_registration_parental_consent_required(registration: TournamentRegistration) -> bool:
@@ -633,10 +626,12 @@ def read_tournament_registration(
     session: Session, tournament_id: int, number: str, user: User
 ) -> RegistrationRead:
     load_visible_tournament(session, tournament_id, user)
-    registration = session.scalar(select(TournamentRegistration).where(
+    registration = list_objects(
+        session,
+        TournamentRegistration,
         TournamentRegistration.tournament_id == tournament_id,
         TournamentRegistration.registration_number == number,
-    ))
+    ).one_or_none()
     staff = get_application_role(user) == "admin"
     if registration is None or (registration.user_id != user.id and not staff):
         raise RegistrationResourceNotFoundError("Registration not found")
@@ -649,8 +644,7 @@ def count_tournament_registrations(
     """Count every registration and confirmed seat for one tournament."""
     if get_application_role(actor) != "admin":
         raise AdminAccessRequiredException()
-    tournament = session.get(Tournament, tournament_id)
-    if tournament is None:
+    if not object_exists(session, Tournament, Tournament.id == tournament_id):
         raise RegistrationResourceNotFoundError("Tournament not found")
     total, confirmed = session.execute(select(
         func.count(TournamentRegistration.id),

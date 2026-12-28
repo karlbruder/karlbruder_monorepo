@@ -149,7 +149,7 @@ def test_public_discovery_filters_title_case_insensitively_and_paginates(api):
     [{"name": ""}, {"name": "x" * 201}, {"limit": 0}, {"limit": 101}, {"offset": -1}],
 )
 def test_public_discovery_rejects_invalid_query_parameters(api, params):
-    assert api.http.get(PUBLIC, params=params).status_code == 422
+    assert api.http.get(PUBLIC, params=params).status_code == 400
 
 
 def test_public_download_uses_the_document_id_and_returns_the_current_version(api):

@@ -1,14 +1,18 @@
 """Staff tournament configuration with serialized capacity and deletion checks."""
 
-from sqlalchemy import delete, func, select, update
+from app.core.db.bulk import bulk_delete_objects
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.db.counters import object_exists
+from app.core.db.crud import create_object, delete_object, list_objects, list_objects_paginated, retrieve_object, update_object
+from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
 from app.tournaments.exceptions import (
     RegistrationConflictError,
-    RegistrationNotAllowedError,
+    RegistrationInvalidError,
     RegistrationResourceNotFoundError,
 )
 from app.core.files.models import ArchivedFile
@@ -49,7 +53,14 @@ from app.tournaments.configuration.schemas.bracket_settings import BracketSettin
 
 def _require_admin(actor: User) -> None:
     if get_application_role(actor) != "admin":
-        raise RegistrationNotAllowedError("Guild staff access is required")
+        raise AdminAccessRequiredException()
+
+
+def _lock_tournament(session: Session, tournament_id: int) -> Tournament:
+    return retrieve_object(
+        session, Tournament, Tournament.id == tournament_id,
+        missing=RegistrationResourceNotFoundError("Tournament not found"), lock=True,
+    )
 
 
 def _build_staff_tournament_read(
@@ -70,17 +81,18 @@ def list_staff_tournaments(
     session: Session, actor: User, *, limit: int, offset: int
 ) -> StaffTournamentList:
     _require_admin(actor)
-    total = session.scalar(select(func.count()).select_from(Tournament)) or 0
-    rows = session.execute(
+    total, result = list_objects_paginated(
+        session,
         select(Tournament, TournamentPaymentSettings.pix_key)
         .outerjoin(
             TournamentPaymentSettings,
             TournamentPaymentSettings.tournament_id == Tournament.id,
         )
-        .order_by(Tournament.starts_at, Tournament.id)
-        .limit(limit)
-        .offset(offset)
-    ).all()
+        .order_by(Tournament.starts_at, Tournament.id),
+        limit=limit,
+        offset=offset,
+    )
+    rows = result.all()
     snapshots = load_current_policy_versions(session, [event.id for event, _ in rows])
     return StaffTournamentList(
         items=[_build_staff_tournament_read(session, event, pix_key, snapshots[event.id]) for event, pix_key in rows],
@@ -126,21 +138,14 @@ def update_tournament(
 
     changes = payload.model_dump(exclude_unset=True, exclude={"pix_key", "bracket_settings"})
     try:
-        tournament = session.scalar(
-            select(Tournament)
-            .where(Tournament.id == tournament_id)
-            .with_for_update(of=Tournament)
-            .execution_options(populate_existing=True)
-        )
-        if tournament is None:
-            raise RegistrationResourceNotFoundError("Tournament not found")
+        tournament = _lock_tournament(session, tournament_id)
         if is_tournament_finished(session, tournament_id):
             raise RegistrationConflictError("Tournament is finished and cannot be edited")
-        payment = session.scalar(
-            select(TournamentPaymentSettings)
-            .where(TournamentPaymentSettings.tournament_id == tournament_id)
-            .execution_options(populate_existing=True)
-        )
+        payment = list_objects(
+            session,
+            TournamentPaymentSettings,
+            TournamentPaymentSettings.tournament_id == tournament_id,
+        ).one_or_none()
         starts_at = changes.get("starts_at", tournament.starts_at)
         require_event_date_order(starts_at, changes.get("ends_at", tournament.ends_at))
         require_registration_window_order(
@@ -151,20 +156,18 @@ def update_tournament(
             changes["slug"] = resolve_tournament_slug(
                 changes.get("name", tournament.name), starts_at, changes["slug"]
             )
-        duplicate = session.scalar(
-            select(Tournament.id).where(
-                Tournament.slug == changes.get("slug", tournament.slug),
-                Tournament.id != tournament_id,
-            )
-        )
-        if duplicate is not None:
+        if object_exists(
+            session,
+            Tournament,
+            Tournament.slug == changes.get("slug", tournament.slug),
+            Tournament.id != tournament_id,
+        ):
             raise RegistrationConflictError("Tournament slug already exists")
         versions = load_current_policy_versions(session, [tournament.id])[tournament.id]
         refunds_allowed = changes.get("refunds_allowed", tournament.refunds_allowed)
         if refunds_allowed and "cancellation_policy" not in versions:
-            raise ValueError("Refunds require a cancellation policy")
-        for name, value in changes.items():
-            setattr(tournament, name, value)
+            raise RegistrationConflictError("Refunds require a cancellation policy")
+        update_object(session, tournament, changes)
         previous_settings = load_bracket_settings(session, tournament)
         _apply_tournament_disciplines(session, tournament, payload)
         if previous_settings != load_bracket_settings(session, tournament):
@@ -182,8 +185,8 @@ def update_tournament(
             if payment is not None:
                 payment.pix_key = pix_key
             elif pix_key is not None:
-                session.add(
-                    TournamentPaymentSettings(tournament_id=tournament_id, pix_key=pix_key)
+                create_object(
+                    session, TournamentPaymentSettings(tournament_id=tournament_id, pix_key=pix_key)
                 )
         session.flush()
         result = _build_staff_tournament_read(session, tournament, pix_key, versions)
@@ -203,27 +206,14 @@ def update_tournament(
 def delete_tournament(session: Session, actor: User, tournament_id: int) -> None:
     _require_admin(actor)
     try:
-        tournament = session.scalar(
-            select(Tournament)
-            .where(Tournament.id == tournament_id)
-            .with_for_update(of=Tournament)
-        )
-        if tournament is None:
-            raise RegistrationResourceNotFoundError("Tournament not found")
-        if (
-            session.scalar(
-                select(TournamentRegistration.id)
-                .where(TournamentRegistration.tournament_id == tournament_id)
-                .limit(1)
-            )
-            is not None
-        ):
+        tournament = _lock_tournament(session, tournament_id)
+        if object_exists(session, TournamentRegistration, TournamentRegistration.tournament_id == tournament_id):
             raise RegistrationConflictError(
                 "Tournament with registrations cannot be deleted"
             )
-        session.execute(delete(TournamentTag).where(TournamentTag.tournament_id == tournament_id))
-        session.execute(delete(TournamentProduct).where(TournamentProduct.tournament_id == tournament_id))
-        session.delete(tournament)
+        bulk_delete_objects(session, TournamentTag, TournamentTag.tournament_id == tournament_id)
+        bulk_delete_objects(session, TournamentProduct, TournamentProduct.tournament_id == tournament_id)
+        delete_object(session, tournament)
         session.commit()
     except Exception:
         session.rollback()
@@ -235,18 +225,17 @@ def create_tournament_configuration(
     actor: User,
 ) -> TournamentRead:
     if get_application_role(actor) != "admin":
-        raise RegistrationNotAllowedError("Guild staff access is required")
+        raise AdminAccessRequiredException()
     if payload.refunds_allowed:
-        raise ValueError("Refunds require a cancellation policy")
+        raise RegistrationConflictError("Refunds require a cancellation policy")
     slug = resolve_tournament_slug(
         payload.name, payload.starts_at, payload.slug
     )
-    if session.scalar(select(Tournament.id).where(Tournament.slug == slug)) is not None:
+    if object_exists(session, Tournament, Tournament.slug == slug):
         raise RegistrationConflictError("Tournament slug already exists")
     tournament = Tournament(**{**payload.model_dump(exclude={"pix_key", "existing_product_ids", "new_products", "bracket_settings"}), "slug": slug})
     try:
-        session.add(tournament)
-        session.flush()
+        create_object(session, tournament)
         _apply_tournament_disciplines(session, tournament, payload)
         create_tournament_payment_settings(session, tournament.id, payload.pix_key)
         add_tournament_offerings(session, actor, tournament, OfferingInput(
@@ -269,10 +258,10 @@ def _apply_tournament_disciplines(session: Session, tournament: Tournament, payl
     settings = payload.bracket_settings
     if settings is None:
         if "bracket_settings" in payload.model_fields_set:
-            raise RegistrationConflictError("Select at least one discipline.")
+            raise RegistrationInvalidError("Select at least one discipline.")
         values: BracketSettingsRecord | BracketSettings | None = load_bracket_settings(session, tournament)
     else:
         values = settings
     if not values:
-        raise RegistrationConflictError("Select at least one discipline.")
+        raise RegistrationInvalidError("Select at least one discipline.")
     replace_bracket_settings(session, tournament, values)

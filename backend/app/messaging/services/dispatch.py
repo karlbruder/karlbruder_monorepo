@@ -6,10 +6,14 @@ from html import escape, unescape
 from uuid import UUID
 
 import jwt
+from app.core.db.bulk import bulk_create_objects
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.db.counters import object_exists
+from app.core.db.crud import create_object, list_objects
+from app.messaging.exceptions import MessageRejectedError
 from app.auth.exceptions import AccountEmailReadError
 from app.auth.services.account_email import AccountEmailReader
 from app.auth.exceptions import AdminAccessRequiredException
@@ -36,8 +40,9 @@ def _require_admin(actor: User) -> None:
 
 
 def _build_message_read(session: Session, message: Message, files: list[MessageFile]) -> MessageRecord:
-    rows = session.scalars(select(MessageRecipient).where(
-        MessageRecipient.message_id == message.id).order_by(MessageRecipient.id)).all()
+    rows = list_objects(
+        session, MessageRecipient, MessageRecipient.message_id == message.id, order_by=[MessageRecipient.id]
+    ).all()
     return {"id": message.id, "author_id": str(message.author_id), "sender": message.sender,
             "subject": unescape(message.subject), "text": unescape(message.body_text),
             "html": message.body_html, "created_at": message.created_at,
@@ -60,14 +65,13 @@ def read_sent_messages(
     session: Session, actor: User, message_id: int | None = None
 ) -> MessageRecord | list[MessageRecord]:
     _require_admin(actor)
-    query = select(Message)
     if message_id is not None:
-        message = session.scalar(query.where(Message.id == message_id))
+        message = list_objects(session, Message, Message.id == message_id).one_or_none()
         if message is None:
             raise MessageNotFoundError("Message not found")
         files = load_files_by_message_id(session, [message_id])
         return _build_message_read(session, message, files.get(message_id, []))
-    messages = session.scalars(query.order_by(Message.id.desc())).all()
+    messages = list_objects(session, Message, order_by=[Message.id.desc()]).all()
     files = load_files_by_message_id(session, [message.id for message in messages])
     return [_build_message_read(session, message, files.get(message.id, [])) for message in messages]
 
@@ -82,7 +86,11 @@ def send_previewed_message(session: Session, actor: User, token: str,
                           options={"verify_exp": False, "require": ["exp"]})
         if data["actor"] != str(actor.id):
             raise ValueError("Review belongs to another user")
-        existing = session.scalar(select(Message).where(Message.confirmation_key == data["key"]))
+        existing = list_objects(
+            session,
+            Message,
+            Message.confirmation_key == data["key"],
+        ).one_or_none()
         if existing is None and data["exp"] <= datetime.now(UTC).timestamp():
             raise ValueError("Review expired")
         current_email = accounts.read_email(actor.id)
@@ -92,8 +100,7 @@ def send_previewed_message(session: Session, actor: User, token: str,
         if existing is None:
             message = Message(confirmation_key=data["key"], author_id=actor.id, sender=data["sender"], subject=escape(data["subject"]),
                               body_text=escape(data["text"]), body_html=data["html"])
-            session.add(message)
-            session.flush()
+            create_object(session, message)
             rows = load_draft_files_for_message(
                 session, actor, data.get("inline_ids", []), data.get("attachment_ids", []), lock=True,
             )
@@ -107,14 +114,16 @@ def send_previewed_message(session: Session, actor: User, token: str,
                                html_body=data["html"], files=mail_files)
             for row in rows:
                 row.message_id = message.id
-            for item in data["recipients"]:
-                session.add(MessageRecipient(message_id=message.id, user_id=UUID(item["user_id"]),
-                            name=escape(item["name"]), outcome="pending"))
+            bulk_create_objects(session, [
+                MessageRecipient(message_id=message.id, user_id=UUID(item["user_id"]),
+                                 name=escape(item["name"]), outcome="pending")
+                for item in data["recipients"]
+            ])
             session.commit()
         else:
             message = existing
     except jwt.PyJWTError as error:
-        raise MessageConflictError("Invalid review") from error
+        raise MessageRejectedError("Invalid review") from error
     except ValueError as error:
         session.rollback()
         raise MessageConflictError(str(error)) from error
@@ -125,17 +134,23 @@ def send_previewed_message(session: Session, actor: User, token: str,
         session.rollback()
         if getattr(getattr(error.orig, "diag", None), "constraint_name", None) != "messages_confirmation_key_key":
             raise
-        existing = session.scalar(select(Message).where(Message.confirmation_key == data["key"]))
+        existing = list_objects(
+            session,
+            Message,
+            Message.confirmation_key == data["key"],
+        ).one_or_none()
         if existing is None:
             raise
         message = existing
 
     message_id = message.id
     if mail_files is None:
-        pending = session.scalar(select(MessageRecipient.id).where(
-            MessageRecipient.message_id == message_id, MessageRecipient.outcome == "pending",
-        ).limit(1))
-        if pending is not None:
+        if object_exists(
+            session,
+            MessageRecipient,
+            MessageRecipient.message_id == message_id,
+            MessageRecipient.outcome == "pending",
+        ):
             files = load_files_by_message_id(session, [message_id])
             mail_files = load_mail_attachments(files.get(message_id, []), storage_factory)
     file_options = {"files": mail_files} if mail_files else {}
@@ -145,10 +160,12 @@ def send_previewed_message(session: Session, actor: User, token: str,
             MessageRecipient.message_id == message_id, MessageRecipient.outcome == "pending"
         ).order_by(MessageRecipient.id).with_for_update(skip_locked=True).limit(1))
         if row is None:
-            pending = session.scalar(select(MessageRecipient.id).where(
-                MessageRecipient.message_id == message_id, MessageRecipient.outcome == "pending"
-            ).limit(1))
-            if pending is not None:
+            if object_exists(
+                session,
+                MessageRecipient,
+                MessageRecipient.message_id == message_id,
+                MessageRecipient.outcome == "pending",
+            ):
                 raise AccountEmailReadError("Recipient lookup in progress")
             break
         try:

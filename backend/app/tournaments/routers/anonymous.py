@@ -42,7 +42,7 @@ def list_tournaments(
 ) -> TournamentList:
     if starts_from is not None and starts_to is not None and starts_to < starts_from:
         raise HTTPException(
-            status_code=422, detail="starts_to must not precede starts_from"
+            status_code=400, detail="starts_to must not precede starts_from"
         )
     return list_visible_tournaments(
         session,

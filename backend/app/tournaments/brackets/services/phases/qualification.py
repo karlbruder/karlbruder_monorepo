@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 
+from app.tournaments.brackets.exceptions import fail_input
 from app.tournaments.brackets.exceptions import fail
 from app.tournaments.brackets.services.matches.scoring import find_first_blood_competitor
 from app.tournaments.brackets.services.pairing.monomachia import FINALIST_COUNT
@@ -32,7 +33,7 @@ def finish_qualification_early_in_state(
     actor: str,
 ) -> None:
     if not confirmed:
-        fail("Confirm the early end of qualification.")
+        fail_input("Confirm the early end of qualification.")
     if (
         state["completed"]
         or state["finals"]

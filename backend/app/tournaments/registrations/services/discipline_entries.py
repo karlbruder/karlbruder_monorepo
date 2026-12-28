@@ -1,8 +1,11 @@
 """Seat decisions share the tournament lock held by registration workflows."""
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.db.counters import count_objects
+from app.core.db.bulk import bulk_create_objects
+from app.tournaments.exceptions import RegistrationInvalidError
 from app.tournaments.exceptions import RegistrationConflictError
 from app.tournaments.configuration.models import TournamentDiscipline
 from app.tournaments.offerings.models import TournamentProduct
@@ -19,7 +22,7 @@ def create_discipline_entries(
 ) -> None:
     if not offering.consumes_capacity:
         if choices:
-            raise RegistrationConflictError(
+            raise RegistrationInvalidError(
                 "An exempt offering cannot include disciplines."
             )
         return
@@ -31,26 +34,25 @@ def create_discipline_entries(
         or len(set(selected)) != len(selected)
         or not set(selected) <= available.keys()
     ):
-        raise RegistrationConflictError(
+        raise RegistrationInvalidError(
             "Select the disciplines included in the offering."
         )
-    session.add_all(
-        TournamentDisciplineEntry(
-            registration_id=registration.id, tournament_discipline_id=available[slug].id
-        )
-        for slug in selected
+    bulk_create_objects(
+        session,
+        [
+            TournamentDisciplineEntry(registration_id=registration.id, tournament_discipline_id=available[slug].id)
+            for slug in selected
+        ],
     )
 
 
 def count_occupied_discipline_seats(session: Session, discipline_id: int) -> int:
-    return session.scalars(
-        select(func.count())
-        .select_from(TournamentDisciplineEntry)
-        .where(
-            TournamentDisciplineEntry.tournament_discipline_id == discipline_id,
-            TournamentDisciplineEntry.status == "confirmed",
-        )
-    ).one()
+    return count_objects(
+        session,
+        TournamentDisciplineEntry,
+        TournamentDisciplineEntry.tournament_discipline_id == discipline_id,
+        TournamentDisciplineEntry.status == "confirmed",
+    )
 
 
 def allocate_discipline_entry_seats(

@@ -1,8 +1,11 @@
 """Change which phases a bracket has and what it publishes."""
 
-from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.core.db.bulk import bulk_create_objects, bulk_delete_objects
+from app.core.db.crud import create_object, list_objects
+from app.tournaments.exceptions import RegistrationResourceNotFoundError
+from app.tournaments.brackets.exceptions import fail_input
 from app.auth.models import User
 from app.tournaments.brackets.exceptions import fail
 from app.tournaments.brackets.models import Phase, TieBreak, TieBreakMatch, TieBreakPlacement
@@ -42,10 +45,7 @@ from app.tournaments.brackets.schemas.state import CompetitorId, TieBreakPlan
 
 
 def _select_payload_arenas(change: BracketChange, payload: ArenaSelection) -> list[ArenaRecord]:
-    try:
-        return select_arenas(change.settings, payload.arena_count, payload.arena_numbers)
-    except ValueError as error:
-        fail(str(error))
+    return select_arenas(change.settings, payload.arena_count, payload.arena_numbers)
 
 
 def _require_qualification_phase(change: BracketChange) -> None:
@@ -169,14 +169,18 @@ def _save_tie_break_records(
     plans: list[TieBreakPlan],
 ) -> None:
     """Record which saved matches decide each tie."""
-    tie_phase = session.scalar(select(Phase).where(Phase.bracket_id == row.id, Phase.kind == phase_kind))
+    tie_phase = list_objects(
+        session,
+        Phase,
+        Phase.bracket_id == row.id,
+        Phase.kind == phase_kind,
+    ).one_or_none()
     for plan in plans:
         tag_id = None
         if plan["tag"] is not None:
-            tags = session.scalars(
-                select(TournamentTag).where(
-                    TournamentTag.tournament_id == tournament_id, TournamentTag.name == plan["tag"]
-                )
+            tags = list_objects(
+                session, TournamentTag,
+                TournamentTag.tournament_id == tournament_id, TournamentTag.name == plan["tag"],
             ).all()
             if len(tags) != 1:
                 fail("The tag is missing or ambiguous.")
@@ -189,9 +193,14 @@ def _save_tie_break_records(
             previous_tie_break_id=plan["previous_id"],
             set_number=plan["set_number"],
         )
-        session.add(tie_set)
-        session.flush()
-        session.add_all(TieBreakMatch(tie_break_id=tie_set.id, match_id=match["id"]) for match in plan["matches"])
+        create_object(session, tie_set)
+        bulk_create_objects(
+            session,
+            [
+                TieBreakMatch(tie_break_id=tie_set.id, match_id=match["id"])
+                for match in plan["matches"]
+            ],
+        )
 
 
 def resolve_tie_break_order(
@@ -207,10 +216,10 @@ def resolve_tie_break_order(
     def apply_tie_break_order(change: BracketChange) -> Callable[[Bracket], None]:
         state = change.state
         if not payload.confirm_resolution:
-            fail("Confirm the tie-break order before saving.")
+            fail_input("Confirm the tie-break order before saving.")
         tie_set = next((item for item in state["tie_break_sets"] if item["id"] == tie_break_id), None)
         if tie_set is None or tie_set["phase"] not in ("final_ties", "tag_ties"):
-            fail("Tie-break not found.")
+            raise RegistrationResourceNotFoundError("Tie-break not found.")
         pending = tie_break_sets.find_pending_tie_groups(state, tie_set["phase"])
         if not any(previous_id == tie_set["id"] for _, _, previous_id, _ in pending):
             fail("There is no deciding tie in this phase.")
@@ -238,10 +247,13 @@ def _save_tie_break_placements(
     tie_break_id: int,
     order: list[CompetitorId],
 ) -> None:
-    session.get_one(TieBreak, tie_break_id).manual_resolution_confirmed = True
-    session.add_all(
-        TieBreakPlacement(tie_break_id=tie_break_id, competitor_id=competitor_id, position=position)
-        for position, competitor_id in enumerate(order, 1)
+    list_objects(session, TieBreak, TieBreak.id == tie_break_id).one().manual_resolution_confirmed = True
+    bulk_create_objects(
+        session,
+        [
+            TieBreakPlacement(tie_break_id=tie_break_id, competitor_id=competitor_id, position=position)
+            for position, competitor_id in enumerate(order, 1)
+        ],
     )
 
 
@@ -280,7 +292,7 @@ def invalidate_later_bracket_phase(
         remove_later_phase_from_state(state, phase)
         phase_ids = [state["phase_ids"][kind] for kind in LATER_PHASES[phase] if kind in state["phase_ids"]]
         if row is not None and phase_ids:
-            session.execute(delete(TieBreak).where(TieBreak.bracket_id == row.id, TieBreak.phase_id.in_(phase_ids)))
+            bulk_delete_objects(session, TieBreak, TieBreak.bracket_id == row.id, TieBreak.phase_id.in_(phase_ids))
             state["tie_break_sets"] = [
                 item for item in state.get("tie_break_sets", []) if item["phase"] not in LATER_PHASES[phase]
             ]

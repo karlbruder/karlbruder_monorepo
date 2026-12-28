@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import require_admin
@@ -50,12 +50,9 @@ def create_tournament(
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
 ) -> TournamentRead:
-    try:
-        return create_tournament_configuration(
-            session, payload, admin
-        )
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
+    return create_tournament_configuration(
+        session, payload, admin
+    )
 
 
 @router.get("", response_model=StaffTournamentList)
@@ -88,12 +85,9 @@ def update_staff_tournament(
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
 ) -> StaffTournamentRead:
-    try:
-        return tournament_administration.update_tournament(
-            session, admin, tournament_id, payload
-        )
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
+    return tournament_administration.update_tournament(
+        session, admin, tournament_id, payload
+    )
 
 
 @router.delete("/{tournament_id}", status_code=status.HTTP_204_NO_CONTENT)

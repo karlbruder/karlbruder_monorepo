@@ -4,6 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 from sqlalchemy.orm import Session
+from app.core.db.crud import create_object
 from app.karlmart.payments.models import Payment, Refund
 
 
@@ -21,9 +22,7 @@ def add_payment_record(
         verified_by_user_id=verified_by_user_id,
         verified_at=verified_at,
     )
-    session.add(payment)
-    session.flush()
-    return payment
+    return create_object(session, payment)
 
 
 def add_refund_record(
@@ -34,6 +33,4 @@ def add_refund_record(
         payment_id=payment_id, amount_owed=amount_owed, obligated_at=obligated_at,
         due_on=due_on,
     )
-    session.add(refund)
-    session.flush()
-    return refund
+    return create_object(session, refund)

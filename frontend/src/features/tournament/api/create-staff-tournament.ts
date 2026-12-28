@@ -52,7 +52,8 @@ function mapCreateError(error: unknown): never {
     if (error.status === 409 && error.detail === "Tournament slug already exists") throw new Error("slug_in_use");
     if (
       error.status === 404
-      || (error.status === 409 && ["Product is inactive", "Product already offered", "Duplicate product"].includes(String(error.detail)))
+      || (error.status === 409 && ["Product is inactive", "Product already offered"].includes(String(error.detail)))
+      || (error.status === 422 && error.detail === "Duplicate product")
     ) throw new Error("product_unavailable");
     if (Array.isArray(error.detail)) {
       const types = error.detail.flatMap((item: unknown) =>

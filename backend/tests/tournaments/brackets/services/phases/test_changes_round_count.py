@@ -47,7 +47,7 @@ def test_final_generation_uses_only_the_selected_arena(setup):
     staff = StaffClient(client, path, admin)
     for invalid in ([], [1, 1], [4]):
         response = staff.generate_finals(0, arena_numbers=invalid)
-        assert response.status_code == 409
+        assert response.status_code == 422
     response = staff.generate_finals(0, arena_numbers=[2])
     assert response.status_code == 200, response.text
     for round_data in response.json()["state"]["finals"]:
@@ -116,7 +116,7 @@ def test_staff_can_configure_reset_and_lock_round_count(setup):
     assert bracket.qualification_round_count == 3
     assert changed.json()["state"]["qualification"][0]["matches"][0]["score_a"] == 3
     unconfirmed = staff.finish_qualification(9)
-    assert unconfirmed.status_code == 409
+    assert unconfirmed.status_code == 422
     finished = staff.finish_qualification(9, confirm_early_finish=True)
     assert finished.status_code == 200, finished.text
     assert finished.json()["state"]["qualification_round_count"] == 3

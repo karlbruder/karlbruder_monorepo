@@ -139,7 +139,7 @@ export default function TournamentRegistrationForm({
       }
     } catch (error) {
       if (!scope.isCurrent()) return;
-      if (error instanceof RegistrationRequestError && error.status === 400 && error.detail === "Registration option is unavailable") {
+      if (error instanceof RegistrationRequestError && error.status === 409 && error.detail === "Registration option is unavailable") {
         setSelectedProductId(null);
         setRequestError("registrationOptionsChanged");
         await refreshProducts();

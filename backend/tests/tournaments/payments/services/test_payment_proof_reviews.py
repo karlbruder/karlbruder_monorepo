@@ -139,7 +139,7 @@ def test_queue_pages_across_tournaments_and_excludes_decided_latest_proofs(setup
         ).json()["items"]
         == []
     )
-    assert client.get(BASE, headers=headers, params={"limit": 0}).status_code == 422
+    assert client.get(BASE, headers=headers, params={"limit": 0}).status_code == 400
 
 
 def test_detail_retains_history_and_download_checks_registration_association(setup):

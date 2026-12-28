@@ -148,10 +148,10 @@ def test_account_routes_validate_pagination_and_uuid(client, actor, monkeypatch)
     mock_provider(
         monkeypatch, lambda _request: pytest.fail("Unexpected provider request")
     )
-    assert client.get("/api/staff/users?per_page=101").status_code == 422
+    assert client.get("/api/staff/users?per_page=101").status_code == 400
     assert (
         client.patch("/api/staff/users/invalid", json={"role": "admin"}).status_code
-        == 422
+        == 400
     )
 
 

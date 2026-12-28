@@ -1,8 +1,8 @@
 """Staff selection from a tournament's waitlist."""
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.db.crud import list_objects
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
@@ -41,16 +41,19 @@ def confirm_waitlist_registration(
     session: Session, tournament_id: int, registration_number: str, actor: User, discipline_id: int | None = None,
 ) -> RegistrationStatusRecord:
     _require_admin(actor)
-    tournament = session.scalar(
-        select(Tournament).where(Tournament.id == tournament_id)
-        .with_for_update(of=Tournament).execution_options(populate_existing=True)
-    )
-    registration = session.scalar(
-        select(TournamentRegistration).where(
-            TournamentRegistration.tournament_id == tournament_id,
-            TournamentRegistration.registration_number == registration_number,
-        ).with_for_update(of=TournamentRegistration).execution_options(populate_existing=True)
-    ) if tournament else None
+    tournament = list_objects(
+        session,
+        Tournament,
+        Tournament.id == tournament_id,
+        lock=True,
+    ).one_or_none()
+    registration = list_objects(
+        session,
+        TournamentRegistration,
+        TournamentRegistration.tournament_id == tournament_id,
+        TournamentRegistration.registration_number == registration_number,
+        lock=True,
+    ).one_or_none() if tournament else None
     if tournament is None or registration is None or registration.registration_status != "waitlist":
         raise RegistrationConflictError("Registration is no longer on the waitlist")
     require_registration_eligibility(session, tournament, registration)

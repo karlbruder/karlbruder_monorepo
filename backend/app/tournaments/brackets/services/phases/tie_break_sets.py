@@ -1,5 +1,7 @@
 """Rank and schedule separate sets of deciding matches."""
 
+from app.core.db.crud import list_objects
+from app.core.db.bulk import bulk_delete_objects, bulk_update_objects
 from app.tournaments.brackets.exceptions import BracketError, fail
 from app.tournaments.brackets.services.roster.eligibility import find_disqualified_competitor_ids
 from app.tournaments.brackets.services.standings import calculate_standings
@@ -316,7 +318,6 @@ def invalidate_manual_tie_orders(
     match_id: int | None = None,
 ) -> None:
     """Clear decisions whose inputs changed while retaining all matches."""
-    from sqlalchemy import delete, select
     from app.tournaments.brackets.models import TieBreak, TieBreakPlacement
 
     phases = {
@@ -352,11 +353,12 @@ def invalidate_manual_tie_orders(
         affected.update(descendants)
     if not affected:
         return
-    session.execute(
-        delete(TieBreakPlacement).where(TieBreakPlacement.tie_break_id.in_(affected))
+    bulk_delete_objects(session, TieBreakPlacement, TieBreakPlacement.tie_break_id.in_(affected))
+    bulk_update_objects(
+        session,
+        list_objects(session, TieBreak, TieBreak.id.in_(affected)),
+        {"manual_resolution_confirmed": False},
     )
-    for record in session.scalars(select(TieBreak).where(TieBreak.id.in_(affected))):
-        record.manual_resolution_confirmed = False
     for item in sets:
         if item["id"] in affected:
             item["manual_order"] = None

@@ -154,7 +154,7 @@ def test_paid_cancellation_records_full_refund_and_completion_notifies_current_e
     payload = {"completed_at": datetime.now(UTC).isoformat()}
     assert client.post(staff_path, headers=owner, json=payload).status_code == 403
     premature = {"completed_at": "2000-01-01T12:00:00-03:00"}
-    assert client.post(staff_path, headers=admin, json=premature).status_code == 409
+    assert client.post(staff_path, headers=admin, json=premature).status_code == 422
     result = client.post(staff_path, headers=admin, json=payload)
     assert result.status_code == 200
     assert refund.refund_status == "completed"
@@ -196,7 +196,7 @@ def test_staff_cannot_enable_refunds_without_a_cancellation_policy(setup):
         headers=_headers(key, role="admin"),
         json=_event(refunds_allowed=True),
     )
-    assert response.status_code == 422
+    assert response.status_code == 409
     assert "Refunds require a cancellation policy" in response.text
 
 

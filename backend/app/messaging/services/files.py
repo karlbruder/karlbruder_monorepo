@@ -15,6 +15,7 @@ from PIL import Image, UnidentifiedImageError
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.db.crud import create_object, delete_object
 from app.auth.exceptions import AdminAccessRequiredException
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
@@ -136,8 +137,7 @@ def prepare_message_file_upload(
     row = MessageFile(author_id=actor.id, kind=payload.kind, file=StoredFile(
         storage_key=storage_key, original_file_name=name, content_type=content_type, size_bytes=payload.size_bytes,
     ))
-    session.add(row)
-    session.flush()
+    create_object(session, row)
     result = MessageFileUpload(id=row.id, upload_url=url, expires_in_seconds=900,
                                required_headers={"Content-Type": content_type})
     session.commit()
@@ -186,9 +186,8 @@ def complete_message_file(
 def _delete_draft_file_record(session: Session, storage: FileStorage, row: MessageFile) -> None:
     file = row.file
     storage.delete_file(file.storage_key)
-    session.delete(row)
-    session.flush()
-    session.delete(file)
+    delete_object(session, row)
+    delete_object(session, file)
 
 
 def delete_expired_draft_files(session: Session, storage_factory: Callable[[], FileStorage]) -> None:

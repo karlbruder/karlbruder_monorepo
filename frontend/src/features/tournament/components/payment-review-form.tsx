@@ -37,7 +37,7 @@ export function PaymentReviewForm({ detail, userId, reload }: {
     },
     onError: (failure, _payload, scope) => {
       if (!scope?.isCurrent()) return;
-      if (failure instanceof PaymentReviewRequestError && failure.status === 409) setStale(true);
+      if (failure instanceof PaymentReviewRequestError && failure.status === 409 && failure.detail !== "Parental consent form required") setStale(true);
       else setError("couldNotRecordReviewCheckDetails");
     },
   });

@@ -617,7 +617,7 @@ def test_clearing_a_card_time_is_rejected_and_keeps_the_time(setup):
     carded = _white_card(staff, started.json()["revision"], match, issued_at=_time(2, 10))
     penalty = carded.json()["penalties"][0]
     cleared = staff.edit_penalty(penalty['id'], carded.json()["revision"], issued_at=None)
-    assert cleared.status_code == 409
+    assert cleared.status_code == 422
     assert cleared.json()["detail"] == "The penalty time cannot be cleared."
     current = staff.read_bracket()["state"]["penalties"][0]
     assert datetime.fromisoformat(current["issued_at"]) == datetime(2027, 3, 1, 10, 2, 10, tzinfo=UTC)

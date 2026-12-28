@@ -344,7 +344,7 @@ def test_registration_tags_reject_cross_tournament_duplicates_and_deletion(db_se
 
 def test_tag_editing_enforces_owner_closure_and_staff_override(db_session, monkeypatch):
     from app.auth.models import User
-    from app.tournaments.exceptions import RegistrationNotAllowedError, RegistrationResourceNotFoundError
+    from app.tournaments.exceptions import RegistrationConflictError, RegistrationInvalidError, RegistrationResourceNotFoundError
     from app.tournaments.models import TournamentTag
     from app.tournaments.configuration.services import tournament_tags
 
@@ -363,11 +363,11 @@ def test_tag_editing_enforces_owner_closure_and_staff_override(db_session, monke
     assert [row.id for row in tournament_tags.read_or_replace_registration_tags(db_session, tournament.id, registration.registration_number, owner, [tag.id])] == [tag.id]
     with pytest.raises(RegistrationResourceNotFoundError):
         tournament_tags.read_or_replace_registration_tags(db_session, tournament.id, registration.registration_number, stranger, [])
-    with pytest.raises(RegistrationNotAllowedError):
+    with pytest.raises(RegistrationInvalidError):
         tournament_tags.read_or_replace_registration_tags(db_session, tournament.id, registration.registration_number, owner, [tag.id, tag.id])
     tournament.is_registration_closed = True
     db_session.flush()
-    with pytest.raises(RegistrationNotAllowedError):
+    with pytest.raises(RegistrationConflictError):
         tournament_tags.read_or_replace_registration_tags(db_session, tournament.id, registration.registration_number, owner, [])
     assert tournament_tags.read_or_replace_registration_tags(db_session, tournament.id, registration.registration_number, admin, [], staff=True) == []
 

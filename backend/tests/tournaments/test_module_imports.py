@@ -178,4 +178,5 @@ def test_bracket_engine_and_penalties_share_bracket_error():
         is qualification_pairings.PairingAuthorizationRequired
     )
     assert exception_handlers.BracketError is exceptions.BracketError
-    assert penalties.BracketError is exceptions.BracketError
+    assert penalties.fail_input is exceptions.fail_input
+    assert issubclass(exceptions.BracketInputError, exceptions.BracketError)

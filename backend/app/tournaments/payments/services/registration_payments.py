@@ -4,6 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.db.crud import create_object, list_objects
 from app.core.files import FileStorage, FileStorageError
 from app.tournaments.exceptions import (
     RegistrationConflictError,
@@ -42,12 +43,12 @@ def load_owner_tournament_registration(
     user: User,
 ) -> TournamentRegistration:
     load_visible_tournament(session, tournament_id, user)
-    tournament_registration = session.scalar(
-        select(TournamentRegistration).where(
-            TournamentRegistration.tournament_id == tournament_id,
-            TournamentRegistration.registration_number == registration_number,
-        )
-    )
+    tournament_registration = list_objects(
+        session,
+        TournamentRegistration,
+        TournamentRegistration.tournament_id == tournament_id,
+        TournamentRegistration.registration_number == registration_number,
+    ).one_or_none()
     if tournament_registration is None or tournament_registration.user_id != user.id:
         raise RegistrationResourceNotFoundError("Registration not found")
     return tournament_registration
@@ -82,15 +83,13 @@ def submit_registration_payment_proof(
     file_storage: FileStorage,
 ) -> TournamentRegistration:
     load_visible_tournament(session, tournament_id, user)
-    tournament_registration = session.scalar(
-        select(TournamentRegistration)
-        .where(
-            TournamentRegistration.tournament_id == tournament_id,
-            TournamentRegistration.registration_number == registration_number,
-        )
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
+    tournament_registration = list_objects(
+        session,
+        TournamentRegistration,
+        TournamentRegistration.tournament_id == tournament_id,
+        TournamentRegistration.registration_number == registration_number,
+        lock=True,
+    ).one_or_none()
     if tournament_registration is None or tournament_registration.user_id != user.id:
         raise RegistrationResourceNotFoundError("Registration not found")
     if tournament_registration.registration_status not in _PAYMENT_PROOF_UPLOAD_STATUSES | {"confirmed", "waitlist"}:
@@ -114,7 +113,8 @@ def submit_registration_payment_proof(
                 registration_id=tournament_registration.id,
             )
         )
-        session.add(
+        create_object(
+            session,
             TournamentRegistrationDocument(
                 registration_id=tournament_registration.id,
                 document_type="payment_proof",
@@ -187,12 +187,12 @@ def read_registration_payment_instructions(
     )
 
     load_visible_tournament(session, tournament_id, user)
-    tournament_registration = session.scalar(
-        select(TournamentRegistration).where(
-            TournamentRegistration.tournament_id == tournament_id,
-            TournamentRegistration.registration_number == registration_number,
-        )
-    )
+    tournament_registration = list_objects(
+        session,
+        TournamentRegistration,
+        TournamentRegistration.tournament_id == tournament_id,
+        TournamentRegistration.registration_number == registration_number,
+    ).one_or_none()
     if tournament_registration is None or tournament_registration.user_id != user.id:
         raise RegistrationResourceNotFoundError("Registration not found")
     payment_configuration = session.execute(
@@ -244,12 +244,10 @@ def read_registration_payment_instructions(
         )
     review = None
     if latest_proof_row is not None:
-        review = session.scalar(
-            select(PaymentProofReview)
-            .where(PaymentProofReview.document_id == latest_proof_row.id)
-            .order_by(PaymentProofReview.id.desc())
-            .limit(1)
-        )
+        review = list_objects(
+            session, PaymentProofReview, PaymentProofReview.document_id == latest_proof_row.id,
+            order_by=[PaymentProofReview.id.desc()], limit=1,
+        ).first()
     amount_received = session.scalar(
         select(func.sum(Payment.amount_received))
         .join(OrderItem, OrderItem.order_id == Payment.order_id)

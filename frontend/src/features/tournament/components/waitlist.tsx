@@ -52,7 +52,7 @@ export function Waitlist({ userId, tournamentId }: Props) {
       await query.refetch();
     } catch (caught) {
       if (!scope.isCurrent()) return;
-      setError(action.type === "confirm" && caught instanceof WaitlistError && caught.status === 422
+      setError(action.type === "confirm" && caught instanceof WaitlistError && caught.detail === "Parental consent form required"
         ? t("parentalConsentRequiredBeforeConfirmation")
         : action.type === "confirm" && caught instanceof WaitlistError && caught.status === 409
           ? t("noSeatOrNoLongerWaitlisted")

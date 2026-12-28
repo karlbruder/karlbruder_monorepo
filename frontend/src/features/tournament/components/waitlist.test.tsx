@@ -31,8 +31,11 @@ it("disables confirmation when the event is full", async () => {
   expect(await screen.findByRole("button", { name: "Confirm participation" })).toBeDisabled();
 });
 
-it.each([[409, /No seat is available/], [422, /parental consent form is required/]])("explains confirmation failure %s", async (status, message) => {
-  mocks.confirm.mockRejectedValue(new WaitlistError(status));
+it.each([
+  ["no seat", undefined, /No seat is available/],
+  ["missing consent", "Parental consent form required", /parental consent form is required/],
+])("explains a confirmation conflict: %s", async (_case, detail, message) => {
+  mocks.confirm.mockRejectedValue(new WaitlistError(409, detail));
   renderPage();
   fireEvent.click(await screen.findByRole("button", { name: "Confirm participation" }));
   fireEvent.click(screen.getAllByRole("button", { name: "Confirm participation" })[1]);

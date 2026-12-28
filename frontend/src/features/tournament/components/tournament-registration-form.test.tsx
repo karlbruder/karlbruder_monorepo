@@ -212,9 +212,9 @@ describe('Athlete submits their own registration and sees the result', () => {
   })
 
   it.each([
-    [400, 'Registration is closed', 'Registration is closed.'],
-    [400, 'Registration email must match account email', 'The registration email must match'],
-    [400, 'Other reason', 'We could not accept the registration'],
+    [409, 'Registration is closed', 'Registration is closed.'],
+    [422, 'Registration email must match account email', 'The registration email must match'],
+    [422, 'Other reason', 'We could not accept the registration'],
     [409, 'Registration already exists', 'An active registration already exists'],
     [409, 'Other conflict', 'We could not create the registration because of a conflict'],
     [422, null, 'The server rejected'],
@@ -283,7 +283,7 @@ describe('Athlete submits their own registration and sees the result', () => {
       const url = String(input)
       if (url.includes('/parental-consent-form/upload-url')) return response(200, { storage_key: 'staged', upload_url: 'https://upload.example.test/put', expires_in_seconds: 900, required_headers: {} })
       if (init?.method === 'PUT') return response(200, {})
-      if (url.endsWith('/registrations') && init?.method === 'POST') return ++submissions === 1 ? response(400, { detail: 'Registration option is unavailable' }) : response(201, created)
+      if (url.endsWith('/registrations') && init?.method === 'POST') return ++submissions === 1 ? response(409, { detail: 'Registration option is unavailable' }) : response(201, created)
       return response(404, {})
     })
     vi.stubGlobal('fetch', request)
@@ -307,7 +307,7 @@ describe('Athlete submits their own registration and sees the result', () => {
 
   it('retries loading changed options without restoring the stale selection', async () => {
     vi.mocked(getTournamentProducts).mockResolvedValueOnce([product]).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([])
-    vi.stubGlobal('fetch', mockPresignedRegistrationFlow(400, { detail: 'Registration option is unavailable' }))
+    vi.stubGlobal('fetch', mockPresignedRegistrationFlow(409, { detail: 'Registration option is unavailable' }))
     render(<TournamentRegistrationForm tournament={tournament} user={session.user} />)
     await fillRequired()
     submit()
@@ -377,7 +377,7 @@ describe('Athlete submits their own registration and sees the result', () => {
   })
 
   it.each([
-    [400, 'Registration is closed', 'As inscrições estão encerradas.'],
+    [409, 'Registration is closed', 'As inscrições estão encerradas.'],
     [409, 'Registration already exists', 'Já existe uma inscrição ativa'],
     [422, null, 'O servidor recusou um ou mais campos'],
     [401, null, 'Sua sessão expirou.'],

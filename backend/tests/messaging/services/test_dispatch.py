@@ -85,7 +85,7 @@ def test_tampered_review_is_not_sent(setup):
                "paragraphs": [{"runs": [{"text": "Olá"}]}]}
     token = client.post(f"{base}/preview", headers=admin, json=payload).json()["token"]
     response = client.post(f"{base}/messages", headers=admin, json={"token": token + "x"})
-    assert response.status_code == 409
+    assert response.status_code == 422
     assert sender.calls == []
 
 

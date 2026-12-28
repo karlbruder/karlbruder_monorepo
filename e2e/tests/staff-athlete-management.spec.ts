@@ -175,7 +175,7 @@ test('staff find athletes with roster filters and preserve registration evidence
     await expect(owner.getByRole('checkbox', { name: /Fixture renamed/ })).toBeDisabled()
     await expect(owner.getByRole('button', { name: 'Salvar tags' })).toHaveCount(0)
     await capture(owner, testInfo, '06-owner-selection-closed')
-    expect((await request.patch(`${path}/tags`, { headers: headers(ownerToken), data: { tag_ids: [] } })).status()).toBe(400)
+    expect((await request.patch(`${path}/tags`, { headers: headers(ownerToken), data: { tag_ids: [] } })).status()).toBe(409)
     expect((await read(staffTags(id, number))).map((tag: { id: number }) => tag.id)).toEqual([tagId])
     await staff.goto(`/staff/tournaments/${id}`)
     const renamed = staff.locator('.tag-definition').filter({ hasText: 'Fixture renamed' })

@@ -75,5 +75,5 @@ def test_registration_rejects_a_product_from_another_tournament(setup):
     response = _post_registration(client, tournament_id, _headers(key), _registration(
         tournament_product_id=offering.id, price_id=price.id,
     ))
-    assert response.status_code == 400
+    assert response.status_code == 409
     assert session.query(Order).count() == 0

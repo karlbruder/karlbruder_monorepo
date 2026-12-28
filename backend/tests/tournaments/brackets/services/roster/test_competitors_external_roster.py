@@ -40,7 +40,7 @@ def test_external_roster_preserves_homonyms_and_rejects_invalid_batch_atomically
             {"name": "Valid", "club": "Other"}, {"name": "Invalid", "club": "   "},
         ],
     )
-    assert invalid.status_code == 409
+    assert invalid.status_code == 422
     unchanged = staff.read_bracket()
     assert unchanged["revision"] == 1
     assert unchanged["state"]["participants"] == manual.json()["state"]["participants"]

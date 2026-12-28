@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.tournaments.brackets.exceptions import BracketError
+from app.tournaments.exceptions import RegistrationResourceNotFoundError
 from app.tournaments.brackets.schemas.revisions import RevisionedWrite
 from app.tournaments.brackets.schemas.rounds import RoundPublication
 from app.tournaments.brackets.services.phases import round_changes
@@ -35,7 +36,7 @@ def test_invalid_round_change_is_rejected_without_changes(monkeypatch, change, p
     )
     before = deepcopy(state)
 
-    with pytest.raises(BracketError, match=message):
+    with pytest.raises((BracketError, RegistrationResourceNotFoundError), match=message):
         change(None, 1, 1, payload, None)
 
     assert state == before

@@ -194,7 +194,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     const submission = await contexts[1].request.post(`/api/tournaments/${id}/registrations`, {
       headers: { Authorization: `Bearer ${token}` }, data: stalePayload,
     })
-    expect(submission.status()).toBe(400)
+    expect(submission.status()).toBe(409)
     expect((await submission.json()).detail).toBe('Registration is closed')
     const own = await contexts[1].request.get(`/api/tournaments/${id}/registrations`, { headers: { Authorization: `Bearer ${token}` } })
     expect(own.ok()).toBeTruthy()

@@ -199,14 +199,14 @@ def test_selected_entries_confirm_independently_and_do_not_duplicate_price(
     assert len(client.get(base + "/competitor-candidates", headers=headers).json()) == 1
     assert client.get(
         base + "/competitor-candidates?modality=sabre", headers=headers
-    ).status_code == 422
+    ).status_code == 400
     assert client.get(
         base + "/competitor-candidates?discipline=longsword&modality=sabre",
         headers=headers,
-    ).status_code == 422
+    ).status_code == 400
     assert client.get(
         base + "/competitor-candidates?modality=", headers=headers
-    ).status_code == 422
+    ).status_code == 400
     assert len(
         client.get(
             base + "/competitor-candidates?unrelated=value", headers=headers
@@ -332,7 +332,7 @@ def test_unlimited_requires_staff_round_count_and_capacity_change_expires_previe
     staff = StaffClient(client, path, headers)
     revision = staff.add_athletes(4)
     missing = staff.generate_round(revision, pairing_seed="unlimited")
-    assert missing.status_code == 409 and "unlimited" in missing.text
+    assert missing.status_code == 422 and "unlimited" in missing.text
     changed = client.patch(base, headers=headers, json=_event(competitor_capacity=100))
     assert changed.status_code == 200, changed.text
     stale = staff.generate_round(revision, pairing_seed="unlimited")
