@@ -208,7 +208,7 @@ export function MatchScoring({
   };
   return (
     <>
-      <MatchHeader m={m} round={round} phase={phase} names={names} scoreA={editable ? score("a") : m.score_a} scoreB={editable ? score("b") : m.score_b} showJudge backDisabled={pending} onBack={onBack}
+      <MatchHeader m={m} round={round} phase={phase} names={names} scoreA={editable ? score("a") : m.score_a} scoreB={editable ? score("b") : m.score_b} judge={round.arenas?.find(item => item.number === m.arena_number)?.judge_name} backDisabled={pending} onBack={onBack}
         status={m.confirmed ? tr("resultConfirmed") : editable ? (started ? tr("inProgress") : tr("editingScore")) : m.exchanges.length ? tr("provisionalScore") : started ? tr("inProgress") : tr("awaitingMatch")}
         clock={<>
           {m.started_at && <MatchClock startedAt={m.started_at} finishedAt={m.finished_at} durationSeconds={durationSeconds} now={now} adjustable={editable && running} disabled={pending} onAdjustmentChange={setAddedSeconds} />}

@@ -90,9 +90,9 @@ Keep code that only staff use in `features/<name>/staff/`. It is the one extra f
 
 `messaging`, `products` and `staff-accounts` are staff screens as a whole. They have no `staff/` folder, and only staff routes import them. Add a new staff-only feature to the list in `eslint.config.js`.
 
-When a screen differs between staff and the audience, write two components that share the common pieces. Do not add an `admin` flag. For example, `staff/components/match-scoring.tsx` and `components/match-view.tsx` both use `components/match-header.tsx`.
+When a screen differs between staff and the audience, write two components that share the common pieces. Do not give a shared component a `staff`, `admin` or `showX` flag for staff content. Let staff code pass the content in, through a prop or a render function. For example, `staff/components/round-arena-matches.tsx` passes judges and club warnings into `components/round-arena-matches.tsx`.
 
-Some staff stylesheets rely on loading before the shared ones, so `app/router.tsx` imports the staff bracket route first.
+A stylesheet must not rely on the order in which routes import it.
 
 ### Where types live
 

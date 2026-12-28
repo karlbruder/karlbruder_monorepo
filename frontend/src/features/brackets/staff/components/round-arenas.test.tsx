@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
 import { ArenaGenerationDialog } from "@/features/brackets/staff/components/arena-generation-dialog";
 import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
+import { StaffRoundArenaMatches } from "@/features/brackets/staff/components/round-arena-matches";
 import { BracketRequestError } from "@/features/brackets/api/request";
 import type { Match, Round } from "@/features/brackets/api/schemas";
 
@@ -45,7 +46,7 @@ it("lets staff choose specific arenas and prevents an empty selection", async ()
 });
 
 it("groups matches by arena, displays unavoidable conflicts and filters the queues", () => {
-  render(<LanguageProvider><RoundArenaMatches round={round} staff renderMatch={m => <button key={m.id}>m{m.id}</button>} /></LanguageProvider>);
+  render(<LanguageProvider><StaffRoundArenaMatches round={round} renderMatch={m => <button key={m.id}>m{m.id}</button>} /></LanguageProvider>);
   const first = screen.getByRole("region", { name: "Arena 1" });
   const second = screen.getByRole("region", { name: "Arena 2" });
   expect(within(first).getByText("m1")).toBeInTheDocument();

@@ -26,6 +26,7 @@ export function StaffMatchActionLog({ match, exchanges, names, penalties, editab
   const editingPenalty = editing?.type === "penalty" ? matchPenalties(penalties, match.id).find(penalty => penalty.id === editing.penalty.id) : undefined;
   const editingExchange = editing?.type === "exchange" ? exchanges[editing.index] : undefined;
   return <MatchActionLog match={match} exchanges={exchanges} names={names} penalties={penalties} pointsFor={pointsFor}
+    renderCardNote={penalty => penalty.reason && <small className="bc-log-note">{penalty.reason}</small>}
     renderEntryActions={(entry, { side, name }) => {
       const editableEntry = entry.type === "exchange" ? editable : !!penaltyActions && !match.confirmed;
       const removeLabel = entry.type === "exchange" ? t("removeExchangeAria", { number: entry.index + 1 }) : t("deletePenalty");

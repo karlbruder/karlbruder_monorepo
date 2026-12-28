@@ -13,15 +13,16 @@ export type MatchLogAthlete = { side: "a" | "b" | "none"; name: string };
 
 /**
  * Exchanges and cards in the order they happened.
- * Passing `renderEntryActions` adds the actions column and shows the private card reasons.
+ * `renderEntryActions` adds an actions column. `renderCardNote` adds text under a card.
  */
-export function MatchActionLog({ match, exchanges, names, penalties, pointsFor, renderEntryActions, children }: {
+export function MatchActionLog({ match, exchanges, names, penalties, pointsFor, renderEntryActions, renderCardNote, children }: {
   match: Match;
   exchanges: MatchExchange[];
   names: Record<string, string>;
   penalties: Penalty[];
   pointsFor: (exchange: MatchExchange) => number;
   renderEntryActions?: (entry: MatchLogEntry, athlete: MatchLogAthlete) => ReactNode;
+  renderCardNote?: (penalty: Penalty) => ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useTranslation("bracket");
@@ -45,7 +46,7 @@ export function MatchActionLog({ match, exchanges, names, penalties, pointsFor, 
           return <tr key={entry.type === "exchange" ? `exchange-${entry.index}` : `penalty-${entry.penalty.id}`}>
             <td>{entry.type === "exchange" ? t("logExchangeNumber", { number: entry.index + 1 }) : t("logPenalty")}</td>
             <td className={`bc-text-${side}`}>{name}</td>
-            <td>{exchange ? t(exchangeKinds[exchange.kind]) : penalty && <><span className={`bc-log-card bc-penalty-${penalty.color}`}><span className="bc-card-icon" aria-hidden="true">{penalty.color === "white" && <span className="bc-warning-icon" aria-hidden="true">⚠</span>}</span>{penalty.color === "white" ? t("whiteCard") : `${t("card")} ${colorLabel(penalty)}`}</span>{renderEntryActions && penalty.reason && <small className="bc-log-note">{penalty.reason}</small>}</>}</td>
+            <td>{exchange ? t(exchangeKinds[exchange.kind]) : penalty && <><span className={`bc-log-card bc-penalty-${penalty.color}`}><span className="bc-card-icon" aria-hidden="true">{penalty.color === "white" && <span className="bc-warning-icon" aria-hidden="true">⚠</span>}</span>{penalty.color === "white" ? t("whiteCard") : `${t("card")} ${colorLabel(penalty)}`}</span>{renderCardNote?.(penalty)}</>}</td>
             <td className={exchange ? `bc-text-${side}` : undefined}>{exchange ? `+${pointsFor(exchange)}` : penalty?.deduction != null ? t("deductionPoints", { count: penalty.deduction }) : "—"}</td>
             <td><ActionTime startedAt={match.started_at} occurredAt={entry.time} /></td>
             {renderEntryActions && <td>{renderEntryActions(entry, { side, name })}</td>}

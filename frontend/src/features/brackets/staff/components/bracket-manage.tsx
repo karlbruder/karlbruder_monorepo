@@ -9,7 +9,7 @@ import { PairingAudit, SwissPairingEditor } from "@/features/brackets/staff/comp
 import { BracketRoster } from "@/features/brackets/staff/components/bracket-roster";
 import { RoundCountSettings } from "@/features/brackets/staff/components/round-count-settings";
 import { ArenaGenerationDialog } from "@/features/brackets/staff/components/arena-generation-dialog";
-import { RoundArenaMatches } from "@/features/brackets/components/round-arena-matches";
+import { StaffRoundArenaMatches } from "@/features/brackets/staff/components/round-arena-matches";
 import { MatchCard } from "@/features/brackets/components/match-card";
 import { OutsideMatchPenalties } from "@/features/brackets/staff/components/outside-match-penalties";
 import { RemainingOrderPanel } from "@/features/brackets/staff/components/remaining-order-panel";
@@ -282,7 +282,7 @@ export function BracketManage({
                 limit: r.max_exchanges_per_match, control: r.control_points, seconds: r.match_time_limit_seconds,
               })}</p>}
               {r.bye != null && <p>{tr("bye")}: {names[r.bye]}</p>}
-              <RoundArenaMatches round={r} staff renderMatch={m => (
+              <StaffRoundArenaMatches round={r} renderMatch={m => (
                 <MatchCard key={m.id} match={m} names={names} clubs={clubs} penalties={penalties}
                   onClick={() => openMatch({ phase, round: r.number, match: m.id })} />
               )} />

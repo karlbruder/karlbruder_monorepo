@@ -1,21 +1,35 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { Match, Round } from "@/features/brackets/api/schemas";
+import type { BracketArena, Match, Round } from "@/features/brackets/api/schemas";
 import "@/features/brackets/styles/round-arenas.css";
 
 export function RoundArenaMatches({
   round,
-  staff = false,
   renderMatch,
+  arenaName,
+  renderArenaHost,
+  renderMatchNote,
+  summary,
 }: {
   round: Round;
-  staff?: boolean;
   renderMatch: (match: Match) => ReactNode;
+  /** Shown after the arena number. */
+  arenaName?: (arena: BracketArena) => string | undefined;
+  /** Shown under the arena title. */
+  renderArenaHost?: (arena: BracketArena) => ReactNode;
+  /** Shown beside the match number. */
+  renderMatchNote?: (match: Match) => ReactNode;
+  /** Shown above the arenas. */
+  summary?: ReactNode;
 }) {
   const { t } = useTranslation("bracket");
   const [filter, setFilter] = useState("all");
   const filterId = useId();
   const arenas = round.arenas ?? [];
+  const arenaTitle = (arena: BracketArena) => {
+    const name = arenaName?.(arena);
+    return `Arena ${arena.number}${name ? ` · ${name}` : ""}`;
+  };
   if (!arenas.length) {
     return <div className="bc-match-grid">
       {round.matches.map(renderMatch)}
@@ -24,8 +38,6 @@ export function RoundArenaMatches({
 
   const assigned = new Set(arenas.map(arena => arena.number));
   const unassigned = round.matches.filter(m => !assigned.has(m.arena_number ?? -1));
-  const conflicts = round.matches.filter(m => (m.judge_club_conflict_count ?? 0) > 0).length;
-  const unknown = round.matches.filter(m => m.judge_or_competitor_club_missing).length;
   const completed = round.matches.filter(m => m.confirmed).length;
   const filterAvailable = (filter === "unassigned" && unassigned.length > 0) ||
     arenas.some(arena => filter === String(arena.number));
@@ -44,26 +56,13 @@ export function RoundArenaMatches({
             <span className="bc-arena-filter-label">{t("view")}</span>
             <select id={filterId} value={selectedFilter} onChange={event => setFilter(event.target.value)}>
               <option value="all">{t("allArenas")}</option>
-              {arenas.map(arena => <option key={arena.number} value={arena.number}>Arena {arena.number}{staff && arena.name && ` · ${arena.name}`}</option>)}
+              {arenas.map(arena => <option key={arena.number} value={arena.number}>{arenaTitle(arena)}</option>)}
               {!!unassigned.length && <option value="unassigned">{t("unassigned")}</option>}
             </select>
           </label>
         )}
       </div>
-      {staff && conflicts === 0 && unknown === 0 && round.matches.length > 0 && (
-        <p className="bc-arena-clear">{t("noClubConflicts")}</p>
-      )}
-      {staff && conflicts > 0 && (
-        <div role="status" className="bc-arena-notice">
-          <strong>{conflicts} {t("clubConflictMatch", { count: conflicts })}</strong>
-          <span>{t("allocationBalanced")}</span>
-        </div>
-      )}
-      {staff && unknown > 0 && (
-        <p className="bc-arena-unverified">
-          {unknown} {t("unspecifiedClubMatch", { count: unknown })}. {t("checkAffiliation")}
-        </p>
-      )}
+      {summary}
       <div className="bc-arena-lanes">
         {visible.map(arena => {
           const matches = round.matches.filter(m => m.arena_number === arena.number);
@@ -74,11 +73,8 @@ export function RoundArenaMatches({
                 <div className="bc-arena-lane-title">
                   <span className="bc-arena-index">{arena.number}</span>
                   <div>
-                    <h4>Arena {arena.number}{staff && arena.name && ` · ${arena.name}`}</h4>
-                    {staff && <>
-                      <strong>{arena.judge_name?.trim() || t("judgeNotSpecified")}</strong>
-                      <small>{arena.club?.trim() || t("clubNotSpecifiedArena")}</small>
-                    </>}
+                    <h4>{arenaTitle(arena)}</h4>
+                    {renderArenaHost?.(arena)}
                   </div>
                 </div>
                 <span className="bc-arena-lane-count">{done}/{matches.length}</span>
@@ -91,11 +87,7 @@ export function RoundArenaMatches({
                   <div key={match.id} className="bc-arena-queue-item">
                     <div className="bc-arena-match-meta">
                       <small>{t("matchLabel")} {index + 1}</small>
-                      {staff && (match.judge_club_conflict_count ?? 0) > 0
-                        ? <span className="bc-arena-conflict">{t("clubConflict")}</span>
-                        : staff && match.judge_or_competitor_club_missing
-                          ? <span className="bc-arena-unverified">{t("clubNotSpecifiedArena")}</span>
-                          : null}
+                      {renderMatchNote?.(match)}
                     </div>
                     {renderMatch(match)}
                   </div>

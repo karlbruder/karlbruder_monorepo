@@ -3,14 +3,14 @@ import { useTranslation } from "react-i18next";
 import type { Match, Phase, Round } from "@/features/brackets/api/schemas";
 import { phaseLabel } from "@/features/brackets/utils/bracket-view";
 
-export function MatchHeader({ m, round, phase, names, scoreA, scoreB, showJudge = false, status, clock, backDisabled = false, onBack }: {
+export function MatchHeader({ m, round, phase, names, scoreA, scoreB, judge, status, clock, backDisabled = false, onBack }: {
   m: Match;
   round: Round;
   phase: Phase;
   names: Record<string, string>;
   scoreA: number;
   scoreB: number;
-  showJudge?: boolean;
+  judge?: string;
   status: string;
   clock: ReactNode;
   backDisabled?: boolean;
@@ -23,7 +23,7 @@ export function MatchHeader({ m, round, phase, names, scoreA, scoreB, showJudge 
       <p className="bc-muted">
         {tr(phaseLabel(phase))} · {tr("round")} {round.number}
         {arena && ` · Arena ${arena.number}`}
-        {showJudge && arena?.judge_name && ` · ${tr("judge")}: ${arena.judge_name}`}
+        {judge && ` · ${tr("judge")}: ${judge}`}
       </p>
       <div className="bc-row"><span className="bc-chip">{status}</span></div>
     </div>
