@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import "@/features/brackets/styles/tournament-catalog.css";
+import "@/features/tournament/components/tournament-catalog.css";
 
 export function TournamentCatalogHeader({ eyebrow, action }: { eyebrow: string; action?: ReactNode }) {
   const { t } = useTranslation("bracket");

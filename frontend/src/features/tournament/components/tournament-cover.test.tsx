@@ -1,9 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { TournamentCover } from "@/features/brackets/components/tournament-cover";
+import { TournamentCover } from "@/features/tournament/components/tournament-cover";
 
 const cover = vi.hoisted(() => ({ url: null as string | null }));
-vi.mock("@/features/brackets/hooks/use-bracket-cover", () => ({ useBracketCover: () => ({ data: cover }) }));
+vi.mock("@/features/tournament/hooks/use-tournament-cover", () => ({ useTournamentCover: () => ({ data: cover }) }));
 afterEach(() => { cleanup(); cover.url = null; });
 const props = { id: 3, name: "Torneio das Flores", startsAt: "2027-02-23T12:00:00Z", viewerKey: "guest" };
 

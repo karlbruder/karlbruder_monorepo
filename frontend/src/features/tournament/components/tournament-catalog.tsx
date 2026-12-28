@@ -1,7 +1,7 @@
-import { TournamentCatalogHeader } from "@/features/brackets/components/tournament-catalog-header";
-import { TournamentCatalogToolbar } from "@/features/brackets/components/tournament-catalog-toolbar";
-import { TournamentCatalogPagination } from "@/features/brackets/components/tournament-catalog-pagination";
-import { useTournamentCatalog } from "@/features/brackets/hooks/use-tournament-catalog";
+import { TournamentCatalogHeader } from "@/features/tournament/components/tournament-catalog-header";
+import { TournamentCatalogToolbar } from "@/features/tournament/components/tournament-catalog-toolbar";
+import { TournamentCatalogPagination } from "@/features/tournament/components/tournament-catalog-pagination";
+import { useTournamentCatalog } from "@/features/tournament/hooks/use-tournament-catalog";
 import { useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -9,12 +9,12 @@ import { routes } from "@/routes";
 
 import { useLanguage } from "@/hooks/use-language";
 
-import { useBracketsTournaments } from "@/features/brackets/hooks/use-brackets-tournaments";
-import "@/features/brackets/styles/brackets.css";
-import { EsgriminhoGame } from "@/features/brackets/components/esgriminho-game";
-import { TournamentCover } from "@/features/brackets/components/tournament-cover";
-import { listTournamentStatuses } from "@/features/brackets/utils/list-tournament-statuses";
-import { tournamentDisplayName } from "@/features/brackets/utils/tournament-display-name";
+import { useCatalogTournaments } from "@/features/tournament/hooks/use-catalog-tournaments";
+import "@/features/tournament/components/tournament-catalog-cards.css";
+import { EsgriminhoGame } from "@/features/tournament/components/esgriminho-game";
+import { TournamentCover } from "@/features/tournament/components/tournament-cover";
+import { listTournamentStatuses } from "@/features/tournament/utils/list-tournament-statuses";
+import { tournamentDisplayName } from "@/utils/tournament-display-name";
 
 const mascotSrc = "/images/esgriminho_dancing.gif";
 
@@ -103,7 +103,7 @@ function EsgriminhoRain() {
   );
 }
 
-export function BracketsHome({
+export function TournamentCatalog({
   authReady,
   viewerId,
   viewerRole,
@@ -115,7 +115,7 @@ export function BracketsHome({
   const { locale } = useLanguage();
   const { t } = useTranslation("bracket");
 
-  const query = useBracketsTournaments(viewerId, viewerRole, authReady);
+  const query = useCatalogTournaments(viewerId, viewerRole, authReady);
   const catalog = useTournamentCatalog(query.data ?? []);
 
   const formatDate = (date: string) =>

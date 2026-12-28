@@ -5,8 +5,8 @@ import { Link } from "react-router-dom";
 import { ApplicationFooter } from "@/components/application-footer";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { getTournaments } from "@/features/brackets/api/tournaments";
-import { findMonomachiaTournament } from "@/features/brackets/utils/find-monomachia-tournament";
+import { getTournaments } from "@/features/tournament/api/catalog-tournaments";
+import { findMonomachiaTournament } from "@/features/tournament/utils/find-monomachia-tournament";
 import { routes } from "@/routes";
 
 
@@ -17,7 +17,7 @@ export default function HomeRoute() {
   const name = session ? accountProfile(session.user).name : undefined;
   const admin = session?.user.app_metadata?.karlbruder_role === "admin";
   const tournamentsQuery = useQuery({
-    queryKey: ["brackets-tournaments", session?.user.id, session?.user.app_metadata?.karlbruder_role],
+    queryKey: ["catalog-tournaments", session?.user.id, session?.user.app_metadata?.karlbruder_role],
     queryFn: ({ signal }) => getTournaments(signal),
     enabled: Boolean(session),
   });

@@ -1,8 +1,8 @@
-import type { TournamentStatus, TournamentStatusSource } from "@/features/brackets/types/tournament-status";
+import type { TournamentStatus, TournamentStatusSource } from "@/features/tournament/types/tournament-status";
 import {
   addTournamentLocalCalendarMonths,
   tournamentLocalCalendarDate,
-} from "@/features/brackets/utils/tournament-local-calendar-date";
+} from "@/features/tournament/utils/tournament-local-calendar-date";
 
 function registrationHasClosed(event: TournamentStatusSource, now: Date): boolean {
   if (event.is_registration_closed) return true;

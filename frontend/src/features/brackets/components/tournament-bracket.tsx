@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import type { Phase } from "@/features/brackets/api/schemas";
-import { tournamentDisplayName } from "@/features/brackets/utils/tournament-display-name";
+import type { Overview, Phase } from "@/features/brackets/api/schemas";
+import { tournamentDisplayName } from "@/utils/tournament-display-name";
 import { BracketManage } from "@/features/brackets/components/bracket-manage";
 import { BracketRanking } from "@/features/brackets/components/bracket-ranking";
 import { MatchCard, RoundCard } from "@/features/brackets/components/match-card";
@@ -205,12 +205,14 @@ function TournamentBracketOverview({
   account,
   viewerKey,
   canManage = false,
+  renderCover,
 }: {
   id: number;
   admin?: string;
   account?: string;
   viewerKey: string;
   canManage?: boolean;
+  renderCover?: (tournament: Overview) => ReactNode;
 }) {
   const { t: tr } = useTranslation("bracket");
   const navigate = useNavigate();
@@ -254,6 +256,7 @@ function TournamentBracketOverview({
           account={account}
           viewerKey={viewerKey}
           canManage={canManage}
+          renderCover={renderCover}
           onOpen={view => {
             if (view === "manage") {
               if (!canManage) return;
@@ -302,7 +305,7 @@ function TournamentBracketOverview({
   );
 }
 
-export function TournamentBracket(props: { id: number; admin?: string; account?: string; viewerKey: string; canManage?: boolean; matchId?: number }) {
+export function TournamentBracket(props: { id: number; admin?: string; account?: string; viewerKey: string; canManage?: boolean; matchId?: number; renderCover?: (tournament: Overview) => ReactNode }) {
   if (props.matchId === undefined) return <TournamentBracketOverview {...props} />;
   const Container = props.admin ? "section" : "main";
   return <Container className={`bc-page${props.admin ? " bc-staff-page" : ""} bc-match-screen`}>

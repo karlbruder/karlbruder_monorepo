@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import "@/features/brackets/styles/tournament-catalog.css";
+import "@/features/tournament/components/tournament-catalog.css";
 
 export function TournamentCatalogPagination({ page, pages, onChange }: { page: number; pages: number; onChange: (page: number) => void }) {
   const { t } = useTranslation("common");

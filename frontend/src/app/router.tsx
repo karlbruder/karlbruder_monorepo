@@ -16,7 +16,7 @@ import { StaffAccountsRoute } from "@/app/routes/staff/staff-accounts-route";
 import { StaffCatalogRoute } from "@/app/routes/staff/staff-catalog-route";
 import TournamentBracketRoute from "@/app/routes/tournament/tournament-bracket-route";
 import { StaffTournamentBracketRoute } from "@/app/routes/staff/staff-tournament-bracket-route";
-import BracketsRoute from "@/app/routes/tournament/brackets-route";
+import TournamentCatalogRoute from "@/app/routes/tournament/tournament-catalog-route";
 import { PaymentReviewRoute } from "@/app/routes/staff/payment-review-route";
 import { PersonalRegistrationsRoute } from "@/app/routes/tournament/personal-registrations-route";
 import { RegistrationRefundRoute } from "@/app/routes/staff/registration-refund-route";
@@ -44,7 +44,7 @@ export default function AppRouter() {
 
         <Route
           path={routes.tournaments}
-          element={<BracketsRoute />}
+          element={<TournamentCatalogRoute />}
         />
 
         <Route

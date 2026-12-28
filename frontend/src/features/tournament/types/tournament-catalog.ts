@@ -1,4 +1,4 @@
-import type { TournamentStatus } from "@/features/brackets/types/tournament-status";
+import type { TournamentStatus } from "@/features/tournament/types/tournament-status";
 
 export type TournamentCatalogFilters = {
   search: string;

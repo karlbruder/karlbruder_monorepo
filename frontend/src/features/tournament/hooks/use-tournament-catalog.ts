@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { TournamentCatalogFilters } from "@/features/brackets/types/tournament-catalog";
-import type { TournamentStatusSource } from "@/features/brackets/types/tournament-status";
-import { filterTournamentCatalog } from "@/features/brackets/utils/filter-tournament-catalog";
+import type { TournamentCatalogFilters } from "@/features/tournament/types/tournament-catalog";
+import type { TournamentStatusSource } from "@/features/tournament/types/tournament-status";
+import { filterTournamentCatalog } from "@/features/tournament/utils/filter-tournament-catalog";
 
 const pageSize = 20;
 const initialFilters: TournamentCatalogFilters = { search: "", status: "all", from: "", until: "" };

@@ -1,10 +1,10 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import { getBracket } from "@/features/brackets/api/bracket";
 import { getPolicyDocuments, getAdditionalDocuments, getDocumentBlob } from "@/features/brackets/api/documents";
 import type { Overview, TournamentDocument } from "@/features/brackets/api/schemas";
-import { TournamentCover } from "@/features/brackets/components/tournament-cover";
 import { bracketAreas, disciplineLabels, type Tab } from "@/features/brackets/utils/bracket-view";
 import { PUBLIC_BRACKET_REFRESH_INTERVAL_MS } from "@/features/brackets/hooks/use-bracket";
 import { useOpenFetchedBlob } from "@/hooks/use-open-fetched-blob";
@@ -40,12 +40,14 @@ export function TournamentOverview({
   viewerKey,
   canManage,
   onOpen,
+  renderCover,
 }: {
   t: Overview;
   account?: string;
   viewerKey: string;
   canManage: boolean;
   onOpen: (tab: Tab) => void;
+  renderCover?: (tournament: Overview) => ReactNode;
 }) {
   const { t: tr } = useTranslation("bracket");
   const policy = useQuery({
@@ -83,7 +85,7 @@ export function TournamentOverview({
             <span className="bc-kicker">{tr("generalInformation")}</span>
             <h2>{tr("aboutTheTournament")}</h2>
           </div>
-          <TournamentCover id={t.id} name={t.name} startsAt={t.starts_at} viewerKey={viewerKey} overview />
+          {renderCover?.(t)}
           <p className="bc-description">{t.description || tr("descriptionNotYetAvailable")}</p>
           {t.location && <p className="bc-muted">{tr("location")}: {t.location}</p>}
           <h3 className="bc-doc-heading">{tr("tournamentDocuments")}</h3>

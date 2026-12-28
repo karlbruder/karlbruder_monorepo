@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EditDialog } from "@/components/edit-dialog";
-import "@/features/brackets/styles/esgriminho-game.css";
+import "@/features/tournament/components/esgriminho-game.css";
 
 const gameSeconds = 20;
 const mascot = "/images/esgriminho_dancing.gif";

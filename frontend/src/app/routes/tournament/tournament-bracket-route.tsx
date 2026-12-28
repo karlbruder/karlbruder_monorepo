@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { ApplicationFooter } from "@/components/application-footer";
 import { TournamentBracket } from "@/features/brackets/components/tournament-bracket";
+import { TournamentCover } from "@/features/tournament/components/tournament-cover";
 
 export default function TournamentBracketRoute() {
   const { t } = useTranslation("bracketRoute");
@@ -24,6 +25,7 @@ export default function TournamentBracketRoute() {
           account={session?.user.id}
           viewerKey={viewerKey}
           canManage={role === "admin"}
+          renderCover={tournament => <TournamentCover id={tournament.id} name={tournament.name} startsAt={tournament.starts_at} viewerKey={viewerKey} overview />}
         />
       ) : (
         <p role="alert">{t("invalidTournament")}</p>

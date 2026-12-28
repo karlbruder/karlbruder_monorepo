@@ -1,8 +1,8 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import type { TournamentCatalogFilters } from "@/features/brackets/types/tournament-catalog";
-import type { TournamentStatus } from "@/features/brackets/types/tournament-status";
-import "@/features/brackets/styles/tournament-catalog.css";
+import type { TournamentCatalogFilters } from "@/features/tournament/types/tournament-catalog";
+import type { TournamentStatus } from "@/features/tournament/types/tournament-status";
+import "@/features/tournament/components/tournament-catalog.css";
 
 const statuses: TournamentStatus[] = ["registrationOpen", "upcoming", "future", "comingSoon", "live", "concluded", "registrationClosed"];
 

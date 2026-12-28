@@ -35,6 +35,3 @@ export async function getDocumentBlob(
   }
   return blob;
 }
-
-export const getBracketCover = (id: number, signal?: AbortSignal) =>
-  request<{ url: string | null }>(`/tournaments/${id}/bracket-cover`, signal);

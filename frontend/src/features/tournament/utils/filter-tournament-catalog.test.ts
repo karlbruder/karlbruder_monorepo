@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { filterTournamentCatalog } from "@/features/brackets/utils/filter-tournament-catalog";
-import type { TournamentCatalogFilters } from "@/features/brackets/types/tournament-catalog";
+import { filterTournamentCatalog } from "@/features/tournament/utils/filter-tournament-catalog";
+import type { TournamentCatalogFilters } from "@/features/tournament/types/tournament-catalog";
 
 const now = new Date("2026-12-27T12:00:00Z");
 const filters: TournamentCatalogFilters = { search: "", status: "all", from: "", until: "" };

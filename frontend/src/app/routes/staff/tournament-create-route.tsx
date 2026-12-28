@@ -44,7 +44,7 @@ export default function TournamentCreateRoute() {
     const result = await createStaffTournament(session.user.id, draft, selection);
     if (scope.isCurrent()) {
       void queryClient.invalidateQueries({ queryKey: ["staff-tournaments"] });
-      void queryClient.invalidateQueries({ queryKey: ["brackets-tournaments"] });
+      void queryClient.invalidateQueries({ queryKey: ["catalog-tournaments"] });
       void queryClient.invalidateQueries({ queryKey: ["tournaments"] });
     }
     if (!scope.isCurrent() || !isActiveVisit()) return;

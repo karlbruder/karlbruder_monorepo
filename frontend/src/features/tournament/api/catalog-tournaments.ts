@@ -1,10 +1,10 @@
-import type { Tournament } from "@/features/brackets/api/schemas";
+import type { CatalogTournament } from "@/features/tournament/api/schemas";
 import { apiFetch } from "@/lib/api-client";
 
 export async function getTournaments(
   signal: AbortSignal
-): Promise<Tournament[]> {
-  const tournaments: Tournament[] = [];
+): Promise<CatalogTournament[]> {
+  const tournaments: CatalogTournament[] = [];
   let offset = 0;
 
   while (true) {

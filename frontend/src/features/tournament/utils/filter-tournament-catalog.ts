@@ -1,8 +1,8 @@
-import type { TournamentStatusSource } from "@/features/brackets/types/tournament-status";
-import type { TournamentCatalogFilters } from "@/features/brackets/types/tournament-catalog";
-import { tournamentDisplayName } from "@/features/brackets/utils/tournament-display-name";
-import { listTournamentStatuses, tournamentStatusRank } from "@/features/brackets/utils/list-tournament-statuses";
-import { tournamentLocalCalendarDate } from "@/features/brackets/utils/tournament-local-calendar-date";
+import type { TournamentStatusSource } from "@/features/tournament/types/tournament-status";
+import type { TournamentCatalogFilters } from "@/features/tournament/types/tournament-catalog";
+import { tournamentDisplayName } from "@/utils/tournament-display-name";
+import { listTournamentStatuses, tournamentStatusRank } from "@/features/tournament/utils/list-tournament-statuses";
+import { tournamentLocalCalendarDate } from "@/features/tournament/utils/tournament-local-calendar-date";
 
 function searchable(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

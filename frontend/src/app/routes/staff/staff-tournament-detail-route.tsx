@@ -132,7 +132,7 @@ export function StaffTournamentDetailRoute() {
             event={query.data}
             saveSlotId={STAFF_TOURNAMENT_SAVE_SLOT_ID}
             onSaved={() => {
-              void client.invalidateQueries({ queryKey: ["brackets-tournaments"] });
+              void client.invalidateQueries({ queryKey: ["catalog-tournaments"] });
               void client.invalidateQueries({ queryKey: ["tournaments"] });
               client.invalidateQueries({ queryKey: ["staff-tournaments"] });
               client.invalidateQueries({

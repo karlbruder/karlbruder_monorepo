@@ -1,4 +1,4 @@
-import { tournamentYear } from "@/features/brackets/utils/tournament-display-name";
+import { tournamentYear } from "@/utils/tournament-display-name";
 
 /** Decorative edition artwork. The adjacent title supplies the tournament's accessible name. */
 export function DefaultTournamentCover({ id, name, startsAt }: { id: number; name: string; startsAt: string }) {

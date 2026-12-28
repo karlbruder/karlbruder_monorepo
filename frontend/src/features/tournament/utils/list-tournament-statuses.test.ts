@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listTournamentStatuses } from "@/features/brackets/utils/list-tournament-statuses";
+import { listTournamentStatuses } from "@/features/tournament/utils/list-tournament-statuses";
 
 const monomachia = {
   name: "Monomachia 2027",
