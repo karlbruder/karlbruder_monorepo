@@ -3,7 +3,7 @@ import { I18nextProvider } from "react-i18next";
 import { afterEach, expect, it } from "vitest";
 import type { Match, Penalty } from "@/features/brackets/api/schemas";
 import { MatchActionLog } from "@/features/brackets/components/match-action-log";
-import { MatchPenaltyList } from "@/features/brackets/staff/components/match-penalty-list";
+import { PenaltyIssuePanel } from "@/features/brackets/staff/components/penalty-issue-panel";
 import { i18n } from "@/lib/i18n";
 import { fakePenaltyActions } from "@/testing/fake-bracket-actions";
 
@@ -23,7 +23,7 @@ it.each([
   await i18n.changeLanguage(language);
   render(<I18nextProvider i18n={i18n}>
     <MatchActionLog match={match} exchanges={[]} names={names} penalties={[penalty]} pointsFor={() => 0} />
-    <MatchPenaltyList match={match} names={names} penalties={[penalty]} staff busy={false} penaltyActions={fakePenaltyActions()} part="issue" />
+    <PenaltyIssuePanel match={match} names={names} busy={false} penaltyActions={fakePenaltyActions()} />
   </I18nextProvider>);
   const entryCell = screen.getByRole("cell", { name: entryLabel });
   const actionCell = screen.getByRole("cell", { name: label });

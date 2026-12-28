@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObjec
 import { useTranslation } from "react-i18next";
 import type { MatchExchange, Bracket, Match, Penalty, Phase, Round } from "@/features/brackets/api/schemas";
 import { AthleteIdentity } from "@/features/brackets/components/athlete-identity";
-import { MatchPenaltyList } from "@/features/brackets/staff/components/match-penalty-list";
+import { PenaltyIssuePanel } from "@/features/brackets/staff/components/penalty-issue-panel";
 import type { MatchActions } from "@/features/brackets/staff/hooks/use-staff-match";
 import type { PenaltyActions } from "@/features/brackets/staff/types/penalty-actions";
 import { netMatchScore, yellowDeduction } from "@/features/brackets/utils/penalty-effects";
@@ -240,14 +240,11 @@ export function MatchScoring({
             <div className="bc-neutral-actions">{scorelessExchangeKinds.map(kind => <button key={kind} type="button" disabled={counted >= limit && !deciding} onClick={() => add("none", kind)}>{tr(exchangeKinds[kind])}</button>)}</div>
           </fieldset>}
           {round.published && <div className="bc-detail-section">
-          <MatchPenaltyList
+          <PenaltyIssuePanel
             match={m}
             names={names}
-            penalties={penalties}
-            staff
             busy={pending || !!saveFailure || !canScore}
             penaltyActions={reportedPenaltyActions}
-            part="issue"
           />
           </div>}
           {editable && <fieldset className="bc-edit bc-editor bc-detail-section" disabled={pending}>
