@@ -73,8 +73,26 @@ Inside a feature, use only the needed folders below. Create a folder with its fi
 | `utils/` | Plain functions only |
 | `components/` | UI only |
 | `assets/` | Images and other static feature files |
+| `staff/` | The feature's staff-only code, with its own `api/`, `components/`, `hooks/`, `types/` and `utils/` |
 
 Do not put hooks, stores, or request functions in `components/` or `utils/`.
+
+### Staff code
+
+Keep code that only staff use in `features/<name>/staff/`. It is the one extra folder level a feature may have. Code that guests or athletes also use stays outside it.
+
+| Code | May import `staff/` of the same feature |
+| --- | --- |
+| Inside `staff/` | Yes, and it may import the rest of its feature |
+| The rest of the feature | No |
+| Routes in `src/app/routes/staff/` | Yes |
+| Other routes | No |
+
+`messaging`, `products` and `staff-accounts` are staff screens as a whole. They have no `staff/` folder, and only staff routes import them. Add a new staff-only feature to the list in `eslint.config.js`.
+
+When a screen differs between staff and the audience, write two components that share the common pieces. Do not add an `admin` flag. For example, `staff/components/match-scoring.tsx` and `components/match-view.tsx` both use `components/match-header.tsx`.
+
+Some staff stylesheets rely on loading before the shared ones, so `app/router.tsx` imports the staff bracket route first.
 
 ### Where types live
 
@@ -103,6 +121,8 @@ Shared modules may be imported by features. Features may be imported by applicat
 - Move code into a shared folder when multiple features need it. Keep feature-specific code with its feature.
 - A route composes features. For example, it can read auth state and pass values or an auth component to tournament UI. Tournament code must not import auth hooks. Do not move auth code into shared folders to evade this boundary.
 - Production code must not import `src/testing`.
+
+The staff boundary applies to shipped code. A test may cover the public and staff screens together.
 
 Preserve the `import/no-restricted-paths` enforcement in `eslint.config.js`. When changing a boundary rule, verify a forbidden import and a permitted import. Do not disable enforcement to make a move pass.
 

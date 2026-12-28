@@ -1,7 +1,7 @@
 import { vi, type Mock } from "vitest";
-import type { PenaltyActions } from "@/features/brackets/types/penalty-actions";
-import type { BracketActions } from "@/features/brackets/hooks/use-bracket";
-import type { MatchActions } from "@/features/brackets/hooks/use-match";
+import type { PenaltyActions } from "@/features/brackets/staff/types/penalty-actions";
+import type { BracketActions } from "@/features/brackets/staff/hooks/use-staff-bracket";
+import type { MatchActions } from "@/features/brackets/staff/hooks/use-staff-match";
 
 type Fakes<T extends Record<keyof T, (...args: never[]) => unknown>> = { [K in keyof T]: Mock<T[K]> };
 

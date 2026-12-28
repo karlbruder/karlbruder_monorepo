@@ -1,0 +1,322 @@
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
+import { useTranslation } from "react-i18next";
+import type { MatchExchange, Bracket, Match, Penalty, Phase, Round } from "@/features/brackets/api/schemas";
+import { AthleteIdentity } from "@/features/brackets/components/athlete-identity";
+import { MatchPenaltyList } from "@/features/brackets/staff/components/match-penalty-list";
+import type { MatchActions } from "@/features/brackets/staff/hooks/use-staff-match";
+import type { PenaltyActions } from "@/features/brackets/staff/types/penalty-actions";
+import { netMatchScore, yellowDeduction } from "@/features/brackets/utils/penalty-effects";
+import { exchangeKinds, exchangePoints, scorelessExchangeKinds } from "@/features/brackets/utils/bracket-view";
+import { MatchClock } from "@/features/brackets/staff/components/match-clock";
+import { elapsedSeconds, formatSignedClock, hasReachedDuration } from "@/features/brackets/utils/match-clock";
+import { sameTimedActions } from "@/features/brackets/utils/exchange-time";
+import { MatchToast } from "@/features/brackets/staff/components/match-toast";
+import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
+import type { MatchFeedback } from "@/features/brackets/staff/types/match-feedback";
+import { MatchHeader } from "@/features/brackets/components/match-header";
+import { MatchResultBanner } from "@/features/brackets/components/match-result-banner";
+import { MatchScoreboard } from "@/features/brackets/components/match-scoreboard";
+import { StaffMatchActionLog } from "@/features/brackets/staff/components/match-action-log";
+
+export type MatchScoringProps = {
+  m: Match;
+  round: Round;
+  phase: Phase;
+  names: Record<string, string>;
+  clubs: Record<string, string>;
+  actions: MatchActions;
+  busy: boolean;
+  points: Bracket["state"]["points"];
+  timeLimit?: number;
+  penalties?: Penalty[];
+  penaltyActions?: PenaltyActions;
+  penaltyBusy?: boolean;
+  unsavedRef?: RefObject<boolean>;
+  onBack?: () => void;
+};
+
+export function MatchScoring({
+  m, round, phase, names, clubs, actions, busy, points, timeLimit = 180, penalties = [], penaltyActions, penaltyBusy = false, unsavedRef, onBack,
+}: MatchScoringProps) {
+  const { t: tr } = useTranslation("bracket");
+  const { t: tErrors } = useTranslation("bracketErrors");
+  const [exchanges, setExchanges] = useState<MatchExchange[]>(m.exchanges.map(({ side, kind, occurred_at }) => ({ side, kind, occurred_at })));
+  const [savingExchange, setSavingExchange] = useState(false);
+  const exchangeSaveInFlight = useRef(false);
+  const savedExchanges = useRef(exchanges);
+  const acceptedOutcome = useRef(m.outcome);
+  const [video, setVideo] = useState(m.video);
+  const [consent, setConsent] = useState(true);
+  const [addedSeconds, setAddedSeconds] = useState(0);
+  const [outcome, setOutcome] = useState(m.outcome);
+  const [feedback, setFeedback] = useState<MatchFeedback | null>(null);
+  const dismissFeedback = useCallback(() => setFeedback(null), []);
+  const confirmationHelpId = useId();
+  const [showConfirmationHelp, setShowConfirmationHelp] = useState(false);
+  const [saveFailure, setSaveFailure] = useState<{ cause: unknown; confirmed: boolean; exchanges: MatchExchange[] } | null>(null);
+  const [saveFailureDismissed, setSaveFailureDismissed] = useState(false);
+  const dismissSaveFailure = useCallback(() => setSaveFailureDismissed(true), []);
+  const stale = !!saveFailure && (m.confirmed || round.closed || !round.published
+    || bracketErrorKey(saveFailure.cause) === "staleBracketData"
+    || (!sameTimedActions(m.exchanges, savedExchanges.current) && !sameTimedActions(m.exchanges, saveFailure.exchanges))
+    || (m.outcome !== acceptedOutcome.current && m.outcome !== outcome));
+  const saveErrorFeedback = useMemo(() => saveFailure ? { error: true, text: tr("scoreSaveFailedHelp"), cause: saveFailure.cause } : null, [saveFailure, tr]);
+  const [now, setNow] = useState(() => Date.now());
+  const videoSaveInFlight = useRef(false);
+  const editable = !m.confirmed && round.published && !round.closed;
+  const durationSeconds = round.match_time_limit_seconds ?? timeLimit;
+  const started = Boolean(m.started_at);
+  const finished = Boolean(m.finished_at);
+  const running = started && !finished;
+  const canScore = started || m.exchanges.length > 0 || m.confirmed;
+  const limit = round.max_exchanges_per_match ?? 7;
+  const control = round.control_points ?? 3;
+  const pts = (exchange: MatchExchange) => exchangePoints(exchange.kind, points, control);
+  const update = (index: number, patch: Partial<MatchExchange>) => persistExchanges(exchanges.map((item, i) => i === index ? { ...item, ...patch } : item));
+  const score = (side: "a" | "b") => netMatchScore(exchanges, side, points, control, yellowDeduction(penalties, m.id, m[side]));
+  const counted = exchanges.length;
+  const deciding = phase === "final_ties" || phase === "tag_ties";
+  const resultReady = outcome !== "normal" || canScore;
+  const add = (side: MatchExchange["side"], kind: MatchExchange["kind"]) => {
+    const occurredAt = new Date().toISOString();
+    void persistExchanges([...exchanges, { side, kind, occurred_at: occurredAt }]);
+  };
+  const pending = busy || penaltyBusy || savingExchange;
+  const resultOf = (confirmed: boolean, entries = exchanges) => ({
+    exchanges: entries.map(({ side, kind, occurred_at }) => ({ side, kind, occurred_at })),
+    outcome,
+    confirmed,
+    video: m.video,
+    publication_authorized: false,
+  });
+  const persistExchanges = async (entries: MatchExchange[]) => {
+    if (!editable || pending || stale || exchangeSaveInFlight.current) return;
+    exchangeSaveInFlight.current = true;
+    setSavingExchange(true);
+    setSaveFailureDismissed(false);
+    setFeedback({ error: false, pending: true, text: tr("saving") });
+    setExchanges(entries);
+    try {
+      await actions.saveResult(resultOf(false, entries));
+      savedExchanges.current = entries;
+      acceptedOutcome.current = outcome;
+      setSaveFailure(null);
+      setFeedback({ error: false, text: tr("changesSaved") });
+    } catch (cause) {
+      setFeedback(null);
+      setSaveFailure({ cause, confirmed: false, exchanges: entries });
+    } finally {
+      exchangeSaveInFlight.current = false;
+      setSavingExchange(false);
+    }
+  };
+  const start = async () => {
+    if (!editable || started || pending) return;
+    setFeedback(null);
+    try {
+      await actions.start();
+    } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
+  };
+  const confirmResult = async () => {
+    if (!editable || pending) return;
+    setFeedback(null);
+    if (outcome === "normal" && !canScore) { setFeedback({ error: true, text: tr("startMatchFirst") }); return; }
+    const endsEarly = !finished && counted < limit && (!m.started_at
+      || !hasReachedDuration(elapsedSeconds(m.started_at, Date.now()), durationSeconds + addedSeconds));
+    if (endsEarly && !window.confirm(tr("confirmEarlyFinish"))) return;
+    try {
+      await actions.saveResult(resultOf(true));
+      setSaveFailure(null);
+      setFeedback({ error: false, text: tr("resultConfirmedNotice") });
+    } catch (err) { setSaveFailure({ cause: err, confirmed: true, exchanges }); }
+  };
+  useEffect(() => {
+    if (!running) return;
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(tick);
+  }, [running]);
+  const dirty = !sameTimedActions(exchanges, savedExchanges.current) || outcome !== m.outcome;
+  const unsaved = savingExchange || !!saveFailure || (editable && dirty) || video !== m.video;
+  if (unsavedRef) unsavedRef.current = unsaved;
+  const saveVideo = async (authorized = consent) => {
+    if (pending || videoSaveInFlight.current || video === m.video) return;
+    if (video && !authorized) {
+      setFeedback({ error: true, text: tErrors("videoAuthorizationRequired") });
+      return;
+    }
+    videoSaveInFlight.current = true;
+    setFeedback(null);
+    try {
+      await actions.saveVideo({ video, publication_authorized: authorized || !video });
+      setFeedback({ error: false, text: tr("videoLinkSaved") });
+    } catch (err) {
+      setFeedback({ error: true, text: "", cause: err });
+    } finally {
+      videoSaveInFlight.current = false;
+    }
+  };
+  const reopen = async () => {
+    if (!m.confirmed || pending) return;
+    if (!window.confirm(tr("confirmReopenMatch"))) return;
+    setFeedback(null);
+    try {
+      await actions.reopen();
+      setFeedback({ error: false, text: tr("matchReopened") });
+    } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
+  };
+  const hasFightRecord = started || finished || m.exchanges.length > 0 || penalties.some(penalty => penalty.match_id === m.id);
+  const restart = async () => {
+    if (m.confirmed || pending) return;
+    if (!window.confirm(tr("confirmRestartMatch"))) return;
+    setFeedback(null);
+    try {
+      await actions.restart();
+      setSaveFailure(null);
+      setExchanges([]);
+      savedExchanges.current = [];
+      acceptedOutcome.current = "normal";
+      setOutcome("normal");
+      setAddedSeconds(0);
+      setFeedback({ error: false, text: tr("matchRestarted") });
+    } catch (err) { setFeedback({ error: true, text: "", cause: err }); }
+  };
+  const reportPenalty = async (change: () => Promise<unknown>) => {
+    setFeedback(null);
+    try {
+      await change();
+      setFeedback({ error: false, text: tr("penaltySaved") });
+    } catch (err) {
+      setFeedback({ error: true, text: "", cause: err });
+      throw err;
+    }
+  };
+  const canChangePenalty = !!penaltyActions && !pending;
+  const reportedPenaltyActions: PenaltyActions = {
+    create: async card => {
+      const { color, competitor_id } = card;
+      if (!canChangePenalty) return;
+      if ((color === "red" || color === "black")
+        && !window.confirm(tr(color === "red" ? "confirmRedCard" : "confirmBlackCard", { athlete: names[competitor_id] }))) return;
+      await reportPenalty(() => penaltyActions.create(card));
+    },
+    update: async (penaltyId, changes) => {
+      if (canChangePenalty) await reportPenalty(() => penaltyActions.update(penaltyId, changes));
+    },
+    remove: async penaltyId => {
+      if (canChangePenalty) await reportPenalty(() => penaltyActions.remove(penaltyId));
+    },
+  };
+  return (
+    <>
+      <MatchHeader m={m} round={round} phase={phase} names={names} scoreA={editable ? score("a") : m.score_a} scoreB={editable ? score("b") : m.score_b} showJudge backDisabled={pending} onBack={onBack}
+        status={m.confirmed ? tr("resultConfirmed") : editable ? (started ? tr("inProgress") : tr("editingScore")) : m.exchanges.length ? tr("provisionalScore") : started ? tr("inProgress") : tr("awaitingMatch")}
+        clock={<>
+          {m.started_at && <MatchClock startedAt={m.started_at} finishedAt={m.finished_at} durationSeconds={durationSeconds} now={now} adjustable={editable && running} disabled={pending} onAdjustmentChange={setAddedSeconds} />}
+          {!started && <div className="bc-match-clock"><strong>{formatSignedClock(durationSeconds)}</strong>{editable && <button type="button" className="bc-primary" disabled={pending || finished} onClick={() => void start()}>{tr("startMatch")}</button>}</div>}
+        </>} />
+    <section className="bc-detail" aria-label={tr("matchInformation")}>
+      {saveFailure && !saveFailureDismissed && saveErrorFeedback ? <MatchToast feedback={saveErrorFeedback} title={tr("scoreSaveFailed")} onDismiss={dismissSaveFailure}
+        action={{ label: stale ? tr("refreshMatch") : pending ? tr("saving") : tr("retryScoreSave"), disabled: pending, onClick: () => stale ? window.location.reload() : void (saveFailure.confirmed ? confirmResult() : persistExchanges(saveFailure.exchanges)) }} />
+        : feedback && <MatchToast feedback={feedback} onDismiss={dismissFeedback} />}
+      <div className="bc-detail-workstation">
+        <div className="bc-detail-commands">
+          <div className="bc-detail-commands-body" role="region" aria-label={tr("matchInformation")} tabIndex={0}>
+          <div className="bc-detail-section">
+          <MatchResultBanner m={m} names={names} clubs={clubs} penalties={penalties} />
+          <MatchScoreboard m={m} names={names} clubs={clubs} penalties={penalties} scoreA={editable ? score("a") : m.score_a} scoreB={editable ? score("b") : m.score_b} />
+          {m.confirmed && <p className="bc-locked" role="status">{tr("confirmedResultLockedNotice")}</p>}
+          {m.confirmed && (
+            <button type="button" disabled={pending} onClick={() => void reopen()}>{tr("reopenMatch")}</button>
+          )}
+          {!m.confirmed && hasFightRecord && (
+            <button type="button" disabled={pending || !round.published || round.closed} onClick={() => void restart()}>{tr("restartMatch")}</button>
+          )}
+          </div>
+          {editable && <fieldset className="bc-edit bc-editor bc-detail-section" disabled={pending || stale || !canScore}>
+            <div className="bc-row"><h3>{tr("exchangesHeading")}</h3><span className="bc-chip">{tr("exchangesCounted", { counted, limit })}</span></div>
+            <div className="bc-quick-grid">
+              {(["a", "b"] as const).map(side => <div className={`bc-quick-side bc-quick-${side}`} key={side}><AthleteIdentity name={names[m[side]]} club={clubs[m[side]]} /><div className="bc-quick-buttons">{(["limbs", "torso", "head", "control"] as const).map(kind => <button key={kind} type="button" className={`bc-add-${side}`} disabled={counted >= limit && !deciding} onClick={() => add(side, kind)}>{tr(exchangeKinds[kind])} <b>+{kind === "control" ? control : points[kind]}</b></button>)}</div></div>)}
+            </div>
+            <div className="bc-neutral-actions">{scorelessExchangeKinds.map(kind => <button key={kind} type="button" disabled={counted >= limit && !deciding} onClick={() => add("none", kind)}>{tr(exchangeKinds[kind])}</button>)}</div>
+          </fieldset>}
+          {round.published && <div className="bc-detail-section">
+          <MatchPenaltyList
+            match={m}
+            names={names}
+            penalties={penalties}
+            staff
+            busy={pending || !!saveFailure || !canScore}
+            penaltyActions={reportedPenaltyActions}
+            part="issue"
+          />
+          </div>}
+          {editable && <fieldset className="bc-edit bc-editor bc-detail-section" disabled={pending}>
+            <div className="bc-absences">
+              <h3>{tr("absences")}</h3>
+              <div className="bc-absence-actions">
+                {([
+                  ["a_absent", `${tr("absenceOf")} ${names[m.a]}`],
+                  ["b_absent", `${tr("absenceOf")} ${names[m.b]}`],
+                  ["both_absent", tr("bothAbsent")],
+                ] as const).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={outcome === value}
+                    onClick={() => { setFeedback(null); setOutcome(current => current === value ? "normal" : value); }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {outcome !== "normal" && outcome !== "a_walkover" && outcome !== "b_walkover" && (
+                <p className="bc-muted">{tr("absenceSelectedHelp")}</p>
+              )}
+            </div>
+          </fieldset>}
+          <details className="bc-match-video">
+            <summary>{tr("matchVideo")}</summary>
+          <div className="bc-video">
+            <label className="bc-video-link">{tr("youtubeLink")}<input type="url" disabled={pending} value={video} placeholder="https://www.youtube.com/watch?v=..." onChange={e => { setVideo(e.target.value); }} onBlur={() => void saveVideo()} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); void saveVideo(); } }} /></label>
+            <div className="bc-video-actions">
+              {m.video && <a href={m.video} target="_blank" rel="noreferrer">{tr("watchOnYoutube")}</a>}
+              <label className="bc-check"><input type="checkbox" checked={consent} disabled={pending} onChange={e => { setConsent(e.target.checked); if (e.target.checked) void saveVideo(true); }} /> {tr("publicationOfTheVideoIsAuthorized")}</label>
+            </div>
+          </div>
+          </details>
+          </div>
+        </div>
+        <div className="bc-detail-logs" role="region" aria-label={tr("matchActionLog")} tabIndex={0}>
+          <StaffMatchActionLog
+            match={m}
+            exchanges={editable ? exchanges : m.exchanges}
+            names={names}
+            penalties={penalties}
+            editable={editable}
+            busy={pending || !!saveFailure || !canScore}
+            pointsFor={exchange => editable ? pts(exchange) : exchange.points ?? pts(exchange)}
+            onUpdate={update}
+            onRemove={index => { void persistExchanges(exchanges.filter((_, i) => i !== index)); }}
+            penaltyActions={reportedPenaltyActions}
+          />
+        </div>
+      </div>
+      {editable && <fieldset className="bc-edit bc-editor bc-match-finish" disabled={pending}>
+        {saveFailure && saveFailureDismissed && <div className="bc-autosave-status"><button type="button" disabled={pending} onClick={() => setSaveFailureDismissed(false)}>{tr("reviewSaveFailure")}</button></div>}
+        <div className="bc-actions">
+          <span className="bc-confirm-action" role={!resultReady ? "group" : undefined} tabIndex={!resultReady ? 0 : undefined} aria-label={!resultReady ? tr("confirmResult") : undefined} aria-describedby={!resultReady ? confirmationHelpId : undefined}
+            onMouseEnter={() => setShowConfirmationHelp(true)} onMouseLeave={() => setShowConfirmationHelp(false)}
+            onFocus={() => setShowConfirmationHelp(true)} onBlur={() => setShowConfirmationHelp(false)}
+            onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); setShowConfirmationHelp(false); } }}>
+          <button type="button" className="bc-primary" aria-describedby={!resultReady ? confirmationHelpId : undefined} disabled={pending || !!saveFailure || !resultReady} onClick={() => void confirmResult()}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.2 6.4 11l6.1-6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            {tr("confirmResult")}
+          </button>
+          {!resultReady && <span id={confirmationHelpId} role="tooltip" className="bc-confirm-tooltip" hidden={!showConfirmationHelp}>{tr("startMatchFirst")}</span>}
+          </span>
+        </div>
+      </fieldset>}
+    </section>
+    </>
+  );
+}

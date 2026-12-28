@@ -12,9 +12,6 @@ export class BracketRequestError extends Error {
   }
 }
 
-export const isPairingAuthorizationRequired = (error: unknown): boolean =>
-  error instanceof BracketRequestError && error.code === "PAIRING_AUTHORIZATION_REQUIRED";
-
 export type Method = "POST" | "PATCH" | "DELETE";
 
 export async function request<T>(
@@ -47,18 +44,7 @@ export async function request<T>(
   return res.json() as Promise<T>;
 }
 
-export type TournamentScope = { id: number; account: string; revision: number };
-export type BracketScope = TournamentScope & { discipline: string };
-export type MatchScope = TournamentScope & { matchId: number };
+export const bracketPath = (id: number, discipline: string) =>
+  `/tournaments/${id}/brackets/${encodeURIComponent(discipline)}`;
 
-/** Every staff change carries the revision it was made against. */
-export const write = <T>(scope: TournamentScope, path: string, method: Method, body: object = {}) =>
-  request<T>(path, undefined, scope.account, { ...body, revision: scope.revision }, method);
-
-export const staffPath = (id: number) => `/staff/tournaments/${id}`;
-
-export const bracketPath = (id: number, discipline: string, staff = false) =>
-  `${staff ? "/staff" : ""}/tournaments/${id}/brackets/${encodeURIComponent(discipline)}`;
-
-export const matchPath = (id: number, matchId: number, staff = false) =>
-  `${staff ? "/staff" : ""}/tournaments/${id}/matches/${matchId}`;
+export const matchPath = (id: number, matchId: number) => `/tournaments/${id}/matches/${matchId}`;

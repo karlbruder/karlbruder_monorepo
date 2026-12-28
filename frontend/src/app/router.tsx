@@ -14,8 +14,9 @@ import HomeRoute from "@/app/routes/home-route";
 import { LegalDocumentRoute } from "@/app/routes/legal-document-route";
 import { StaffAccountsRoute } from "@/app/routes/staff/staff-accounts-route";
 import { StaffCatalogRoute } from "@/app/routes/staff/staff-catalog-route";
-import TournamentBracketRoute from "@/app/routes/tournament/tournament-bracket-route";
+// Keep the staff route first. Its stylesheets must load before the shared bracket styles.
 import { StaffTournamentBracketRoute } from "@/app/routes/staff/staff-tournament-bracket-route";
+import TournamentBracketRoute from "@/app/routes/tournament/tournament-bracket-route";
 import TournamentCatalogRoute from "@/app/routes/tournament/tournament-catalog-route";
 import { PaymentReviewRoute } from "@/app/routes/staff/payment-review-route";
 import { PersonalRegistrationsRoute } from "@/app/routes/tournament/personal-registrations-route";

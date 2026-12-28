@@ -54,7 +54,7 @@ Use the [platform rules](../specs/tournaments/competition.md), [event exceptions
 [TC-031](../specs/tournaments/competition.md#swiss-pairings-and-club-preferences) requires a tournament-wide switch, on by default. The [bracket settings](../backend/app/tournaments/configuration/models/tournament_bracket_settings.py) and [staff form](../frontend/src/features/tournament/components/staff-bracket-settings.tsx) lack it. The engine already supports an explicit single-draw exception.
 
 - With the switch on, retain the warning and require an explicit decision if a repeat-free schedule cannot be established. Cancelling leaves the draw unchanged. Approving round four leaves the switch on and grants no permission for round five.
-- With it off, allow repeats without approval and still minimize them in generated draws. Check [manual edits](../frontend/src/features/brackets/components/swiss-pairing-editor.tsx) and generation across two disciplines, including a settings change and reload. Preserve published draws and independent club preferences. TC-AC-028/035.
+- With it off, allow repeats without approval and still minimize them in generated draws. Check [manual edits](../frontend/src/features/brackets/staff/components/swiss-pairing-editor.tsx) and generation across two disciplines, including a settings change and reload. Preserve published draws and independent club preferences. TC-AC-028/035.
 
 ### Monomachia 2027 regulation v3
 
@@ -71,7 +71,7 @@ Use the [test scenarios](../e2e/bracket-scenarios.md) to verify the remaining wo
 
 ### Match operation feedback
 
-These follow-ups reflect staff feedback reviewed against `0268a88`. Organizer clarification on 25 December requires separate Double, Afterblow, Inconclusive and Ringout buttons. Every recorded outcome consumes one exchange. This supersedes the earlier non-counting restart interpretation in the specifications. See the [match editor](../frontend/src/features/brackets/components/match-detail.tsx) and [round controls](../frontend/src/features/brackets/components/bracket-manage.tsx).
+These follow-ups reflect staff feedback reviewed against `0268a88`. Organizer clarification on 25 December requires separate Double, Afterblow, Inconclusive and Ringout buttons. Every recorded outcome consumes one exchange. This supersedes the earlier non-counting restart interpretation in the specifications. See the [match editor](../frontend/src/features/brackets/staff/components/match-detail.tsx) and [round controls](../frontend/src/features/brackets/staff/components/bracket-manage.tsx).
 
 | Area | Requested change | How to verify |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ These follow-ups reflect staff feedback reviewed against `0268a88`. Organizer cl
 
 ### Cards and interrupted matches
 
-Start with the [match editor](../frontend/src/features/brackets/components/match-detail.tsx), [accepted outcomes](../backend/app/tournaments/brackets/services/matches/changes.py), [roster changes](../backend/app/tournaments/brackets/services/roster/changes.py), [scoring](../backend/app/tournaments/brackets/services/matches/scoring.py), and [standings](../backend/app/tournaments/brackets/services/standings.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
+Start with the [match editor](../frontend/src/features/brackets/staff/components/match-detail.tsx), [accepted outcomes](../backend/app/tournaments/brackets/services/matches/changes.py), [roster changes](../backend/app/tournaments/brackets/services/roster/changes.py), [scoring](../backend/app/tournaments/brackets/services/matches/scoring.py), and [standings](../backend/app/tournaments/brackets/services/standings.py). Verify the [shared rules](../specs/tournaments/competition.md#penalties-and-interrupted-matches) through staff entry, reload and published results. The examples below use [Monomachia rules](../specs/tournaments/events/monomachia-2027.md#competition-rules).
 
 - **Withdrawal or injury.** A pre-match absence cannot represent a mid-match withdrawal. Record the withdrawal separately and keep the recorded score. MONO-015, MONO-AC-028.
 
