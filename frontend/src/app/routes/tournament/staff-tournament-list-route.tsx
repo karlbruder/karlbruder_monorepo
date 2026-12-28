@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { TournamentCatalogHeader } from "@/features/brackets/components/tournament-catalog-header";
+import { TournamentCatalogToolbar } from "@/features/brackets/components/tournament-catalog-toolbar";
+import { TournamentCatalogPagination } from "@/features/brackets/components/tournament-catalog-pagination";
+import { useTournamentCatalog } from "@/features/brackets/hooks/use-tournament-catalog";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
@@ -16,15 +19,12 @@ export function StaffTournamentListRoute() {
   const { t } = useTranslation("staffTournaments");
   const { t: tStatus } = useTranslation("bracket");
   const { t: tCommon } = useTranslation("common");
-  const { t: tStaffNavigation } = useTranslation("staffNavigation");
-  const [offset, setOffset] = useState(0);
-
-  const query = useStaffTournaments(session!.user.id, offset);
-  const total = query.data?.total;
+  const query = useStaffTournaments(session!.user.id);
+  const catalog = useTournamentCatalog(query.data ?? []);
 
   const dateFormat = new Intl.DateTimeFormat(locale, {
     day: "numeric",
-    month: "long",
+    month: "short",
     year: "numeric",
     timeZone: "America/Sao_Paulo",
   });
@@ -33,44 +33,20 @@ export function StaffTournamentListRoute() {
 
   return (
     <section className="staff-tournaments st-dashboard">
-      <header className="st-hero">
-        <div className="st-hero-copy">
-          <p className="st-kicker">
-            <StaffListIcon name="swords" />
-            {t("tournamentManagement")}
-          </p>
-
-          <h1>{tStaffNavigation("tournaments")}</h1>
-
-          <p>
-            {t("intro")}
-          </p>
-        </div>
-
-        <Link
-          className="st-create"
-          to={routes.staffTournamentAdd}
-        >
-          <StaffListIcon name="plus" />
-          {t("createTournament")}
-        </Link>
-      </header>
-
-      <div className="st-list-heading">
-        <div>
-          <p className="st-section-kicker">
-            {t("administration")}
-          </p>
-          <h2>{t("yourTournaments")}</h2>
-        </div>
-
-        {total !== undefined && (
-          <span className="st-count">
-            {total}{" "}
-            {t("tournament", { count: total })}
-          </span>
+      <TournamentCatalogHeader
+        eyebrow={t("administration")}
+        action={(
+          <Link className="st-create" to={routes.staffTournamentAdd}>
+            <StaffListIcon name="plus" />
+            {t("createTournament")}
+          </Link>
         )}
-      </div>
+      />
+      <TournamentCatalogToolbar
+        filters={catalog.filters}
+        onChange={catalog.updateFilters}
+        total={query.isSuccess ? catalog.total : undefined}
+      />
 
       {query.isLoading && (
         <div className="st-state" role="status">
@@ -91,9 +67,9 @@ export function StaffTournamentListRoute() {
 
       {query.data && (
         <>
-          {query.data.items.length > 0 ? (
+          {catalog.items.length > 0 ? (
             <ul className="st-grid">
-              {query.data.items.map(event => {
+              {catalog.items.map(event => {
                 const date = new Date(event.starts_at);
                 const title = event.name;
                 const location =
@@ -136,16 +112,17 @@ export function StaffTournamentListRoute() {
 
                         <h3 id={`st-title-${event.id}`}>{title}</h3>
 
-                        {!Number.isNaN(date.getTime()) && (
-                          <p className="st-date">
-                            <StaffListIcon name="calendar" />
-                            <time dateTime={date.toISOString()}>
-                              {dateFormat.format(date)}
-                            </time>
-                          </p>
-                        )}
-
-                        {location && <p className="st-location">{location}</p>}
+                        <div className="st-card-meta">
+                          {!Number.isNaN(date.getTime()) && (
+                            <p className="st-date">
+                              <StaffListIcon name="calendar" />
+                              <time dateTime={date.toISOString()}>
+                                {dateFormat.format(date)}
+                              </time>
+                            </p>
+                          )}
+                          <p className="st-location">{location || t("locationToConfirm")}</p>
+                        </div>
 
                         <div className="st-card-action">
                           <span>
@@ -164,36 +141,12 @@ export function StaffTournamentListRoute() {
               <StaffListIcon name="swords" />
               <p>{t("noTournamentsFound")}</p>
               <p>
-                {t("createFirstTournament")}
+                {query.data.length === 0 ? t("createFirstTournament") : tStatus("checkBackOrChangeSearch")}
               </p>
             </div>
           )}
 
-          {(query.data.total > 20 || offset > 0) && (
-            <div className="st-pagination">
-              <span>
-                {tCommon("page")} {Math.floor(offset / 20) + 1}{" "}
-                {tCommon("of")} {Math.max(1, Math.ceil(query.data.total / 20))}
-              </span>
-
-              <div>
-                <button
-                  type="button"
-                  disabled={offset === 0}
-                  onClick={() => setOffset(Math.max(0, offset - 20))}
-                >
-                  ← {tCommon("previous")}
-                </button>
-                <button
-                  type="button"
-                  disabled={offset + 20 >= query.data.total}
-                  onClick={() => setOffset(offset + 20)}
-                >
-                  {tCommon("next")} →
-                </button>
-              </div>
-            </div>
-          )}
+          <TournamentCatalogPagination page={catalog.page} pages={catalog.pages} onChange={catalog.setPage} />
         </>
       )}
     </section>

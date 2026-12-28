@@ -29,7 +29,7 @@
 @media (max-width: 600px) { .bc-match-toast { right: 12px; left: 12px; bottom: auto; top: calc(12px + env(safe-area-inset-top)); width: auto; max-width: none; } }
 
 .bc-match-toast-content { flex: 1; min-width: 0; }
-.bc-match-toast .bc-match-toast-action { display: inline-block; width: auto; height: auto; margin-top: 8px; font-size: inherit; text-decoration: underline; text-align: left; }
+.bc-match-toast .bc-match-toast-action { display: inline-block; width: auto; height: auto; margin-top: 8px; font-size: inherit; text-decoration: none; text-align: left; }
 .bc-match-toast-action:disabled { opacity: .6; cursor: wait; }
 
 .bc-match-toast-pending { --toast-bg: var(--surface); --toast-ink: var(--ink); --toast-border: var(--line); }

@@ -25,7 +25,7 @@
   height: 100px;
   min-width: 0;
   border: 1px solid var(--line, var(--tc-border, #dedbd4));
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--surface-inset, var(--tc-surface, #f8f6f2));
   box-sizing: border-box;
 }
@@ -42,7 +42,7 @@
   padding: 9px 13px;
   margin: 0;
   border: 1px solid var(--line, var(--tc-border, #dedbd4));
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--surface, var(--tc-surface, #fff));
   color: inherit;
   box-sizing: border-box;
@@ -97,7 +97,7 @@
 }
 
 .arena-settings :is(.arena-static-toggle, .arena-dodging-toggle):focus-within {
-  outline: 2px solid #c48a53;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -132,7 +132,7 @@
   padding: 12px;
   min-width: 0;
   border: 1px solid var(--line, var(--tc-border, #dedbd4));
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 .arena-settings .arena-assignment legend {

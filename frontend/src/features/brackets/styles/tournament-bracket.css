@@ -237,7 +237,7 @@
   font-size: .92rem;
   font-weight: 650;
 }
-.bc-page .bc-back-link:hover { text-decoration: underline; }
+.bc-page .bc-back-link:hover { text-decoration: none; }
 /* Hero: decorative concentric geometry; no external assets. */
 .bc-page .bc-hero {
   position: relative;

@@ -29,7 +29,7 @@
   white-space: nowrap;
 }
 
-.athlete-directory .athlete-clear-filters:hover:not(:disabled) { text-decoration: underline; }
+.athlete-directory .athlete-clear-filters:hover:not(:disabled) { color: var(--accent); }
 
 .athlete-table-toolbar {
   display: flex;
@@ -83,7 +83,7 @@
 }
 
 .athlete-table td .secondary-button::after { content: "→"; }
-.athlete-directory .athlete-table td .secondary-button:hover { background: transparent; color: var(--accent); text-decoration: underline; }
+.athlete-directory .athlete-table td .secondary-button:hover { background: transparent; color: var(--accent); }
 .athlete-table-scroll-hint { display: none; }
 
 .athlete-payment {

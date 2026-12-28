@@ -1,7 +1,7 @@
 # Karlbrüder shared UI components
 
 **Created**: 2026-11-04
-**Last updated**: 2026-11-11
+**Last updated**: 2026-12-27
 
 | Field | Value |
 | --- | --- |
@@ -41,17 +41,29 @@ Developers and agents must be able to build new forms, tournament cards, menus, 
 - **KBUI-008:** Primary-action color must be **contextual** to theme and surface. Vinho/Ouro are sparing accents, not a requirement that every button use gold/wine fills. Text and icon contrast must remain accessible in all states.
 - **KBUI-009:** Interactive controls must support visually and programmatically distinguishable hover (where applicable), keyboard focus, disabled and pending/loading states without depending solely on color.
 - **KBUI-010:** Disabled actions must not be visually confused with actions currently processing. A loading/pending state must not show an unsupported success outcome.
-- **KBUI-011:** Text links must remain distinguishable from nearby static copy by more than a subtle color difference, including keyboard focus states.
+- **KBUI-011:** Text links must remain distinguishable from nearby static copy by more than a subtle color difference, including keyboard focus states. Reserve text underlines for actual text links. Buttons, menu options, navigation tabs, back navigation, dashboard shortcuts and card actions must not underline their labels, including on hover. This applies to action and navigation controls rendered as anchors as well as buttons. Use surface, border and focus treatments appropriate to the control.
 - **KBUI-012:** Action labels must communicate what the control does. Short ornamental/type-driven labels cannot replace clear accessible names.
 
 ### Navigation and shell components
 
 - **KBUI-013:** The public website header must support a **minimalist** composition: official logo on the left, navigation and theme control on the right at sufficiently wide viewports. Exact menu entries are owned by the public-site product/navigation specs.
-- **KBUI-014:** The application's regular desktop shell must support a **horizontal dark guild-branded header**, as in the current wireframe direction; business workflows remain in the content area.
+- **KBUI-014:** The application's regular desktop shell must support a **horizontal dark guild-branded header**, with global destinations on desktop. Contextual workspace navigation follows KBUI-043–049. Business workflows remain in the content area.
 - **KBUI-015:** On narrow application viewports, primary navigation must collapse into an accessible **hamburger menu** rather than relying on multiple compressed horizontal links.
-- **KBUI-016:** The application may provide a differentiated staff/admin workspace layout while maintaining brand identity, shared controls and appropriate access boundaries. A future sidebar is not required by this release.
+- **KBUI-016:** Administration and tournament workspaces must use the contextual sidebar pattern in KBUI-043–049, while maintaining brand identity, shared controls and existing access boundaries.
 - **KBUI-017:** Navigation controls must announce their labels, current location and expanded/collapsed state where appropriate; mobile menus must be operable and dismissible via keyboard.
 - **KBUI-018:** The shared theme control must have an accessible name and a state perceivable without interpreting a sun/moon icon alone.
+
+### Contextual workspace navigation
+
+Approved on 2026-12-27. See [implementation gaps](../../docs/implementation-gaps.md#contextual-sidebar-navigation) for the pending migration.
+
+- **KBUI-043:** Administration and tournament workspaces use one contextual sidebar on desktop, below the dark global header and beside the content. Keep the existing palette, typography, square geometry and theme behavior. The public tournament catalog stays a browsing page without a tournament-specific sidebar.
+- **KBUI-044:** The administration sidebar exposes the existing tournament catalog, products, payment reviews, registration changes, refunds and user accounts. Inside a staff tournament, replace that list with the selected tournament's configuration, athletes, waitlist, communication and match-management destinations. Show the tournament name and explicit paths to the administration menu, all tournaments and the public tournament page. Guild-wide queues remain clearly guild-wide unless an owning spec defines tournament filtering.
+- **KBUI-045:** Public tournament details and registration share a tournament context with overview, registration and the existing competition phases and results when available under the catalog and access rules. A staff-only action may open administration for the same tournament. Preserve sign-in return destinations. A menu entry never grants access or exposes competition before its authorized release.
+- **KBUI-046:** On narrow viewports, use one modal drawer sliding in from the left, opened by one accessible hamburger control in the header. This drawer replaces both global and contextual navigation. Its main-menu view contains the existing application destinations with expandable administration sections for staff. Its tournament view contains the current tournament's sections and an explicit Main menu action. Keep a clear path to all tournaments. Keep account, appearance and language controls separate from navigation.
+- **KBUI-047:** Use shared sidebar items, active indicators, context labels, breadcrumbs and drawer behavior for staff and public workspaces. Route layouts provide destinations and visibility. Indicate the current destination with text weight and a surface or boundary treatment, plus programmatic current-page state. Preserve keyboard focus and the no-underline policy for navigation. Use tabs only for closely related views inside a section. Keep discipline selection a labeled selector rather than another navigation level. Desktop breadcrumbs and mobile context labels must identify the tournament and current section.
+- **KBUI-048:** The drawer has an accessible name, expanded state, a visible close control and a scrollable destination list. Move focus inside on opening, contain focus while modal and make background content inert. Escape, the platform back action and a backdrop tap dismiss it. Restore focus to the trigger on dismissal. After destination selection, close the drawer and move focus to the destination heading. Opening or closing navigation must not reset form values. Preserve a usable layout with long translated labels, large text, short screens and reduced motion.
+- **KBUI-049:** Keep stable URLs, reloadable deep links and browser Back/Forward behavior. Switching sections preserves the selected tournament and relevant discipline. Returning to a catalog restores its search, filters and page. A match returns to its originating phase, discipline and round where known. Keep the existing compact match workspace rather than adding persistent navigation around scoring controls. Navigation changes must not submit or silently discard edited form data. Keep domain authorization and status rules unchanged.
 
 ### Surfaces, cards and information density
 
@@ -85,6 +97,14 @@ Developers and agents must be able to build new forms, tournament cards, menus, 
 - **KBUI-037:** Components serving event registration, proof upload, payments or staff decisions must remain standard Karlbrüder components even when adjacent event headers/covers have their own visual brand.
 - **KBUI-038:** New component variants must not silently introduce additional domain statuses, permissions, navigation destinations or routes absent from an owning feature spec.
 
+### Tournament administration presentation
+
+- **KBUI-039:** Tournament administration follows the approved light/dark preview of 2026-12-27. Use a compact page heading and action row instead of a large wine banner. Use square cards with shallow covers, restrained dividers and aligned metadata. At desktop widths the staff catalog uses two columns. At phone widths it uses one column. Preserve the existing action labels, statuses and pagination.
+- **KBUI-040:** Use the shared charcoal/ivory canvas and surface tokens. Light cards are subtly lighter than the ivory canvas. Dark cards use a neutral charcoal surface without a green cast. Primary actions use charcoal on light surfaces and ivory on dark surfaces. Links use accessible wine in light mode and antique gold in dark mode. Steel supports the structure. Avoid repeating gold section borders, gradients, inset ornamental frames and lift animations.
+- **KBUI-041:** Ordinary cards, panels and controls use zero corner radius and one-pixel boundaries where needed. Group settings through spacing and headings rather than repeated accent decoration. Use 24px between desktop catalog cards and 20px on phones. Form controls retain at least 44px interaction height. Preserve visible keyboard focus and responsive form groups.
+
+- **KBUI-042:** The public tournament catalog shares the staff catalog's square cards, shallow covers, theme tokens and metadata hierarchy. Both catalogs share a compact header with a Grenze Gotisch title, the subtitle “Eventos, inscrições e competições.” and a status dropdown on the left with a search field on the right. Stack the controls on phones. Keep date-range fields in a disclosure below the main toolbar, alongside clear filters and the result count. Staff retain the create action and Administration eyebrow. Public browsing uses the Explore eyebrow (“Explorar” in Portuguese). Keep public visibility rules and tournament links. Both catalogs use a two-pixel hover boundary in Vinho Profundo `#782A36` in light mode and Ouro Antigo `#B49A61` in dark mode, without shifting card content or changing card dimensions. Keyboard focus remains a separate visible outline.
+
 ## User flow or contract
 
 ### Component selection by context
@@ -92,7 +112,7 @@ Developers and agents must be able to build new forms, tournament cards, menus, 
 | Context | Default presentation | Supported exceptions |
 | --- | --- | --- |
 | Public site navigation | Minimal logo-left/navigation-right header | Collapsed mobile navigation; theme control |
-| Application navigation | Dark horizontal brand shell | Hamburger on narrow screens; distinct admin workspace |
+| Application navigation | Dark global header with one contextual workspace sidebar | One contextual modal drawer on narrow screens, focused match workspace |
 | Form page | Constrained content width, flat panels, persistent labels | Wider forms only when structurally justified |
 | Administrative table | Readable compact rows and access to available width | Inner scroll or responsive row view where necessary |
 | Tournament card | Flat or subtly elevated card with event artwork | Event-specific accent/mark; standard KB actions |
@@ -145,6 +165,11 @@ The following are **presentational references**, not new product policies or evi
 - **KBUI-AC-018:** Given a page in either theme, when the theme preference changes, then form labels, controls, statuses and focus styles adopt valid semantic tokens without losing entered values.
 - **KBUI-AC-019:** Given a user requesting reduced motion, when interactive transitions run, then nonessential animation is reduced or omitted without hiding information.
 - **KBUI-AC-020:** Given a staff payment-review state such as `WF-10/race`, when conflicting capacity information is displayed, then the UI communicates the backend outcome accurately and does not represent a successful confirmation that was not granted.
+- **KBUI-AC-021:** Given an admin entering a tournament on desktop, when moving between configuration, athletes, waitlist, communication and match management, then one sidebar retains the tournament context and identifies the current section. The main menu and all-tournaments paths remain available.
+- **KBUI-AC-022:** Given a public tournament or registration deep link, when opened by a guest, participant or staff member, then navigation reflects that viewer's permitted destinations and preserves the tournament through any required sign-in. Unreleased competition stays inaccessible.
+- **KBUI-AC-023:** Given a phone viewport, when opening navigation from a staff or public tournament, then one modal drawer shows that context. Switching to Main menu exposes the appropriate global destinations without a second navigation bar or bottom tabs.
+- **KBUI-AC-024:** Given an open drawer, when using keyboard navigation, Escape, platform back, backdrop dismissal or a destination link, then modal focus, background inertness, closing and subsequent focus match KBUI-048. Verify long Portuguese and English labels, both themes, large text and short screens.
+- **KBUI-AC-025:** Given filtered catalog results or a selected competition phase, discipline and round, when opening a destination and returning through navigation or browser history, then the relevant context is restored. Opening and dismissing the drawer leaves entered form data intact. Leaving an edited form never silently discards changes. The focused match workspace remains usable.
 
 ## Implementation baseline
 

@@ -1,0 +1,48 @@
+.tournament-catalog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding-block: 8px 28px;
+  border-bottom: 1px solid var(--line);
+}
+.tournament-catalog-header .tournament-catalog-eyebrow { margin: 0 0 8px; color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.tournament-catalog-header h1,
+.payment-reviews .tournament-catalog-header h1 { margin: 0 0 10px; font-family: var(--font-historical); font-size: clamp(2.75rem, 5vw, 3.5rem); font-weight: 700; line-height: 1.1; letter-spacing: 0; }
+.tournament-catalog-header .tournament-catalog-intro { margin: 0; color: var(--muted); }
+.tournament-catalog-toolbar { margin-block: 24px; }
+.tournament-catalog-toolbar-main { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; }
+.tournament-catalog-toolbar :is(input, select) { min-height: 46px; min-width: 0; padding: 10px 14px; border: 1px solid var(--control-line); background: var(--surface); color: var(--ink); font: inherit; }
+.tournament-catalog-toolbar .tournament-catalog-status { display: block; font-size: 1rem; }
+.tournament-catalog-status select,
+.payment-reviews .tournament-catalog-status select { width: auto; max-width: 100%; padding-inline: 0 28px; border-color: transparent; background: var(--paper); font-weight: 700; }
+.tournament-catalog-search,
+.payment-reviews label.tournament-catalog-search { display: flex; align-items: center; gap: 10px; width: min(100%, 420px); padding-inline: 14px; border: 1px solid var(--control-line); background: var(--surface); font-size: 1rem; font-weight: 400; }
+.tournament-catalog-search svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--muted); }
+.tournament-catalog-search input,
+.payment-reviews .tournament-catalog-search input { width: 100%; border: 0; padding-inline: 0; background: transparent; }
+.tournament-catalog-search:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
+.tournament-catalog-search input:focus-visible { outline: none; }
+.tournament-catalog-toolbar-secondary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; color: var(--muted); font-size: var(--text-sm); }
+.tournament-catalog-dates { min-width: 0; }
+.tournament-catalog-dates summary,
+.payment-reviews .tournament-catalog-dates summary { padding: 8px 0; border: 0; cursor: pointer; font-weight: 500; }
+.tournament-catalog-date-fields { display: flex; flex-wrap: wrap; gap: 16px; margin-block: 8px; }
+.tournament-catalog-date-fields label { display: grid; gap: 6px; min-width: 0; font-size: var(--text-sm); font-weight: 600; }
+.tournament-catalog-date-fields input { width: 100%; }
+.tournament-catalog-clear,
+.payment-reviews .tournament-catalog-clear { min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: var(--accent); font-size: var(--text-sm); }
+.tournament-catalog-count { margin: 0 0 0 auto; color: var(--muted); }
+.tournament-catalog-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-top: 28px; color: var(--muted); }
+.tournament-catalog-pagination > div { display: flex; gap: 8px; }
+.tournament-catalog-pagination button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--control-line); color: var(--ink); background: var(--surface); }
+.st-dashboard > .tournament-catalog-toolbar { margin-block: 0; }
+
+@media (max-width: 660px) {
+  .tournament-catalog-header { flex-direction: column; align-items: stretch; gap: 20px; }
+  .tournament-catalog-header > a { align-self: flex-start; }
+  .tournament-catalog-toolbar-main { flex-direction: column; align-items: stretch; }
+  .tournament-catalog-search, .payment-reviews label.tournament-catalog-search { width: 100%; }
+  .tournament-catalog-date-fields { flex-direction: column; }
+  .tournament-catalog-status select, .payment-reviews .tournament-catalog-status select { width: 100%; }
+}

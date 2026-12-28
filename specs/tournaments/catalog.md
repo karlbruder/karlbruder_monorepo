@@ -1,7 +1,7 @@
 # Tournament catalog
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-25
+**Last updated**: 2026-12-27
 
 ## Goal
 
@@ -9,7 +9,7 @@ Visitors and participants need to find an event, understand its conditions and k
 
 ## Rules
 
-- **CAT-001:** List visible tournaments in pages. Support display-name search and filtering by start date. Each tournament has a stable identity and a unique slug. If staff omit the slug, derive it from the name and start year. Keep details, registration and results specific to the selected tournament.
+- **CAT-001:** List visible tournaments in pages. Public and staff catalogs share display-name search, existing status filters and an inclusive start-date range. Search ignores case and accents and includes the displayed edition year. Combine active filters across every accessible tournament before showing pages of 20 results. Reset to page one when a filter changes or is cleared. Show the filtered result count. Date bounds use the same UTC−03:00 calendar dates as catalog metadata. Status filtering uses the existing displayed statuses without redefining them. Each tournament has a stable identity and a unique slug. If staff omit the slug, derive it from the name and start year. Keep details, registration and results specific to the selected tournament.
 - **CAT-002:** Staff configure the event name, description, dates, location, schedule, registration window, payment deadline, discipline capacities, rules, equipment requirements and cancellation policy. Creation requires at least one discipline. Staff may accept the default sporting settings. Show bracket formats, scoring and arenas once a discipline is selected.
 - **CAT-013:** Require both event dates when creating or editing a tournament. The end date cannot precede the start date. Equal dates mean one full day. The staff editor uses the browser’s time zone, from midnight on the start date through 23:59:59 on the end date. Payment deadlines use 23:59:59. The registration window is independent.
 - **CAT-003:** Event details communicate the registration date range and availability per discipline. Warn applicants which selected disciplines will be waitlisted on payment approval unless space opens. Being full does not itself prevent submission or proof upload. Staff may close new registrations. Closed events reject new submissions. Submission never guarantees a seat.
@@ -37,6 +37,7 @@ Staff can choose a cover, tags, rules, cancellation policy and additional docume
 - Rules and cancellation policy are independently optional. Application refunds require a published policy that permits them.
 - Additional documents such as schedules and visitor guides have their own titles. They do not change registration declarations or policy versions.
 - Accept PDF, JPEG or PNG up to 10 MiB per document. Titles must contain 1 to 200 characters after trimming. Renaming preserves the file and version. Replacement preserves the title and document identity. Removal hides the document. Republishing a policy restores its identity. Preserve archived files and [acceptance evidence](consent-and-privacy.md#rules). A failed change leaves the previous state intact.
+- **CAT-017:** When no uploaded cover is available, show a built-in neutral fencing illustration on tournament cards and the overview. Choose its variation consistently from the tournament identity. Show the tournament name and a known edition year. Names longer than 48 characters are shortened to 47 characters followed by an ellipsis. Allow up to two lines and truncate further if needed on narrow cards. Keep the full name in the adjacent tournament heading. The cover is decorative artwork, not an official event logo. Uploaded artwork takes priority. If that image fails to load, show the default cover. Removing an upload restores the default without creating a stored document.
 - Staff can independently upload, replace or remove a JPEG or PNG cover up to 10 MiB. Use the shared [private archive](../decisions/0008-shared-files-and-archives.md). Display the cover on tournament cards and bracket pages. Exclude it from declarations and registration documents.
 
 Signed-in viewers see the document section on the event and registration screens only when they can open at least one file. Identify each file by title and format. Indicate that it opens in a new tab and check access when opened. In a visible section mark missing policies “conteúdo ainda não disponível”. Opening additional files through the tournament requires sign-in and event access. Guests can open only current public policies there.

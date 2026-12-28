@@ -262,8 +262,9 @@ it("shows future on the staff list when the start is more than three months away
     return json(event);
   });
   render(tree("/staff/tournaments"));
-  expect(await screen.findByText("Futuro")).toBeInTheDocument();
-  expect(screen.queryByText("Inscrições abertas")).not.toBeInTheDocument();
+  const card = within(await screen.findByRole("link", { name: "First event" }));
+  expect(card.getByText("Futuro")).toBeInTheDocument();
+  expect(card.queryByText("Inscrições abertas")).not.toBeInTheDocument();
 });
 it("denies non-admins without requests and waits for session restoration", () => {
   const view = render(tree("/staff/tournaments", null, false));
@@ -620,4 +621,34 @@ it("keeps the previous visibility when the change fails", async () => {
   fireEvent.click(row.getByRole("checkbox", { name: "Visível ao público" }));
   expect(await row.findByRole("alert")).toHaveTextContent("Não foi possível alterar a visibilidade");
   expect(row.getByRole("checkbox", { name: "Visível ao público" })).not.toBeChecked();
+});
+
+it.each(["/staff/tournaments", "/tournaments"])("filters the complete catalog and resets pagination consistently on %s (CAT-001)", async (path) => {
+  const items = Array.from({ length: 21 }, (_, index) => ({
+    ...event, id: index + 1, name: index === 20 ? "Torneio Águia" : `Evento ${index + 1}`,
+    starts_at: "2099-01-16T12:00:00Z", ends_at: "2099-01-17T12:00:00Z",
+  }));
+  fetchMock.mockImplementation(async (url: string) => {
+    if (url.endsWith("/bracket-cover")) return json({ url: null });
+    const params = new URL(url, "https://example.test").searchParams;
+    const offset = Number(params.get("offset"));
+    const limit = Number(params.get("limit"));
+    return json({ items: items.slice(offset, offset + limit), total: items.length });
+  });
+  render(tree(path));
+  await screen.findByRole("link", { name: /Evento 1(?:\s|$)/ });
+  expect(screen.queryByRole("link", { name: /Torneio Águia/ })).not.toBeInTheDocument();
+  fireEvent.change(screen.getByRole("searchbox", { name: "Buscar torneio" }), { target: { value: "aguia 2099" } });
+  expect(await screen.findByRole("link", { name: /Torneio Águia/ })).toBeInTheDocument();
+  expect(screen.getByText("1 torneio")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Próxim/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+  fireEvent.click(screen.getByRole("button", { name: /Próxim/ }));
+  expect(screen.getByRole("link", { name: /Torneio Águia/ })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Situação do torneio"), { target: { value: "concluded" } });
+  expect(screen.getByText("0 torneios")).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Torneio Águia/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+  expect(screen.getByRole("link", { name: /Evento 1(?:\s|$)/ })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Torneio Águia/ })).not.toBeInTheDocument();
 });

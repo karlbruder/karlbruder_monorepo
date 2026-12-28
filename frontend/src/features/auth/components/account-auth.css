@@ -157,7 +157,6 @@
   color: var(--accent);
   font-size: var(--text-sm);
   padding: 8px 0;
-  text-decoration: underline;
 }
 
 .account-auth-switch {
@@ -186,7 +185,7 @@
 }
 
 .account-email-link:hover {
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .google-btn.secondary {

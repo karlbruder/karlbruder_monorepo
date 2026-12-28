@@ -71,7 +71,7 @@ export function StaffTournamentDetailRoute() {
   }
 
   return (
-    <section>
+    <section className="st-tournament-detail">
       <Link to={routes.staffTournaments}>← {tStaffNavigation("tournaments")}</Link>
 
       {query.isLoading && (
@@ -91,8 +91,10 @@ export function StaffTournamentDetailRoute() {
 
       {query.data && !missing && (
         <>
-          <h1>{t("manageTournament")}</h1>
-          <p>{query.data.name}</p>
+          <header className="st-detail-heading">
+            <h1>{t("manageTournament")}</h1>
+            <p>{query.data.name}</p>
+          </header>
 
           <p>
             <Link
@@ -113,15 +115,12 @@ export function StaffTournamentDetailRoute() {
             <Link to={routes.staffTournamentAthletesHref(tournamentId)}>
               {t("manageAthletes")}
             </Link>
-            {" · "}
             <Link to={routes.staffTournamentMessagingHref(tournamentId)}>
               {t("messaging")}
             </Link>
-            {" · "}
             <Link to={routes.staffTournamentWaitlistHref(tournamentId)}>
               {t("waitlist")}
             </Link>
-            {" · "}
             <Link to={routes.staffPaymentReviews}>
               {t("paymentReview")}
             </Link>

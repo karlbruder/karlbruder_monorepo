@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Response } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { fixtureData, fixturePassword } from '../fixture-data'
 import { capture } from '../visual-evidence'
 
@@ -17,32 +17,14 @@ function dateOffset(days: number) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
 }
 
-function tournamentPage(page: Page, offset: number) {
-  return page.waitForResponse(response => response.url().includes(`/api/staff/tournaments?limit=20&offset=${offset}`) && response.request().method() === 'GET')
-}
-
-async function showTournamentPage(page: Page, response: Promise<Response>) {
-  const result: { items: { name: string }[] } = await (await response).json()
-  await expect(page.locator('.st-card h3')).toHaveText(result.items.map(item => item.name))
-}
-
+// The list loads every server page before searching. Other workers create and delete
+// tournaments, which shifts rows between those pages, so load it again when that hides the target.
 async function findStaffTournament(page: Page, name: string) {
   const card = page.locator('.st-card').filter({ has: page.getByRole('heading', { name, exact: true }) })
-  const next = page.getByRole('button', { name: /Próxima/ })
-  // Other workers create and delete tournaments, which shifts rows between offset pages.
-  // Walk the whole list again when that hides the target.
   await expect(async () => {
-    const firstPage = tournamentPage(page, 0)
     await page.goto('/staff/tournaments')
-    await showTournamentPage(page, firstPage)
-    let offset = 0
-    while (await card.count() === 0 && await next.isEnabled()) {
-      offset += 20
-      const response = tournamentPage(page, offset)
-      await next.click()
-      await showTournamentPage(page, response)
-    }
-    await expect(card).toBeVisible({ timeout: 1000 })
+    await page.getByRole('searchbox', { name: 'Buscar torneio' }).fill(name)
+    await expect(card).toBeVisible()
   }).toPass({ timeout: 60000 })
   return card
 }

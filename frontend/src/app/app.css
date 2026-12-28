@@ -90,7 +90,7 @@
   grid-column: -2;
   justify-self: end;
   padding-inline-start: 10px;
-  border-inline-start: 1px solid #49504d;
+  border-inline-start: 1px solid #49494f;
 }
 
 .application-header button {
@@ -121,7 +121,7 @@
 .application-header .header-icon-button:hover,
 .application-header .header-icon-button[aria-expanded="true"] {
   border-color: #909690;
-  background: #333a34;
+  background: #303034;
   color: var(--on-shell);
   text-decoration: none;
 }
@@ -152,7 +152,7 @@
   min-width: 10.5rem;
   padding: 4px;
   border: 1px solid #909690;
-  background: #292f2a;
+  background: #252528;
   box-shadow: 0 8px 20px #0005;
 }
 
@@ -168,7 +168,7 @@
 
 .application-header .preference-option:hover,
 .application-header .preference-option[aria-pressed="true"] {
-  background: #383f38;
+  background: #343438;
 }
 
 .application-header .preference-option[aria-pressed="true"] {
@@ -200,7 +200,7 @@
   flex: none;
   border-radius: 50%;
   overflow: hidden;
-  background: #49504d;
+  background: #49494f;
   color: var(--on-shell);
   font-size: var(--text-xs);
 }
@@ -252,8 +252,7 @@
 }
 
 .application-header .account-action:hover {
-  background: #383f38;
-  text-decoration: underline;
+  background: #343438;
 }
 
 .account-action:focus-visible {
@@ -404,6 +403,7 @@
 .home-registration .screen-link {
   display: inline-block;
   margin-top: 6px;
+  text-decoration: none;
   font-weight: 700;
 }
 
@@ -425,14 +425,13 @@
 }
 
 .shortcut-link:hover {
+  background: var(--surface-inset);
   text-decoration: none;
 }
 
-.shortcut-link:hover strong {
-  text-decoration: underline;
-}
 
 .secondary-button {
+  text-decoration: none;
   border: 1px solid var(--control-line);
   background: transparent;
   color: var(--ink);
@@ -443,6 +442,7 @@
 }
 
 .home-shortcuts .secondary-button {
+  text-decoration: none;
   margin-top: 18px;
 }
 

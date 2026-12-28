@@ -1,6 +1,38 @@
-.brackets-card-banner.has-cover { height: 210px; min-height: 0; background: #722d2a; }
+.brackets-card-banner.has-cover { min-height: 0; background: var(--brand-charcoal); }
 .brackets-card-banner.has-cover::before, .brackets-card-banner.has-cover::after { display: none; }
 .brackets-card-banner.has-cover img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .bc-minimum-fights { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .bc-minimum-fights span { display: inline-block; padding: 5px 10px; border-radius: 20px; background: #fff0d7; color: #795018; font-size: .8rem; font-weight: 600; }
 .bc-minimum-fights span.bc-fights-done { background: #e1f1e7; color: #236449; }
+
+/* Original, neutral fencing illustrations are decorative fallbacks, not event logos. */
+.default-tournament-cover {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 120px;
+  overflow: hidden;
+  background: #252528;
+  color: #b7b9bd;
+}
+.default-tournament-cover-1 { background: #51565b; color: #d1d2d4; }
+.default-tournament-cover-2 { background: #36383c; color: #b9bdc2; }
+.default-tournament-cover svg { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
+.default-cover-blades { opacity: .8; }
+.default-cover-edition { position: absolute; inset: 18px 22px auto; display: grid; gap: 6px; color: #d5be8d; }
+.default-cover-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: 400 clamp(1.375rem, 2.5vw, 1.875rem)/1.15 Georgia, serif;
+  letter-spacing: -.02em;
+  text-shadow: 0 1px 2px #19191b;
+}
+.brackets-card-banner .default-cover-year,
+.default-cover-year { width: max-content; padding-top: 5px; border-top: 1px solid #b49a6170; font: 400 .875rem/1.25 var(--font-body); letter-spacing: .04em; }
+.brackets-card-banner.has-default-cover { padding: 0; background: #252528; }
+.brackets-card-banner.has-default-cover::before,
+.brackets-card-banner.has-default-cover::after { display: none; }
+.bc-default-cover { height: clamp(140px, 22vw, 240px); margin-bottom: 24px; }
