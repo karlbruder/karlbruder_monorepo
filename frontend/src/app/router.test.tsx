@@ -93,6 +93,17 @@ afterEach(() => {
 })
 
 describe('Public tournament routes', () => {
+  it('keeps the desktop sidebar shell collapsible on the tournament catalog', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [], total: 0 }) }))
+    const { container } = render(<MemoryRouter initialEntries={['/tournaments']}><App /></MemoryRouter>)
+    const toggle = await screen.findByRole('button', { name: 'Ocultar navegação' })
+    expect(container.querySelector('.application-shell')).toHaveClass('application-shell-sidebar')
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(toggle)
+    expect(container.querySelector('.application-shell')).toHaveClass('sidebar-collapsed')
+    expect(screen.getByRole('button', { name: 'Mostrar navegação' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('opens the tournament catalog and links to tournament details', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,

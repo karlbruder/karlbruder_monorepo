@@ -102,10 +102,10 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, draw
         </NavLink>}
         {!compact && <div className="application-navigation">
           <NavigationDrawer navigation={drawerNavigation} workspace={workspace} administration={administration} tournamentContext={tournamentContext} routeKey={routeKey} />
-          {workspace && <button className="header-icon-button desktop-sidebar-toggle" type="button" aria-label={t(sidebarExpanded ? "hideSidebar" : "showSidebar", { ns: "navigation" })} title={t(sidebarExpanded ? "hideSidebar" : "showSidebar", { ns: "navigation" })} aria-expanded={sidebarExpanded} aria-controls="workspace-sidebar" onClick={onSidebarToggle}>
+          <button className="header-icon-button desktop-sidebar-toggle" type="button" aria-label={t(sidebarExpanded ? "hideSidebar" : "showSidebar", { ns: "navigation" })} title={t(sidebarExpanded ? "hideSidebar" : "showSidebar", { ns: "navigation" })} aria-expanded={sidebarExpanded} aria-controls={workspace ? "application-main-navigation workspace-sidebar" : "application-main-navigation"} onClick={onSidebarToggle}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" /><path d="M9 4v16" /><path d={sidebarExpanded ? "M16 9l-3 3 3 3" : "M13 9l3 3-3 3"} /></svg>
-          </button>}
-          <nav className="application-navigation-content" aria-label={t("mainNavigation")}>
+          </button>
+          <nav id="application-main-navigation" className="application-navigation-content" aria-label={t("mainNavigation")}>
             <span className="application-navigation-heading">{t("mainNavigation")}</span>
             {navigation}
           </nav>

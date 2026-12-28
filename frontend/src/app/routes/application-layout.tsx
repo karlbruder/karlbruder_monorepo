@@ -23,7 +23,7 @@ export function ApplicationLayout() {
   const signOutError = authError === "unableToSignYouOut";
 
   return (
-    <div className={`application-shell${workspace && !sidebarCollapsed ? " application-shell-sidebar" : ""}`} lang={locale}>
+    <div className={`application-shell${!compact ? ` application-shell-sidebar${sidebarCollapsed ? " sidebar-collapsed" : ""}` : ""}`} lang={locale}>
       <ApplicationHeader
         compact={compact}
         language={language}
