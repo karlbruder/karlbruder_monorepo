@@ -16,7 +16,7 @@ export function getReturnToPath(searchParams: URLSearchParams): string | null {
 }
 
 export function isTournamentRegistrationPath(returnTo: string): boolean {
-  const path = returnTo.split("?")[0];
+  const path = returnTo.split(/[?#]/)[0];
   return path === routes.legacyTournamentRegistration || /^\/tournaments\/[1-9]\d*\/registration$/.test(path);
 }
 

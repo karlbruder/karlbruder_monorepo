@@ -5,7 +5,7 @@ import { useQuery, useQueries } from "@tanstack/react-query";
 import { getBracket } from "@/features/brackets/api/bracket";
 import { getPolicyDocuments, getAdditionalDocuments, getDocumentBlob } from "@/features/brackets/api/documents";
 import type { Overview, TournamentDocument } from "@/features/brackets/api/schemas";
-import { bracketAreas, disciplineLabels, type Tab } from "@/features/brackets/utils/bracket-view";
+import { disciplineLabels } from "@/features/brackets/utils/bracket-view";
 import { PUBLIC_BRACKET_REFRESH_INTERVAL_MS } from "@/features/brackets/hooks/use-bracket";
 import { useOpenFetchedBlob } from "@/hooks/use-open-fetched-blob";
 import { routes } from "@/routes";
@@ -38,15 +38,13 @@ export function TournamentOverview({
   t,
   account,
   viewerKey,
-  canManage,
-  onOpen,
+  competitionOpen = true,
   renderCover,
 }: {
   t: Overview;
   account?: string;
   viewerKey: string;
-  canManage: boolean;
-  onOpen: (tab: Tab) => void;
+  competitionOpen?: boolean;
   renderCover?: (tournament: Overview) => ReactNode;
 }) {
   const { t: tr } = useTranslation("bracket");
@@ -63,6 +61,7 @@ export function TournamentOverview({
     queries: t.disciplines.map(discipline => ({
       queryKey: ["bracket", t.id, discipline.discipline, viewerKey, "public"],
       queryFn: ({ signal }: { signal: AbortSignal }) => getBracket(t.id, discipline.discipline, signal),
+      enabled: competitionOpen,
       refetchInterval: PUBLIC_BRACKET_REFRESH_INTERVAL_MS,
     })),
   });
@@ -95,7 +94,7 @@ export function TournamentOverview({
           {!account && <p className="bc-muted"><Link to={routes.signIn}>{tr("signIn")}</Link> {tr("signInForScheduleAndDocuments")}</p>}
           {!!account && !docs.length && !policy.isLoading && !additional.isLoading && !policy.isError && !additional.isError && <p className="bc-muted">{tr("noDocumentsPublished")}</p>}
         </section>
-        <section className="bc-panel bc-home-results">
+        {competitionOpen && <section className="bc-panel bc-home-results">
           <div className="bc-heading-group">
             <span className="bc-kicker">{tr("hallOfChampions")}</span>
             <h2>{tr("podiumsByDiscipline")}</h2>
@@ -125,21 +124,8 @@ export function TournamentOverview({
                   : tr("podiumPublicationNotice")}
             </p>
           )}
-        </section>
+        </section>}
       </div>
-      <aside className="bc-stack bc-home-actions">
-        <h2>{tr("brackets")}</h2>
-        {bracketAreas.filter(area => area.id !== "manage" || canManage).map(area => (
-          <button key={area.id} type="button" className={`bc-area bc-area-${area.id} ${area.id === "manage" ? "bc-area-admin" : ""}`} onClick={() => onOpen(area.id)}>
-            <span className="bc-area-symbol" aria-hidden="true">{area.symbol}</span>
-            <span>
-              <strong>{tr(area.title)}</strong>
-              <small>{tr(area.description)}</small>
-            </span>
-            <span aria-hidden="true">→</span>
-          </button>
-        ))}
-      </aside>
     </div>
   );
 }

@@ -116,14 +116,8 @@
   .bc-page .bc-participant-scroll { max-height: 260px; }
 }
 
-/* Home page: information and results on the left, navigation on the right. */
-.bc-page .bc-home-grid {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
-.bc-page .bc-home-actions {gap:12px;position:sticky;top:20px}
-.bc-page .bc-home-actions h2 {font-size:1.15rem;margin-bottom:4px}
-.bc-page button.bc-area {display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;text-align:left;min-height:98px;padding:18px;border-radius:10px;width:100%;box-shadow:0 2px 8px #00000008}
-.bc-page .bc-area-symbol {display:grid;place-items:center;width:44px;height:44px;border-radius:9px;background:var(--bc-bg);color:var(--bc-accent);font-size:1.15rem;font-weight:700}
-.bc-page .bc-area strong,.bc-page .bc-area small {display:block;overflow-wrap:break-word}
-.bc-page .bc-area small {margin-top:4px;color:var(--bc-muted);font-weight:400;font-size:.85rem}
+/* Tournament information and results. */
+.bc-page .bc-home-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
 .bc-page .bc-cover {display:block;width:100%;height:auto;max-height:440px;object-fit:contain;background:var(--bc-bg);border-radius:8px}
 .bc-page .bc-description {white-space:pre-wrap;line-height:1.65;overflow-wrap:break-word}
 .bc-page button.bc-doc-link {display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;width:100%;padding:12px}
@@ -181,7 +175,7 @@
 .bc-page .bc-match span b {overflow-wrap:break-word}.bc-page .bc-match span strong {flex:none}
 [data-theme=dark] .bc-page .bc-log-a,.dark .bc-page .bc-log-a {color:#ff9ea9}
 [data-theme=dark] .bc-page .bc-log-b,.dark .bc-page .bc-log-b {color:#90e0b1}
-@media(max-width:800px){.bc-page .bc-home-grid{grid-template-columns:1fr}.bc-page .bc-home-actions{position:static;grid-row:1}.bc-page .bc-home-actions h2{margin-top:6px}}
+@media(max-width:800px){.bc-page .bc-home-grid{grid-template-columns:1fr}}
 @media(max-width:960px){.bc-page .edit-dialog:has(.bc-detail){height:auto;overflow:auto}.bc-page .bc-detail{display:flex;flex-direction:column;flex:none;min-height:auto;overflow:visible}.bc-page .bc-detail-workstation{display:flex;flex-direction:column;gap:20px;flex:none;min-height:auto}.bc-page .bc-detail-commands{min-height:auto;overflow:visible}.bc-page .bc-detail-commands-body{overflow:visible}.bc-page .bc-detail-logs{grid-template-rows:auto auto;min-height:auto;overflow:visible}.bc-page .bc-log-pane{overflow:visible}.bc-page .bc-detail-logs .bc-exchange-log{max-height:300px}.bc-page .bc-detail > .bc-match-finish{position:sticky;bottom:0;z-index:2;padding:12px 0;background:var(--bc-surface)}}
 @media(max-width:600px){.bc-page .bc-quick-buttons{grid-template-columns:1fr}.bc-page .bc-quick-side{padding:8px}.bc-page .bc-log-row{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 25px;gap:6px}.bc-page .bc-log-row.bc-penalty-log-row{grid-template-columns:18px minmax(0,.8fr) minmax(0,1fr) auto auto}.bc-page .bc-time-field{grid-column:2/4;display:flex;align-items:center}.bc-page .bc-log-row .bc-remove{grid-column:4/5;width:28px;min-width:28px;padding:0;border:0;background:transparent}.bc-page .bc-editor .bc-actions button{flex:1 1 100%}.bc-page .bc-match-finish .bc-actions button{flex:none}.bc-page .bc-section-heading h2{width:100%}.bc-page .bc-penalty-choice-row,.bc-page .bc-absence-actions{grid-template-columns:1fr}.bc-page .bc-absence-actions button:last-child{grid-column:auto}}
 
@@ -279,7 +273,7 @@
 .bc-page .bc-hero-compact .bc-hero-emblem { width: clamp(130px, 18vw, 220px); font-size: clamp(4rem, 9vw, 7rem); }
 /* Typography, panels and controls */
 .bc-page .bc-panel { border-radius: 16px; padding: clamp(18px, 2vw, 26px); gap: 18px; box-shadow: var(--bc-shadow); }
-.bc-page .bc-panel h2, .bc-page .bc-home-actions h2 { font-size: clamp(1.18rem, 1.6vw, 1.42rem); font-weight: 750; letter-spacing: -.018em; }
+.bc-page .bc-panel h2 { font-size: clamp(1.18rem, 1.6vw, 1.42rem); font-weight: 750; letter-spacing: -.018em; }
 .bc-page .bc-panel h3 { font-size: 1.08rem; font-weight: 700; }
 .bc-page .bc-heading-group { display: grid; gap: 3px; }
 .bc-page .bc-kicker { color: var(--bc-accent); font-size: .72rem; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
@@ -291,28 +285,7 @@
 .bc-page button { transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease, transform .16s ease; }
 .bc-page .bc-panel button:not(:disabled):hover { box-shadow: 0 2px 8px #34221a12; }
 /* Overview */
-.bc-page .bc-home-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 24px; }
-.bc-page .bc-home-actions { gap: 14px; }
-.bc-page button.bc-area {
-  --area-bg: var(--bc-wine-soft); --area-ink: var(--bc-accent);
-  grid-template-columns: 56px minmax(0,1fr) auto;
-  min-height: 108px; padding: 18px 20px; gap: 16px;
-  border: 1px solid var(--bc-line); border-left: 4px solid var(--area-ink);
-  border-radius: 14px; background: var(--bc-surface); box-shadow: var(--bc-shadow);
-}
-.bc-page button.bc-area-rounds { --area-bg: var(--bc-info-soft); --area-ink: var(--bc-info); }
-.bc-page button.bc-area-finals { --area-bg: var(--bc-wine-soft); --area-ink: var(--bc-accent); }
-.bc-page button.bc-area-results { --area-bg: var(--bc-gold-soft); --area-ink: var(--bc-gold-ink); }
-.bc-page .bc-area-symbol { width: 56px; height: 56px; background: var(--area-bg); color: var(--area-ink); border-radius: 12px; font: 400 1.85rem/1 "DejaVu Sans", "Segoe UI Symbol", sans-serif; }
-.bc-page .bc-area strong { font-size: 1.08rem; font-weight: 750; }
-.bc-page .bc-area small { font-size: .92rem; margin-top: 5px; }
-.bc-page .bc-area > span:last-child { color: var(--area-ink); font-size: 1.4rem; }
-.bc-page button.bc-area-admin {
-  --area-bg: var(--bc-admin-soft);
-  --area-ink: var(--bc-admin-ink);
-  color: var(--bc-ink);
-}
-.bc-page button.bc-area:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--area-ink); box-shadow: 0 9px 24px #34221a15; }
+.bc-page .bc-home-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .bc-page .bc-overview-info { border-top: 4px solid var(--bc-gold); }
 .bc-page .bc-cover { border-radius: 12px; border: 1px solid var(--bc-line); }
 .bc-page .bc-description { font-size: 1.03rem; }
@@ -415,7 +388,6 @@
 @media (max-width: 800px) {
   .bc-page { gap: 18px; }
   .bc-page .bc-home-grid { grid-template-columns: 1fr; }
-  .bc-page .bc-home-actions { position: static; }
   .bc-page .bc-hero { min-height: 170px; }
   .bc-page .bc-hero-compact { min-height: 112px; }
 }
@@ -427,9 +399,6 @@
   .bc-page .bc-hero h1 { font-size: 1.95rem; }
   .bc-page .bc-hero-compact h1 { font-size: 1.7rem; }
   .bc-page .bc-panel { padding: 15px; gap: 14px; }
-  .bc-page button.bc-area { grid-template-columns: 46px minmax(0,1fr) auto; padding: 14px; min-height: 94px; gap: 12px; }
-  .bc-page .bc-area-symbol { width: 46px; height: 46px; font-size: 1.6rem; }
-  .bc-page .bc-area small { font-size: .85rem; }
   .bc-page .bc-ranking td,.bc-page .bc-ranking th { padding: 10px 7px; }
   .bc-page .bc-final-grid { grid-template-columns: 1fr; overflow: visible; }
   .bc-page .bc-final-round { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -445,7 +414,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .bc-page button { transition: none; }
-  .bc-page button.bc-area:hover:not(:disabled) { transform: none; }
 }
 
 /* Swiss pairing review and audit — existing Karlbrüder theme tokens. */

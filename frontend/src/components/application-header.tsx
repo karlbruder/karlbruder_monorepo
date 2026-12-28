@@ -4,7 +4,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { HeaderIcon } from "@/components/header-icon";
+import { NavigationDrawer } from "@/components/navigation-drawer";
+import type { WorkspaceDestination, WorkspaceNavigation } from "@/components/workspace-navigation";
 import { useAppearance } from "@/hooks/use-appearance";
+import { confirmUnsavedNavigation } from "@/hooks/use-unsaved-form-guard";
 import type { Appearance } from "@/hooks/use-appearance";
 import guildLogo from "@/components/assets/guild-logo.png";
 import { routes } from "@/routes";
@@ -14,6 +17,12 @@ type Props = {
   language: AppLanguage;
   onLanguageChange: (language: AppLanguage) => void;
   navigation: ReactNode;
+  drawerNavigation: ReactNode;
+  workspace?: WorkspaceNavigation;
+  administration: WorkspaceDestination[];
+  tournamentContext: boolean;
+  sidebarExpanded?: boolean;
+  onSidebarToggle?: () => void;
   routeKey: string;
   account?: {
     name?: string;
@@ -24,7 +33,7 @@ type Props = {
   };
 };
 
-type Panel = "appearance" | "language" | "navigation" | "account";
+type Panel = "appearance" | "language" | "account";
 
 const appearances: Appearance[] = ["light", "dark", "system"];
 
@@ -33,8 +42,8 @@ const languages = [
   { value: "en", name: "English", lang: "en" },
 ] as const;
 
-export function ApplicationHeader({ language, onLanguageChange, navigation, routeKey, account, compact = false }: Props) {
-  const { t } = useTranslation(["header", "common"]);
+export function ApplicationHeader({ language, onLanguageChange, navigation, drawerNavigation, workspace, administration, tournamentContext, sidebarExpanded, onSidebarToggle, routeKey, account, compact = false }: Props) {
+  const { t } = useTranslation(["header", "common", "navigation"]);
   const { appearance, changeAppearance } = useAppearance();
   const [panel, setPanel] = useState<{ name: Panel; routeKey: string } | null>(null);
   const [failedPhoto, setFailedPhoto] = useState<string>();
@@ -90,11 +99,12 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
         {!compact && <NavLink className="application-brand" to={account ? routes.home : routes.tournaments} aria-label="Karlbrüder" end>
           <img src={guildLogo} alt="" width="174" />
         </NavLink>}
-        {!compact && <div className="application-navigation" data-panel="navigation">
-          <button className="header-icon-button application-menu-button" type="button" aria-label={t("navigationMenu")} aria-expanded={open === "navigation"} aria-controls={`${prefix}-navigation`} onClick={() => toggle("navigation")}>
-            <HeaderIcon name="menu" />
-          </button>
-          <nav className="application-navigation-content" id={`${prefix}-navigation`} aria-label={t("mainNavigation")}>
+        {!compact && <div className="application-navigation">
+          <NavigationDrawer navigation={drawerNavigation} workspace={workspace} administration={administration} tournamentContext={tournamentContext} routeKey={routeKey} />
+          {workspace && <button className="header-icon-button desktop-sidebar-toggle" type="button" aria-label={t(sidebarExpanded ? "hideSidebar" : "showSidebar", { ns: "navigation" })} title={t(sidebarExpanded ? "hideSidebar" : "showSidebar", { ns: "navigation" })} aria-expanded={sidebarExpanded} aria-controls="workspace-sidebar" onClick={onSidebarToggle}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" /><path d="M9 4v16" /><path d={sidebarExpanded ? "M16 9l-3 3 3 3" : "M13 9l3 3-3 3"} /></svg>
+          </button>}
+          <nav className="application-navigation-content" aria-label={t("mainNavigation")}>
             {navigation}
           </nav>
         </div>}
@@ -183,6 +193,7 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
                   {t("changePassword", { ns: "common" })}
                 </NavLink>
                 <button className="account-action account-sign-out" type="button" onClick={() => {
+                  if (!confirmUnsavedNavigation(false)) return;
                   closeAndRestoreFocus("account");
                   void account.onSignOut();
                 }}>

@@ -60,7 +60,7 @@ function App() {
 }
 
 function renderApp() {
-  const entry = `${window.location.pathname}${window.location.search}` || '/tournaments/42/registration'
+  const entry = `${window.location.pathname}${window.location.search}${window.location.hash}` || '/tournaments/42/registration'
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <App />
@@ -256,7 +256,7 @@ it("loads the email-linked registration for a different tournament using the act
   expect(screen.queryByRole("form")).not.toBeInTheDocument();
 });
 it("preserves the tournament and exact registration through email and Google sign-in", async () => {
-  const target = "/tournaments/77/registration?registration_number=T77-001&lang=en";
+  const target = "/tournaments/77/registration?registration_number=T77-001&lang=en#details";
   window.history.replaceState({}, "", target); const request = mockLinkedRegistration(); renderApp();
   const link = await screen.findByRole("link", { name: "Sign in with email" });
   expect(link).toHaveAttribute("href", `/account/sign-in?${new URLSearchParams({ returnTo: target })}`);

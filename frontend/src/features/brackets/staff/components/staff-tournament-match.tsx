@@ -16,8 +16,9 @@ export function StaffTournamentMatch({ id, matchId, admin, viewerKey }: { id: nu
   const data = query.data;
   const bracketPath = routes.staffTournamentBracketHref(id);
   const back = () => {
+    const fallback = `${bracketPath}?${new URLSearchParams({ discipline: data.discipline, phase: data.phase, round: String(data.round.number) })}`;
     if (location.state?.bracketPath === bracketPath) navigate(-1);
-    else navigate(`${bracketPath}?${new URLSearchParams({ discipline: data.discipline })}`);
+    else navigate(fallback, { replace: true });
   };
   return <MatchDetail
     m={data.match}

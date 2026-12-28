@@ -6,38 +6,6 @@
   font-size: 1.25rem;
 }
 
-.staff-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 22px;
-  margin-bottom: 24px;
-  border-bottom: 1px solid var(--line);
-}
-
-.staff-nav a {
-  color: var(--muted);
-  text-decoration: none;
-  padding: 12px 0;
-  font-weight: 600;
-  border-bottom: 2px solid transparent;
-  text-underline-offset: .17em;
-}
-
-.staff-nav a.active {
-  color: var(--ink);
-  border-color: var(--accent);
-}
-.staff-nav a:hover { color: var(--ink); }
-.payment-reviews .staff-nav-toggle { display: none; }
-
-@media (max-width: 700px) {
-  .staff-navigation { margin-bottom: 24px; }
-  .payment-reviews .staff-nav-toggle { display: inline-flex; align-items: center; gap: 10px; }
-  .staff-nav { display: none; }
-  .staff-nav.staff-nav-open { display: flex; flex-direction: column; gap: 0; margin: 12px 0 0; }
-  .staff-nav a { padding-inline: 12px; }
-}
-
 .review-actions, .review-search {
   display: flex;
   gap: 12px;

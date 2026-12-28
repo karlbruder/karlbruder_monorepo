@@ -104,6 +104,7 @@ export function StaffTournamentForm({
       );
       if (scope.isCurrent()) {
         setSaved(true);
+        document.getElementById(STAFF_TOURNAMENT_FORM_ID)?.dispatchEvent(new Event("form-saved", { bubbles: true }));
         onSaved(saved);
       }
     } catch (caught) {

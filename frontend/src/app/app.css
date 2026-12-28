@@ -58,6 +58,9 @@
   display: block;
 }
 
+.application-navigation { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.application-header .desktop-sidebar-toggle { flex: none; }
+
 .application-navigation-content {
   display: flex;
   justify-content: flex-start;
@@ -80,6 +83,7 @@
 .application-navigation-content .current-section {
   color: var(--on-shell);
   border-bottom-color: var(--clay);
+  text-decoration: none;
 }
 
 .application-tools {
@@ -129,6 +133,9 @@
 .application-header .header-icon-button[aria-expanded="true"] {
   color: var(--clay);
 }
+
+.application-header .desktop-sidebar-toggle[aria-expanded="true"] { color: var(--shell-muted); border-color: transparent; background: transparent; }
+.application-header .desktop-sidebar-toggle:hover { color: var(--on-shell); border-color: #909690; background: #303034; }
 
 .header-icon {
   width: 18px;
@@ -285,20 +292,8 @@
     display: inline-flex;
   }
 
-  .application-menu-button[aria-expanded="false"] + .application-navigation-content {
-    display: none;
-  }
-
   .application-navigation-content {
-    position: absolute;
-    inset: 100% 0 auto;
-    padding: var(--space-4) var(--content-gutter);
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    background: var(--shell);
-    border-top: 1px solid #909690;
-    box-shadow: 0 8px 20px #0005;
+    display: none;
   }
 
   .application-tools {
@@ -306,7 +301,43 @@
   }
 }
 
-@media (max-width: 360px) {
+.workspace-layout { flex: 1; min-width: 0; display: flex; }
+.workspace-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.workspace-content > :is(.application-page, .registration-page, .account-auth-page, .app-center) { flex: 1; min-height: 0; }
+.workspace-sidebar { flex: 0 0 16rem; border-inline-end: 1px solid var(--line); padding: 2rem 1rem; }
+.workspace-sidebar[hidden] { display: none; }
+.workspace-navigation-label { font-weight: 700; overflow-wrap: anywhere; padding: .5rem .75rem; }
+.workspace-navigation-list, .workspace-navigation-transitions { display: grid; gap: .15rem; }
+.workspace-navigation-transitions { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.workspace-navigation-list a, .workspace-navigation-transitions a, .navigation-drawer-main > a {
+  display: block; padding: .7rem .75rem; color: var(--ink); text-decoration: none; border-inline-start: 3px solid transparent; overflow-wrap: anywhere;
+}
+.workspace-navigation-list a:hover, .workspace-navigation-transitions a:hover, .navigation-drawer-main > a:hover { background: var(--surface-inset); text-decoration: none; }
+.workspace-navigation-list a[aria-current="page"], .navigation-drawer-main > a[aria-current="page"] { border-inline-start-color: var(--accent); background: var(--surface-inset); font-weight: 700; }
+.workspace-context { display: none; }
+.application-header .navigation-drawer { position: fixed; inset: 0 auto 0 0; margin: 0; padding: 0; width: min(22rem, 90vw); max-width: none; max-height: none; height: 100dvh; border: 0; color: var(--ink); background: var(--surface); overflow: auto; }
+.navigation-drawer::backdrop { background: #0009; }
+.navigation-drawer-inner { min-height: 100%; padding: 0 1rem 1.5rem; font-size: 1rem; }
+.navigation-drawer-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 -1rem 1rem; padding: 1rem; min-height: 4.5rem; background: var(--shell); color: var(--on-shell); }
+.navigation-drawer-heading strong { overflow-wrap: anywhere; font-size: 1.1rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .navigation-drawer[open] { animation: drawer-enter 180ms ease-out; }
+  @keyframes drawer-enter { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+}
+.application-header .navigation-drawer button { color: var(--ink); border-color: var(--line); }
+.application-header .navigation-drawer .navigation-drawer-close { color: var(--on-shell); border-color: transparent; min-width: 44px; padding: 0; font-size: 1.8rem; line-height: 1; }
+.application-header .navigation-drawer .navigation-drawer-context { width: 100%; text-align: start; margin-bottom: .5rem; border: 0; border-bottom: 1px solid var(--line); padding: .8rem .75rem; }
+.navigation-drawer-main details { margin: .5rem 0; }
+.navigation-drawer-main summary { cursor: pointer; padding: .7rem .75rem; }
+@media (min-width: 901px) { .navigation-drawer { display: none; } }
+@media (max-width: 900px) {
+  .workspace-sidebar { display: none; }
+  .application-header .desktop-sidebar-toggle { display: none; }
+  .workspace-context { display: block; margin: 1rem var(--content-gutter) 0; color: var(--muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+  .application-header .application-menu-button { gap: .4rem; min-width: 44px; padding-inline: .55rem; }
+}
+
+@media (max-width: 480px) {
   .language-trigger span,
   .language-trigger .header-icon-chevron {
     display: none;

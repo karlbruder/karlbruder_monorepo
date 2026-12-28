@@ -23,6 +23,7 @@ type Props = {
   tournamentId?: number;
   registrationNumber?: string;
   invalidLink?: boolean;
+  tournamentHref?: string;
   user: User | null;
   authReady: boolean;
   authError: TranslationKey | null;
@@ -134,7 +135,7 @@ function SignedInRegistration({
 }
 
 export default function TournamentRegistration({
-  user, authReady, authError, signInButton, tournamentId, registrationNumber, invalidLink = false,
+  user, authReady, authError, signInButton, tournamentId, tournamentHref, registrationNumber, invalidLink = false,
 }: Props) {
   const { t } = useTranslation("common");
   const { locale } = useLanguage();
@@ -150,7 +151,7 @@ export default function TournamentRegistration({
   return (
     <div className="registration-page" lang={locale}>
       <main className="registration-main">
-        <a className="registration-back" href={routes.home}>← {t("tournamentStart")}</a>
+        <a className="registration-back" href={tournamentHref ?? (tournamentId && !invalidLink ? routes.tournamentHref(tournamentId) : routes.tournaments)}>← {t("tournamentStart")}</a>
         <div className={showEventCover ? "registration-cover" : "registration-intro"}>
           <div>
             {!showEventCover && <p className="registration-eyebrow">{tournament?.name ?? "Karlbrüder"}</p>}

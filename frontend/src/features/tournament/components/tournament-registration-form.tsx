@@ -132,6 +132,7 @@ export default function TournamentRegistrationForm({
       }
       const created = await createRegistration(tournament.id, user.id, registrationPayload);
       scope.throwIfChanged();
+      form.dispatchEvent(new Event("form-saved", { bubbles: true }));
       if (onRegistrationCreated) {
         onRegistrationCreated(created);
       } else {

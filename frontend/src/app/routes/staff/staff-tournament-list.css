@@ -89,25 +89,6 @@
 .payment-reviews .st-detail-heading { margin: 0 0 24px; }
 .st-detail-heading p { margin: 8px 0 0; color: var(--muted); font-size: 1.125rem; }
 .st-detail-heading h1 { margin: 0; }
-.st-tournament-detail .st-operations-links { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 20px 0 28px; }
-.st-tournament-detail .st-operations-links a { text-decoration: none; }
-.st-tournament-detail .st-operations-links a:hover { background: var(--surface-inset); }
-.st-manage-matches {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 64px;
-  padding: 16px 20px;
-  background: var(--surface);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  text-decoration: none;
-  font-weight: 650;
-}
-.st-manage-matches:hover { border-color: var(--control-line); background: var(--surface-inset); }
-.st-manage-matches-icon { display: grid; place-items: center; color: var(--muted); }
-.st-manage-matches > svg:last-child { margin-left: auto; color: var(--muted); flex-shrink: 0; }
-
 @media (max-width: 660px) {
   .st-dashboard { gap: 24px; }
   .st-dashboard a.st-create { align-self: flex-start; }

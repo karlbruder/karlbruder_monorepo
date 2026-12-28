@@ -67,6 +67,8 @@ Approved on 2026-12-27. See [implementation gaps](../../docs/implementation-gaps
 
   Public competition URLs may include a `round` query parameter alongside `view` and `discipline` to restore the selected round after a reload or match visit. Catalog filters and pagination are retained for the current browser session. Public and staff catalogs retain their state separately.
 
+- **KBUI-050:** On desktop, provide a labeled control in the global header to hide and restore the contextual sidebar. Keep its expanded state available to assistive technology. On mobile, show a visible menu label beside the drawer icon and keep the control large enough for touch.
+
 ### Surfaces, cards and information density
 
 - **KBUI-019:** **Flat surfaces with thin, legible boundaries** are the default for forms, administrative lists and ordinary informational cards.

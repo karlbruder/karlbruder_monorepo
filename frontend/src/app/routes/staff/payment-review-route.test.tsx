@@ -200,7 +200,7 @@ it("uses English labels and provides guild panel navigation from home", async ()
   fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
   fireEvent.click(screen.getByRole("button", { name: "English" }));
   expect(screen.getByText("Karlbrüder Guild")).toBeInTheDocument();
-  expect(screen.getByRole("navigation", { name: "Guild panel" })).toBeInTheDocument();
+  expect(screen.getByRole("navigation", { name: "Administration" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Payment verification" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Review T1-001" }));
   await screen.findByLabelText("Amount received (BRL)");

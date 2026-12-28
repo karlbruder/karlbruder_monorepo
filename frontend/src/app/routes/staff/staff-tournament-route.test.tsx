@@ -292,7 +292,10 @@ it("waits for current details when an older tournament is cached", async () => {
   const client = createQueryClient();
   client.setQueryData(["staff-tournament", "staff", "1", "old-visit"], { ...event, pix_key: "old-key" });
   let finish!: (response: Response) => void;
-  fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "PATCH" ? json(event) : new Promise<Response>(resolve => { finish = resolve; }));
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (init?.method === "PATCH" || !url.endsWith("/staff/tournaments/1")) return json(event);
+    return new Promise<Response>(resolve => { finish = resolve; });
+  });
   render(tree("/staff/tournaments/1", admin, true, client));
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   expect(screen.queryByLabelText("Chave Pix")).not.toBeInTheDocument();
@@ -376,6 +379,7 @@ it("localizes validation and server errors in English", async () => {
 });
 
 it.each(["edit", "create", "delete"])("does not redirect a later draft when a pending %s finishes", async operation => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
   let finish!: (response: Response) => void;
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
     if (init?.method === ({ edit: "PATCH", create: "POST", delete: "DELETE" }[operation])) return new Promise<Response>(resolve => { finish = resolve; });
@@ -393,7 +397,8 @@ it.each(["edit", "create", "delete"])("does not redirect a later draft when a pe
     fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
   }
   await waitFor(() => expect(finish).toBeDefined());
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Painel da Guilda" })).getByRole("link", { name: "Torneios" }));
+  const sidebar = document.querySelector(".workspace-sidebar nav")!;
+  fireEvent.click(within(sidebar as HTMLElement).getByRole("link", { name: operation === "create" ? "Torneios" : "Menu de administração" }));
   fireEvent.click(await screen.findByRole("link", { name: "Criar torneio" }));
   fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Second draft" } });
   await act(async () => { finish(operation === "delete" ? new Response(null, { status: 204 }) : json(event)); });
@@ -518,12 +523,12 @@ it.each([
 
 it("shows staff operations, products, tags, and administrative fields on tournament detail", async () => {
   render(tree("/staff/tournaments/1"));
-  expect(await screen.findByRole("link", { name: "Gerenciar lutas" })).toHaveAttribute("href", "/staff/tournaments/1/brackets");
-  expect(screen.getByRole("link", { name: "Gerenciar atletas" })).toHaveAttribute("href", "/staff/tournaments/1/athletes");
+  expect(await screen.findByRole("link", { name: "Lutas e resultados" })).toHaveAttribute("href", "/staff/tournaments/1/brackets");
+  expect(screen.getByRole("link", { name: "Atletas" })).toHaveAttribute("href", "/staff/tournaments/1/athletes");
   expect(screen.getByRole("link", { name: "Comunicação" })).toHaveAttribute("href", "/staff/tournaments/1/messaging");
   expect(screen.getByRole("link", { name: "Lista de espera" })).toHaveAttribute("href", "/staff/tournaments/1/waitlist");
-  expect(screen.getAllByRole("link", { name: "Conferência de pagamentos" }).some(link => link.getAttribute("href") === "/staff/payment-reviews")).toBe(true);
-  expect(screen.getByLabelText("Chave Pix")).toHaveValue("fixture");
+  expect(screen.getByRole("link", { name: "Menu de administração" })).toHaveAttribute("href", "/staff/tournaments");
+  expect(await screen.findByLabelText("Chave Pix")).toHaveValue("fixture");
   expect(screen.getByLabelText("Abertura das inscrições")).toBeInTheDocument();
   expect(screen.getByLabelText("Encerramento das inscrições")).toBeInTheDocument();
   expect(screen.getByRole("checkbox", { name: "Torneio interno" })).toBeInTheDocument();

@@ -16,7 +16,6 @@ import { StaffTournamentDocuments } from "@/features/tournament/staff/components
 import { StaffTournamentCover } from "@/features/tournament/staff/components/staff-tournament-cover";
 import { StaffTagConfiguration } from "@/features/tournament/staff/components/staff-tag-configuration";
 import { addProductPrice, deactivateProduct, editProduct } from "@/features/products/api/staff-catalog";
-import { StaffListIcon } from "@/app/routes/staff/staff-list-icon";
 import "@/app/routes/staff/staff-tournament-list.css";
 import { routes } from "@/routes";
 
@@ -95,36 +94,6 @@ export function StaffTournamentDetailRoute() {
             <h1>{t("manageTournament")}</h1>
             <p>{query.data.name}</p>
           </header>
-
-          <p>
-            <Link
-              className="st-manage-matches"
-              to={routes.staffTournamentBracketHref(tournamentId)}
-            >
-              <span className="st-manage-matches-icon">
-                <StaffListIcon name="swords" />
-              </span>
-
-              <span>{t("manageMatches")}</span>
-
-              <StaffListIcon name="arrow" />
-            </Link>
-          </p>
-
-          <p className="st-operations-links">
-            <Link to={routes.staffTournamentAthletesHref(tournamentId)}>
-              {t("manageAthletes")}
-            </Link>
-            <Link to={routes.staffTournamentMessagingHref(tournamentId)}>
-              {t("messaging")}
-            </Link>
-            <Link to={routes.staffTournamentWaitlistHref(tournamentId)}>
-              {t("waitlist")}
-            </Link>
-            <Link to={routes.staffPaymentReviews}>
-              {t("paymentReview")}
-            </Link>
-          </p>
 
           <StaffTournamentForm
             key={query.data.id}
