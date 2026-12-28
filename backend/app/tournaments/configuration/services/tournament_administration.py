@@ -28,8 +28,11 @@ from app.tournaments.configuration.schemas.tournaments import (
     StaffTournamentList,
     StaffTournamentRead,
     TournamentCreate,
+    TournamentUpdate,
     StaffTournamentCreate,
     TournamentRead,
+    require_event_date_order,
+    require_registration_window_order,
 )
 from app.tournaments.registrations.services.registration_acceptances import (
     PolicyVersions,
@@ -111,8 +114,9 @@ def update_tournament(
     session: Session,
     actor: User,
     tournament_id: int,
-    payload: TournamentCreate,
+    payload: TournamentUpdate,
 ) -> StaffTournamentRead:
+    """Change the supplied fields. An explicit null slug derives a new one."""
     _require_admin(actor)
     if (
         session.scalar(select(Tournament.id).where(Tournament.id == tournament_id))
@@ -120,10 +124,7 @@ def update_tournament(
     ):
         raise RegistrationResourceNotFoundError("Tournament not found")
 
-    values = payload.model_dump(exclude={"pix_key", "bracket_settings"})
-    values["slug"] = resolve_tournament_slug(
-        payload.name, payload.starts_at, payload.slug
-    )
+    changes = payload.model_dump(exclude_unset=True, exclude={"pix_key", "bracket_settings"})
     try:
         tournament = session.scalar(
             select(Tournament)
@@ -140,17 +141,29 @@ def update_tournament(
             .where(TournamentPaymentSettings.tournament_id == tournament_id)
             .execution_options(populate_existing=True)
         )
+        starts_at = changes.get("starts_at", tournament.starts_at)
+        require_event_date_order(starts_at, changes.get("ends_at", tournament.ends_at))
+        require_registration_window_order(
+            changes.get("registration_opens_on", tournament.registration_opens_on),
+            changes.get("registration_closes_on", tournament.registration_closes_on),
+        )
+        if "slug" in changes:
+            changes["slug"] = resolve_tournament_slug(
+                changes.get("name", tournament.name), starts_at, changes["slug"]
+            )
         duplicate = session.scalar(
             select(Tournament.id).where(
-                Tournament.slug == values["slug"], Tournament.id != tournament_id
+                Tournament.slug == changes.get("slug", tournament.slug),
+                Tournament.id != tournament_id,
             )
         )
         if duplicate is not None:
             raise RegistrationConflictError("Tournament slug already exists")
         versions = load_current_policy_versions(session, [tournament.id])[tournament.id]
-        if payload.refunds_allowed and "cancellation_policy" not in versions:
+        refunds_allowed = changes.get("refunds_allowed", tournament.refunds_allowed)
+        if refunds_allowed and "cancellation_policy" not in versions:
             raise ValueError("Refunds require a cancellation policy")
-        for name, value in values.items():
+        for name, value in changes.items():
             setattr(tournament, name, value)
         previous_settings = load_bracket_settings(session, tournament)
         _apply_tournament_disciplines(session, tournament, payload)
@@ -163,13 +176,15 @@ def update_tournament(
                 ))
                 .values(revision=Bracket.revision + 1)
             )
-        pix_key = (payload.pix_key or "").strip() or None
-        if payment is None and pix_key is not None:
-            session.add(
-                TournamentPaymentSettings(tournament_id=tournament_id, pix_key=pix_key)
-            )
-        elif payment is not None:
-            payment.pix_key = pix_key
+        pix_key = payment.pix_key if payment is not None else None
+        if "pix_key" in payload.model_fields_set:
+            pix_key = (payload.pix_key or "").strip() or None
+            if payment is not None:
+                payment.pix_key = pix_key
+            elif pix_key is not None:
+                session.add(
+                    TournamentPaymentSettings(tournament_id=tournament_id, pix_key=pix_key)
+                )
         session.flush()
         result = _build_staff_tournament_read(session, tournament, pix_key, versions)
         session.commit()
@@ -250,7 +265,7 @@ def create_tournament_configuration(
         raise
     return response
 
-def _apply_tournament_disciplines(session: Session, tournament: Tournament, payload: TournamentCreate) -> None:
+def _apply_tournament_disciplines(session: Session, tournament: Tournament, payload: TournamentCreate | TournamentUpdate) -> None:
     settings = payload.bracket_settings
     if settings is None:
         if "bracket_settings" in payload.model_fields_set:

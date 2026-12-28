@@ -63,11 +63,12 @@ from app.tournaments.registrations.services.registration_documents import (
     delete_storage_object_quietly,
 )
 
+from app.tournaments.registrations.schemas import RegistrationUpdate, require_hema_experience
+
 if TYPE_CHECKING:
     from app.tournaments.registrations.schemas import (
         PersonalRegistrationRecord,
         RegistrationCreate,
-        RegistrationDetails,
         RegistrationRead,
         RegistrationTotalsRecord,
         StaffRegistrationRead,
@@ -186,7 +187,7 @@ def _load_registration_payment_statuses(session: Session, registrations: list[To
 
 def update_tournament_registration(
     session: Session, tournament_id: int, registration_number: str, user: User,
-    payload: RegistrationDetails,
+    payload: RegistrationUpdate,
 ) -> TournamentRegistration:
     """Correct a registration for its owner or guild staff without changing evidence."""
     load_visible_tournament(session, tournament_id, user, lock=True)
@@ -204,11 +205,18 @@ def update_tournament_registration(
         raise RegistrationResourceNotFoundError("Registration not found")
     if registration.registration_status == "cancelled" and get_application_role(user) != "admin":
         raise RegistrationConflictError("Cancelled registration is read-only")
-    email = normalize_tournament_registration_identity(payload.email)
-    document = normalize_tournament_registration_identity(payload.identity_document_number)
+    changes = payload.model_dump(exclude_unset=True)
+    require_hema_experience(
+        changes.get("hema_experience_description", registration.hema_experience_description),
+        changes.get("hema_started_year", registration.hema_started_year),
+    )
+    email = normalize_tournament_registration_identity(changes.get("email", registration.email))
+    document = normalize_tournament_registration_identity(
+        changes.get("identity_document_number", registration.identity_document_number)
+    )
     if len(email.split("@")) != 2 or not all(email.split("@")) or not document:
         raise RegistrationNotAllowedError("Invalid email or identity document")
-    for key, value in payload.model_dump().items():
+    for key, value in changes.items():
         setattr(registration, key, value)
     registration.email_normalized = email
     registration.identity_document_number_normalized = document

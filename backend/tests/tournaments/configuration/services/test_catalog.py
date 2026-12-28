@@ -398,7 +398,7 @@ def test_staff_and_catalog_use_uploaded_policies_exclusively(client):
 
     for write in (
         test_client.post(staff_path, json=_event(**legacy), headers=admin),
-        test_client.put(f"{staff_path}/{event_id}", json=_event(**legacy), headers=admin),
+        test_client.patch(f"{staff_path}/{event_id}", json=_event(**legacy), headers=admin),
     ):
         assert write.status_code == 422, write.text
         assert {error["loc"][-1] for error in write.json()["detail"]} == legacy.keys()
@@ -472,9 +472,9 @@ def test_policy_versions_are_scoped_visible_and_retained(client, db_session):
     first_pdf = b"%PDF-1.4 first"
     first = publish(public_tournament_id, "rules", first_pdf)
     staff_path = f"/api/staff/tournaments/{public_tournament_id}"
-    assert test_client.put(staff_path, headers=admin, json=_event(refunds_allowed=True)).status_code == 422
+    assert test_client.patch(staff_path, headers=admin, json=_event(refunds_allowed=True)).status_code == 422
     cancellation = publish(public_tournament_id, "cancellation_policy", b"%PDF-1.4 cancel")
-    saved = test_client.put(staff_path, headers=admin, json=_event(refunds_allowed=True))
+    saved = test_client.patch(staff_path, headers=admin, json=_event(refunds_allowed=True))
     assert saved.status_code == 200, saved.text
     assert saved.json()["refunds_allowed"] is True
     second = publish(public_tournament_id, "rules", b"%PDF-1.4 second")
@@ -744,3 +744,120 @@ def test_staff_can_publish_and_remove_a_tournament_cover(client):
     assert objects[cover_url.removeprefix("https://archive.example.test/")] == png
     assert test_client.delete(cover, headers=admin).status_code == 204
     assert test_client.get(f"/api/tournaments/{tournament}/bracket-cover").json()["url"] is None
+
+
+def _create_staff_event(test_client, admin, **fields):
+    created = test_client.post("/api/staff/tournaments", headers=admin, json=_event(**fields))
+    assert created.status_code == 201, created.text
+    return f"/api/staff/tournaments/{created.json()['id']}"
+
+
+def test_tournament_patch_keeps_omitted_fields_and_clears_explicit_nulls(client):
+    test_client, key = client
+    admin = _headers(key, "admin")
+    path = _create_staff_event(
+        test_client, admin,
+        location="Hall", description="About", pix_key="pix@example.test",
+        ends_at="2027-01-18T12:00:00Z", registration_opens_on="2026-10-01",
+    )
+    before = test_client.get(path, headers=admin).json()
+
+    renamed = test_client.patch(path, headers=admin, json={"name": "  Renamed  "})
+
+    assert renamed.status_code == 200, renamed.text
+    assert renamed.json() == {**before, "name": "Renamed"}
+
+    cleared = test_client.patch(path, headers=admin, json={"location": None, "pix_key": None, "ends_at": None})
+
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json() == {**before, "name": "Renamed", "location": None, "pix_key": None, "ends_at": None}
+
+
+def test_tournament_patch_derives_the_slug_only_for_an_explicit_null(client):
+    test_client, key = client
+    admin = _headers(key, "admin")
+    path = _create_staff_event(test_client, admin, name="Open Cup", slug="chosen-slug")
+
+    assert test_client.patch(path, headers=admin, json={"name": "Other Cup"}).json()["slug"] == "chosen-slug"
+    assert test_client.patch(path, headers=admin, json={"slug": None}).json()["slug"] == "other-cup-2027"
+
+
+@pytest.mark.parametrize(
+    ("changes", "error_type", "location"),
+    [
+        ({"name": None}, "string_type", ["body", "name"]),
+        ({"name": "x" * 201}, "string_too_long", ["body", "name"]),
+        ({"starts_at": None}, "datetime_type", ["body", "starts_at"]),
+        ({"is_internal": None}, "bool_type", ["body", "is_internal"]),
+        ({"bracket_settings": None}, "model_attributes_type", ["body", "bracket_settings"]),
+        (
+            {"bracket_settings": {"disciplines": [{"discipline": "longsword"}], "scoring": {"method": "afterblow"}}},
+            "unsupported_scoring_method", ["body"],
+        ),
+    ],
+)
+def test_tournament_patch_validates_the_supplied_values(client, changes, error_type, location):
+    test_client, key = client
+    admin = _headers(key, "admin")
+    path = _create_staff_event(test_client, admin)
+    before = test_client.get(path, headers=admin).json()
+
+    rejected = test_client.patch(path, headers=admin, json=changes)
+
+    assert rejected.status_code == 422, rejected.text
+    error = rejected.json()["detail"][0]
+    assert (error["type"], error["loc"]) == (error_type, location)
+    assert test_client.get(path, headers=admin).json() == before
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"ends_at": "2027-01-01T12:00:00Z"}, "ends_at must not precede starts_at"),
+        ({"starts_at": "2027-02-01T12:00:00Z"}, "ends_at must not precede starts_at"),
+        ({"registration_closes_on": "2026-09-01"}, "registration_closes_on must not precede registration_opens_on"),
+        (
+            {"registration_opens_on": "2026-11-02", "registration_closes_on": "2026-11-01"},
+            "registration_closes_on must not precede registration_opens_on",
+        ),
+    ],
+)
+def test_tournament_patch_checks_date_order_against_stored_dates(client, changes, message):
+    test_client, key = client
+    admin = _headers(key, "admin")
+    path = _create_staff_event(
+        test_client, admin, ends_at="2027-01-18T12:00:00Z", registration_opens_on="2026-10-01"
+    )
+    before = test_client.get(path, headers=admin).json()
+
+    rejected = test_client.patch(path, headers=admin, json=changes)
+
+    assert rejected.status_code == 422, rejected.text
+    assert rejected.json()["detail"] == message
+    assert test_client.get(path, headers=admin).json() == before
+
+
+def test_tournament_patch_rejects_unknown_fields(client):
+    test_client, key = client
+    admin = _headers(key, "admin")
+    path = _create_staff_event(test_client, admin)
+
+    assert test_client.patch(path, headers=admin, json={"id": 5}).status_code == 422
+
+
+def test_tag_patch_keeps_the_omitted_field_and_rejects_null(client):
+    test_client, key = client
+    admin = _headers(key, "admin")
+    tags = f"{_create_staff_event(test_client, admin)}/tags"
+    tag = test_client.post(tags, headers=admin, json={"name": "Women", "eligibility_description": "Open to women"}).json()
+    path = f"{tags}/{tag['id']}"
+
+    renamed = test_client.patch(path, headers=admin, json={"name": " Juniors "})
+    assert renamed.json() == {**tag, "name": "Juniors"}
+    described = test_client.patch(path, headers=admin, json={"eligibility_description": "Under 18"})
+    assert described.json() == {**tag, "name": "Juniors", "eligibility_description": "Under 18"}
+
+    rejected = test_client.patch(path, headers=admin, json={"name": None})
+    assert rejected.status_code == 422, rejected.text
+    assert rejected.json()["detail"][0]["loc"] == ["body", "name"]
+    assert test_client.patch(path, headers=admin, json={"name": " "}).status_code == 422

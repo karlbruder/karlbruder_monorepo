@@ -113,7 +113,7 @@ test('staff time entries and cards when they happen and keep those times through
   await expect(page.getByRole('button', { name: 'Cabeça +3' }).first()).toBeEnabled()
 
   let saves = 0
-  await page.route('**/matches/*/result', async route => {
+  await page.route('**/matches/*/record-result', async route => {
     saves += 1
     await new Promise(resolve => setTimeout(resolve, 1500))
     if (saves === 1) return route.abort()
@@ -125,7 +125,7 @@ test('staff time entries and cards when they happen and keep those times through
   await page.waitForTimeout(3000)
   await page.getByRole('button', { name: 'Tentar salvar novamente', exact: true }).click()
   await expect(page.getByText('Salvo', { exact: true })).toBeVisible()
-  await page.unroute('**/matches/*/result')
+  await page.unroute('**/matches/*/record-result')
 
   let current = await readMatch(request, token, path, match.id)
   const firstEntry = current.match.exchanges[0]
@@ -344,7 +344,7 @@ test('automatic saves persist scoring and every zero-point action across reload 
   const expectedKinds = ['head', 'double', 'afterblow', 'inconclusive', 'ringout']
   await expect(page.getByText('Salvo', { exact: true })).toBeVisible()
   expect((await readMatch(request, token, path, match.id)).match.exchanges).toHaveLength(4)
-  await page.route('**/matches/*/result', route => {
+  await page.route('**/matches/*/record-result', route => {
     return route.fulfill({ status: 500, contentType: 'text/plain', body: 'Internal Server Error' })
   })
   await page.getByRole('button', { name: 'Ringout', exact: true }).click()
@@ -368,8 +368,8 @@ test('automatic saves persist scoring and every zero-point action across reload 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
   await capture(page, testInfo, '07-save-failure-visible-phone')
   await page.setViewportSize(desktopViewport)
-  await page.unroute('**/matches/*/result')
-  const saveResponse = page.waitForResponse(response => response.url().endsWith(`/api/staff/tournaments/${id}/matches/${match.id}/result`) && response.request().method() === 'PUT')
+  await page.unroute('**/matches/*/record-result')
+  const saveResponse = page.waitForResponse(response => response.url().endsWith(`/api/staff/tournaments/${id}/matches/${match.id}/record-result`) && response.request().method() === 'POST')
   await page.getByRole('button', { name: 'Tentar salvar novamente', exact: true }).click()
   expect((await saveResponse).ok()).toBeTruthy()
   await expect(page.getByRole('alert')).toHaveCount(0)
@@ -460,7 +460,7 @@ test('match action feedback uses floating themed toasts that dismiss automatical
   await expect(page.getByRole('timer')).toBeVisible()
   let releaseSave!: () => void
   const saveGate = new Promise<void>(resolve => { releaseSave = resolve })
-  await page.route('**/matches/*/result', async route => {
+  await page.route('**/matches/*/record-result', async route => {
     await saveGate
     await route.continue()
   })
@@ -472,7 +472,7 @@ test('match action feedback uses floating themed toasts that dismiss automatical
   await capture(page, testInfo, '10-saving-toast-with-loader')
   releaseSave()
   await expect(page.getByText('Salvo', { exact: true })).toBeVisible()
-  await page.unroute('**/matches/*/result')
+  await page.unroute('**/matches/*/record-result')
   await expect(page.locator('.bc-match-finish')).not.toContainText('Salvo')
   const liveScore = page.getByRole('status', { name: 'Placar da luta', exact: true })
   await expect(liveScore).toHaveText('3:0')

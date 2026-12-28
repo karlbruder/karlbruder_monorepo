@@ -60,7 +60,7 @@ def _finish_round(staff, body, phase, round_number, winner_side="a"):
         if match["confirmed"]:
             continue
         revision = ok(staff.start_match(match["id"], revision))["revision"]
-        scored = staff.save_result(
+        scored = staff.record_result(
             match["id"],
             revision,
             exchanges=[{"side": winner_side, "kind": "head"}],
@@ -159,7 +159,7 @@ def test_black_card_keeps_a_started_match_instead_of_converting_it_to_a_walkover
     published = _publish(staff, generated["revision"])
     match = published["state"]["qualification"][0]["matches"][0]
     started = ok(staff.start_match(match["id"], published["revision"]))
-    saved = ok(staff.save_result(
+    saved = ok(staff.record_result(
         match["id"],
         started["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -210,7 +210,7 @@ def test_later_final_stays_until_staff_invalidate_and_regenerate(setup):
     assert blocked.status_code == 409
     invalidated = ok(staff.invalidate_phase("finals", changed.json()["revision"]))
     assert invalidated["state"]["finals"] == []
-    reconfirmed = ok(staff.save_result(
+    reconfirmed = ok(staff.record_result(
         last_match["id"],
         invalidated["revision"],
         exchanges=[

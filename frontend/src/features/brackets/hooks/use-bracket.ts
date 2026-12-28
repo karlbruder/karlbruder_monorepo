@@ -76,8 +76,8 @@ export function useBracketActions(id: number, discipline: string, viewerKey: str
       run(scope => bracketApi.resolveTieBreak(scope, tieBreakId, competitorIds)),
     publishResults: (resolvedIds?: number[]) => run(scope => bracketApi.publishResults(scope, resolvedIds)),
     invalidatePhase: (phase: Phase) => run(scope => bracketApi.invalidatePhase(scope, phase)),
-    replacePairings: (roundId: number, body: Parameters<typeof roundsApi.replacePairings>[2]) =>
-      run(scope => roundsApi.replacePairings(scope, roundId, body)),
+    editPairings: (roundId: number, body: Parameters<typeof roundsApi.editPairings>[2]) =>
+      run(scope => roundsApi.editPairings(scope, roundId, body)),
     publishRound: (roundId: number) => run(scope => roundsApi.publishRound(scope, roundId)),
     closeRound: (roundId: number) => run(scope => roundsApi.closeRound(scope, roundId)),
   };

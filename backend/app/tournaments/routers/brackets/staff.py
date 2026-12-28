@@ -64,8 +64,8 @@ def create_bracket_tie_breaks(tournament_id: int, discipline: str, payload: TieB
     return phase_changes.create_tie_break_matches(session, tournament_id, discipline, payload, admin)
 
 
-@router.put("/{tournament_id}/tie-breaks/{tie_break_id}/placements", response_model=None)
-def replace_tie_break_placements(
+@router.post("/{tournament_id}/tie-breaks/{tie_break_id}/resolve", response_model=None)
+def resolve_bracket_tie_break(
     tournament_id: int, tie_break_id: int, payload: TieBreakPlacementsWrite, session: DB, admin: Admin
 ) -> BracketView:
     return phase_changes.resolve_tie_break_order(session, tournament_id, tie_break_id, payload, admin)

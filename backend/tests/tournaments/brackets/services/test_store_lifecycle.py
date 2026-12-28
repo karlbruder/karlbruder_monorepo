@@ -48,7 +48,7 @@ def test_removing_a_started_discipline_keeps_the_bracket(setup):
     staff = StaffClient(client, path, headers)
     added = staff.add_competitor(0, name="Ana", club="School")
     assert added.status_code == 200, added.text
-    rejected = client.put(
+    rejected = client.patch(
         f"/api/staff/tournaments/{tournament_id}",
         headers=headers,
         json=_event(bracket_settings={
@@ -123,7 +123,7 @@ def test_published_round_keeps_scoring_and_duration_after_settings_change(setup)
         "match_time_limit_seconds": 120,
     }])
     session.commit()
-    saved = staff.save_result(
+    saved = staff.record_result(
         match["id"],
         started["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -153,7 +153,7 @@ def test_qualification_only_results_use_qualification_standings(setup):
     assert published.status_code == 200, published.text
     match = published.json()["state"]["qualification"][0]["matches"][0]
     started = ok(staff.start_match(match["id"], published.json()["revision"]))
-    scored = staff.save_result(
+    scored = staff.record_result(
         match["id"],
         started["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -188,7 +188,7 @@ def test_qualification_only_publication_keeps_withdrawn_competitors_readable(set
     assert published.status_code == 200, published.text
     match = published.json()["state"]["qualification"][0]["matches"][0]
     started = ok(staff.start_match(match["id"], published.json()["revision"]))
-    scored = staff.save_result(
+    scored = staff.record_result(
         match["id"],
         started["revision"],
         exchanges=[{"side": "a", "kind": "head"}],

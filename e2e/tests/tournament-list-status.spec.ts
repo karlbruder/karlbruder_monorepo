@@ -90,7 +90,7 @@ test('moving a tournament beyond three months updates both lists from registrati
   await page.getByLabel('Data de término', { exact: true }).fill(dateOffset(201))
   await page.getByLabel('Abertura das inscrições').fill(dateOffset(150))
   await page.getByLabel('Encerramento das inscrições').fill(dateOffset(190))
-  const update = page.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PUT')
+  const update = page.waitForResponse(response => response.url().endsWith(`/staff/tournaments/${id}`) && response.request().method() === 'PATCH')
   await page.getByRole('button', { name: 'Salvar torneio' }).click()
   expect((await update).ok()).toBeTruthy()
   await expect(page.getByText('Alterações do torneio salvas.')).toBeVisible()

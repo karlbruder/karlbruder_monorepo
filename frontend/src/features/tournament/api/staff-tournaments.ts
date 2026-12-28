@@ -44,7 +44,7 @@ export function getStaffTournament(userId: string, id: string, signal?: AbortSig
   return request<StaffTournament>(userId, `/${encodeURIComponent(id)}`, { signal });
 }
 export function saveStaffTournament(userId: string, values: Record<string, unknown>, id?: string) {
-  return request<StaffTournament>(userId, id ? `/${encodeURIComponent(id)}` : "", { method: id ? "PUT" : "POST", body: JSON.stringify(values) });
+  return request<StaffTournament>(userId, id ? `/${encodeURIComponent(id)}` : "", { method: id ? "PATCH" : "POST", body: JSON.stringify(values) });
 }
 export function deleteStaffTournament(userId: string, id: string) {
   return request<void>(userId, `/${encodeURIComponent(id)}`, { method: "DELETE" });

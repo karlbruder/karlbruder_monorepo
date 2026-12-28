@@ -37,7 +37,7 @@ def _published_match(setup, exchanges=None):
     assert published.status_code == 200, published.text
     start_all_matches(session)
     match = published.json()["state"]["qualification"][0]["matches"][0]
-    saved = staff.save_result(
+    saved = staff.record_result(
         match["id"],
         published.json()["revision"],
         exchanges=exchanges
@@ -204,7 +204,7 @@ def test_confirmed_match_penalty_change_recalculates_the_score(setup):
     staff, _key, session, _tournament_id, saved, match = (
         _published_match(setup)
     )
-    confirmed = staff.save_result(
+    confirmed = staff.record_result(
         match["id"],
         saved["revision"],
         exchanges=[

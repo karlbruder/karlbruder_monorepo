@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.models import User
 from app.auth.supabase.roles import get_application_role
+from app.tournaments.configuration.schemas.tournaments import TagUpdate
 from app.tournaments.exceptions import (
     RegistrationConflictError,
     RegistrationNotAllowedError,
@@ -27,18 +28,25 @@ def list_tournament_tags(session: Session, tournament_id: int, actor: User) -> l
     return list(session.scalars(select(TournamentTag).where(TournamentTag.tournament_id == tournament_id).order_by(TournamentTag.id)))
 
 
-def save_tournament_tag(session: Session, tournament_id: int, actor: User, name: str, description: str, tag_id: int | None = None) -> TournamentTag:
+def create_tournament_tag(session: Session, tournament_id: int, actor: User, name: str, description: str) -> TournamentTag:
     _require_admin(actor)
     load_visible_tournament(session, tournament_id, actor, lock=True)
-    tag = session.get(TournamentTag, tag_id) if tag_id is not None else None
-    if tag_id is not None and (tag is None or tag.tournament_id != tournament_id):
+    tag = TournamentTag(tournament_id=tournament_id, name=name, eligibility_description=description)
+    session.add(tag)
+    session.commit()
+    session.refresh(tag)
+    return tag
+
+
+def update_tournament_tag(session: Session, tournament_id: int, tag_id: int, actor: User, payload: TagUpdate) -> TournamentTag:
+    _require_admin(actor)
+    load_visible_tournament(session, tournament_id, actor, lock=True)
+    tag = session.get(TournamentTag, tag_id, populate_existing=True)
+    if tag is None or tag.tournament_id != tournament_id:
         raise RegistrationResourceNotFoundError("Tag not found")
-    if tag is None:
-        tag = TournamentTag(tournament_id=tournament_id, name=name, eligibility_description=description)
-        session.add(tag)
-    else:
-        tag.name = name
-        tag.eligibility_description = description
+    changes = payload.model_dump(exclude_unset=True)
+    for field, value in changes.items():
+        setattr(tag, field, value)
     session.commit()
     session.refresh(tag)
     return tag

@@ -44,12 +44,12 @@ export function PairingAudit({ round }: { round: Round }) {
   );
 }
 
-export function SwissPairingEditor({ round, participants, prior, busy, replacePairings, onDirtyChange }: {
+export function SwissPairingEditor({ round, participants, prior, busy, editPairings, onDirtyChange }: {
   round: Round;
   participants: Participant[];
   prior: Round[];
   busy: boolean;
-  replacePairings: BracketActions["replacePairings"];
+  editPairings: BracketActions["editPairings"];
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const { t } = useTranslation("bracket");
@@ -75,7 +75,7 @@ export function SwissPairingEditor({ round, participants, prior, busy, replacePa
     if (busy || !complete || (allowRematches && !authorized)) return;
     setError(null); setSaved(false);
     try {
-      await replacePairings(round.id, { pairs, bye: bye === "" ? null : bye, allow_rematches: allowRematches });
+      await editPairings(round.id, { pairs, bye: bye === "" ? null : bye, allow_rematches: allowRematches });
       setBlocked(false); setAuthorized(false); setSaved(true); onDirtyChange(false);
     } catch (caught) {
       setError(caught);

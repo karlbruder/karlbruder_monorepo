@@ -35,6 +35,6 @@ def add_staff_tournament_offerings(tournament_id: int, payload: OfferingInput, a
     return tournament_products.attach_tournament_products(session, admin, tournament_id, payload)
 
 
-@router.patch("/{tournament_id}/products/{offering_id}/capacity", response_model=OfferingCapacityRead)
-def update_offering_capacity(tournament_id: int, offering_id: int, payload: OfferingCapacityUpdate, admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)]) -> OfferingCapacityRecord:
+@router.patch("/{tournament_id}/products/{offering_id}", response_model=OfferingCapacityRead)
+def update_tournament_offering(tournament_id: int, offering_id: int, payload: OfferingCapacityUpdate, admin: Annotated[User, Depends(require_admin)], session: Annotated[Session, Depends(get_session)]) -> OfferingCapacityRecord:
     return tournament_products.update_offering_capacity(session, admin, tournament_id, offering_id, payload.consumes_capacity)

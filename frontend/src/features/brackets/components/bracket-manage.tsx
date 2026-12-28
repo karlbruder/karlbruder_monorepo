@@ -290,7 +290,7 @@ export function BracketManage({
                 {!r.published && !r.closed && (
                   <SwissPairingEditor key={`${r.number}-${data.revision}`} round={r}
                     participants={state.participants} prior={state.qualification.filter(previous => previous.number < r.number)}
-                    busy={busy} replacePairings={actions.replacePairings} onDirtyChange={dirty => setDirtyRevision(dirty ? data.revision : null)} />
+                    busy={busy} editPairings={actions.editPairings} onDirtyChange={dirty => setDirtyRevision(dirty ? data.revision : null)} />
                 )}
               </>}
               <div className="bc-actions">

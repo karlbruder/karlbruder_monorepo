@@ -87,7 +87,7 @@ def test_start_by_a_non_admin_is_rejected_without_a_write(setup):
 def test_scoring_without_a_start_is_rejected(setup):
     staff, body = _generated_round(setup)
     match = _match(body)
-    rejected = staff.save_result(
+    rejected = staff.record_result(
         match["id"],
         body["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -99,7 +99,7 @@ def test_scoring_without_a_start_is_rejected(setup):
 def test_confirming_a_normal_result_without_a_start_is_rejected(setup):
     staff, body = _generated_round(setup)
     match = _match(body)
-    rejected = staff.save_result(match["id"], body["revision"], exchanges=[], confirmed=True)
+    rejected = staff.record_result(match["id"], body["revision"], exchanges=[], confirmed=True)
     assert rejected.status_code == 409
     assert rejected.json()["detail"] == "Start the match before scoring it."
 
@@ -107,7 +107,7 @@ def test_confirming_a_normal_result_without_a_start_is_rejected(setup):
 def test_pre_fight_absence_confirms_without_a_start_and_records_a_finish(setup):
     staff, body = _generated_round(setup)
     match = _match(body)
-    confirmed = staff.save_result(
+    confirmed = staff.record_result(
         match["id"],
         body["revision"],
         exchanges=[],
@@ -125,7 +125,7 @@ def test_provisional_scores_do_not_set_a_finish(setup):
     staff, body = _generated_round(setup)
     match = _match(body)
     started = staff.start_match(match["id"], body["revision"])
-    saved = staff.save_result(
+    saved = staff.record_result(
         match["id"],
         started.json()["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -140,7 +140,7 @@ def test_confirmation_finishes_once_and_reopen_keeps_both_timestamps(setup):
     match = _match(body)
     started = staff.start_match(match["id"], body["revision"])
     start_time = started.json()["match"]["started_at"]
-    confirmed = staff.save_result(
+    confirmed = staff.record_result(
         match["id"],
         started.json()["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -153,7 +153,7 @@ def test_confirmation_finishes_once_and_reopen_keeps_both_timestamps(setup):
     assert reopened.status_code == 200, reopened.text
     assert reopened.json()["match"]["started_at"] == start_time
     assert reopened.json()["match"]["finished_at"] == finish_time
-    reconfirmed = staff.save_result(
+    reconfirmed = staff.record_result(
         match["id"],
         reopened.json()["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -211,7 +211,7 @@ def test_unrelated_saves_keep_both_clock_timestamps(setup):
     match = _match(body)
     started = staff.start_match(match["id"], body["revision"])
     start_time = started.json()["match"]["started_at"]
-    saved = staff.save_video(match["id"], started.json()["revision"], video="")
+    saved = staff.update_video(match["id"], started.json()["revision"], video="")
     assert saved.status_code == 200, saved.text
     assert saved.json()["match"]["started_at"] == start_time
     reloaded = staff.read_bracket()
@@ -226,13 +226,13 @@ def test_exchange_times_survive_an_unrelated_save(setup):
     staff, body = _generated_round(setup)
     match = _match(body)
     started = staff.start_match(match["id"], body["revision"])
-    saved = staff.save_result(
+    saved = staff.record_result(
         match["id"],
         started.json()["revision"],
         exchanges=[{"side": "a", "kind": "head", "occurred_at": _time(1, 5)}],
     )
     assert saved.status_code == 200, saved.text
-    unrelated = staff.save_video(match["id"], saved.json()["revision"], video="")
+    unrelated = staff.update_video(match["id"], saved.json()["revision"], video="")
     assert unrelated.status_code == 200, unrelated.text
     exchange = _match(staff.read_bracket())["exchanges"][0]
     assert datetime.fromisoformat(exchange["occurred_at"]) == datetime(2027, 3, 1, 10, 1, 5, tzinfo=UTC)
@@ -242,7 +242,7 @@ def test_exchange_times_out_of_order_or_before_start_are_accepted(setup):
     staff, body = _generated_round(setup)
     match = _match(body)
     started = staff.start_match(match["id"], body["revision"])
-    saved = staff.save_result(
+    saved = staff.record_result(
         match["id"],
         started.json()["revision"],
         exchanges=[
@@ -261,7 +261,7 @@ def test_naive_exchange_time_is_rejected(setup):
     staff, body = _generated_round(setup)
     match = _match(body)
     started = staff.start_match(match["id"], body["revision"])
-    rejected = staff.save_result(
+    rejected = staff.record_result(
         match["id"],
         started.json()["revision"],
         exchanges=[{"side": "a", "kind": "head", "occurred_at": "2027-03-01T10:01:00"}],
@@ -297,7 +297,7 @@ def test_card_time_cannot_change_once_the_match_is_confirmed(setup):
     match = _match(body)
     started = staff.start_match(match["id"], body["revision"])
     carded = _white_card(staff, started.json()["revision"], match, issued_at=_time(1))
-    confirmed = staff.save_result(
+    confirmed = staff.record_result(
         match["id"],
         carded.json()["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -336,7 +336,7 @@ def test_restart_clears_exchanges_cards_and_both_times(setup):
     started = staff.start_match(match["id"], body["revision"])
     carded = _white_card(staff, started.json()["revision"], match)
     assert carded.status_code == 200, carded.text
-    confirmed = staff.save_result(
+    confirmed = staff.record_result(
         match["id"],
         carded.json()["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -410,7 +410,7 @@ def test_restart_is_rejected_for_a_confirmed_match_until_reopened(setup):
     staff, body = _generated_round(setup)
     match = _match(body)
     started = staff.start_match(match["id"], body["revision"])
-    confirmed = staff.save_result(
+    confirmed = staff.record_result(
         match["id"],
         started.json()["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -431,7 +431,7 @@ def test_restart_is_rejected_after_the_round_closes(setup):
     revision = body["revision"]
     for item in matches:
         started = staff.start_match(item["id"], revision)
-        confirmed = staff.save_result(
+        confirmed = staff.record_result(
             item["id"],
             started.json()["revision"],
             exchanges=[{"side": "a", "kind": "head"}],
@@ -473,7 +473,7 @@ def test_scoring_after_a_restart_needs_a_new_start(setup):
     started = staff.start_match(match["id"], body["revision"])
     restarted = staff.restart_match(match["id"], started.json()["revision"])
     assert restarted.status_code == 200, restarted.text
-    rejected = staff.save_result(
+    rejected = staff.record_result(
         match["id"],
         restarted.json()["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -489,7 +489,7 @@ def test_card_edit_on_a_confirmed_match_needs_a_reopen_first(setup):
     card = {"competitor_id": match["a"], "color": "yellow", "deduction": 1}
     carded = staff.add_match_penalty(match["id"], started.json()["revision"], **card)
     assert carded.status_code == 200, carded.text
-    confirmed = staff.save_result(
+    confirmed = staff.record_result(
         match["id"],
         carded.json()["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -515,7 +515,7 @@ def test_adding_or_deleting_a_penalty_on_a_confirmed_match_needs_a_reopen_first(
     card = {"competitor_id": match["a"], "color": "yellow", "deduction": 1}
     carded = staff.add_match_penalty(match["id"], started.json()["revision"], **card)
     assert carded.status_code == 200, carded.text
-    confirmed = staff.save_result(
+    confirmed = staff.record_result(
         match["id"],
         carded.json()["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -551,7 +551,7 @@ def test_card_without_a_time_is_issued_now(setup):
 def test_reopened_absence_needs_a_restart_before_scoring_or_starting(setup):
     staff, body = _generated_round(setup)
     match = _match(body)
-    confirmed = staff.save_result(
+    confirmed = staff.record_result(
         match["id"],
         body["revision"],
         exchanges=[],
@@ -560,7 +560,7 @@ def test_reopened_absence_needs_a_restart_before_scoring_or_starting(setup):
     )
     reopened = staff.reopen_match(match["id"], confirmed.json()["revision"])
     assert reopened.status_code == 200, reopened.text
-    scored = staff.save_result(
+    scored = staff.record_result(
         match["id"],
         reopened.json()["revision"],
         exchanges=[{"side": "a", "kind": "head"}],
@@ -594,7 +594,7 @@ def test_match_can_be_started_again_after_a_restart_under_published_results(setu
 def test_card_cannot_be_created_on_a_reopened_absence(setup):
     staff, body = _generated_round(setup)
     match = _match(body)
-    confirmed = staff.save_result(
+    confirmed = staff.record_result(
         match["id"],
         body["revision"],
         exchanges=[],
@@ -653,7 +653,7 @@ def test_named_scoreless_outcomes_persist_and_confirm_at_the_exchange_limit(setu
     started = staff.start_match(match["id"], body["revision"])
     assert started.status_code == 200, started.text
     kinds = ["double", "afterblow", "inconclusive", "ringout", "double", "afterblow", "ringout"]
-    saved = staff.save_result(
+    saved = staff.record_result(
         match["id"],
         started.json()["revision"],
         exchanges=[{"side": "none", "kind": kind} for kind in kinds],
@@ -671,7 +671,7 @@ def test_started_match_can_confirm_early_without_an_expiry_flag(setup):
     staff, body = _generated_round(setup)
     match = _match(body)
     started = staff.start_match(match["id"], body["revision"])
-    confirmed = staff.save_result(
+    confirmed = staff.record_result(
         match["id"],
         started.json()["revision"],
         exchanges=[{"side": "a", "kind": "head"}],

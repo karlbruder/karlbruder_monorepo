@@ -367,7 +367,7 @@ def test_original_offering_capacity_classification_stays_locked_after_upgrade(se
     action = f"/api/staff/tournaments/{registration.tournament_id}/registrations/{registration.registration_number}/upgrade"
     assert client.post(action, headers=staff, json={"target_offering_id": target.id, "expected_version": 0,
         "mode": "complimentary", "requirements_checked": True, "expected_price_amount": "100.00", "expected_received": "50.00"}).status_code == 200
-    capacity = f"/api/staff/tournaments/{registration.tournament_id}/products/{original}/capacity"
+    capacity = f"/api/staff/tournaments/{registration.tournament_id}/products/{original}"
     assert client.patch(capacity, headers=staff, json={"consumes_capacity": False}).status_code == 409
     assert session.get(TournamentProduct, original).consumes_capacity is True
 

@@ -19,8 +19,8 @@ Admin = Annotated[User, Depends(require_admin)]
 ROUND = "/{tournament_id}/rounds/{round_id}"
 
 
-@router.put(ROUND + "/pairings", response_model=None)
-def replace_bracket_round_pairings(tournament_id: int, round_id: int, payload: PairingsWrite, session: DB, admin: Admin) -> BracketView:
+@router.post(ROUND + "/edit-pairings", response_model=None)
+def edit_bracket_round_pairings(tournament_id: int, round_id: int, payload: PairingsWrite, session: DB, admin: Admin) -> BracketView:
     return round_changes.replace_round_pairings(session, tournament_id, round_id, payload, admin)
 
 

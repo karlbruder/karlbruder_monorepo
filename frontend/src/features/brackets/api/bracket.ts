@@ -25,7 +25,7 @@ export const generateTieBreaks = (scope: BracketScope, body: ArenaSelection & { 
   write<Bracket>(scope, `${staffBracket(scope)}/tie-breaks`, "POST", body);
 
 export const resolveTieBreak = (scope: TournamentScope, tieBreakId: number, competitor_ids: number[]) =>
-  write<Bracket>(scope, `${staffPath(scope.id)}/tie-breaks/${tieBreakId}/placements`, "PUT", { competitor_ids, confirm_resolution: true });
+  write<Bracket>(scope, `${staffPath(scope.id)}/tie-breaks/${tieBreakId}/resolve`, "POST", { competitor_ids, confirm_resolution: true });
 
 export const publishResults = (scope: BracketScope, resolved_ids?: number[]) =>
   write<Bracket>(scope, `${staffBracket(scope)}/publish-results`, "POST", { resolved_ids });

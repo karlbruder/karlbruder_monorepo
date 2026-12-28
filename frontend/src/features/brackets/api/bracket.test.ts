@@ -1,10 +1,12 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { apiFetch } from "@/lib/api-client";
 import { generateRound, generateTieBreaks, getBracket, invalidatePhase, resolveTieBreak, setRoundCount } from "@/features/brackets/api/bracket";
+import type { MatchResult, MatchVideo } from "@/features/brackets/api/schemas";
+import { saveMatchResult, saveMatchVideo } from "@/features/brackets/api/matches";
 import { getRegistrations, setCompetitorActive } from "@/features/brackets/api/competitors";
 import { createOutsidePenalty, deletePenalty, updatePenalty } from "@/features/brackets/api/penalties";
 import { BracketRequestError, isPairingAuthorizationRequired } from "@/features/brackets/api/request";
-import { closeRound, replacePairings } from "@/features/brackets/api/rounds";
+import { closeRound, editPairings } from "@/features/brackets/api/rounds";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import { i18n } from "@/lib/i18n";
 
@@ -49,15 +51,20 @@ it("preserves pairing authorization without showing the backend message", async 
 
 const scope = { id: 1, discipline: "longsword", account: "staff", revision: 3 };
 const bracket = "/staff/tournaments/1/brackets/longsword";
+const matchScope = { id: 1, matchId: 5, account: "staff", revision: 3 };
+const result: MatchResult = { exchanges: [], outcome: "normal", confirmed: true, video: "", publication_authorized: false };
+const video: MatchVideo = { video: "", publication_authorized: false };
 
 it.each([
   ["competitor status", () => setCompetitorActive(scope, 7, false), "/staff/tournaments/1/competitors/7", "PATCH", { active: false }],
   ["round count", () => setRoundCount(scope, null), bracket, "PATCH", { qualification_round_count: null }],
   ["tie-break round", () => generateTieBreaks(scope, { phase: "final_ties" }), `${bracket}/tie-breaks`, "POST", { phase: "final_ties" }],
-  ["tie-break placements", () => resolveTieBreak(scope, 6, [2, 1]), "/staff/tournaments/1/tie-breaks/6/placements", "PUT", { competitor_ids: [2, 1], confirm_resolution: true }],
+  ["tie-break placements", () => resolveTieBreak(scope, 6, [2, 1]), "/staff/tournaments/1/tie-breaks/6/resolve", "POST", { competitor_ids: [2, 1], confirm_resolution: true }],
   ["phase invalidation", () => invalidatePhase(scope, "finals"), `${bracket}/phases/finals/invalidate`, "POST", {}],
-  ["pairings", () => replacePairings(scope, 4, { pairs: [[1, 2]], bye: null, allow_rematches: false }), "/staff/tournaments/1/rounds/4/pairings", "PUT", { pairs: [[1, 2]], bye: null, allow_rematches: false }],
+  ["pairings", () => editPairings(scope, 4, { pairs: [[1, 2]], bye: null, allow_rematches: false }), "/staff/tournaments/1/rounds/4/edit-pairings", "POST", { pairs: [[1, 2]], bye: null, allow_rematches: false }],
   ["round closing", () => closeRound(scope, 4), "/staff/tournaments/1/rounds/4/close", "POST", {}],
+  ["match result", () => saveMatchResult(matchScope, result), "/staff/tournaments/1/matches/5/record-result", "POST", result],
+  ["match video", () => saveMatchVideo(matchScope, video), "/staff/tournaments/1/matches/5", "PATCH", video],
   ["outside card", () => createOutsidePenalty(scope, { competitor_id: 9, color: "black" }), `${bracket}/penalties`, "POST", { competitor_id: 9, color: "black" }],
   ["card edit", () => updatePenalty(scope, 8, { deduction: 1 }), "/staff/tournaments/1/penalties/8", "PATCH", { deduction: 1 }],
   ["card removal", () => deletePenalty(scope, 8), "/staff/tournaments/1/penalties/8", "DELETE", {}],

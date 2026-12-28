@@ -27,7 +27,7 @@ beforeEach(() => {
     if (url.endsWith("/tags")) return json([]);
     if (url.includes("/products")) return json([]);
     if (init?.method === "DELETE") return json({ detail: "Tournament with registrations cannot be deleted" }, 409);
-    if (init?.method === "PUT" || init?.method === "POST") return json(event);
+    if (init?.method === "PATCH" || init?.method === "POST") return json(event);
     if (url.includes("?")) return json({ items: [event, { ...event, id: 2, name: "Second event" }], total: 2 });
     return json(event);
   });
@@ -40,8 +40,8 @@ it("keeps the tournament management page open after saving settings", async () =
   fireEvent.click(await screen.findByRole("link", { name: "First event" }));
   fireEvent.change(await screen.findByLabelText("Nome do torneio"), { target: { value: "Updated event" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
-  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
-  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PUT")!;
+  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(true));
+  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PATCH")!;
   expect(JSON.parse(init.body)).toMatchObject({ name: "Updated event" });
   await waitFor(() => expect(screen.getByRole("button", { name: "Salvar torneio" })).toBeEnabled());
   expect(screen.getByRole("heading", { name: "Gerenciar torneio" })).toBeInTheDocument();
@@ -53,7 +53,7 @@ it("keeps the tournament management page open after saving settings", async () =
 });
 it("shows translated server validation errors and preserves the tournament draft", async () => {
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
-    if (init?.method === "PUT") return json({ detail: "Capacity cannot be below confirmed participation" }, 409);
+    if (init?.method === "PATCH") return json({ detail: "Capacity cannot be below confirmed participation" }, 409);
     if (url.endsWith("/policy-documents")) return json({});
     if (url.endsWith("/documents")) return json([]);
     return json(event);
@@ -79,8 +79,8 @@ it("lists multiple tournaments and saves tournament settings independently of do
   expect(refunds).not.toBeChecked();
   fireEvent.click(refunds);
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
-  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
-  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PUT")!;
+  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(true));
+  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PATCH")!;
   const payload = JSON.parse(init.body);
   expect(payload).not.toHaveProperty("competitor_capacity");
   expect(payload).toMatchObject({ name: "Updated event", pix_key: "fixture", refunds_allowed: true });
@@ -216,7 +216,7 @@ it("adds a titled competitor’s guide without saving the tournament form", asyn
   expect(JSON.parse(publish.body)).toEqual({
     storage_key: "staged-guide", title: "Guia do competidor", original_file_name: "guide.pdf",
   });
-  expect(fetchMock.mock.calls.some(([url, options]) => url === "/api/staff/tournaments/1" && options?.method === "PUT")).toBe(false);
+  expect(fetchMock.mock.calls.some(([url, options]) => url === "/api/staff/tournaments/1" && options?.method === "PATCH")).toBe(false);
 });
 
 it("asks for deletion confirmation and explains when registrations prevent deletion", async () => {
@@ -292,7 +292,7 @@ it("waits for current details when an older tournament is cached", async () => {
   const client = createQueryClient();
   client.setQueryData(["staff-tournament", "staff", "1", "old-visit"], { ...event, pix_key: "old-key" });
   let finish!: (response: Response) => void;
-  fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "PUT" ? json(event) : new Promise<Response>(resolve => { finish = resolve; }));
+  fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "PATCH" ? json(event) : new Promise<Response>(resolve => { finish = resolve; }));
   render(tree("/staff/tournaments/1", admin, true, client));
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   expect(screen.queryByLabelText("Chave Pix")).not.toBeInTheDocument();
@@ -300,8 +300,8 @@ it("waits for current details when an older tournament is cached", async () => {
   await screen.findByDisplayValue("current-key");
   fireEvent.change(screen.getByLabelText("Descrição"), { target: { value: "Edited" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
-  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
-  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PUT")!;
+  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(true));
+  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PATCH")!;
   expect(JSON.parse(init.body)).toMatchObject({ name: "Current event", pix_key: "current-key", description: "Edited" });
 });
 
@@ -322,14 +322,14 @@ it("keeps an active draft after a failed refresh but hides controls after a 404"
 
 it("preserves all untouched timestamp instants including fractional seconds", async () => {
   const dates = { starts_at: "2027-11-07T06:30:00.123Z", ends_at: "2027-11-07T07:30:00.456Z", payment_due_at: "2027-11-07T06:45:00.789Z" };
-  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => init?.method === "PUT" ? json(event) : url.includes("?") ? json({ items: [], total: 0 }) : json({ ...event, ...dates }));
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => init?.method === "PATCH" ? json(event) : url.includes("?") ? json({ items: [], total: 0 }) : json({ ...event, ...dates }));
   render(tree("/staff/tournaments/1"));
   await screen.findByLabelText("Descrição");
   expect(screen.getByText(/fuso horário do navegador/)).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Descrição"), { target: { value: "Edited" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
-  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
-  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PUT")!;
+  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(true));
+  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PATCH")!;
   expect(JSON.parse(init.body)).toMatchObject(dates);
 });
 
@@ -340,8 +340,8 @@ it("sends start and end dates at their day boundaries in the browser time zone",
   fireEvent.change(screen.getByLabelText("Data de término"), { target: { value: "2028-01-18" } });
   fireEvent.change(screen.getByLabelText("Prazo de pagamento"), { target: { value: "2028-01-15" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
-  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
-  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PUT")!;
+  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(true));
+  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PATCH")!;
   expect(JSON.parse(init.body)).toMatchObject({ starts_at: new Date("2028-01-17T00:00:00").toISOString(), ends_at: new Date("2028-01-18T23:59:59").toISOString(), payment_due_at: new Date("2028-01-15T23:59:59").toISOString() });
 });
 
@@ -378,7 +378,7 @@ it("localizes validation and server errors in English", async () => {
 it.each(["edit", "create", "delete"])("does not redirect a later draft when a pending %s finishes", async operation => {
   let finish!: (response: Response) => void;
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
-    if (init?.method === ({ edit: "PUT", create: "POST", delete: "DELETE" }[operation])) return new Promise<Response>(resolve => { finish = resolve; });
+    if (init?.method === ({ edit: "PATCH", create: "POST", delete: "DELETE" }[operation])) return new Promise<Response>(resolve => { finish = resolve; });
     if (url.includes("?")) return json({ items: [event], total: 1 });
     return json(event);
   });
@@ -485,7 +485,7 @@ it.each([
   ["unsupported_control_points", "Informe um número inteiro não negativo", "Enter a nonnegative whole number"],
 ])("translates the %s validation code without displaying the server message", async (code, pt, en) => {
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
-    if (init?.method === "PUT") return json({ detail: [{ type: code, msg: "internal server identifier", loc: ["body"] }] }, 422);
+    if (init?.method === "PATCH") return json({ detail: [{ type: code, msg: "internal server identifier", loc: ["body"] }] }, 422);
     if (url.endsWith("/policy-documents")) return json({});
     if (url.endsWith("/documents")) return json([]);
     return json(event);
@@ -498,6 +498,22 @@ it.each([
   fireEvent.click(screen.getByRole("button", { name: "English" }));
   expect(screen.getByRole("alert")).toHaveTextContent(en);
   expect(screen.queryByText("internal server identifier")).not.toBeInTheDocument();
+});
+
+it.each([
+  ["ends_at must not precede starts_at", "A data de término não pode ser anterior à data de início."],
+  ["registration_closes_on must not precede registration_opens_on", "O encerramento das inscrições não pode ser anterior à abertura."],
+])("translates the date order rule %s returned as text", async (detail, message) => {
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (init?.method === "PATCH") return json({ detail }, 422);
+    if (url.endsWith("/policy-documents")) return json({});
+    if (url.endsWith("/documents")) return json([]);
+    return json(event);
+  });
+  render(tree("/staff/tournaments/1"));
+  await screen.findByLabelText("Nome do torneio");
+  fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(message);
 });
 
 it("shows staff operations, products, tags, and administrative fields on tournament detail", async () => {
@@ -529,7 +545,7 @@ it("saves an administrative change without rewriting unchanged unsupported brack
     finals_format: "round_robin",
   };
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
-    if (init?.method === "PUT") return json({ ...event, name: "Updated event", bracket_settings: unsupported });
+    if (init?.method === "PATCH") return json({ ...event, name: "Updated event", bracket_settings: unsupported });
     if (url.endsWith("/policy-documents")) return json({});
     if (url.endsWith("/documents")) return json([]);
     if (url.endsWith("/tags")) return json([]);
@@ -539,8 +555,8 @@ it("saves an administrative change without rewriting unchanged unsupported brack
   fireEvent.change(await screen.findByLabelText("Nome do torneio"), { target: { value: "Updated event" } });
   expect(screen.getByRole("button", { name: "Salvar torneio" })).toBeEnabled();
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
-  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
-  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PUT")!;
+  await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(true));
+  const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PATCH")!;
   expect(JSON.parse(init.body)).toMatchObject({ name: "Updated event", pix_key: "fixture" });
   expect(JSON.parse(init.body)).not.toHaveProperty("bracket_settings");
 });

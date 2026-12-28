@@ -16,7 +16,7 @@ export const reopenMatch = (scope: MatchScope) =>
   write<MatchDetails>(scope, `${staffMatch(scope)}/reopen`, "POST");
 
 export const saveMatchResult = (scope: MatchScope, result: MatchResult) =>
-  write<MatchDetails>(scope, `${staffMatch(scope)}/result`, "PUT", result);
+  write<MatchDetails>(scope, `${staffMatch(scope)}/record-result`, "POST", result);
 
 export const saveMatchVideo = (scope: MatchScope, video: MatchVideo) =>
-  write<MatchDetails>(scope, `${staffMatch(scope)}/video`, "PUT", video);
+  write<MatchDetails>(scope, staffMatch(scope), "PATCH", video);

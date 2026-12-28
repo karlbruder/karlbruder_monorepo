@@ -33,7 +33,7 @@ def _card(staff, revision, color, competitor_id, match_id=None):
 
 def _save(staff, body, match, confirmed=True):
     started = ok(staff.start_match(match["id"], body["revision"]))
-    ok(staff.save_result(
+    ok(staff.record_result(
         match["id"],
         started["revision"],
         exchanges=[{"side": "b", "kind": "head"}],
@@ -88,7 +88,7 @@ def test_pairing_edit_keeps_a_black_card_from_a_removed_draft_match(
     body = ok(_card(staff, body["revision"], "black", first["a"]))
     db_session.get(Penalty, body["state"]["penalties"][0]["id"]).match_id = first["id"]
     db_session.commit()
-    body = ok(staff.replace_pairings(
+    body = ok(staff.edit_pairings(
         staff.round_id(),
         body["revision"],
         pairs=[[first["b"], second["a"]]],

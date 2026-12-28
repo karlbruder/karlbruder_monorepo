@@ -15,7 +15,7 @@ from app.tournaments.registrations.schemas import (
     ParentalConsentFormSubmitCreate,
     PersonalRegistrationSummary,
     RegistrationCreate,
-    RegistrationDetails,
+    RegistrationUpdate,
     RegistrationRead,
     StaffRegistrationRead,
     UpgradeRequestCreate,
@@ -118,14 +118,14 @@ def get_tournament_registration_details(
     return read_tournament_registration(session, tournament_id, registration_number, user)
 
 
-@router.put(
+@router.patch(
     "/tournaments/{tournament_id}/registrations/{registration_number}",
     response_model=RegistrationRead,
 )
 def correct_tournament_registration(
     tournament_id: int,
     registration_number: str,
-    payload: RegistrationDetails,
+    payload: RegistrationUpdate,
     user: AuthenticatedUser,
     session: Annotated[Session, Depends(get_session)],
 ) -> RegistrationRead:
@@ -203,8 +203,8 @@ def get_registration_tags(
     return tournament_tags.read_or_replace_registration_tags(session, tournament_id, number, user)
 
 
-@router.put("/tournaments/{tournament_id}/registrations/{number}/tags", response_model=list[TagRead])
-def set_registration_tags(
+@router.patch("/tournaments/{tournament_id}/registrations/{number}/tags", response_model=list[TagRead])
+def update_registration_tags(
     tournament_id: int,
     number: str,
     payload: TagSelection,

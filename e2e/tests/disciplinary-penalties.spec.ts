@@ -187,7 +187,7 @@ test('staff invalidate a later phase after a correction and publish again', asyn
   current = await staff.publishRound(await staff.roundId('qualification', 1), current.revision)
   for (const match of current.state.qualification[0].matches) {
     current = await staff.startMatch(match.id, current.revision)
-    current = await staff.saveResult(match.id, current.revision, [
+    current = await staff.recordResult(match.id, current.revision, [
         { side: 'a', kind: 'head' },
         { side: 'a', kind: 'torso' },
       ])
@@ -217,7 +217,7 @@ for (const resolution of ['repeat', 'manual'] as const) {
     current = await staff.publishRound(await staff.roundId('qualification', 1), current.revision)
     for (const fight of current.state.qualification[0].matches) {
       current = await staff.startMatch(fight.id, current.revision)
-      current = await staff.saveResult(fight.id, current.revision, [{ side: 'a', kind: 'head' }])
+      current = await staff.recordResult(fight.id, current.revision, [{ side: 'a', kind: 'head' }])
     }
     current = await staff.closeRound(await staff.roundId('qualification', 1), current.revision)
     current = await staff.generateFinals(current.revision)
@@ -234,7 +234,7 @@ for (const resolution of ['repeat', 'manual'] as const) {
         const fights = current.state[phase].find((round: { number: number }) => round.number === roundNumber).matches
         for (const fight of fights) {
           current = await staff.startMatch(fight.id, current.revision)
-          current = await staff.saveResult(fight.id, current.revision, [{ side: fight.a === winner(fight.a, fight.b) ? 'a' : 'b', kind: 'head' }])
+          current = await staff.recordResult(fight.id, current.revision, [{ side: fight.a === winner(fight.a, fight.b) ? 'a' : 'b', kind: 'head' }])
         }
         current = await staff.closeRound(await staff.roundId(phase, roundNumber), current.revision)
       }
@@ -316,7 +316,7 @@ for (const resolution of ['repeat', 'manual'] as const) {
     current = await staff.publishRound(await staff.roundId('qualification', 1), current.revision)
     for (const fight of current.state.qualification[0].matches) {
       current = await staff.startMatch(fight.id, current.revision)
-      current = await staff.saveResult(fight.id, current.revision, [{ side: 'a', kind: 'head' }, { side: 'b', kind: 'head' }])
+      current = await staff.recordResult(fight.id, current.revision, [{ side: 'a', kind: 'head' }, { side: 'b', kind: 'head' }])
     }
     current = await staff.closeRound(await staff.roundId('qualification', 1), current.revision)
     const ordinaryPoints = Object.fromEntries(current.standings.map((standing: { id: number; units: number }) => [standing.id, standing.units]))
@@ -331,7 +331,7 @@ for (const resolution of ['repeat', 'manual'] as const) {
         const fights = current.state.tag_ties.find((round: { number: number }) => round.number === roundNumber).matches
         for (const fight of fights) {
           current = await staff.startMatch(fight.id, current.revision)
-          current = await staff.saveResult(fight.id, current.revision, [{ side: fight.a === winner(fight.a, fight.b) ? 'a' : 'b', kind: 'head' }])
+          current = await staff.recordResult(fight.id, current.revision, [{ side: fight.a === winner(fight.a, fight.b) ? 'a' : 'b', kind: 'head' }])
         }
         current = await staff.closeRound(await staff.roundId('tag_ties', roundNumber), current.revision)
       }
@@ -407,7 +407,7 @@ test('staff publish a final with a disqualified finalist and order the tied repl
   for (const [index, fight] of fights.entries()) {
     const exchanges = Array.from({ length: index + 1 }, (_, number) => ({ side: 'a', kind: 'head' }))
     current = await staff.startMatch(fight.id, current.revision)
-    current = await staff.saveResult(fight.id, current.revision, exchanges)
+    current = await staff.recordResult(fight.id, current.revision, exchanges)
   }
   current = await staff.closeRound(await staff.roundId('qualification', 1), current.revision)
   current = await staff.generateFinals(current.revision)
@@ -417,7 +417,7 @@ test('staff publish a final with a disqualified finalist and order the tied repl
     for (const fight of current.state.finals[roundNumber - 1].matches) {
       const side = seeds.indexOf(fight.a) < seeds.indexOf(fight.b) ? 'a' : 'b'
       current = await staff.startMatch(fight.id, current.revision)
-      current = await staff.saveResult(fight.id, current.revision, [{ side, kind: 'head' }])
+      current = await staff.recordResult(fight.id, current.revision, [{ side, kind: 'head' }])
     }
     current = await staff.closeRound(await staff.roundId('finals', roundNumber), current.revision)
   }

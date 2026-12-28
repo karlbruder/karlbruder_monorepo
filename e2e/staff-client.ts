@@ -56,8 +56,8 @@ export class StaffClient {
     return this.send('POST', `${this.tournament}/matches/${matchId}/start`, { revision })
   }
 
-  saveResult(matchId: number, revision: number, exchanges: { side: string; kind: string }[]) {
-    return this.send('PUT', `${this.tournament}/matches/${matchId}/result`, { revision, exchanges, confirmed: true, outcome: 'normal' })
+  recordResult(matchId: number, revision: number, exchanges: { side: string; kind: string }[]) {
+    return this.send('POST', `${this.tournament}/matches/${matchId}/record-result`, { revision, exchanges, confirmed: true, outcome: 'normal' })
   }
 
   reopenMatch(matchId: number, revision: number) {
@@ -68,7 +68,7 @@ export class StaffClient {
     return this.path.slice(0, this.path.lastIndexOf('/brackets/'))
   }
 
-  private async send(method: 'GET' | 'PATCH' | 'POST' | 'PUT', url: string, data?: object) {
+  private async send(method: 'GET' | 'PATCH' | 'POST', url: string, data?: object) {
     const headers = { Authorization: `Bearer ${this.token}` }
     const response = await this.request.fetch(url, { method, headers, data })
     expect(response.ok(), await response.text()).toBeTruthy()

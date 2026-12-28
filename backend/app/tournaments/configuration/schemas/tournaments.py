@@ -9,42 +9,69 @@ from typing import Annotated
 from pydantic_core import PydanticCustomError
 
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
     StrictBool,
     StringConstraints,
-    field_validator,
     model_validator,
 )
 
 from app.tournaments.configuration.schemas.bracket_settings import BracketSettings
 from app.tournaments.configuration.services.slugs import TOURNAMENT_SLUG_PATTERN
+from app.tournaments.exceptions import CombinedFieldRuleError
 from app.tournaments.offerings.schemas import OfferingProductDraft
+from app.tournaments.schemas import OMITTED
 from typing import TypedDict
 
 
-class TournamentCreate(BaseModel):
+def strip_tournament_name(value: str) -> str:
+    value = value.strip()
+    if not value:
+        raise ValueError("Tournament name cannot be blank")
+    return value
+
+
+def normalize_requested_slug(value: str) -> str | None:
+    """A blank slug asks for a derived one."""
+    value = value.strip()
+    if not value:
+        return None
+    if not re.fullmatch(TOURNAMENT_SLUG_PATTERN, value) or len(value) > 100:
+        raise ValueError(
+            "Tournament slug must be lowercase words separated by single hyphens"
+        )
+    return value
+
+
+def require_event_date_order(starts_at: datetime, ends_at: datetime | None) -> None:
+    if ends_at is not None and ends_at < starts_at:
+        raise CombinedFieldRuleError("ends_at must not precede starts_at")
+
+
+def require_registration_window_order(opens_on: date | None, closes_on: date | None) -> None:
+    if opens_on is not None and closes_on is not None and closes_on < opens_on:
+        raise CombinedFieldRuleError(
+            "registration_closes_on must not precede registration_opens_on"
+        )
+
+
+TournamentName = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(strip_tournament_name)]
+TournamentSlug = Annotated[str, AfterValidator(normalize_requested_slug)]
+TournamentLocation = Annotated[str, Field(max_length=300)]
+PixKey = Annotated[str, Field(max_length=512)]
+TagName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+TagEligibility = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class BracketSettingsRules(BaseModel):
+    """Which bracket settings are supported, for any body that carries them."""
+
     model_config = ConfigDict(extra="forbid")
 
     bracket_settings: BracketSettings | None = None
-
-    name: str = Field(min_length=1, max_length=200)
-    slug: str | None = None
-    description: str | None = None
-    starts_at: AwareDatetime
-    ends_at: AwareDatetime | None = None
-    is_internal: bool
-    registration_opens_on: date | None = None
-    registration_closes_on: date | None = None
-    is_registration_closed: bool = False
-    payment_due_at: AwareDatetime | None = None
-    location: str | None = Field(default=None, max_length=300)
-    schedule: str | None = None
-    equipment_requirements: str | None = None
-    refunds_allowed: StrictBool = False
-    pix_key: str | None = Field(default=None, max_length=512)
 
     @model_validator(mode="after")
     def validate_bracket_format(self):
@@ -99,41 +126,53 @@ class TournamentCreate(BaseModel):
 
         return self
 
-    @field_validator("name")
-    @classmethod
-    def strip_name(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("Tournament name cannot be blank")
-        return value
 
-    @field_validator("slug")
-    @classmethod
-    def validate_slug(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        value = value.strip()
-        if not value:
-            return None
-        if not re.fullmatch(TOURNAMENT_SLUG_PATTERN, value) or len(value) > 100:
-            raise ValueError(
-                "Tournament slug must be lowercase words separated by single hyphens"
-            )
-        return value
+class TournamentCreate(BracketSettingsRules):
+    name: TournamentName
+    slug: TournamentSlug | None = None
+    description: str | None = None
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime | None = None
+    is_internal: bool
+    registration_opens_on: date | None = None
+    registration_closes_on: date | None = None
+    is_registration_closed: bool = False
+    payment_due_at: AwareDatetime | None = None
+    location: TournamentLocation | None = None
+    schedule: str | None = None
+    equipment_requirements: str | None = None
+    refunds_allowed: StrictBool = False
+    pix_key: PixKey | None = None
 
     @model_validator(mode="after")
     def validate_date_order(self) -> "TournamentCreate":
-        if self.ends_at is not None and self.ends_at < self.starts_at:
-            raise ValueError("ends_at must not precede starts_at")
-        if (
-            self.registration_opens_on is not None
-            and self.registration_closes_on is not None
-            and self.registration_closes_on < self.registration_opens_on
-        ):
-            raise ValueError(
-                "registration_closes_on must not precede registration_opens_on"
-            )
+        require_event_date_order(self.starts_at, self.ends_at)
+        require_registration_window_order(self.registration_opens_on, self.registration_closes_on)
         return self
+
+
+class TournamentUpdate(BracketSettingsRules):
+    """Fields to change. An omitted field keeps its stored value.
+
+    The service checks the date order rules, which need the stored values.
+    """
+
+    bracket_settings: BracketSettings = OMITTED
+    name: TournamentName = OMITTED
+    slug: TournamentSlug | None = None
+    description: str | None = None
+    starts_at: AwareDatetime = OMITTED
+    ends_at: AwareDatetime | None = None
+    is_internal: bool = OMITTED
+    registration_opens_on: date | None = None
+    registration_closes_on: date | None = None
+    is_registration_closed: bool = OMITTED
+    payment_due_at: AwareDatetime | None = None
+    location: TournamentLocation | None = None
+    schedule: str | None = None
+    equipment_requirements: str | None = None
+    refunds_allowed: StrictBool = OMITTED
+    pix_key: PixKey | None = None
 
 
 class StaffTournamentCreate(TournamentCreate):
@@ -187,9 +226,17 @@ class StaffTournamentList(BaseModel):
 
 
 class TagInput(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
-    name: str = Field(min_length=1, max_length=200)
-    eligibility_description: str = Field(min_length=1)
+    model_config = ConfigDict(extra="forbid")
+    name: TagName
+    eligibility_description: TagEligibility
+
+
+class TagUpdate(BaseModel):
+    """Fields to change. An omitted field keeps its stored value."""
+
+    model_config = ConfigDict(extra="forbid")
+    name: TagName = OMITTED
+    eligibility_description: TagEligibility = OMITTED
 
 
 class TagRead(TagInput):

@@ -273,7 +273,7 @@ def test_publication_freezes_phase_limit_and_control_and_video_preserves_row_ids
     discipline.rules.max_exchanges_per_match_by_phase = {}
     session.commit()
     started = ok(staff.start_match(match["id"], published["revision"]))
-    scored = ok(staff.save_result(
+    scored = ok(staff.record_result(
         match["id"],
         started["revision"],
         confirmed=True,
@@ -292,7 +292,7 @@ def test_publication_freezes_phase_limit_and_control_and_video_preserves_row_ids
 
     before = identities()
     assert all(before)
-    ok(staff.save_video(
+    ok(staff.update_video(
         match["id"],
         scored["revision"],
         video="https://youtu.be/test",
@@ -309,7 +309,7 @@ def test_staff_can_replace_absentees_but_cannot_overfill_a_roster(setup):
     path = base + "/brackets/longsword"
     staff = StaffClient(client, path, headers)
     revision = staff.add_athletes(2)
-    reduced = client.put(base, headers=headers, json=_event(competitor_capacity=1))
+    reduced = client.patch(base, headers=headers, json=_event(competitor_capacity=1))
     assert reduced.status_code == 409, reduced.text
     roster = staff.read_bracket()["state"]["participants"]
     absent = staff.update_competitor(roster[0]["id"], revision, active=False)
@@ -333,7 +333,7 @@ def test_unlimited_requires_staff_round_count_and_capacity_change_expires_previe
     revision = staff.add_athletes(4)
     missing = staff.generate_round(revision, pairing_seed="unlimited")
     assert missing.status_code == 409 and "unlimited" in missing.text
-    changed = client.put(base, headers=headers, json=_event(competitor_capacity=100))
+    changed = client.patch(base, headers=headers, json=_event(competitor_capacity=100))
     assert changed.status_code == 200, changed.text
     stale = staff.generate_round(revision, pairing_seed="unlimited")
     assert stale.status_code == 409 and "Refresh" in stale.text
@@ -365,7 +365,7 @@ def test_draft_tracks_arena_edits_until_publication(setup):
         assert assignment.number == pair["arena_number"]
     for judge in ("B", "C"):
         settings["arenas"][0]["judge_name"] = judge
-        updated = client.put(
+        updated = client.patch(
             base, headers=headers, json=_event(bracket_settings=settings)
         )
         assert updated.status_code == 200, updated.text
@@ -397,7 +397,7 @@ def test_club_preferences_are_opt_in_and_shared_while_match_rules_are_independen
     initial = client.get(base, headers=headers).json()["bracket_settings"]
     assert not initial["avoid_club_opponents"] and not initial["avoid_club_judges"]
     settings["avoid_club_opponents"] = True
-    updated = client.put(base, headers=headers, json=_event(bracket_settings=settings))
+    updated = client.patch(base, headers=headers, json=_event(bracket_settings=settings))
     assert updated.status_code == 200, updated.text
     assert [
         m["control_points"] for m in updated.json()["bracket_settings"]["disciplines"]

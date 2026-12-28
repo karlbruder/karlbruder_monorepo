@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-27
+**Last updated**: 2026-12-28
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -40,8 +40,9 @@ non-admins receive 403.
 - `GET /api/staff/tournaments` lists all tournaments with pagination.
 - `POST /api/staff/tournaments` creates a tournament with at least one discipline.
 - `GET /api/staff/tournaments/{tournament_id}` reads its configuration.
-- `PUT /api/staff/tournaments/{tournament_id}` replaces the configuration using
-  the create fields. The last staff save takes effect.
+- `PATCH /api/staff/tournaments/{tournament_id}` changes the fields it sends.
+  An omitted field keeps its stored value. A null `slug` derives a new one.
+  The last staff save takes effect.
 - `DELETE /api/staff/tournaments/{tournament_id}` returns 204 on success and
   409 if any registration exists, including a cancelled registration.
 
@@ -92,7 +93,7 @@ of its serial number.
 `POST /api/staff/tournaments` accepts optional `existing_product_ids` and
 `new_products` arrays. Each new product has `name`, `description`, and `amount`.
 Tournament creation, product creation, prices, and links share one transaction.
-Omitting both arrays creates a tournament without offerings. The tournament PUT
+Omitting both arrays creates a tournament without offerings. The tournament PATCH
 contract remains unchanged.
 
 `GET /api/staff/products` lists shared catalog products and their current BRL prices.
@@ -141,7 +142,7 @@ entry’s price with application refunds disabled. Received includes verified
 payments less refunds marked completed. Returns handled entirely outside the
 application do not change it.
 
-`PATCH /api/staff/tournaments/{id}/products/{offering_id}/capacity` changes
+`PATCH /api/staff/tournaments/{id}/products/{offering_id}` changes
 `consumes_capacity` only before the first purchase of that offering. A later
 change returns 409. New offerings default to true. Existing events need [manual discipline setup](../../../docs/runbooks/tournament-product-setup.md#existing-tournaments).
 
@@ -158,7 +159,8 @@ owner or an admin. Other callers receive 404. Owner responses omit the staff saf
 note and acceptance IP address.
 
 Owners and admins can replace editable personal, sporting, and emergency-contact
-details with `PUT .../registrations/{registration_number}`. A cancelled
+details with `PATCH .../registrations/{registration_number}`. An omitted field
+keeps its stored value. A cancelled
 registration is read-only for its owner. The update does not change ownership,
 status, purchased options, or acceptance evidence. Duplicate email and identity
 document checks still apply. Changing a birth date can make a parental consent
@@ -564,16 +566,16 @@ All paths start with `/api/staff/tournaments/{tournament_id}`. `B` is
 | `POST B/finish-qualification` | `confirm_early_finish` | Bracket |
 | `POST B/finals` | Arena selection, `resolved_ids` | Bracket |
 | `POST B/tie-breaks` | `phase` (`final_ties` or `tag_ties`), Arena selection | Bracket |
-| `PUT /tie-breaks/{tie_break_id}/placements` | `competitor_ids`, `confirm_resolution` | Bracket |
-| `PUT /rounds/{round_id}/pairings` | `pairs`, `bye`, `allow_rematches` | Bracket |
+| `POST /tie-breaks/{tie_break_id}/resolve` | `competitor_ids`, `confirm_resolution` | Bracket |
+| `POST /rounds/{round_id}/edit-pairings` | `pairs`, `bye`, `allow_rematches` | Bracket |
 | `POST /rounds/{round_id}/publish` | `publication_authorized` | Bracket |
 | `POST /rounds/{round_id}/close` | None | Bracket |
 | `POST B/publish-results` | `resolved_ids` | Bracket |
 | `POST B/phases/{phase}/invalidate` | None | Bracket |
 | `GET /matches/{match_id}` | No body | Match |
 | `POST /matches/{match_id}/start` | None | Match |
-| `PUT /matches/{match_id}/result` | `exchanges`, `outcome`, `confirmed`, `video`, `publication_authorized` | Match |
-| `PUT /matches/{match_id}/video` | `video`, `publication_authorized` | Match |
+| `POST /matches/{match_id}/record-result` | `exchanges`, `outcome`, `confirmed`, `video`, `publication_authorized` | Match |
+| `PATCH /matches/{match_id}` | `video`, `publication_authorized` | Match |
 | `POST /matches/{match_id}/reopen` | None | Match |
 | `POST /matches/{match_id}/restart` | None | Match |
 | `POST /matches/{match_id}/penalties` | Card for one athlete | Match |

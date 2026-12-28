@@ -30,7 +30,9 @@ export function saveErrorMessage(error: unknown, t: TFunction<"staffTournament">
   }
   if (error.status !== 422) return generic;
   if (error.detail === "Refunds require a cancellation policy") return t("publishCancellationPolicyBeforeRefunds");
-  if (Array.isArray(error.detail)) {
+  // Schema errors arrive as a list. A rule checked against stored values arrives as text.
+  const details: unknown[] = typeof error.detail === "string" ? [{ msg: error.detail }] : Array.isArray(error.detail) ? error.detail : [];
+  if (details.length) {
     const validationMessages: [string, StaffTournamentFieldLabelKey | "chooseSwissAndRoundRobin" | "onlyCleanScoring" | "selectControlPoints" | "endDateBeforeStart" | "registrationCloseBeforeOpen"][] = [
       ["unsupported_bracket_format", "chooseSwissAndRoundRobin"],
       ["unsupported_scoring_method", "onlyCleanScoring"],
@@ -38,14 +40,15 @@ export function saveErrorMessage(error: unknown, t: TFunction<"staffTournament">
       ["ends_at must not precede starts_at", "endDateBeforeStart"],
       ["registration_closes_on must not precede registration_opens_on", "registrationCloseBeforeOpen"],
     ];
-    for (const item of error.detail) {
+    for (const item of details) {
       if (!item || typeof item !== "object") continue;
       const type = "type" in item && typeof item.type === "string" ? item.type : "";
       const text = "msg" in item && typeof item.msg === "string" ? item.msg : "";
       const message = validationMessages.find(([detail]) => type === detail || text.includes(detail));
       if (message) return t(message[1]);
     }
-    const names = error.detail.flatMap((item: unknown) => {
+    if (typeof error.detail === "string") return generic;
+    const names = details.flatMap((item: unknown) => {
       if (!item || typeof item !== "object" || !("loc" in item) || !Array.isArray(item.loc)) return [];
       const location: unknown[] = item.loc;
       const field = staffTournamentAdministrativeFields.find(entry => entry.payloadKey === location[location.length - 1]);

@@ -47,7 +47,7 @@ def test_exchange_time_beyond_the_discipline_limit_is_kept(setup, phase):
     headers = _headers(key, role="admin")
     staff = StaffClient(client, path, headers)
     occurred = datetime(2027, 3, 1, 10, 9, tzinfo=UTC)
-    response = staff.save_result(
+    response = staff.record_result(
         match["id"],
         0,
         exchanges=[{"side": "a", "kind": "limbs", "occurred_at": occurred.isoformat()}],

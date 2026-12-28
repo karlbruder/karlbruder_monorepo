@@ -15,7 +15,7 @@ export class BracketRequestError extends Error {
 export const isPairingAuthorizationRequired = (error: unknown): boolean =>
   error instanceof BracketRequestError && error.code === "PAIRING_AUTHORIZATION_REQUIRED";
 
-export type Method = "POST" | "PUT" | "PATCH" | "DELETE";
+export type Method = "POST" | "PATCH" | "DELETE";
 
 export async function request<T>(
   path: string,

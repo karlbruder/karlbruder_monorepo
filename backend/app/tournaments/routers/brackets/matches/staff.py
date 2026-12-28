@@ -30,13 +30,13 @@ def start_match(tournament_id: int, match_id: int, payload: RevisionedWrite, ses
     return match_changes.start_match(session, tournament_id, match_id, payload, admin)
 
 
-@router.put(MATCH + "/result", response_model=None)
-def replace_match_result(tournament_id: int, match_id: int, payload: MatchResultWrite, session: DB, admin: Admin) -> MatchDetails:
+@router.post(MATCH + "/record-result", response_model=None)
+def record_match_result(tournament_id: int, match_id: int, payload: MatchResultWrite, session: DB, admin: Admin) -> MatchDetails:
     return match_changes.save_match_result(session, tournament_id, match_id, payload, admin)
 
 
-@router.put(MATCH + "/video", response_model=None)
-def replace_match_video(tournament_id: int, match_id: int, payload: MatchVideoWrite, session: DB, admin: Admin) -> MatchDetails:
+@router.patch(MATCH, response_model=None)
+def update_match_video(tournament_id: int, match_id: int, payload: MatchVideoWrite, session: DB, admin: Admin) -> MatchDetails:
     return match_changes.save_match_video(session, tournament_id, match_id, payload, admin)
 
 

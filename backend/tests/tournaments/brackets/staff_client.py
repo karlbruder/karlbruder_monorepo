@@ -79,9 +79,9 @@ class StaffClient:
     def generate_tie_breaks(self, revision, **fields):
         return self._send("POST", f"{self.path}/tie-breaks", revision, fields)
 
-    def replace_placements(self, tie_break_id, revision, **fields):
-        url = f"{self._tournament}/tie-breaks/{tie_break_id}/placements"
-        return self._send("PUT", url, revision, fields)
+    def resolve_tie_break(self, tie_break_id, revision, **fields):
+        url = f"{self._tournament}/tie-breaks/{tie_break_id}/resolve"
+        return self._send("POST", url, revision, fields)
 
     def publish_results(self, revision, **fields):
         return self._send("POST", f"{self.path}/publish-results", revision, fields)
@@ -89,8 +89,8 @@ class StaffClient:
     def invalidate_phase(self, phase, revision):
         return self._send("POST", f"{self.path}/phases/{phase}/invalidate", revision, {})
 
-    def replace_pairings(self, round_id, revision, **fields):
-        return self._send("PUT", f"{self._tournament}/rounds/{round_id}/pairings", revision, fields)
+    def edit_pairings(self, round_id, revision, **fields):
+        return self._send("POST", f"{self._tournament}/rounds/{round_id}/edit-pairings", revision, fields)
 
     def publish_round(self, round_id, revision, **fields):
         return self._send("POST", f"{self._tournament}/rounds/{round_id}/publish", revision, fields)
@@ -107,11 +107,11 @@ class StaffClient:
     def reopen_match(self, match_id, revision):
         return self._send("POST", f"{self._tournament}/matches/{match_id}/reopen", revision, {})
 
-    def save_result(self, match_id, revision, **fields):
-        return self._send("PUT", f"{self._tournament}/matches/{match_id}/result", revision, fields)
+    def record_result(self, match_id, revision, **fields):
+        return self._send("POST", f"{self._tournament}/matches/{match_id}/record-result", revision, fields)
 
-    def save_video(self, match_id, revision, **fields):
-        return self._send("PUT", f"{self._tournament}/matches/{match_id}/video", revision, fields)
+    def update_video(self, match_id, revision, **fields):
+        return self._send("PATCH", f"{self._tournament}/matches/{match_id}", revision, fields)
 
     def add_match_penalty(self, match_id, revision, **fields):
         url = f"{self._tournament}/matches/{match_id}/penalties"

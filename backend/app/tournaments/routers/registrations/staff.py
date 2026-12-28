@@ -102,8 +102,8 @@ def get_staff_registration_tags(
     return tournament_tags.read_or_replace_registration_tags(session, tournament_id, number, admin, staff=True)
 
 
-@router.put("/{tournament_id}/registrations/{number}/tags", response_model=list[TagRead])
-def set_staff_registration_tags(
+@router.patch("/{tournament_id}/registrations/{number}/tags", response_model=list[TagRead])
+def update_staff_registration_tags(
     tournament_id: int,
     number: str,
     payload: TagSelection,

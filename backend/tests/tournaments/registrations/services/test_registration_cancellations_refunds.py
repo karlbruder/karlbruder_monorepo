@@ -34,7 +34,7 @@ def _pending_refundable(setup, *, internal=False):
     client, key, _session, _storage = setup
     tournament_id = _create_event(client, key, internal=internal)
     _publish_policy(setup, tournament_id, "cancellation_policy", "cancellation.pdf")
-    saved = client.put(
+    saved = client.patch(
         f"/api/staff/tournaments/{tournament_id}",
         headers=_headers(key, role="admin"),
         json=_staff_update_payload(client, tournament_id, key, refunds_allowed=True),

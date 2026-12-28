@@ -36,6 +36,7 @@ from app.messaging.exceptions import (
 )
 from app.tournaments.brackets.exceptions import BracketError, PairingAuthorizationRequired
 from app.tournaments.exceptions import (
+    CombinedFieldRuleError,
     RegistrationConflictError,
     RegistrationDocumentInvalidError,
     RegistrationDocumentTooLargeError,
@@ -71,6 +72,7 @@ _ERROR_STATUS = {
     RegistrationResourceNotFoundError: 404,
     RegistrationConflictError: 409,
     RegistrationDocumentInvalidError: 422,
+    CombinedFieldRuleError: 422,
     RegistrationDocumentTooLargeError: 413,
     RegistrationDocumentTypeNotAllowedError: 415,
     ParentalConsentFormRequiredError: 422,

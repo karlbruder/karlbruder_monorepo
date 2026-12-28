@@ -12,7 +12,7 @@ export const fakeBracketActions = (): Fakes<BracketActions> => ({
   addCompetitor: fake(), addCompetitors: fake(), importRegistrations: fake(), setCompetitorActive: fake(),
   setRoundCount: fake(), finishQualification: fake(), generateRound: fake(), generateFinals: fake(),
   generateTieBreaks: fake(), resolveTieBreak: fake(), publishResults: fake(), invalidatePhase: fake(),
-  replacePairings: fake(), publishRound: fake(), closeRound: fake(),
+  editPairings: fake(), publishRound: fake(), closeRound: fake(),
 });
 
 export const fakeMatchActions = (): Fakes<MatchActions> => ({

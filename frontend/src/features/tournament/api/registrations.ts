@@ -44,7 +44,7 @@ export async function updateRegistrationDetails(
   details: Record<string, string | number | null>,
 ): Promise<void> {
   const response = await apiFetch(`/tournaments/${tournamentId}/registrations/${encodeURIComponent(number)}`, {
-    method: "PUT",
+    method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(details),
   }, { authentication: "required", expectedAccountId: userId });

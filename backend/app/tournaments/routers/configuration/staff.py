@@ -24,10 +24,11 @@ from app.tournaments.configuration.schemas.tournaments import (
     AdditionalDocumentPublish,
     AdditionalDocumentRead,
     TagInput,
+    TagUpdate,
     TagRead,
     StaffTournamentList,
     StaffTournamentRead,
-    TournamentCreate,
+    TournamentUpdate,
     StaffTournamentCreate,
     TournamentRead,
     additional_document_read,
@@ -80,10 +81,10 @@ def get_staff_tournament(
     )
 
 
-@router.put("/{tournament_id}", response_model=StaffTournamentRead)
+@router.patch("/{tournament_id}", response_model=StaffTournamentRead)
 def update_staff_tournament(
     tournament_id: int,
-    payload: TournamentCreate,
+    payload: TournamentUpdate,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
 ) -> StaffTournamentRead:
@@ -111,22 +112,20 @@ def create_tournament_tag(
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
 ) -> TournamentTag:
-    return tournament_tags.save_tournament_tag(
+    return tournament_tags.create_tournament_tag(
         session, tournament_id, admin, payload.name, payload.eligibility_description
     )
 
 
-@router.put("/{tournament_id}/tags/{tag_id}", response_model=TagRead)
+@router.patch("/{tournament_id}/tags/{tag_id}", response_model=TagRead)
 def update_tournament_tag(
     tournament_id: int,
     tag_id: int,
-    payload: TagInput,
+    payload: TagUpdate,
     admin: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(get_session)],
 ) -> TournamentTag:
-    return tournament_tags.save_tournament_tag(
-        session, tournament_id, admin, payload.name, payload.eligibility_description, tag_id
-    )
+    return tournament_tags.update_tournament_tag(session, tournament_id, tag_id, admin, payload)
 
 
 @router.delete("/{tournament_id}/tags/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)

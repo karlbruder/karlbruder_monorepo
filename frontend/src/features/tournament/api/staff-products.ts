@@ -25,7 +25,7 @@ export function addTournamentProducts(userId: string, tournamentId: string, sele
 }
 
 export function changeOfferingCapacity(userId: string, tournamentId: string, offeringId: number, consumesCapacity: boolean) {
-  return request(userId, `/staff/tournaments/${encodeURIComponent(tournamentId)}/products/${offeringId}/capacity`, { method: "PATCH", body: JSON.stringify({ consumes_capacity: consumesCapacity }) });
+  return request(userId, `/staff/tournaments/${encodeURIComponent(tournamentId)}/products/${offeringId}`, { method: "PATCH", body: JSON.stringify({ consumes_capacity: consumesCapacity }) });
 }
 
 export function validProductDraft(draft: ProductDraft): boolean {

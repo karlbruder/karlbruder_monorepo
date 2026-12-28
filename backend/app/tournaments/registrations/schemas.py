@@ -4,58 +4,78 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
 from app.tournaments.configuration.schemas.bracket_settings import DisciplineSlug
 from app.tournaments.configuration.schemas.tournaments import TagRead
+from app.tournaments.exceptions import CombinedFieldRuleError
+from app.tournaments.schemas import OMITTED
 from collections.abc import Sequence
 from typing import TypedDict
 from sqlalchemy import RowMapping
 from app.tournaments.configuration.models import TournamentTag
 
 
-class RegistrationDetails(BaseModel):
-    """Participant-editable registration information."""
+def require_visible_text(value: str) -> str:
+    value = value.strip()
+    if not value:
+        raise ValueError("Required text cannot be blank")
+    return value
+
+
+def require_hema_experience(description: str | None, started_year: int | None) -> None:
+    if not (description or "").strip() and started_year is None:
+        raise CombinedFieldRuleError("HEMA practice duration or start year is required")
+
+
+_VISIBLE = AfterValidator(require_visible_text)
+PersonName = Annotated[str, Field(min_length=1, max_length=200), _VISIBLE]
+SocialName = Annotated[str, Field(max_length=200)]
+IdentityDocumentType = Literal["cpf", "passport"]
+IdentityDocumentNumber = Annotated[str, Field(min_length=1, max_length=100), _VISIBLE]
+EmailAddress = Annotated[str, Field(min_length=1, max_length=320), _VISIBLE]
+PhoneNumber = Annotated[str, Field(min_length=1, max_length=40), _VISIBLE]
+PlaceName = Annotated[str, Field(min_length=1, max_length=150), _VISIBLE]
+RegionName = Annotated[str, Field(max_length=150)]
+ClubOrInstructorName = Annotated[str, Field(max_length=200)]
+HemaExperienceDescription = Annotated[str, Field(max_length=100)]
+HemaStartedYear = Annotated[int, Field(ge=1)]
+PreviousTournamentCount = Annotated[int, Field(ge=0)]
+HemaRatingsReference = Annotated[str, Field(max_length=300)]
+Handedness = Literal["right", "left", "ambidextrous"]
+
+
+class RegistrationUpdate(BaseModel):
+    """Participant fields to correct. An omitted field keeps its stored value.
+
+    The service checks the HEMA experience rule, which needs the stored values.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
-    full_name: str = Field(min_length=1, max_length=200)
-    social_name: str | None = Field(default=None, max_length=200)
-    birth_date: date
-    identity_document_type: Literal["cpf", "passport"]
-    identity_document_number: str = Field(min_length=1, max_length=100)
-    email: str = Field(min_length=1, max_length=320)
-    phone: str = Field(min_length=1, max_length=40)
-    city: str = Field(min_length=1, max_length=150)
-    state_or_province: str | None = Field(default=None, max_length=150)
-    country: str = Field(min_length=1, max_length=150)
-    club: str | None = Field(default=None, max_length=200)
-    instructor_name: str | None = Field(default=None, max_length=200)
-    hema_experience_description: str | None = Field(default=None, max_length=100)
-    hema_started_year: int | None = Field(default=None, ge=1)
-    previous_tournament_count: int = Field(ge=0)
-    hema_ratings_reference: str | None = Field(default=None, max_length=300)
-    handedness: Literal["right", "left", "ambidextrous"] | None = None
+    full_name: PersonName = OMITTED
+    social_name: SocialName | None = None
+    birth_date: date = OMITTED
+    identity_document_type: IdentityDocumentType = OMITTED
+    identity_document_number: IdentityDocumentNumber = OMITTED
+    email: EmailAddress = OMITTED
+    phone: PhoneNumber = OMITTED
+    city: PlaceName = OMITTED
+    state_or_province: RegionName | None = None
+    country: PlaceName = OMITTED
+    club: ClubOrInstructorName | None = None
+    instructor_name: ClubOrInstructorName | None = None
+    hema_experience_description: HemaExperienceDescription | None = None
+    hema_started_year: HemaStartedYear | None = None
+    previous_tournament_count: PreviousTournamentCount = OMITTED
+    hema_ratings_reference: HemaRatingsReference | None = None
+    handedness: Handedness | None = None
     category_or_eligibility_note: str | None = None
-    emergency_contact_name: str = Field(min_length=1, max_length=200)
-    emergency_contact_phone: str = Field(min_length=1, max_length=40)
-
-    @field_validator("full_name", "identity_document_number", "email", "phone", "city", "country", "emergency_contact_name", "emergency_contact_phone")
-    @classmethod
-    def require_visible_text(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("Required text cannot be blank")
-        return value
-
-    @model_validator(mode="after")
-    def require_hema_experience(self) -> "RegistrationDetails":
-        if not (self.hema_experience_description or "").strip() and self.hema_started_year is None:
-            raise ValueError("HEMA practice duration or start year is required")
-        return self
+    emergency_contact_name: PersonName = OMITTED
+    emergency_contact_phone: PhoneNumber = OMITTED
 
 
 class RegistrationCreate(BaseModel):
@@ -69,26 +89,26 @@ class RegistrationCreate(BaseModel):
     price_id: int = Field(gt=0)
     acceptance_token: str = Field(pattern=r"^[a-f0-9]{64}$")
     acceptance_language: Literal["pt", "en"]
-    full_name: str = Field(min_length=1, max_length=200)
-    social_name: str | None = Field(default=None, max_length=200)
+    full_name: PersonName
+    social_name: SocialName | None = None
     birth_date: date
-    identity_document_type: Literal["cpf", "passport"]
-    identity_document_number: str = Field(min_length=1, max_length=100)
-    email: str = Field(min_length=1, max_length=320)
-    phone: str = Field(min_length=1, max_length=40)
-    city: str = Field(min_length=1, max_length=150)
-    state_or_province: str | None = Field(default=None, max_length=150)
-    country: str = Field(min_length=1, max_length=150)
-    club: str | None = Field(default=None, max_length=200)
-    instructor_name: str | None = Field(default=None, max_length=200)
-    hema_experience_description: str | None = Field(default=None, max_length=100)
-    hema_started_year: int | None = Field(default=None, ge=1)
-    previous_tournament_count: int = Field(ge=0)
-    hema_ratings_reference: str | None = Field(default=None, max_length=300)
-    handedness: Literal["right", "left", "ambidextrous"] | None = None
+    identity_document_type: IdentityDocumentType
+    identity_document_number: IdentityDocumentNumber
+    email: EmailAddress
+    phone: PhoneNumber
+    city: PlaceName
+    state_or_province: RegionName | None = None
+    country: PlaceName
+    club: ClubOrInstructorName | None = None
+    instructor_name: ClubOrInstructorName | None = None
+    hema_experience_description: HemaExperienceDescription | None = None
+    hema_started_year: HemaStartedYear | None = None
+    previous_tournament_count: PreviousTournamentCount
+    hema_ratings_reference: HemaRatingsReference | None = None
+    handedness: Handedness | None = None
     category_or_eligibility_note: str | None = None
-    emergency_contact_name: str = Field(min_length=1, max_length=200)
-    emergency_contact_phone: str = Field(min_length=1, max_length=40)
+    emergency_contact_name: PersonName
+    emergency_contact_phone: PhoneNumber
     declares_truthful_information: StrictBool
     declares_has_required_equipment: StrictBool
     declares_physically_fit: StrictBool
@@ -100,23 +120,6 @@ class RegistrationCreate(BaseModel):
     parental_consent_form_original_file_name: str | None = Field(
         default=None, max_length=255
     )
-
-    @field_validator(
-        "full_name",
-        "identity_document_number",
-        "email",
-        "phone",
-        "city",
-        "country",
-        "emergency_contact_name",
-        "emergency_contact_phone",
-    )
-    @classmethod
-    def require_visible_text(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("Required text cannot be blank")
-        return value
 
     @field_validator(
         "declares_truthful_information",
@@ -134,12 +137,8 @@ class RegistrationCreate(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def require_hema_experience(self) -> "RegistrationCreate":
-        if (
-            not (self.hema_experience_description or "").strip()
-            and self.hema_started_year is None
-        ):
-            raise ValueError("HEMA practice duration or start year is required")
+    def validate_experience_and_consent_form(self) -> "RegistrationCreate":
+        require_hema_experience(self.hema_experience_description, self.hema_started_year)
         if (
             self.parental_consent_form_storage_key
             and not (self.parental_consent_form_original_file_name or "").strip()

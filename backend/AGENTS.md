@@ -242,15 +242,74 @@ Shared endpoints may return the caller's permitted projection.
 | Method | Use | Idempotent by method semantics |
 | --- | --- | --- |
 | GET | Read a resource or collection | Yes |
-| POST | Create a resource or execute a custom action | No guarantee |
-| PATCH | Update supplied fields | No guarantee |
-| PUT | Replace the complete representation | Yes |
+| POST | Create a resource or run a command | No guarantee |
+| PATCH | Update a resource | No guarantee |
 | DELETE | Remove a resource | Yes |
 
 GET has no request body or domain side effects. Logging and metrics are allowed.
-Prefer PATCH for partial updates. Idempotence concerns repeated effects, not
-identical responses. See [HTTP semantics](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2)
-and [PATCH semantics](https://www.rfc-editor.org/rfc/rfc5789.html#section-2).
+Idempotence concerns repeated effects, not identical responses. See
+[HTTP semantics](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2) and
+[PATCH semantics](https://www.rfc-editor.org/rfc/rfc5789.html#section-2).
+
+### Updates use PATCH
+
+Do not use PUT for API routes. Presigned S3 upload URLs are not API routes.
+
+PATCH goes on a resource URL only. Never on a field sub-path or a verb.
+
+- `PATCH /api/staff/tournaments/{tournament_id}` updates a tournament.
+- `PATCH /api/staff/tournaments/{tournament_id}/matches/{match_id}` updates a
+  match's video fields, not `.../matches/{match_id}/video`.
+- `PATCH .../registrations/{number}/tags` replaces the tag selection. The
+  selection is a resource with its own GET.
+
+A command with its own rules is a POST action. Its body keeps full-request
+semantics, so an omitted field takes its default. There is no merge.
+
+- `POST .../matches/{match_id}/record-result`
+- `POST .../rounds/{round_id}/edit-pairings`
+- `POST .../tie-breaks/{tie_break_id}/resolve`
+
+Partial update rules for an editable resource:
+
+- An omitted field keeps its stored value.
+- An explicit null clears a nullable field. On any other field it is a 422.
+- Unknown fields are rejected.
+- Rules about stored and supplied values together also hold.
+
+Declare a `<Resource>Update` schema that FastAPI validates like any body.
+
+- Share `Annotated` field types with the create schema, so limits are written
+  once and appear in OpenAPI.
+- Default a nullable field to `None`. Default any other field to `OMITTED` from
+  `app/tournaments/schemas.py`, so only an explicit null is rejected.
+- Put rules that need only the supplied value on the schema.
+- A rule that compares fields is a plain function. The create schema validator
+  and the update service both call it. It raises `CombinedFieldRuleError`, a 422.
+
+```python
+class TagUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: TagName = OMITTED
+    eligibility_description: TagEligibility = OMITTED
+```
+
+Follow FastAPI's
+[partial update pattern](https://fastapi.tiangolo.com/tutorial/body-updates/#partial-updates-recap).
+The service locks the row, assigns only the supplied fields, and commits. The
+FastAPI docs use `model_copy` for a dict store. Rows are assigned directly.
+
+```python
+changes = payload.model_dump(exclude_unset=True)
+for name, value in changes.items():
+    setattr(tag, name, value)
+session.commit()
+```
+
+Do not merge into a full model to validate it again.
+
+A body with one required value, such as `{"tag_ids": [...]}`, needs no update
+schema.
 
 Prefer resource operations over verbs such as `/createRegistration`. Model workflows
 as resources when clients need their identity, state, or history. Do not invent a

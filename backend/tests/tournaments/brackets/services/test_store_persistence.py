@@ -84,7 +84,7 @@ def test_pairing_edit_preserves_draw_order_and_unchanged_match_id_after_reload(s
     original_ids = {match["id"] for match in round_["matches"]}
     retained_id = round_["matches"][2]["id"]
     pairs[0][1], pairs[1][1] = pairs[1][1], pairs[0][1]
-    edited = staff.replace_pairings(
+    edited = staff.edit_pairings(
         staff.round_id(),
         generated.json()["revision"],
         pairs=pairs,
@@ -141,7 +141,7 @@ def test_early_finish_and_published_order_use_bracket_and_competitor_columns(set
     revision = published.json()["revision"]
     for match in published.json()["state"]["qualification"][0]["matches"]:
         started = ok(staff.start_match(match["id"], revision))
-        scored = staff.save_result(
+        scored = staff.record_result(
             match["id"],
             started["revision"],
             exchanges=[{"side": "a", "kind": "head"}],
