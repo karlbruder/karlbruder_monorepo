@@ -106,6 +106,7 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, draw
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" /><path d="M9 4v16" /><path d={sidebarExpanded ? "M16 9l-3 3 3 3" : "M13 9l3 3-3 3"} /></svg>
           </button>}
           <nav className="application-navigation-content" aria-label={t("mainNavigation")}>
+            <span className="application-navigation-heading">{t("mainNavigation")}</span>
             {navigation}
           </nav>
         </div>}
@@ -184,6 +185,7 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, draw
                   {photo ? <img src={photo} alt="" width="32" height="32" referrerPolicy="no-referrer" onError={() => setFailedPhoto(photo)} />
                     : account.initials || <HeaderIcon name="person" />}
                 </span>
+                <span className="sidebar-account-name">{account.name || accountLabel}</span>
               </button>
               <div className="preference-popover account-popover" id={`${prefix}-account`} hidden={open !== "account"}>
                 <div className="account-menu-identity">

@@ -1,6 +1,6 @@
 import { acceptanceEvidence } from "@/testing/acceptance-evidence";
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { AuthApiError, AuthRetryableFetchError, AuthWeakPasswordError } from '@supabase/supabase-js'
@@ -639,9 +639,9 @@ describe('Account password updates', () => {
     expect(avatar).toHaveAttribute('src', photo)
     expect(avatar).toHaveAttribute('referrerpolicy', 'no-referrer')
     fireEvent.error(avatar)
-    expect(menu).toHaveTextContent(/^AE$/)
+    expect(menu.querySelector('.account-avatar')).toHaveTextContent(/^AE$/)
     fireEvent.click(menu)
-    expect(screen.getByText('Ana Maria Exemplo', { exact: true })).toBeVisible()
+    expect(within(document.getElementById(menu.getAttribute('aria-controls')!)!).getByText('Ana Maria Exemplo', { exact: true })).toBeVisible()
     expect(screen.getByText('athlete@example.test')).toBeVisible()
 
     fireEvent.keyDown(menu, { key: 'Escape' })

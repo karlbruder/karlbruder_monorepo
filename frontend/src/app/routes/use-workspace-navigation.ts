@@ -28,12 +28,12 @@ export function useWorkspaceNavigation(userId: string | undefined, isAdmin: bool
     enabled: (publicTournament && mayLoadRegistration || staffTournament && isAdmin) && !compact,
   });
   const admin: WorkspaceDestination[] = [
-    { href: routes.staffTournaments, label: t("tournaments", { ns: "staffNavigation" }), current: location.pathname === routes.staffTournaments },
-    { href: routes.staffProducts, label: t("products", { ns: "staffNavigation" }), current: location.pathname.startsWith(routes.staffProducts) },
-    { href: routes.staffPaymentReviews, label: t("payments", { ns: "staffNavigation" }), current: location.pathname.startsWith(routes.staffPaymentReviews) },
-    { href: routes.staffUpgradeRequests, label: t("registrationChanges", { ns: "staffNavigation" }), current: location.pathname.startsWith(routes.staffUpgradeRequests) },
-    { href: routes.staffRefunds, label: t("refunds", { ns: "common" }), current: location.pathname.startsWith(routes.staffRefunds) },
-    { href: routes.staffUsers, label: t("userAccounts", { ns: "staffNavigation" }), current: location.pathname.startsWith(routes.staffUsers) },
+    { href: routes.staffTournaments, icon: "tournaments", label: t("tournaments", { ns: "staffNavigation" }), current: location.pathname === routes.staffTournaments },
+    { href: routes.staffProducts, icon: "products", label: t("products", { ns: "staffNavigation" }), current: location.pathname.startsWith(routes.staffProducts) },
+    { href: routes.staffPaymentReviews, icon: "payments", label: t("payments", { ns: "staffNavigation" }), current: location.pathname.startsWith(routes.staffPaymentReviews) },
+    { href: routes.staffUpgradeRequests, icon: "documents", label: t("registrationChanges", { ns: "staffNavigation" }), current: location.pathname.startsWith(routes.staffUpgradeRequests) },
+    { href: routes.staffRefunds, icon: "payments", label: t("refunds", { ns: "common" }), current: location.pathname.startsWith(routes.staffRefunds) },
+    { href: routes.staffUsers, icon: "athletes", label: t("userAccounts", { ns: "staffNavigation" }), current: location.pathname.startsWith(routes.staffUsers) },
   ];
   let workspace: WorkspaceNavigation | undefined;
   if (!compact && isAdmin && location.pathname.startsWith("/staff/")) {
@@ -46,11 +46,11 @@ export function useWorkspaceNavigation(userId: string | undefined, isAdmin: bool
         label: event.data?.name ?? t("tournament", { ns: "staffNavigation" }),
         context: t("tournamentAdministration"),
         destinations: [
-          { href: contextual(routes.staffTournamentHref(id)), label: t("settings"), current: path === routes.staffTournamentHref(id) },
-          { href: contextual(routes.staffTournamentAthletesHref(id)), label: t("athletes"), current: path.startsWith(routes.staffTournamentAthletesHref(id)) },
-          { href: contextual(routes.staffTournamentWaitlistHref(id)), label: t("waitlist"), current: path === routes.staffTournamentWaitlistHref(id) },
-          { href: contextual(routes.staffTournamentMessagingHref(id)), label: t("communication"), current: path === routes.staffTournamentMessagingHref(id) },
-          { href: contextual(routes.staffTournamentBracketHref(id)), label: t("matches"), current: path === routes.staffTournamentBracketHref(id) },
+          { href: contextual(routes.staffTournamentHref(id)), icon: "settings", label: t("settings"), current: path === routes.staffTournamentHref(id) },
+          { href: contextual(routes.staffTournamentAthletesHref(id)), icon: "athletes", label: t("athletes"), current: path.startsWith(routes.staffTournamentAthletesHref(id)) },
+          { href: contextual(routes.staffTournamentWaitlistHref(id)), icon: "waitlist", label: t("waitlist"), current: path === routes.staffTournamentWaitlistHref(id) },
+          { href: contextual(routes.staffTournamentMessagingHref(id)), icon: "communication", label: t("communication"), current: path === routes.staffTournamentMessagingHref(id) },
+          { href: contextual(routes.staffTournamentBracketHref(id)), icon: "matches", label: t("matches"), current: path === routes.staffTournamentBracketHref(id) },
         ],
         transitions: [
           { href: routes.staffTournaments, label: t("administrationMenu") },
@@ -79,12 +79,12 @@ export function useWorkspaceNavigation(userId: string | undefined, isAdmin: bool
       label: event.data?.name ?? t("tournament", { ns: "staffNavigation" }),
       context: t("tournamentContext"),
       destinations: [
-        { href: contextual(base), label: t("overview"), current: !registration && !currentView },
-        { href: contextual(routes.tournamentRegistrationHref(id)), label: t("registration"), current: registration },
+        { href: contextual(base), icon: "overview", label: t("overview"), current: !registration && !currentView },
+        { href: contextual(routes.tournamentRegistrationHref(id)), icon: "registrations", label: t("registration"), current: registration },
         ...(competitionOpen ? [
-          { href: makeView("qualification"), label: t("qualificationPhase", { ns: "bracket" }), current: !registration && view === "qualification" },
-          { href: makeView("finals"), label: t("finalPhase", { ns: "bracket" }), current: !registration && view === "finals" },
-          { href: makeView("results"), label: t("finalStandings", { ns: "bracket" }), current: !registration && view === "results" },
+          { href: makeView("qualification"), icon: "matches" as const, label: t("qualificationPhase", { ns: "bracket" }), current: !registration && view === "qualification" },
+          { href: makeView("finals"), icon: "matches" as const, label: t("finalPhase", { ns: "bracket" }), current: !registration && view === "finals" },
+          { href: makeView("results"), icon: "results" as const, label: t("finalStandings", { ns: "bracket" }), current: !registration && view === "results" },
         ] : []),
       ],
       transitions: [

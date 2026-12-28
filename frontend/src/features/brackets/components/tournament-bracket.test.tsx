@@ -26,12 +26,13 @@ it("shows released competition shortcuts with the selected discipline and staff 
   expect(screen.getByRole("link", { name: /Gerenciar/ })).toHaveAttribute("href", "/staff/tournaments/42/brackets?discipline=sabre");
 });
 
-it("keeps competition shortcuts and podium off the overview before release", () => {
+it("shows placeholders without competition shortcuts or results before release", () => {
   const tournament = { id: 42, name: "Monomachia", description: null, location: null, starts_at: "2030-01-01", disciplines: [] };
   render(<MemoryRouter><TournamentOverview t={tournament} viewerKey="guest" competitionOpen={false} canManage /></MemoryRouter>);
   expect(screen.queryByRole("link", { name: /Fase classificatória/ })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /Gerenciar/ })).not.toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: /Pódios/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: /Pódios/ })).toBeInTheDocument();
+  expect(screen.getByText(/As chaves e os resultados estarão disponíveis/)).toBeInTheDocument();
 });
 
 it("keeps the public results visible during a background refresh and displays new results", async () => {

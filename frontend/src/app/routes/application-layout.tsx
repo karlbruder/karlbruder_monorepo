@@ -8,6 +8,7 @@ import { routes } from "@/routes";
 import { useWorkspaceNavigation } from "@/app/routes/use-workspace-navigation";
 import { useState } from "react";
 import { useUnsavedFormGuard } from "@/hooks/use-unsaved-form-guard";
+import { HeaderIcon } from "@/components/header-icon";
 
 export function ApplicationLayout() {
   const { authReady, session, signOut, authError } = useAuthSession();
@@ -35,21 +36,21 @@ export function ApplicationLayout() {
         onSidebarToggle={() => setSidebarCollapsed(value => !value)}
         account={user ? { ...accountProfile(user), onSignOut: signOut } : undefined}
         drawerNavigation={<>
-          {user && <NavLink to={routes.home} end>{t("home")}</NavLink>}
-          {user && <NavLink to={routes.registrations}>{t("myRegistrations")}</NavLink>}
-          <NavLink to={routes.tournaments}>{t("tournaments")}</NavLink>
-          {authReady && !user && <NavLink to={routes.signIn}>{t("signIn")}</NavLink>}
+          {user && <NavLink to={routes.home} end><HeaderIcon name="home" />{t("home")}</NavLink>}
+          {user && <NavLink to={routes.registrations}><HeaderIcon name="registrations" />{t("myRegistrations")}</NavLink>}
+          <NavLink to={routes.tournaments}><HeaderIcon name="tournaments" />{t("tournaments")}</NavLink>
+          {authReady && !user && <NavLink to={routes.signIn}><HeaderIcon name="arrow" />{t("signIn")}</NavLink>}
         </>}
         navigation={<>
-          {user && <NavLink to={routes.home} end>{t("home")}</NavLink>}
-          {user && <NavLink to={routes.registrations}>{t("myRegistrations")}</NavLink>}
-          <NavLink to={routes.tournaments}>{t("tournaments")}</NavLink>
+          {user && <NavLink to={routes.home} end><HeaderIcon name="home" />{t("home")}</NavLink>}
+          {user && <NavLink to={routes.registrations}><HeaderIcon name="registrations" />{t("myRegistrations")}</NavLink>}
+          <NavLink to={routes.tournaments}><HeaderIcon name="tournaments" />{t("tournaments")}</NavLink>
           {isAdmin && (
             <NavLink to={routes.staffTournaments} className={location.pathname.startsWith("/staff/") ? "current-section" : undefined}>
-              {t("administration")}
+              <HeaderIcon name="administration" />{t("administration")}
             </NavLink>
           )}
-          {authReady && !user && <NavLink to={routes.signIn}>{t("signIn")}</NavLink>}
+          {authReady && !user && <NavLink to={routes.signIn}><HeaderIcon name="arrow" />{t("signIn")}</NavLink>}
         </>}
       />
       {signOutError && <p className="error-message shell-notice" role="alert">{t("signOutError")}</p>}

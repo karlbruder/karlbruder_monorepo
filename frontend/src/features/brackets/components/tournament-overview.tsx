@@ -98,7 +98,7 @@ export function TournamentOverview({
           {!account && <p className="bc-muted"><Link to={routes.signIn}>{tr("signIn")}</Link> {tr("signInForScheduleAndDocuments")}</p>}
           {!!account && !docs.length && !policy.isLoading && !additional.isLoading && !policy.isError && !additional.isError && <p className="bc-muted">{tr("noDocumentsPublished")}</p>}
         </section>
-        {competitionOpen && <section className="bc-panel bc-home-results">
+        <section className="bc-panel bc-home-results">
           <div className="bc-heading-group">
             <span className="bc-kicker">{tr("hallOfChampions")}</span>
             <h2>{tr("podiumsByDiscipline")}</h2>
@@ -128,11 +128,12 @@ export function TournamentOverview({
                   : tr("podiumPublicationNotice")}
             </p>
           )}
-        </section>}
+        </section>
       </div>
-      {competitionOpen && <aside className="bc-stack bc-home-actions" aria-label={tr("brackets")}>
+      <aside className="bc-stack bc-home-actions" aria-label={tr("brackets")}>
         <h2>{tr("brackets")}</h2>
-        {bracketAreas.filter(area => area.id !== "manage" || canManage).map(area => {
+        {!competitionOpen && <div className="bc-panel bc-competition-pending"><p>{tr("competitionNotYetOpen")}</p></div>}
+        {competitionOpen && bracketAreas.filter(area => area.id !== "manage" || canManage).map(area => {
           const params = new URLSearchParams();
           if (area.id !== "manage") params.set("view", area.id);
           if (discipline) params.set("discipline", discipline);
@@ -143,7 +144,7 @@ export function TournamentOverview({
             <span aria-hidden="true">→</span>
           </Link>;
         })}
-      </aside>}
+      </aside>
     </div>
   );
 }
