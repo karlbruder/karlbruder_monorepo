@@ -9,8 +9,8 @@ import { useLanguage } from "@/hooks/use-language";
 import { useStaffTournaments } from "@/features/tournament/hooks/use-staff-tournaments";
 import { TournamentCover } from "@/features/brackets/components/tournament-cover";
 import { listTournamentStatuses } from "@/features/brackets/utils/list-tournament-statuses";
-import { StaffListIcon } from "@/app/routes/tournament/staff-list-icon";
-import "@/app/routes/tournament/staff-tournament-list.css";
+import { StaffListIcon } from "@/app/routes/staff/staff-list-icon";
+import "@/app/routes/staff/staff-tournament-list.css";
 import { routes } from "@/routes";
 
 export function StaffTournamentListRoute() {

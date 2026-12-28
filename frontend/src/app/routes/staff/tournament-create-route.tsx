@@ -15,7 +15,7 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { captureSessionScope } from "@/lib/session-scope";
 import type { OfferingSelection } from "@/features/tournament/api/schemas";
 
-export default function BracketsCreateRoute() {
+export default function TournamentCreateRoute() {
   const { t } = useTranslation("bracket");
   const { t: tCommon } = useTranslation("common");
   const { t: tStaffNavigation } = useTranslation("staffNavigation");

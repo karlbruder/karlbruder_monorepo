@@ -50,6 +50,7 @@ Local state belongs with the component's job. Pass specific values and callbacks
 | `src/app/router.tsx` | URL-to-route mapping |
 | `src/routes.ts` | Application route inventory used by the router, route screens, features, and shared UI |
 | `src/app/routes/` | Screen composition, URL inputs, navigation, and route layouts |
+| `src/app/routes/staff/` | The same for staff screens. Screens for guests and athletes stay outside it |
 | `src/features/<name>/` | One product area, such as `auth` or `tournament` |
 | `src/components/` | Shared UI, without atoms/molecules/organisms categories |
 | `src/hooks/` | Shared hooks |

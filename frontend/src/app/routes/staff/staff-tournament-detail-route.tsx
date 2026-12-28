@@ -16,8 +16,8 @@ import { StaffTournamentDocuments } from "@/features/tournament/components/staff
 import { StaffTournamentCover } from "@/features/tournament/components/staff-tournament-cover";
 import { StaffTagConfiguration } from "@/features/tournament/components/staff-tag-configuration";
 import { addProductPrice, deactivateProduct, editProduct } from "@/features/products/api/staff-catalog";
-import { StaffListIcon } from "@/app/routes/tournament/staff-list-icon";
-import "@/app/routes/tournament/staff-tournament-list.css";
+import { StaffListIcon } from "@/app/routes/staff/staff-list-icon";
+import "@/app/routes/staff/staff-tournament-list.css";
 import { routes } from "@/routes";
 
 export function StaffTournamentDetailRoute() {

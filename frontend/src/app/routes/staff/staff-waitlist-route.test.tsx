@@ -3,8 +3,8 @@ import { i18n } from "@/lib/i18n";
 import { cleanup, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithQuery } from "@/testing/render-with-query";
-import { StaffLayout } from "@/app/routes/tournament/staff-layout";
-import { StaffWaitlistRoute } from "@/app/routes/tournament/staff-waitlist-route";
+import { StaffLayout } from "@/app/routes/staff/staff-layout";
+import { StaffWaitlistRoute } from "@/app/routes/staff/staff-waitlist-route";
 
 const list = vi.hoisted(() => vi.fn());
 vi.mock("@/features/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { access_token: "token", user: { id: "user", app_metadata: { karlbruder_role: "regular_user" } } } }) }));

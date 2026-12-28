@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithQuery } from "@/testing/render-with-query";
 import { getRegistrationSummary, listStaffRegistrations } from "@/features/tournament/api/staff-registrations";
-import { StaffAthletesRoute } from "@/app/routes/tournament/staff-athletes-route";
+import { StaffAthletesRoute } from "@/app/routes/staff/staff-athletes-route";
 
 vi.mock("@/features/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { access_token: "token", user: { id: "staff" } } }) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ language: "pt", locale: "pt-BR" }) }));

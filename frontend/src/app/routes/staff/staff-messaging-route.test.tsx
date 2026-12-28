@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { I18nextProvider } from "react-i18next";
 import { i18n } from "@/lib/i18n";
 import { renderWithQuery } from "@/testing/render-with-query";
-import { StaffMessagingRoute } from "@/app/routes/tournament/staff-messaging-route";
+import { StaffMessagingRoute } from "@/app/routes/staff/staff-messaging-route";
 
 const { loadRecipients, loadSender } = vi.hoisted(() => ({ loadRecipients: vi.fn(), loadSender: vi.fn() }));
 vi.mock("@/features/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { user: { id: "staff" } } }) }));
