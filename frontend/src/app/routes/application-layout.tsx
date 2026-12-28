@@ -5,7 +5,6 @@ import { accountProfile } from "@/features/auth/utils/account-profile";
 import { useLanguage } from "@/hooks/use-language";
 import { useTranslation } from "react-i18next";
 import { routes } from "@/routes";
-import { WorkspaceNavigationLinks } from "@/components/workspace-navigation";
 import { useWorkspaceNavigation } from "@/app/routes/use-workspace-navigation";
 import { useState } from "react";
 import { useUnsavedFormGuard } from "@/hooks/use-unsaved-form-guard";
@@ -23,7 +22,7 @@ export function ApplicationLayout() {
   const signOutError = authError === "unableToSignYouOut";
 
   return (
-    <div className="application-shell" lang={locale}>
+    <div className={`application-shell${workspace && !sidebarCollapsed ? " application-shell-sidebar" : ""}`} lang={locale}>
       <ApplicationHeader
         compact={compact}
         language={language}
@@ -55,7 +54,6 @@ export function ApplicationLayout() {
       />
       {signOutError && <p className="error-message shell-notice" role="alert">{t("signOutError")}</p>}
       <div className={`workspace-layout${workspace ? " workspace-layout-contextual" : ""}`}>
-        {workspace && <aside className="workspace-sidebar" id="workspace-sidebar" hidden={sidebarCollapsed}><nav aria-label={workspace.label}><WorkspaceNavigationLinks workspace={workspace} /></nav></aside>}
         <div className="workspace-content">
           {workspace && <p className="workspace-context">{workspace.label}{workspace.destinations.find(item => item.current) && <> / {workspace.destinations.find(item => item.current)?.label}</>}</p>}
           <Outlet />

@@ -47,7 +47,7 @@ Developers and agents must be able to build new forms, tournament cards, menus, 
 ### Navigation and shell components
 
 - **KBUI-013:** The public website header must support a **minimalist** composition: official logo on the left, navigation and theme control on the right at sufficiently wide viewports. Exact menu entries are owned by the public-site product/navigation specs.
-- **KBUI-014:** The application's regular desktop shell must support a **horizontal dark guild-branded header**, with global destinations on desktop. Contextual workspace navigation follows KBUI-043–049. Business workflows remain in the content area.
+- **KBUI-014:** The application uses a dark guild-branded shell with global destinations. Desktop contextual workspaces use the sidebar in KBUI-043. Other pages and the collapsed state retain the horizontal header. Business workflows remain in the content area.
 - **KBUI-015:** On narrow application viewports, primary navigation must collapse into an accessible **hamburger menu** rather than relying on multiple compressed horizontal links.
 - **KBUI-016:** Administration and tournament workspaces must use the contextual sidebar pattern in KBUI-043–049, while maintaining brand identity, shared controls and existing access boundaries.
 - **KBUI-017:** Navigation controls must announce their labels, current location and expanded/collapsed state where appropriate; mobile menus must be operable and dismissible via keyboard.
@@ -57,9 +57,9 @@ Developers and agents must be able to build new forms, tournament cards, menus, 
 
 Approved on 2026-12-27. See [implementation gaps](../../docs/implementation-gaps.md#contextual-sidebar-navigation) for the pending migration.
 
-- **KBUI-043:** Administration and tournament workspaces use one contextual sidebar on desktop, below the dark global header and beside the content. Keep the existing palette, typography, square geometry and theme behavior. The public tournament catalog stays a browsing page without a tournament-specific sidebar.
+- **KBUI-043:** Administration and tournament workspaces use one desktop sidebar beside the content. Place the guild brand and global destinations above the contextual navigation and appearance, language and account controls at the bottom. Identify tournament context by type and name. Keep the existing palette, typography, square geometry and theme behavior. The public tournament catalog stays a browsing page without a tournament-specific sidebar.
 - **KBUI-044:** The administration sidebar exposes the existing tournament catalog, products, payment reviews, registration changes, refunds and user accounts. Inside a staff tournament, replace that list with the selected tournament's configuration, athletes, waitlist, communication and match-management destinations. Show the tournament name and explicit paths to the administration menu, all tournaments and the public tournament page. Guild-wide queues remain clearly guild-wide unless an owning spec defines tournament filtering.
-- **KBUI-045:** Public tournament details and registration share a tournament context with overview, registration and the existing competition phases and results when available under the catalog and access rules. A staff-only action may open administration for the same tournament. Preserve sign-in return destinations. A menu entry never grants access or exposes competition before its authorized release.
+- **KBUI-045:** Public tournament details and registration share a tournament context with overview, registration and the existing competition phases and results when available under the catalog and access rules. When competition is available, the overview also offers shortcuts to its sections and a staff-only management shortcut. A staff-only action may open administration for the same tournament. Preserve sign-in return destinations. A menu entry never grants access or exposes competition before its authorized release.
 - **KBUI-046:** On narrow viewports, use one modal drawer sliding in from the left, opened by one accessible hamburger control in the header. This drawer replaces both global and contextual navigation. Its main-menu view contains the existing application destinations with expandable administration sections for staff. Its tournament view contains the current tournament's sections and an explicit Main menu action. Keep a clear path to all tournaments. Keep account, appearance and language controls separate from navigation.
 - **KBUI-047:** Use shared sidebar items, active indicators, context labels, breadcrumbs and drawer behavior for staff and public workspaces. Route layouts provide destinations and visibility. Indicate the current destination with text weight and a surface or boundary treatment, plus programmatic current-page state. Preserve keyboard focus and the no-underline policy for navigation. Use tabs only for closely related views inside a section. Keep discipline selection a labeled selector rather than another navigation level. Desktop breadcrumbs and mobile context labels must identify the tournament and current section.
 - **KBUI-048:** The drawer has an accessible name, expanded state, a visible close control and a scrollable destination list. Move focus inside on opening, contain focus while modal and make background content inert. Escape, the platform back action and a backdrop tap dismiss it. Restore focus to the trigger on dismissal. After destination selection, close the drawer and move focus to the destination heading. Opening or closing navigation must not reset form values. Preserve a usable layout with long translated labels, large text, short screens and reduced motion.
@@ -67,7 +67,7 @@ Approved on 2026-12-27. See [implementation gaps](../../docs/implementation-gaps
 
   Public competition URLs may include a `round` query parameter alongside `view` and `discipline` to restore the selected round after a reload or match visit. Catalog filters and pagination are retained for the current browser session. Public and staff catalogs retain their state separately.
 
-- **KBUI-050:** On desktop, provide a labeled control in the global header to hide and restore the contextual sidebar. Keep its expanded state available to assistive technology. On mobile, show a visible menu label beside the drawer icon and keep the control large enough for touch.
+- **KBUI-050:** On desktop, provide a labeled control to hide the sidebar and restore it from the header. Keep its expanded state available to assistive technology. On mobile, show a visible menu label beside the drawer icon and keep the control large enough for touch.
 
 ### Surfaces, cards and information density
 
@@ -116,7 +116,7 @@ Approved on 2026-12-27. See [implementation gaps](../../docs/implementation-gaps
 | Context | Default presentation | Supported exceptions |
 | --- | --- | --- |
 | Public site navigation | Minimal logo-left/navigation-right header | Collapsed mobile navigation; theme control |
-| Application navigation | Dark global header with one contextual workspace sidebar | One contextual modal drawer on narrow screens, focused match workspace |
+| Application navigation | Branded sidebar with global and contextual navigation, or a collapsed horizontal header | One contextual modal drawer on narrow screens, focused match workspace |
 | Form page | Constrained content width, flat panels, persistent labels | Wider forms only when structurally justified |
 | Administrative table | Readable compact rows and access to available width | Inner scroll or responsive row view where necessary |
 | Tournament card | Flat or subtly elevated card with event artwork | Event-specific accent/mark; standard KB actions |

@@ -5,7 +5,7 @@ import { useQuery, useQueries } from "@tanstack/react-query";
 import { getBracket } from "@/features/brackets/api/bracket";
 import { getPolicyDocuments, getAdditionalDocuments, getDocumentBlob } from "@/features/brackets/api/documents";
 import type { Overview, TournamentDocument } from "@/features/brackets/api/schemas";
-import { disciplineLabels } from "@/features/brackets/utils/bracket-view";
+import { bracketAreas, disciplineLabels } from "@/features/brackets/utils/bracket-view";
 import { PUBLIC_BRACKET_REFRESH_INTERVAL_MS } from "@/features/brackets/hooks/use-bracket";
 import { useOpenFetchedBlob } from "@/hooks/use-open-fetched-blob";
 import { routes } from "@/routes";
@@ -39,12 +39,16 @@ export function TournamentOverview({
   account,
   viewerKey,
   competitionOpen = true,
+  canManage = false,
+  discipline,
   renderCover,
 }: {
   t: Overview;
   account?: string;
   viewerKey: string;
   competitionOpen?: boolean;
+  canManage?: boolean;
+  discipline?: string;
   renderCover?: (tournament: Overview) => ReactNode;
 }) {
   const { t: tr } = useTranslation("bracket");
@@ -126,6 +130,20 @@ export function TournamentOverview({
           )}
         </section>}
       </div>
+      {competitionOpen && <aside className="bc-stack bc-home-actions" aria-label={tr("brackets")}>
+        <h2>{tr("brackets")}</h2>
+        {bracketAreas.filter(area => area.id !== "manage" || canManage).map(area => {
+          const params = new URLSearchParams();
+          if (area.id !== "manage") params.set("view", area.id);
+          if (discipline) params.set("discipline", discipline);
+          const base = area.id === "manage" ? routes.staffTournamentBracketHref(t.id) : routes.tournamentHref(t.id);
+          return <Link className={`bc-area bc-area-${area.id}`} key={area.id} to={`${base}${params.size ? `?${params}` : ""}`}>
+            <span className="bc-area-symbol" aria-hidden="true">{area.symbol}</span>
+            <span><strong>{tr(area.title)}</strong><small>{tr(area.description)}</small></span>
+            <span aria-hidden="true">→</span>
+          </Link>;
+        })}
+      </aside>}
     </div>
   );
 }

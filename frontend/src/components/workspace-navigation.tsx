@@ -4,13 +4,14 @@ export type WorkspaceDestination = { href: string; label: string; current?: bool
 
 export type WorkspaceNavigation = {
   label: string;
+  context?: string;
   destinations: WorkspaceDestination[];
   transitions: WorkspaceDestination[];
 };
 
 export function WorkspaceNavigationLinks({ workspace, showLabel = true }: { workspace: WorkspaceNavigation; showLabel?: boolean }) {
   return <>
-    {showLabel && <p className="workspace-navigation-label">{workspace.label}</p>}
+    {showLabel && <div className="workspace-navigation-label">{workspace.context && <span>{workspace.context}</span>}<strong>{workspace.label}</strong></div>}
     <div className="workspace-navigation-list">
       {workspace.destinations.map(item => <Link key={item.href} to={item.href} aria-current={item.current ? "page" : undefined}>{item.label}</Link>)}
     </div>

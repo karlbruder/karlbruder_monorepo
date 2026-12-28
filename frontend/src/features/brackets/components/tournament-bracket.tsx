@@ -185,6 +185,7 @@ function TournamentBracketOverview({
   viewerKey,
   renderCover,
   competitionOpen = true,
+  canManage = false,
 }: {
   id: number;
   account?: string;
@@ -226,6 +227,8 @@ function TournamentBracketOverview({
           account={account}
           viewerKey={viewerKey}
           competitionOpen={competitionOpen}
+          canManage={canManage}
+          discipline={current}
           renderCover={renderCover}
         />
       ) : (
@@ -253,7 +256,7 @@ function TournamentBracketOverview({
   );
 }
 
-export function TournamentBracket(props: { id: number; account?: string; viewerKey: string; competitionOpen?: boolean; matchId?: number; renderCover?: (tournament: Overview) => ReactNode }) {
+export function TournamentBracket(props: { id: number; account?: string; viewerKey: string; competitionOpen?: boolean; canManage?: boolean; matchId?: number; renderCover?: (tournament: Overview) => ReactNode }) {
   if (props.matchId === undefined) return <TournamentBracketOverview {...props} />;
   return <main className="bc-page bc-match-screen">
     <TournamentMatch id={props.id} matchId={props.matchId} viewerKey={props.viewerKey} />

@@ -8,6 +8,7 @@ import type { Bracket } from "@/features/brackets/api/schemas";
 import { TournamentBracket } from "@/features/brackets/components/tournament-bracket";
 import { BracketRanking } from "@/features/brackets/components/bracket-ranking";
 import { LanguageProvider } from "@/components/language-provider";
+import { TournamentOverview } from "@/features/brackets/components/tournament-overview";
 
 const render = (ui: ReactElement) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -17,6 +18,21 @@ const render = (ui: ReactElement) => {
 };
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+it("shows released competition shortcuts with the selected discipline and staff management", () => {
+  const tournament = { id: 42, name: "Monomachia", description: null, location: null, starts_at: "2020-01-01", disciplines: [] };
+  render(<MemoryRouter><TournamentOverview t={tournament} viewerKey="staff" competitionOpen canManage discipline="sabre" /></MemoryRouter>);
+  expect(screen.getByRole("link", { name: /Fase classificatória/ })).toHaveAttribute("href", "/tournaments/42?view=qualification&discipline=sabre");
+  expect(screen.getByRole("link", { name: /Gerenciar/ })).toHaveAttribute("href", "/staff/tournaments/42/brackets?discipline=sabre");
+});
+
+it("keeps competition shortcuts and podium off the overview before release", () => {
+  const tournament = { id: 42, name: "Monomachia", description: null, location: null, starts_at: "2030-01-01", disciplines: [] };
+  render(<MemoryRouter><TournamentOverview t={tournament} viewerKey="guest" competitionOpen={false} canManage /></MemoryRouter>);
+  expect(screen.queryByRole("link", { name: /Fase classificatória/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Gerenciar/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: /Pódios/ })).not.toBeInTheDocument();
+});
 
 it("keeps the public results visible during a background refresh and displays new results", async () => {
   const data = {

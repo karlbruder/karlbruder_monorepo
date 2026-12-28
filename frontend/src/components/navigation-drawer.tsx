@@ -95,7 +95,7 @@ export function NavigationDrawer({ navigation, workspace, administration, tourna
       dismiss();
     }} data-route-key={routeKey}>
       <div className="navigation-drawer-inner">
-        <div className="navigation-drawer-heading"><strong>{context === "workspace" && workspace ? workspace.label : t("mainMenu")}</strong><button className="navigation-drawer-close" type="button" autoFocus onClick={dismiss} aria-label={t("closeMenu")}><span aria-hidden="true">×</span></button></div>
+        <div className="navigation-drawer-heading"><div>{context === "workspace" && workspace?.context && <span className="navigation-drawer-kicker">{workspace.context}</span>}<strong>{context === "workspace" && workspace ? workspace.label : t("mainMenu")}</strong></div><button className="navigation-drawer-close" type="button" autoFocus onClick={dismiss} aria-label={t("closeMenu")}><span aria-hidden="true">×</span></button></div>
         {context === "workspace" && workspace ? <>
           <button className="navigation-drawer-context" type="button" onClick={() => setContext("main")}>← {t("mainMenu")}</button>
           <nav aria-label={workspace.label}><WorkspaceNavigationLinks workspace={workspace} showLabel={false} /></nav>

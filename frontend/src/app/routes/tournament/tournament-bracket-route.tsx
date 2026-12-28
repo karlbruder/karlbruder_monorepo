@@ -34,6 +34,7 @@ export default function TournamentBracketRoute() {
           account={session?.user.id}
           viewerKey={viewerKey}
           competitionOpen={competitionOpen}
+          canManage={role === "admin"}
           renderCover={tournament => <TournamentCover id={tournament.id} name={tournament.name} startsAt={tournament.starts_at} viewerKey={viewerKey} overview />}
         />
       ) : (

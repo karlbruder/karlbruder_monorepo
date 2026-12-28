@@ -44,6 +44,7 @@ export function useWorkspaceNavigation(userId: string | undefined, isAdmin: bool
       const contextual = (href: string) => `${href}${discipline ? `?${new URLSearchParams({ discipline })}` : ""}`;
       workspace = {
         label: event.data?.name ?? t("tournament", { ns: "staffNavigation" }),
+        context: t("tournamentAdministration"),
         destinations: [
           { href: contextual(routes.staffTournamentHref(id)), label: t("settings"), current: path === routes.staffTournamentHref(id) },
           { href: contextual(routes.staffTournamentAthletesHref(id)), label: t("athletes"), current: path.startsWith(routes.staffTournamentAthletesHref(id)) },
@@ -76,6 +77,7 @@ export function useWorkspaceNavigation(userId: string | undefined, isAdmin: bool
     const currentView = competitionOpen ? view : null;
     workspace = {
       label: event.data?.name ?? t("tournament", { ns: "staffNavigation" }),
+      context: t("tournamentContext"),
       destinations: [
         { href: contextual(base), label: t("overview"), current: !registration && !currentView },
         { href: contextual(routes.tournamentRegistrationHref(id)), label: t("registration"), current: registration },

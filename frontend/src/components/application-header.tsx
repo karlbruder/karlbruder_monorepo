@@ -6,6 +6,7 @@ import { NavLink } from "react-router-dom";
 import { HeaderIcon } from "@/components/header-icon";
 import { NavigationDrawer } from "@/components/navigation-drawer";
 import type { WorkspaceDestination, WorkspaceNavigation } from "@/components/workspace-navigation";
+import { WorkspaceNavigationLinks } from "@/components/workspace-navigation";
 import { useAppearance } from "@/hooks/use-appearance";
 import { confirmUnsavedNavigation } from "@/hooks/use-unsaved-form-guard";
 import type { Appearance } from "@/hooks/use-appearance";
@@ -108,6 +109,7 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, draw
             {navigation}
           </nav>
         </div>}
+        {workspace && <aside className="workspace-sidebar" id="workspace-sidebar" hidden={!sidebarExpanded}><nav aria-label={workspace.context ? `${workspace.context}: ${workspace.label}` : workspace.label}><WorkspaceNavigationLinks workspace={workspace} /></nav></aside>}
         <details className="application-utilities" open={compact ? undefined : true} onKeyDown={event => {
           if (compact && event.key === "Escape" && !open) {
             event.currentTarget.open = false;
