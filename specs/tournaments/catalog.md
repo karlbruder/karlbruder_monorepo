@@ -1,13 +1,15 @@
 # Tournament catalog
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-28
+**Last updated**: 2026-12-29
 
 ## Goal
 
 Visitors and participants need to find an event, understand its conditions and know when to register. Staff maintain the event information and shared products that applicants rely on.
 
 ## Rules
+
+- **CAT-018:** The signed-in home highlights the earliest visible tournament whose scheduled end has not passed, including an event already in progress. If its end is absent, use its start. Show any of the viewer's registrations for that tournament with their statuses and links. Show other registrations only when present. Show other visible tournaments only when present, excluding the highlighted tournament. Keep registration details and tournament visibility governed by their existing rules. Show loading, retry and empty states without claiming unavailable data is empty.
 
 - **CAT-001:** List visible tournaments in pages. Public and staff catalogs share display-name search, existing status filters and an inclusive start-date range. Search ignores case and accents and includes the displayed edition year. Combine active filters across every accessible tournament before showing pages of 20 results. Reset to page one when a filter changes or is cleared. Show the filtered result count. Date bounds use the same UTC−03:00 calendar dates as catalog metadata. Status filtering uses the existing displayed statuses without redefining them. Each tournament has a stable identity and a unique slug. If staff omit the slug, derive it from the name and start year. Keep details, registration and results specific to the selected tournament.
 - **CAT-002:** Staff configure the event name, description, dates, location, schedule, registration window, payment deadline, discipline capacities, rules, equipment requirements and cancellation policy. Creation requires at least one discipline. Staff may accept the default sporting settings. Show bracket formats, scoring and arenas once a discipline is selected.

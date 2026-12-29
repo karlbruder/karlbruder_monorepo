@@ -64,7 +64,7 @@ Group the settings into independently collapsible sections. Collapsing a section
 
 ## Staff payment-review screens
 
-Staff can open the review queue from home, page through pending proofs across tournaments and search by exact registration number. Exclude private contact details, identity documents and safety notes from the queue.
+Staff can open the review queue from administration navigation, page through pending proofs across tournaments and search by exact registration number. Exclude private contact details, identity documents and safety notes from the queue.
 
 Include the latest undecided initial proof and each undecided additional proof, even when the registration was subsequently cancelled. Open the selected proof with its history, prior decisions, agreed price, deadline, capacity, relevant eligibility requirements and guardian form when applicable. Allow staff to reopen decided records and retry document access without changing participation.
 

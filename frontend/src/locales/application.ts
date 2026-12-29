@@ -2,6 +2,14 @@ export const applicationTranslations = {
   pt: {
     home: {
       personalArea: "Área pessoal",
+      nextCompetition: "Próxima competição",
+      loadingTournaments: "Carregando torneios...",
+      couldNotLoadTournaments: "Não foi possível carregar os torneios.",
+      noUpcomingCompetition: "Nenhuma competição futura disponível.",
+      exploreTournaments: "Explorar torneios",
+      viewTournament: "Ver torneio",
+      viewAllTournaments: "Ver todos os torneios",
+      viewAllRegistrations: "Ver todas as inscrições",
       greeting: "Olá, {{name}}.",
       welcome: "Boas-vindas.",
       yourTournament: "Seu torneio",
@@ -185,6 +193,14 @@ export const applicationTranslations = {
   en: {
     home: {
       personalArea: "Personal area",
+      nextCompetition: "Next competition",
+      loadingTournaments: "Loading tournaments...",
+      couldNotLoadTournaments: "Could not load tournaments.",
+      noUpcomingCompetition: "No upcoming competitions available.",
+      exploreTournaments: "Explore tournaments",
+      viewTournament: "View tournament",
+      viewAllTournaments: "View all tournaments",
+      viewAllRegistrations: "View all registrations",
       greeting: "Hello, {{name}}.",
       welcome: "Welcome.",
       yourTournament: "Your tournament",

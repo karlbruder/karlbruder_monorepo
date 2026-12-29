@@ -135,15 +135,15 @@ describe('Public tournament routes', () => {
     expect(screen.queryByText('Torneio inválido.')).not.toBeInTheDocument()
   })
 
-  it('opens Monomachia registration from the signed-in home shortcut', async () => {
+  it('opens the next tournament from the signed-in home page', async () => {
     vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null })
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => ({
       ok: true,
-      json: async () => ({ items: [{ ...tournament, id: 1, name: 'Monomachia 2027', starts_at: '2027-01-16T03:00:00Z' }], total: 1 }),
-    }))
+      json: async () => String(url).includes('/tournaments/registrations') ? [] : ({ items: [{ ...tournament, id: 1, name: 'Monomachia', starts_at: '2099-01-16T03:00:00Z', ends_at: null }], total: 1 }),
+    })))
     render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
 
-    expect(await screen.findByRole('link', { name: /Inscrição Monomachia/ })).toHaveAttribute('href', '/tournaments/1/registration')
+    expect(await screen.findByRole('link', { name: /Ver torneio/ })).toHaveAttribute('href', '/tournaments/1')
   })
 
   it('sends the old registration entry to the tournament list', async () => {
