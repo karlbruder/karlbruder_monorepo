@@ -614,9 +614,10 @@ describe('Account password updates', () => {
     const account = await screen.findByRole('button', { name: /Minha conta/ })
     fireEvent.click(account)
     const menu = within(document.getElementById(account.getAttribute('aria-controls')!)!)
-    fireEvent.change(menu.getByLabelText('Aparência'), { target: { value: 'dark' } })
+    fireEvent.click(menu.getByRole('button', { name: 'Escuro' }))
     expect(window.localStorage.getItem('karlbruder.appearance')).toBe('dark')
-    fireEvent.change(menu.getByLabelText('Idioma'), { target: { value: 'en' } })
+    expect(menu.getByRole('button', { name: 'Escuro' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(menu.getByRole('button', { name: 'English' }))
     expect(window.localStorage.getItem('registrationLanguage')).toBe('en')
   })
   beforeEach(() => {

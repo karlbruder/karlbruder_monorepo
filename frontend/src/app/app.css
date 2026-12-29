@@ -374,9 +374,12 @@
   .application-shell-sidebar .sidebar-account-name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-shell); }
   .application-shell-sidebar .application-tools:has(.application-account) > [data-panel="appearance"],
   .application-shell-sidebar .application-tools:has(.application-account) > [data-panel="language"] { display: none; }
-  .application-shell-sidebar .account-preferences { display: grid; gap: .7rem; padding: .75rem .6rem; border-bottom: 1px solid #666e67; }
-  .application-shell-sidebar .account-preferences label { display: grid; gap: .3rem; color: var(--shell-muted); font-size: var(--text-sm); font-weight: 600; }
-  .application-shell-sidebar .account-preferences select { width: 100%; min-height: 38px; padding: .35rem .5rem; border: 1px solid #777b80; background: #303034; color: var(--on-shell); font: inherit; }
+  .application-shell-sidebar .account-preferences { display: grid; gap: .25rem; padding: .5rem .35rem; border-bottom: 1px solid #666e67; }
+  .application-shell-sidebar .account-preference-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: var(--shell-muted); font-size: var(--text-sm); font-weight: 600; }
+  .application-shell-sidebar .account-preference-buttons { display: flex; align-items: center; }
+  .application-shell-sidebar .account-preference-buttons button { display: grid; place-items: center; min-width: 40px; min-height: 40px; padding: 0 .45rem; border-color: transparent; color: var(--shell-muted); font-size: var(--text-xs); }
+  .application-shell-sidebar .account-preference-buttons button:hover { background: #343438; color: var(--on-shell); }
+  .application-shell-sidebar .account-preference-buttons button[aria-pressed="true"] { background: #393033; color: var(--clay); box-shadow: inset 0 -2px var(--clay); }
   .application-shell-sidebar .account-popover { max-height: min(36rem, calc(100dvh - 6rem)); overflow-y: auto; }
   .application-shell-sidebar .preference-popover { inset-block-start: auto; inset-block-end: calc(100% + 8px); inset-inline-start: 0; inset-inline-end: auto; }
   .application-shell-sidebar.sidebar-collapsed { grid-template-columns: 4.5rem minmax(0, 1fr); }

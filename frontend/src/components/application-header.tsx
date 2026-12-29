@@ -193,8 +193,12 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, draw
                   {account.email && <small>{account.email}</small>}
                 </div>
                 {!compact && <div className="account-preferences">
-                  <label><span>{appearanceLabel}</span><select value={appearance} onChange={event => changeAppearance(event.target.value as Appearance)}>{appearances.map(option => <option key={option} value={option}>{t(option)}</option>)}</select></label>
-                  <label><span>{languageLabel}</span><select value={language} onChange={event => onLanguageChange(event.target.value as AppLanguage)}>{languages.map(option => <option key={option.value} value={option.value} lang={option.lang}>{option.name}</option>)}</select></label>
+                  <div className="account-preference-row"><span>{appearanceLabel}</span><div className="account-preference-buttons" role="group" aria-label={appearanceLabel}>
+                    {appearances.map(option => <button key={option} type="button" aria-label={t(option)} title={t(option)} aria-pressed={appearance === option} onClick={() => changeAppearance(option)}><HeaderIcon name={option} /></button>)}
+                  </div></div>
+                  <div className="account-preference-row"><span>{languageLabel}</span><div className="account-preference-buttons" role="group" aria-label={languageLabel}>
+                    {languages.map(option => <button key={option.value} type="button" aria-label={option.name} title={option.name} lang={option.lang} aria-pressed={language === option.value} onClick={() => onLanguageChange(option.value)}>{option.value.toUpperCase()}</button>)}
+                  </div></div>
                 </div>}
                 <NavLink className="account-action" to={routes.password} onClick={() => setPanel(null)}>
                   <HeaderIcon name="password" />
