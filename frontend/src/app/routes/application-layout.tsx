@@ -36,21 +36,21 @@ export function ApplicationLayout() {
         onSidebarToggle={() => setSidebarCollapsed(value => !value)}
         account={user ? { ...accountProfile(user), onSignOut: signOut } : undefined}
         drawerNavigation={<>
-          {user && <NavLink to={routes.home} end><HeaderIcon name="home" />{t("home")}</NavLink>}
-          {user && <NavLink to={routes.registrations}><HeaderIcon name="registrations" />{t("myRegistrations")}</NavLink>}
-          <NavLink to={routes.tournaments}><HeaderIcon name="tournaments" />{t("tournaments")}</NavLink>
+          {user && <NavLink to={routes.home} end title={t("home")} aria-label={t("home")}><HeaderIcon name="home" /><span>{t("home")}</span></NavLink>}
+          {user && <NavLink to={routes.registrations} title={t("myRegistrations")} aria-label={t("myRegistrations")}><HeaderIcon name="registrations" /><span>{t("myRegistrations")}</span></NavLink>}
+          <NavLink to={routes.tournaments} title={t("tournaments")} aria-label={t("tournaments")}><HeaderIcon name="tournaments" /><span>{t("tournaments")}</span></NavLink>
           {authReady && !user && <NavLink to={routes.signIn}><HeaderIcon name="arrow" />{t("signIn")}</NavLink>}
         </>}
         navigation={<>
-          {user && <NavLink to={routes.home} end><HeaderIcon name="home" />{t("home")}</NavLink>}
-          {user && <NavLink to={routes.registrations}><HeaderIcon name="registrations" />{t("myRegistrations")}</NavLink>}
-          <NavLink to={routes.tournaments}><HeaderIcon name="tournaments" />{t("tournaments")}</NavLink>
+          {user && <NavLink to={routes.home} end title={t("home")} aria-label={t("home")}><HeaderIcon name="home" /><span>{t("home")}</span></NavLink>}
+          {user && <NavLink to={routes.registrations} title={t("myRegistrations")} aria-label={t("myRegistrations")}><HeaderIcon name="registrations" /><span>{t("myRegistrations")}</span></NavLink>}
+          <NavLink to={routes.tournaments} title={t("tournaments")} aria-label={t("tournaments")}><HeaderIcon name="tournaments" /><span>{t("tournaments")}</span></NavLink>
           {isAdmin && (
-            <NavLink to={routes.staffTournaments} className={location.pathname.startsWith("/staff/") ? "current-section" : undefined}>
-              <HeaderIcon name="administration" />{t("administration")}
+            <NavLink to={routes.staffTournaments} title={t("administration")} aria-label={t("administration")} className={location.pathname.startsWith("/staff/") ? "current-section" : undefined}>
+              <HeaderIcon name="administration" /><span>{t("administration")}</span>
             </NavLink>
           )}
-          {authReady && !user && <NavLink to={routes.signIn}><HeaderIcon name="arrow" />{t("signIn")}</NavLink>}
+          {authReady && !user && <NavLink to={routes.signIn} title={t("signIn")} aria-label={t("signIn")}><HeaderIcon name="arrow" /><span>{t("signIn")}</span></NavLink>}
         </>}
       />
       {signOutError && <p className="error-message shell-notice" role="alert">{t("signOutError")}</p>}

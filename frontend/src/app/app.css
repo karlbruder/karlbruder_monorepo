@@ -243,6 +243,7 @@
 .account-menu-identity small {
   color: var(--shell-muted);
 }
+.account-preferences { display: none; }
 
 .application-header .account-action {
   display: flex;
@@ -341,6 +342,7 @@
   .navigation-drawer { display: none; }
   .application-shell-sidebar { display: grid; grid-template-columns: 17rem minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .application-shell-sidebar > .application-header { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 0; height: 100dvh; align-self: start; }
+  :root[data-theme="dark"] .application-shell-sidebar > .application-header { border-inline-end: 1px solid #777b80; }
   .application-shell-sidebar > .workspace-layout { grid-column: 2; grid-row: 2; }
   .application-shell-sidebar > .shell-notice { grid-column: 2; grid-row: 1; }
   .application-shell-sidebar .application-header-inner { height: 100%; max-width: none; padding: 1rem 0 0; display: flex; flex-direction: column; align-items: stretch; gap: 0; }
@@ -370,13 +372,26 @@
   .application-shell-sidebar .application-account { flex: 0 0 100%; order: -1; }
   .application-shell-sidebar .application-account .account-trigger { width: 100%; justify-content: flex-start; gap: .7rem; padding: .4rem; }
   .application-shell-sidebar .sidebar-account-name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-shell); }
+  .application-shell-sidebar .application-tools:has(.application-account) > [data-panel="appearance"],
+  .application-shell-sidebar .application-tools:has(.application-account) > [data-panel="language"] { display: none; }
+  .application-shell-sidebar .account-preferences { display: grid; gap: .7rem; padding: .75rem .6rem; border-bottom: 1px solid #666e67; }
+  .application-shell-sidebar .account-preferences label { display: grid; gap: .3rem; color: var(--shell-muted); font-size: var(--text-sm); font-weight: 600; }
+  .application-shell-sidebar .account-preferences select { width: 100%; min-height: 38px; padding: .35rem .5rem; border: 1px solid #777b80; background: #303034; color: var(--on-shell); font: inherit; }
+  .application-shell-sidebar .account-popover { max-height: min(36rem, calc(100dvh - 6rem)); overflow-y: auto; }
   .application-shell-sidebar .preference-popover { inset-block-start: auto; inset-block-end: calc(100% + 8px); inset-inline-start: 0; inset-inline-end: auto; }
   .application-shell-sidebar.sidebar-collapsed { grid-template-columns: 4.5rem minmax(0, 1fr); }
-  .sidebar-collapsed .application-navigation-content,
-  .sidebar-collapsed .workspace-sidebar, .sidebar-collapsed .application-utilities { display: none; }
+  .sidebar-collapsed .workspace-sidebar { display: none; }
   .application-shell-sidebar.sidebar-collapsed .application-brand { width: 36px; height: 50px; overflow: hidden; margin: .25rem auto .5rem; }
   .application-shell-sidebar.sidebar-collapsed .application-brand img { width: 10rem; max-width: none; }
   .application-shell-sidebar.sidebar-collapsed .desktop-sidebar-toggle { top: 4.5rem; left: 50%; right: auto; transform: translateX(-50%); }
+  .application-shell-sidebar.sidebar-collapsed .application-navigation-content { padding: 3.5rem .5rem .75rem; }
+  .application-shell-sidebar.sidebar-collapsed .application-navigation-heading,
+  .application-shell-sidebar.sidebar-collapsed .application-navigation-content a > span,
+  .application-shell-sidebar.sidebar-collapsed .sidebar-account-name { display: none; }
+  .application-shell-sidebar.sidebar-collapsed .application-navigation-content a { justify-content: center; padding: .5rem; }
+  .application-shell-sidebar.sidebar-collapsed .application-utilities { padding: .5rem; }
+  .application-shell-sidebar.sidebar-collapsed .application-tools { justify-content: center; }
+  .application-shell-sidebar.sidebar-collapsed .application-account .account-trigger { justify-content: center; }
 }
 @media (max-width: 900px) {
   .workspace-sidebar { display: none; }

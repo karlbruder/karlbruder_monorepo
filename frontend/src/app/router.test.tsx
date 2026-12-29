@@ -102,6 +102,7 @@ describe('Public tournament routes', () => {
     fireEvent.click(toggle)
     expect(container.querySelector('.application-shell')).toHaveClass('sidebar-collapsed')
     expect(screen.getByRole('button', { name: 'Mostrar navegação' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('link', { name: 'Torneios' })).toHaveAttribute('href', '/tournaments')
   })
 
   it('opens the tournament catalog and links to tournament details', async () => {
@@ -606,6 +607,18 @@ describe('Account email auth flows', () => {
 })
 
 describe('Account password updates', () => {
+  it('changes appearance and language from the account menu', async () => {
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [], total: 0 }) }))
+    render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
+    const account = await screen.findByRole('button', { name: /Minha conta/ })
+    fireEvent.click(account)
+    const menu = within(document.getElementById(account.getAttribute('aria-controls')!)!)
+    fireEvent.change(menu.getByLabelText('Aparência'), { target: { value: 'dark' } })
+    expect(window.localStorage.getItem('karlbruder.appearance')).toBe('dark')
+    fireEvent.change(menu.getByLabelText('Idioma'), { target: { value: 'en' } })
+    expect(window.localStorage.getItem('registrationLanguage')).toBe('en')
+  })
   beforeEach(() => {
     vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null })
     vi.mocked(supabase.auth.updateUser).mockResolvedValue({ data: { user: signedInSession.user }, error: null })

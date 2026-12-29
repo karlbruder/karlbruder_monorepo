@@ -57,7 +57,7 @@ Developers and agents must be able to build new forms, tournament cards, menus, 
 
 Approved on 2026-12-27. See [implementation gaps](../../docs/implementation-gaps.md#contextual-sidebar-navigation) for the pending migration.
 
-- **KBUI-043:** Regular desktop pages use one sidebar beside the content. Place the guild brand and global destinations above any contextual navigation and appearance, language and account controls at the bottom. Identify tournament context by type and name. Keep the existing palette, typography, square geometry and theme behavior. The public tournament catalog stays a browsing page without a tournament-specific menu.
+- **KBUI-043:** Regular desktop pages use one sidebar beside the content. Place the guild brand and global destinations above any contextual navigation and account controls at the bottom. For signed-in users, put appearance and language in the account menu. Keep them directly accessible to guests. Identify tournament context by type and name. Use a visible steel boundary in dark mode. Keep the existing palette, typography, square geometry and theme behavior. The public tournament catalog stays a browsing page without a tournament-specific menu.
 - **KBUI-044:** The administration sidebar exposes the existing tournament catalog, products, payment reviews, registration changes, refunds and user accounts. Inside a staff tournament, replace that list with the selected tournament's configuration, athletes, waitlist, communication and match-management destinations. Show the tournament name and explicit paths to the administration menu, all tournaments and the public tournament page. Guild-wide queues remain clearly guild-wide unless an owning spec defines tournament filtering.
 - **KBUI-045:** Public tournament details and registration share a tournament context with overview, registration and the existing competition phases and results when available under the catalog and access rules. The overview shows empty bracket and podium placeholders before release. When competition is available, it offers shortcuts to its sections and a staff-only management shortcut. A staff-only action may open administration for the same tournament. Preserve sign-in return destinations. A menu entry never grants access or exposes competition before its authorized release.
 - **KBUI-046:** On narrow viewports, use one modal drawer sliding in from the left, opened by one accessible hamburger control in the header. This drawer replaces both global and contextual navigation. Its main-menu view contains the existing application destinations with expandable administration sections for staff. Its tournament view contains the current tournament's sections and an explicit Main menu action. Keep a clear path to all tournaments. Keep account, appearance and language controls separate from navigation.
@@ -67,7 +67,7 @@ Approved on 2026-12-27. See [implementation gaps](../../docs/implementation-gaps
 
   Public competition URLs may include a `round` query parameter alongside `view` and `discipline` to restore the selected round after a reload or match visit. Catalog filters and pagination are retained for the current browser session. Public and staff catalogs retain their state separately.
 
-- **KBUI-050:** On desktop, provide a labeled control to collapse and restore the sidebar. Keep the restore control in a narrow sidebar when collapsed, and expose its expanded state to assistive technology. On mobile, show a visible menu label beside the drawer icon and keep the control large enough for touch.
+- **KBUI-050:** On desktop, provide a labeled control to collapse and restore the sidebar. The collapsed sidebar keeps labeled, icon-only global destinations, the account control and the restore control. Expose the expanded state to assistive technology. On mobile, show a visible menu label beside the drawer icon and keep the control large enough for touch.
 
 ### Surfaces, cards and information density
 
@@ -116,7 +116,7 @@ Approved on 2026-12-27. See [implementation gaps](../../docs/implementation-gaps
 | Context | Default presentation | Supported exceptions |
 | --- | --- | --- |
 | Public site navigation | Minimal logo-left/navigation-right header | Collapsed mobile navigation; theme control |
-| Application navigation | Branded sidebar with global and contextual navigation, collapsible to a narrow restore control | One contextual modal drawer on narrow screens, focused match workspace |
+| Application navigation | Branded sidebar with global and contextual navigation, collapsible to global icons | One contextual modal drawer on narrow screens, focused match workspace |
 | Form page | Constrained content width, flat panels, persistent labels | Wider forms only when structurally justified |
 | Administrative table | Readable compact rows and access to available width | Inner scroll or responsive row view where necessary |
 | Tournament card | Flat or subtly elevated card with event artwork | Event-specific accent/mark; standard KB actions |
