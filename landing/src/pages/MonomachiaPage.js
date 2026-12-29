@@ -118,7 +118,10 @@ const MonomachiaPage = () => {
               <h2 id="partners-title">{copy.sponsors}</h2>
             </div>
 
-            <div className="monomachia-partner-grid">
+            <div
+              className="monomachia-partner-grid"
+              style={{ '--sponsor-columns': Math.max(1, Math.ceil(monomachiaPartners.length / 2)) }}
+            >
               {monomachiaPartners.map((partner) => (
                 <a
                   className={`monomachia-partner-card${partner.wide ? ' monomachia-partner-card--wide' : ''}`}

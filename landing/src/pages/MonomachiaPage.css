@@ -591,7 +591,8 @@ button.monomachia-document:focus-visible {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  /* The page sets --sponsor-columns to half the sponsors, so desktop always shows two rows. */
+  grid-template-columns: repeat(var(--sponsor-columns, 4), minmax(0, 1fr));
   gap: 0.55rem;
 }
 
@@ -850,7 +851,7 @@ button.monomachia-document:focus-visible {
   }
 
   .monomachia-partner-grid {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.35rem;
   }
 
@@ -877,6 +878,10 @@ button.monomachia-document:focus-visible {
 }
 
 @media (max-width: 380px) {
+  .monomachia-partner-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .monomachia-header {
     width: calc(100% - 1rem);
   }
