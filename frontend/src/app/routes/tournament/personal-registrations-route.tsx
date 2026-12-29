@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { PageHeader } from "@/components/page-header";
 import { ApplicationFooter } from "@/components/application-footer";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { listPersonalRegistrations } from "@/features/tournament/api/personal-registrations";
@@ -9,6 +10,7 @@ import { RegistrationStatus } from "@/features/tournament/components/registratio
 import { routes } from "@/routes";
 
 import "@/features/tournament/components/tournament-registration.css";
+import "@/app/routes/tournament/personal-registrations-route.css";
 
 function nextStepKey(status: string) {
   switch (status) {
@@ -32,11 +34,9 @@ export function PersonalRegistrationsRoute() {
   return (
     <div className="application-page" lang={locale}>
       <main className="application-body">
-        <div className="page-intro">
-          <p className="eyebrow">{tHome("personalArea")}</p>
-          <h1>{tNavigation("myRegistrations")}</h1>
-          <p className="muted">{t("followPayments")}</p>
-        </div>
+        <PageHeader eyebrow={tHome("personalArea")} title={tNavigation("myRegistrations")}>
+          <p>{t("followPayments")}</p>
+        </PageHeader>
         {query.isPending && <p className="registration-notice" role="status">{t("loading")}</p>}
         {query.isError && <div className="error-message" role="alert">
           <p>{t("couldNotLoad")}</p>
@@ -48,17 +48,15 @@ export function PersonalRegistrationsRoute() {
           <Link className="secondary-link" to={routes.tournaments}>{t("exploreTournaments")}</Link>
         </section>}
         {query.data && query.data.length > 0 && (
-          <ul className="home-registrations">
+          <ul className="personal-registration-list">
             {query.data.map(item => (
               <li key={item.registration_number}>
-                <article className="home-registration">
-                  <div className="home-registration-heading">
-                    <p className="eyebrow">{item.registration_number}</p>
-                    <RegistrationStatus status={item.registration_status} />
-                  </div>
+                <article className="personal-registration-card">
+                  <div className="personal-registration-status"><RegistrationStatus status={item.registration_status} /></div>
                   <h2>{item.tournament_name}</h2>
-                  <p className="home-next">{t(nextStepKey(item.registration_status))}</p>
-                  <Link className="screen-link" to={routes.tournamentRegistrationHref(item.tournament_id, item.registration_number)}>
+                  <p className="personal-registration-number">{tCommon("registration")}: {item.registration_number}</p>
+                  <p className="personal-registration-next">{t(nextStepKey(item.registration_status))}</p>
+                  <Link className="personal-registration-link" to={routes.tournamentRegistrationHref(item.tournament_id, item.registration_number)}>
                     {t("viewRegistration")} <span aria-hidden="true">→</span>
                   </Link>
                 </article>
