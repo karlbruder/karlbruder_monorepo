@@ -45,6 +45,11 @@ const translations = {
       sponsors: "Patrocinadores",
       footer: "Campeonato de HEMA · São Carlos, SP",
       newTab: "abre em uma nova aba",
+      documentsLabel: "Documentos do campeonato",
+      rulesDocument: "Regulamento",
+      visitorManualDocument: "Manual do visitante",
+      documentLoading: "Carregando…",
+      documentUnavailable: "Indisponível no momento",
       skipContent: "Ir para o conteúdo",
     },
     about: {
@@ -181,6 +186,11 @@ const translations = {
       sponsors: "Sponsors",
       footer: "HEMA Championship · São Carlos, SP",
       newTab: "opens in a new tab",
+      documentsLabel: "Championship documents",
+      rulesDocument: "Rules",
+      visitorManualDocument: "Visitor manual",
+      documentLoading: "Loading…",
+      documentUnavailable: "Currently unavailable",
       skipContent: "Skip to content",
     },
     about: {

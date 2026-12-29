@@ -1,19 +1,20 @@
 # Karlbrüder public website
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-29
 
 Public React website for `karlbruder.com`, built with Create React App
 (`react-scripts`). It introduces the group and presents Monomachia. Sign-in and
 tournament registration belong in the [application](../frontend/README.md).
-Public pages do not fetch event facts from the backend.
+Event facts live in this site’s copy. The one backend read is the list of public
+tournament documents shown on `/monomachia`.
 
 ## Pages and content
 
 | Route | Content |
 | --- | --- |
 | `/` | Group, training, weapons, gallery, partners, and contact |
-| `/monomachia` | Event, Portuguese/English selection, sponsors, Instagram, and registration link |
+| `/monomachia` | Event, Portuguese/English selection, public rules and visitor manual, sponsors, Instagram, and registration link |
 | Other paths | Client-side redirect to `/` |
 
 | Location | Responsibility |
@@ -22,6 +23,8 @@ Public pages do not fetch event facts from the backend.
 | `src/pages/` | Home and Monomachia pages |
 | `src/components/` | Shared content and components |
 | `src/data/partners.js` | Partner data |
+| `src/api/` | Requests to the public tournament documents API |
+| `src/config/` | Environment values, such as the application URL |
 | `public/` and component asset folders | Public and bundled assets |
 
 ## Configuration
@@ -32,14 +35,16 @@ From `landing/`:
 cp .env.example .env
 ```
 
-`REACT_APP_APPLICATION_URL` sets the registration link's application origin.
+`REACT_APP_APPLICATION_URL` sets the application origin for the registration link and
+for the public documents API at `/api/tournament-documents`.
 Use `http://localhost:5173` locally and the environment's HTTPS application origin
 for deployment. Unset or blank values fall back to `https://app.karlbruder.com`.
 A trailing slash is accepted.
 
 The current Register and Brackets links both target `/tournaments` and pass the selected language as
-`?lang=pt` or `?lang=en`. The site submits no registration data and needs no backend,
-database, or Supabase credentials to display its pages.
+`?lang=pt` or `?lang=en`. The site submits no registration data and needs no database or Supabase credentials.
+Without a reachable backend, the Monomachia documents show as unavailable and the rest
+of the page still works.
 
 **Known gap.** [WEB-003](../specs/public-website/presentation-and-navigation.md#rules)
 requires both actions to open Monomachia 2027 details directly or stay on the

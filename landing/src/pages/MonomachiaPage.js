@@ -1,12 +1,14 @@
 import { useEffect } from 'react';
 import { useTranslation } from '../components/LanguageContext';
+import MonomachiaDocuments from '../components/MonomachiaDocuments';
+import { applicationBaseUrl as readApplicationBaseUrl } from '../config/applicationUrl';
 import { monomachiaPartners } from '../data/partners';
 import './MonomachiaPage.css';
 
 const MonomachiaPage = () => {
   const { lang, changeLang, t } = useTranslation();
   const copy = t.monomachia;
-  const applicationBaseUrl = process.env.REACT_APP_APPLICATION_URL?.trim() || 'https://app.karlbruder.com';
+  const applicationBaseUrl = readApplicationBaseUrl();
   const bracketsUrl = new URL('/tournaments', applicationBaseUrl);
   bracketsUrl.searchParams.set('lang', lang);
   const registrationTarget = new URL('/tournaments', applicationBaseUrl);
@@ -88,6 +90,8 @@ const MonomachiaPage = () => {
               <span aria-hidden="true">✦</span>
               {copy.location}
             </div>
+
+            <MonomachiaDocuments applicationBaseUrl={applicationBaseUrl} copy={copy} />
 
             <div className="monomachia-actions">
               <a className="monomachia-register-link" href={registrationUrl}>

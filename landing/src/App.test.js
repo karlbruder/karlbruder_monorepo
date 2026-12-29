@@ -5,9 +5,18 @@ const originalApplicationUrl = process.env.REACT_APP_APPLICATION_URL;
 
 beforeEach(() => {
   localStorage.setItem('lang', 'pt');
+  global.fetch = jest.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: () => Promise.resolve({ items: [], total: 0, limit: 100, offset: 0 }),
+  });
 });
 
+// The page loads documents after the first render. Waiting avoids updates after a test ends.
+const documentsSettled = () => screen.findAllByText('Indisponível no momento');
+
 afterEach(() => {
+  delete global.fetch;
   if (originalApplicationUrl === undefined) {
     delete process.env.REACT_APP_APPLICATION_URL;
   } else {
@@ -15,10 +24,11 @@ afterEach(() => {
   }
 });
 
-test('shows the championship page and links registration to the app, with no form on this site', () => {
+test('shows the championship page and links registration to the app, with no form on this site', async () => {
   delete process.env.REACT_APP_APPLICATION_URL;
   window.history.pushState({}, '', '/monomachia');
   render(<App />);
+  await documentsSettled();
 
   expect(
     screen.getByRole('heading', { name: /monomachia/i })
@@ -60,12 +70,26 @@ test('shows both Faits D\'Armes and Golpe de Estado as homepage partners', () =>
     .toHaveAttribute('href', 'https://www.instagram.com/_golpedeestado_');
 });
 
-test('forwards registration to a locally configured application URL', () => {
+test('forwards registration to a locally configured application URL', async () => {
   process.env.REACT_APP_APPLICATION_URL = 'http://localhost:5173/';
   window.history.pushState({}, '', '/monomachia');
   render(<App />);
+  await documentsSettled();
 
   expect(screen.getByRole('link', { name: 'Inscreva-se no Monomachia' }))
     .toHaveAttribute('href', 'http://localhost:5173/tournaments?lang=pt');
   expect(screen.queryByRole('form')).not.toBeInTheDocument();
+});
+
+test('keeps the Monomachia page and registration usable when documents cannot load', async () => {
+  delete process.env.REACT_APP_APPLICATION_URL;
+  global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+  window.history.pushState({}, '', '/monomachia');
+  render(<App />);
+
+  expect(await documentsSettled()).toHaveLength(2);
+  expect(screen.getByRole('link', { name: 'Inscreva-se no Monomachia' }))
+    .toHaveAttribute('href', 'https://app.karlbruder.com/tournaments?lang=pt');
+  expect(global.fetch.mock.calls[0][0])
+    .toBe('https://app.karlbruder.com/api/tournament-documents?limit=100&offset=0');
 });

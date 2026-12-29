@@ -224,6 +224,7 @@
   position: relative;
   z-index: 2;
   grid-area: copy;
+  align-self: start;
 }
 
 .monomachia-section-label {
@@ -246,8 +247,8 @@
 }
 
 .monomachia-hero-logo {
-  width: clamp(120px, 16vw, 205px);
-  margin: 0 0 1.5rem -0.3rem;
+  width: clamp(110px, 13vw, 170px);
+  margin: 0 0 1rem -0.3rem;
   filter: drop-shadow(0 1.25rem 1.5rem rgba(2, 36, 48, 0.15));
 }
 
@@ -327,7 +328,54 @@
   gap: 1.5rem;
   align-items: center;
   flex-wrap: wrap;
-  margin-top: 2.6rem;
+  margin-top: 2rem;
+}
+
+.monomachia-documents ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.monomachia-document {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 0.95rem;
+  color: var(--mono-ink);
+  background: rgba(255, 249, 237, 0.72);
+  border: 2px solid var(--mono-ink);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+button.monomachia-document:hover,
+button.monomachia-document:focus-visible {
+  color: var(--mono-white);
+  background: var(--mono-ink);
+}
+
+.monomachia-document small {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.monomachia-document.is-pending,
+.monomachia-document.is-unavailable {
+  cursor: default;
+  border-style: dashed;
+  opacity: 0.8;
 }
 
 .monomachia-register-link {
@@ -738,6 +786,19 @@
     justify-content: center;
     margin-right: auto;
     margin-left: auto;
+  }
+
+  .monomachia-documents ul {
+    flex-direction: column;
+    width: min(100%, 350px);
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .monomachia-document {
+    justify-content: space-between;
+    width: 100%;
+    text-align: left;
   }
 
   .monomachia-actions {
