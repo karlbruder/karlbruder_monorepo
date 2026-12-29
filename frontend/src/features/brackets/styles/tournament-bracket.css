@@ -591,3 +591,93 @@
 .bc-page .bc-penalty-options button:focus-visible { outline: 2px solid var(--bc-ink); outline-offset: 3px; }
 .bc-page .bc-penalty-save { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
 .bc-page .bc-penalty-save svg { width: 19px; height: 19px; flex: none; }
+
+/* Tournament overview and bracket management share the catalog's visual system. */
+.bc-page:not(.bc-match-screen) {
+  --bc-bg: var(--paper);
+  --bc-surface: var(--surface);
+  --bc-inset: var(--surface-inset);
+  --bc-ink: var(--ink);
+  --bc-muted: var(--muted);
+  --bc-line: var(--line);
+  --bc-accent: var(--accent);
+  --bc-positive: var(--green);
+  --bc-positive-soft: var(--green-tint);
+  --bc-negative: var(--danger);
+  --bc-negative-soft: var(--error-tint);
+  --bc-info: var(--blue);
+  --bc-info-soft: var(--blue-tint);
+  --bc-wine-soft: var(--surface-inset);
+  --bc-gold-soft: var(--surface-inset);
+  --bc-shadow: none;
+  width: 100%;
+  max-width: var(--content-max);
+  padding: var(--content-gutter) var(--content-gutter) 3rem;
+  gap: 24px;
+}
+
+.bc-page.bc-staff-page:not(.bc-match-screen) { max-width: none; padding: 0 0 2rem; }
+
+.bc-page:not(.bc-match-screen) .bc-hero {
+  display: block;
+  min-height: 0;
+  padding: .5rem 0 1.75rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+.bc-page:not(.bc-match-screen) .bc-hero::before,
+.bc-page:not(.bc-match-screen) .bc-hero-emblem { display: none; }
+.bc-page:not(.bc-match-screen) .bc-hero-copy { width: 100%; }
+.bc-page:not(.bc-match-screen) .bc-hero-copy > small { color: var(--muted); font-size: var(--text-xs); letter-spacing: .12em; }
+.bc-page:not(.bc-match-screen) .bc-hero h1 {
+  margin: .5rem 0;
+  color: var(--ink);
+  font-family: var(--font-historical);
+  font-size: clamp(2.75rem, 5vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+.bc-page:not(.bc-match-screen) .bc-hero p { color: var(--muted); }
+.bc-page:not(.bc-match-screen) .bc-hero-tags { margin-top: 1rem; }
+.bc-page:not(.bc-match-screen) .bc-hero-tags > span { padding: .25rem .6rem; border: 1px solid var(--line); border-radius: 0; background: var(--surface); color: var(--muted); }
+.bc-page:not(.bc-match-screen) .bc-registration-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: .65rem 1.1rem; border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary); font-weight: 700; text-decoration: none; }
+.bc-page:not(.bc-match-screen) .bc-registration-link:hover { background: var(--primary-hover); text-decoration: none; }
+
+.bc-page:not(.bc-match-screen) :is(.bc-panel, .bc-discipline, .bc-cover, .bc-home-podium, .bc-home-podium li, .bc-table-wrap, .bc-final-round, .bc-participant-list, .bc-empty, .bc-swiss-edit, .bc-swiss-audit, .bc-swiss-pair, .bc-swiss-warning) {
+  border-radius: 0;
+  box-shadow: none;
+}
+.bc-page:not(.bc-match-screen) :is(.bc-overview-info, .bc-home-results, .bc-ranking, .bc-confrontations, .bc-results) { border-top: 1px solid var(--line); }
+.bc-page:not(.bc-match-screen) :is(button, input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-radius: 0; }
+.bc-page:not(.bc-match-screen) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-color: var(--control-line); background: var(--surface); color: var(--ink); min-height: 44px; }
+.bc-page:not(.bc-match-screen) button { min-height: 44px; transition: background-color .16s ease, border-color .16s ease; }
+.bc-page:not(.bc-match-screen) button:not(:disabled):hover { box-shadow: none; }
+.bc-page:not(.bc-match-screen) button:is(.bc-primary, .bc-selected) { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.bc-page:not(.bc-match-screen) button:is(.bc-primary, .bc-selected):not(:disabled):hover { background: var(--primary-hover); }
+.bc-page:not(.bc-match-screen) :is(button, a, input, select, textarea):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.bc-page:not(.bc-match-screen) .bc-area { border: 1px solid var(--line); }
+.bc-page:not(.bc-match-screen) .bc-area:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+.bc-page:not(.bc-match-screen) .bc-area-symbol { background: var(--surface-inset); color: var(--accent); }
+.bc-page:not(.bc-match-screen) .bc-kicker { color: var(--muted); }
+.bc-page:not(.bc-match-screen) .bc-ranking th { background: var(--surface-inset); }
+.bc-page:not(.bc-match-screen) .bc-ranking tbody tr:hover { background: var(--surface-inset); }
+.bc-page:not(.bc-match-screen) :is(button.bc-round, button.bc-match, .bc-round-number, .bc-match-fighter, .bc-rank-position, .bc-balance) { border-radius: 0; box-shadow: none; }
+.bc-page:not(.bc-match-screen) button.bc-round { border-top: 1px solid var(--line); }
+.bc-page:not(.bc-match-screen) :is(.bc-place, .bc-place.place-1, .bc-place.place-3) { border: 1px solid var(--line); border-bottom: 3px solid var(--control-line); border-radius: 0; background: var(--surface-inset); color: var(--ink); box-shadow: none; }
+.bc-page:not(.bc-match-screen) .bc-place.place-1 { border-bottom-color: var(--clay); }
+.bc-page:not(.bc-match-screen) .bc-place > small { color: var(--muted); }
+.bc-page:not(.bc-match-screen) :is(.bc-medal-1, .bc-medal-2, .bc-medal-3) { background-image: none; }
+
+@media (max-width: 660px) {
+  .bc-page:not(.bc-match-screen) { gap: 20px; }
+  .bc-page:not(.bc-match-screen) .bc-hero { padding: .25rem 0 1.25rem; }
+  .bc-page:not(.bc-match-screen) .bc-hero h1 { font-size: 2.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bc-page:not(.bc-match-screen) button { transition: none; }
+}

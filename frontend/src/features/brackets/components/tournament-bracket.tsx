@@ -220,7 +220,7 @@ function TournamentBracketOverview({
       <BracketHero tournament={tournament} eyebrow={tr("tournament")} compact={!!tab}>
         {!tab && <div className="bc-hero-tags">{tournament.disciplines.map(discipline => <span key={discipline.discipline}>{(disciplineLabels[discipline.discipline] ? tr(disciplineLabels[discipline.discipline]) : discipline.discipline)}</span>)}</div>}
       </BracketHero>
-      {!tab && <Link to={`${routes.tournamentRegistrationHref(id)}${current ? `?${new URLSearchParams({ discipline: current })}` : ""}`}>{tr("registration", { ns: "navigation" })}</Link>}
+      {!tab && <Link className="bc-registration-link" to={`${routes.tournamentRegistrationHref(id)}${current ? `?${new URLSearchParams({ discipline: current })}` : ""}`}>{tr("registration", { ns: "navigation" })}</Link>}
       {!tab ? (
         <TournamentOverview
           t={tournament}
