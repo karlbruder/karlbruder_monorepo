@@ -98,7 +98,7 @@ export function StaffTournamentDetailRoute() {
           <header className="st-detail-heading">
             <p className="st-detail-eyebrow">{t("administration")}</p>
             <h1>{query.data.name}</h1>
-            <p>{t("settingsSections")}</p>
+            <p>{tStaffNavigation("settings")}</p>
           </header>
 
           <div className="tournament-settings-toolbar" role="group" aria-label={t("settingsSections")}>

@@ -194,7 +194,7 @@ it.each(["queue", "detail", "decision"])("handles backend 403 on %s without sign
 });
 it("uses English labels and provides guild panel navigation from home", async () => {
   render(tree("/")); fireEvent.click(screen.getByRole("link", { name: "Painel da Guilda" }));
-  expect(screen.getByText("Guilda Karlbrüder")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Torneios" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("link", { name: "Conferência de pagamentos" }));
   await screen.findByRole("button", { name: "Revisar T1-001" });
   fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
