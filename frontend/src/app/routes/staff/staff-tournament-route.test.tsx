@@ -706,3 +706,14 @@ it("collapses and expands all settings without losing the draft", async () => {
   expect(name).toBeVisible();
   expect(name).toHaveValue("Draft name");
 });
+
+it("explains disabled saving when invalid competition settings are collapsed", async () => {
+  render(tree("/staff/tournaments/1"));
+  await screen.findByLabelText("Nome do torneio");
+  const discipline = screen.getByLabelText("Espada longa");
+  fireEvent.click(discipline);
+  fireEvent.click(discipline);
+  fireEvent.click(screen.getByText("Competição e regras", { selector: "summary span" }).closest("summary")!);
+  expect(screen.getByRole("button", { name: "Salvar torneio" })).toBeDisabled();
+  expect(screen.getByText("Selecione pelo menos uma modalidade.")).toBeVisible();
+});

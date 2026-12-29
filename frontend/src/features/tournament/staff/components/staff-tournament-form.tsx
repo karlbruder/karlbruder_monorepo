@@ -61,7 +61,10 @@ export function StaffTournamentForm({
       ? tBracket("unsupportedScoringFull")
       : undefined;
   const saveBar = (
-    <p className="staff-tournament-save">
+    <div className="staff-tournament-save">
+      {validateBracketSettings && (bracketError || unsupportedScoring) && (
+        <span className="staff-tournament-save-error">{bracketError || tBracket("unsupportedScoringFull")}</span>
+      )}
       <button
         className="staff-primary-button"
         form={STAFF_TOURNAMENT_FORM_ID}
@@ -73,7 +76,7 @@ export function StaffTournamentForm({
           ? t("saving")
           : t("saveTournament")}
       </button>
-    </p>
+    </div>
   );
 
   async function submit(e: FormEvent) {

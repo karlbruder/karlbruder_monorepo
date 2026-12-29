@@ -184,3 +184,6 @@
 }
 .st-tournament-detail .tournament-settings-toolbar button:hover { background: var(--surface-inset); }
 .st-tournament-detail .tournament-settings-toolbar button svg { width: 16px; height: 16px; }
+
+.st-tournament-detail .staff-tournament-save { align-items: center; gap: .75rem 1rem; flex-wrap: wrap; }
+.st-tournament-detail .staff-tournament-save-error { margin-right: auto; color: var(--danger); font-size: var(--text-sm); }
