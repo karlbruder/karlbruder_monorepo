@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Toast } from "@/components/toast";
+import { HeaderIcon } from "@/components/header-icon";
+import { TournamentSettingsSection } from "@/features/tournament/staff/components/tournament-settings-section";
 import { captureSessionScope } from "@/lib/session-scope";
 import { createPortal } from "react-dom";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
@@ -66,6 +68,7 @@ export function StaffTournamentForm({
         disabled={saveDisabled}
         title={saveTitle}
       >
+        <HeaderIcon name="save" />
         {pending
           ? t("saving")
           : t("saveTournament")}
@@ -121,13 +124,23 @@ export function StaffTournamentForm({
       className="staff-tournament-form review-card staff-bracket-edit"
       onSubmit={submit}
       onChangeCapture={() => setSaved(false)}
+      onInvalidCapture={event => {
+        let section = (event.target as HTMLElement).closest("details");
+        while (section) {
+          section.open = true;
+          section = section.parentElement?.closest("details") ?? null;
+        }
+      }}
     >
       <p>
         {t("datesUseBrowserTimeZone", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}
       </p>
 
+      <TournamentSettingsSection title={t("administrativeSettings")} icon="settings">
       <StaffTournamentAdministrativeFields multipleDisciplines={(bracketSettings?.disciplines.length ?? 0) > 1} values={values} onChange={setValues} />
+      </TournamentSettingsSection>
 
+      <TournamentSettingsSection title={t("competitionSettings")} icon="matches">
       <StaffBracketSettings
         value={bracketSettings}
         onChange={next => {
@@ -137,6 +150,7 @@ export function StaffTournamentForm({
         }}
         disabled={pending}
       />
+      </TournamentSettingsSection>
 
       {error != null && (
         <Toast

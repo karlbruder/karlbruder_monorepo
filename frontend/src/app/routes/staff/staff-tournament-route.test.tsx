@@ -44,7 +44,7 @@ it("keeps the tournament management page open after saving settings", async () =
   const [, init] = fetchMock.mock.calls.find(([, options]) => options?.method === "PATCH")!;
   expect(JSON.parse(init.body)).toMatchObject({ name: "Updated event" });
   await waitFor(() => expect(screen.getByRole("button", { name: "Salvar torneio" })).toBeEnabled());
-  expect(screen.getByRole("heading", { name: "Gerenciar torneio" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "First event" })).toBeInTheDocument();
   expect(screen.getByLabelText("Nome do torneio")).toHaveValue("Updated event");
   expect(screen.getByRole("status")).toHaveTextContent("Alterações do torneio salvas.");
   fireEvent.change(screen.getByLabelText("Nome do torneio"), { target: { value: "Another edit" } });
@@ -90,7 +90,7 @@ it("lists multiple tournaments and saves tournament settings independently of do
   expect(JSON.parse(init.body)).not.toHaveProperty("registration_fee_amount");
   expect(init.headers.get("Authorization")).toBe("Bearer staff-token");
   expect(await screen.findByRole("status")).toHaveTextContent("Alterações do torneio salvas.");
-  expect(screen.getByRole("heading", { name: "Gerenciar torneio" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "First event" })).toBeInTheDocument();
 });
 async function fillAddTournament(name = "New event") {
   fireEvent.change(await screen.findByLabelText("Nome do torneio"), { target: { value: name } });
@@ -672,4 +672,26 @@ it.each(["/staff/tournaments", "/tournaments"])("filters the complete catalog an
   fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
   expect(screen.getByRole("link", { name: /Evento 1(?:\s|$)/ })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /Torneio Águia/ })).not.toBeInTheDocument();
+});
+
+it("preserves the settings draft when a section is collapsed and reopened", async () => {
+  render(tree("/staff/tournaments/1"));
+  const name = await screen.findByLabelText("Nome do torneio");
+  fireEvent.change(name, { target: { value: "Draft name" } });
+  const disclosure = screen.getByText("Configurações administrativas", { selector: "summary span" }).closest("summary")!;
+  fireEvent.click(disclosure);
+  expect(name).not.toBeVisible();
+  fireEvent.click(disclosure);
+  expect(name).toBeVisible();
+  expect(name).toHaveValue("Draft name");
+});
+
+it("opens a collapsed section containing an invalid required field", async () => {
+  render(tree("/staff/tournaments/1"));
+  const name = await screen.findByLabelText("Nome do torneio");
+  fireEvent.change(name, { target: { value: "" } });
+  const disclosure = screen.getByText("Configurações administrativas", { selector: "summary span" }).closest("summary")!;
+  fireEvent.click(disclosure);
+  fireEvent.invalid(name);
+  expect(name).toBeVisible();
 });

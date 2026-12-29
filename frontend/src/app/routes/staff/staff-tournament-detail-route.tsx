@@ -1,3 +1,5 @@
+import { HeaderIcon } from "@/components/header-icon";
+import { TournamentSettingsSection } from "@/features/tournament/staff/components/tournament-settings-section";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useId, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,6 +26,8 @@ export function StaffTournamentDetailRoute() {
   const { session } = useAuthSession();
   const { t } = useTranslation("staffTournaments");
   const { t: tCommon } = useTranslation("common");
+  const { t: tSettings } = useTranslation("staffTournament");
+  const { t: tRegistration } = useTranslation("registration");
   const { t: tStaffNavigation } = useTranslation("staffNavigation");
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -91,8 +95,9 @@ export function StaffTournamentDetailRoute() {
       {query.data && !missing && (
         <>
           <header className="st-detail-heading">
-            <h1>{t("manageTournament")}</h1>
-            <p>{query.data.name}</p>
+            <p className="st-detail-eyebrow">{t("administration")} / {t("manageTournament")}</p>
+            <h1>{query.data.name}</h1>
+            <p>{t("manageTournament")}</p>
           </header>
 
           <StaffTournamentForm
@@ -111,6 +116,7 @@ export function StaffTournamentDetailRoute() {
             }}
           />
 
+          <TournamentSettingsSection title={tSettings("tournamentCover")} icon="overview">
           <StaffTournamentCover
             key={`cover-${query.data.id}`}
             userId={session!.user.id}
@@ -118,6 +124,9 @@ export function StaffTournamentDetailRoute() {
             fileName={typeof query.data.cover_file_name === "string" ? query.data.cover_file_name : null}
           />
 
+          </TournamentSettingsSection>
+
+          <TournamentSettingsSection title={tCommon("tournamentDocuments")} icon="documents">
           <StaffTournamentDocuments
             key={`policies-${query.data.id}`}
             userId={session!.user.id}
@@ -125,6 +134,9 @@ export function StaffTournamentDetailRoute() {
           />
 
 
+          </TournamentSettingsSection>
+
+          <TournamentSettingsSection title={tSettings("registrationProducts")} icon="products">
           <TournamentProducts
             userId={session!.user.id}
             tournamentId={tournamentId}
@@ -134,19 +146,28 @@ export function StaffTournamentDetailRoute() {
               deactivateProduct: (productId) => deactivateProduct(session!.user.id, productId),
             }}
           />
+          </TournamentSettingsSection>
+
+          <TournamentSettingsSection title={tRegistration("tournamentTags")} icon="registrations">
           <StaffTagConfiguration
             userId={session!.user.id}
             tournamentId={tournamentId}
           />
 
 
-          <div className="review-card staff-delete-panel">
+          </TournamentSettingsSection>
+
+          <section className="review-card staff-delete-panel" aria-labelledby="tournament-danger-title">
+            <div className="staff-danger-intro">
+              <h2 id="tournament-danger-title">{t("dangerZone")}</h2>
+              <p>{t("dangerZoneHelp")}</p>
+            </div>
             {!confirming ? (
               <button
                 className="staff-danger-button"
                 onClick={() => setConfirming(true)}
               >
-                {t("deleteTournament")}
+                <HeaderIcon name="trash" /> {t("deleteTournament")}
               </button>
             ) : (
               <div>
@@ -158,7 +179,7 @@ export function StaffTournamentDetailRoute() {
                   disabled={deleting}
                   onClick={remove}
                 >
-                  {t("confirmDeletion")}
+                  <HeaderIcon name="trash" /> {t("confirmDeletion")}
                 </button>
                 {" "}
                 <button
@@ -169,7 +190,7 @@ export function StaffTournamentDetailRoute() {
                 </button>
               </div>
             )}
-          </div>
+          </section>
 
           {error && <p role="alert">{error}</p>}
 

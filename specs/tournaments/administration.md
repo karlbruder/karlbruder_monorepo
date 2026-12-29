@@ -1,7 +1,7 @@
 # Tournament administration
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-23
+**Last updated**: 2026-12-29
 
 ## Goal
 
@@ -60,7 +60,7 @@ Staff can list, create and edit tournaments under the [catalog rules](catalog.md
 
 A date change that makes a competitor a minor preserves the registration. Apply [REG-015](registration.md#rules) for the missing guardian form. Registration owners can see the Pix destination in their payment instructions.
 
-Ask for confirmation before deletion. Explain any restriction under ADM-015. Exceptional removal of protected tournaments is reserved for a staff IT administrator working directly in the database. See the [operational boundary](../../backend/app/tournaments/README.md#staff-tournament-configuration).
+Group the settings into independently collapsible sections. Collapsing a section preserves the current draft. Reveal a collapsed section when it contains an invalid field on submission. Present deletion in a separate danger zone with its restrictions. Ask for confirmation before deletion. Explain any restriction under ADM-015. Exceptional removal of protected tournaments is reserved for a staff IT administrator working directly in the database. See the [operational boundary](../../backend/app/tournaments/README.md#staff-tournament-configuration).
 
 ## Staff payment-review screens
 
