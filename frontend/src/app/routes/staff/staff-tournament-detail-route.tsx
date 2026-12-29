@@ -1,7 +1,7 @@
 import { HeaderIcon } from "@/components/header-icon";
 import { TournamentSettingsSection } from "@/features/tournament/staff/components/tournament-settings-section";
 import { captureSessionScope } from "@/lib/session-scope";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -33,6 +33,7 @@ export function StaffTournamentDetailRoute() {
   const client = useQueryClient();
   const isActiveVisit = useActiveVisit();
   const visitId = useId();
+  const settingsPage = useRef<HTMLElement>(null);
 
   const query = useStaffTournament(session!.user.id, tournamentId, visitId);
   const missing =
@@ -74,7 +75,7 @@ export function StaffTournamentDetailRoute() {
   }
 
   return (
-    <section className="st-tournament-detail">
+    <section className="st-tournament-detail" ref={settingsPage}>
       <Link to={routes.staffTournaments}>← {tStaffNavigation("tournaments")}</Link>
 
       {query.isLoading && (
@@ -99,6 +100,18 @@ export function StaffTournamentDetailRoute() {
             <h1>{query.data.name}</h1>
             <p>{t("manageTournament")}</p>
           </header>
+
+          <div className="tournament-settings-toolbar" role="group" aria-label={t("settingsSections")}>
+            <span>{t("settingsSections")}</span>
+            <div>
+              <button type="button" onClick={() => settingsPage.current?.querySelectorAll<HTMLDetailsElement>(".tournament-settings-section").forEach(section => { section.open = true; })}>
+                <HeaderIcon name="expand" /> {t("expandSections")}
+              </button>
+              <button type="button" onClick={() => settingsPage.current?.querySelectorAll<HTMLDetailsElement>(".tournament-settings-section").forEach(section => { section.open = false; })}>
+                <HeaderIcon name="collapse" /> {t("collapseSections")}
+              </button>
+            </div>
+          </div>
 
           <StaffTournamentForm
             key={query.data.id}

@@ -1,4 +1,6 @@
 const paths = {
+  expand: <><path d="m7 9 5-5 5 5M7 15l5 5 5-5" /></>,
+  collapse: <><path d="m7 5 5 5 5-5M7 19l5-5 5 5" /></>,
   save: <><path d="M4 3h13l3 3v15H4zM8 3v6h8V3M8 21v-7h8v7" /></>,
   trash: <><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" /></>,
   settings: <><path d="m9 3-.5 2-2 1-2-.5-2 3.5L4 10v3l-1.5 1 2 3.5 2-.5 2 1 .5 2h4l.5-2 2-1 2 .5 2-3.5-1.5-1v-3l1.5-1-2-3.5-2 .5-2-1L13 3Z" /><circle cx="11" cy="11.5" r="3" /></>,

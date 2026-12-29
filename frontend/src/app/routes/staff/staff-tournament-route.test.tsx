@@ -695,3 +695,14 @@ it("opens a collapsed section containing an invalid required field", async () =>
   fireEvent.invalid(name);
   expect(name).toBeVisible();
 });
+
+it("collapses and expands all settings without losing the draft", async () => {
+  render(tree("/staff/tournaments/1"));
+  const name = await screen.findByLabelText("Nome do torneio");
+  fireEvent.change(name, { target: { value: "Draft name" } });
+  fireEvent.click(screen.getByRole("button", { name: "Recolher todas" }));
+  expect(name).not.toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
+  expect(name).toBeVisible();
+  expect(name).toHaveValue("Draft name");
+});
