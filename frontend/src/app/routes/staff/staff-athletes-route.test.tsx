@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithQuery } from "@/testing/render-with-query";
 import { getRegistrationSummary, listStaffRegistrations } from "@/features/tournament/staff/api/staff-registrations";
+import { PageHeaderContext } from "@/components/page-header-context";
 import { StaffAthletesRoute } from "@/app/routes/staff/staff-athletes-route";
 
 vi.mock("@/features/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { access_token: "token", user: { id: "staff" } } }) }));
@@ -25,7 +26,7 @@ vi.mock("@/features/tournament/api/tournament-event", () => ({
 afterEach(cleanup);
 
 it("opens registration management from the athlete list with details and staff tag controls", async () => {
-  renderWithQuery(<MemoryRouter initialEntries={["/staff/tournaments/42/athletes"]}><Routes><Route path="/staff/tournaments/:tournamentId/athletes" element={<StaffAthletesRoute />} /><Route path="/staff/tournaments/:tournamentId/athletes/:registrationNumber" element={<StaffAthletesRoute />} /></Routes></MemoryRouter>);
+  renderWithQuery(<MemoryRouter initialEntries={["/staff/tournaments/42/athletes"]}><Routes><Route path="/staff/tournaments/:tournamentId/athletes" element={<StaffAthletesRoute />} /><Route path="/staff/tournaments/:tournamentId/athletes/:registrationNumber" element={<PageHeaderContext.Provider value={[{ label: "Atletas", href: "/staff/tournaments/42/athletes" }]}><StaffAthletesRoute /></PageHeaderContext.Provider>} /></Routes></MemoryRouter>);
   expect(await screen.findByText(/Termo de responsabilidade assinado pendente/)).toBeInTheDocument();
   fireEvent.click(await screen.findByRole("link", { name: "Gerenciar inscrição" }));
   expect(await screen.findByRole("heading", { level: 1, name: "Gerenciar inscrição" })).toBeInTheDocument();
@@ -38,7 +39,7 @@ it("opens registration management from the athlete list with details and staff t
   fireEvent.click(screen.getByText("Descrição"));
   expect(screen.getByText("Benefícios mantidos: almoço e camiseta")).toBeInTheDocument();
   expect(screen.getByText("Staff tag controls")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("link", { name: "← Atletas do torneio" }));
+  fireEvent.click(screen.getByRole("link", { name: "Voltar para Atletas" }));
   expect(await screen.findByRole("link", { name: "Gerenciar inscrição" })).toBeInTheDocument();
 });
 

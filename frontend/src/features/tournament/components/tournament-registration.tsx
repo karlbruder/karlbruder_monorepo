@@ -154,6 +154,7 @@ export default function TournamentRegistration({
       <main className="registration-main">
         <PageHeader eyebrow={tournament?.name ?? t("tournament")} title={t("personalRegistration")}
           action={showEventCover ? <div className="registration-cover-mark"><img src={monomachiaMark} alt="" /></div> : undefined}>
+          {showEventCover && <h2>{tournament.name}</h2>}
           <p>{t(registrationNumber ? "followPaymentRegistrationStatus" : "tournamentDetailsIntro")}</p>
         </PageHeader>
 

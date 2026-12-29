@@ -28,7 +28,7 @@ export function ApplicationLayout() {
   const numericTournament = tournamentId && /^\d+$/.test(tournamentId);
   if (location.pathname.startsWith("/staff/tournaments")) {
     if (location.pathname !== routes.staffTournaments) crumbs.push({ label: t("administration"), href: routes.staffTournaments });
-    if (numericTournament) {
+    if (numericTournament && location.pathname !== routes.staffTournamentHref(tournamentId)) {
       const discipline = new URLSearchParams(location.search).get("discipline");
       const suffix = discipline ? `?${new URLSearchParams({ discipline })}` : "";
       crumbs.push({ label: workspace?.label ?? t("tournamentContext"), href: routes.staffTournamentHref(tournamentId) + suffix });
@@ -36,7 +36,7 @@ export function ApplicationLayout() {
     }
   } else if (numericTournament) {
     crumbs.push({ label: t("tournaments"), href: routes.tournaments });
-    if (matchPath(routes.tournamentRegistration, location.pathname)) {
+    if (matchPath(routes.tournamentRegistration, location.pathname) || ["qualification", "finals", "results"].includes(new URLSearchParams(location.search).get("view") ?? "")) {
       const discipline = new URLSearchParams(location.search).get("discipline");
       crumbs.push({ label: workspace?.label ?? t("tournamentContext"), href: routes.tournamentHref(tournamentId) + (discipline ? `?${new URLSearchParams({ discipline })}` : "") });
     }

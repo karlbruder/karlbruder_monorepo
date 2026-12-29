@@ -95,7 +95,7 @@ export function StaffTournamentDetailRoute() {
 
       {query.data && !missing && (
         <>
-          <PageHeader eyebrow={t("administration")} title={query.data.name} currentLabel={tNavigation("settings")}><p>{tNavigation("settings")}</p></PageHeader>
+          <PageHeader eyebrow={t("administration")} title={query.data.name}><p>{tNavigation("settings")}</p></PageHeader>
 
           <div className="tournament-settings-toolbar" role="group" aria-label={t("settingsSections")}>
             <span>{t("settingsSections")}</span>
