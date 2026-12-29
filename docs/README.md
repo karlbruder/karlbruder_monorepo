@@ -23,7 +23,6 @@ that a live environment has been verified.
 | Sign in to AWS as a team member | [AWS team access](aws-team-access.md) |
 | Configure a service or deployment access | [Operational runbooks](runbooks/README.md) |
 | Compare requirements with reviewed behavior | [Implementation gaps](implementation-gaps.md) |
-| Inventory application screens for design review | [Application route and view inventory](application-view-inventory.md) |
 | Trace tournament features and model changes | [Tournament model and feature map](tournament-model.md) |
 | Plan bracket verification | [Bracket scenarios](../e2e/bracket-scenarios.md) |
 | Review concurrent request tests | [Concurrency test plan](backend-concurrency-testing.md) |
