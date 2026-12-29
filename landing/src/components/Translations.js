@@ -51,6 +51,7 @@ const translations = {
       visitorManualDocument: "Manual do visitante",
       documentLoading: "Carregando…",
       documentUnavailable: "Indisponível no momento",
+      documentRetry: "Não foi possível abrir. Tente novamente.",
       skipContent: "Ir para o conteúdo",
     },
     about: {
@@ -193,6 +194,7 @@ const translations = {
       visitorManualDocument: "Visitor manual",
       documentLoading: "Loading…",
       documentUnavailable: "Currently unavailable",
+      documentRetry: "Could not open. Try again.",
       skipContent: "Skip to content",
     },
     about: {

@@ -14,7 +14,8 @@ const DOCUMENT_KEYS = ['rules', 'visitorManual'];
 const MonomachiaDocuments = ({ applicationBaseUrl, copy }) => {
   const [status, setStatus] = useState('loading');
   const [documents, setDocuments] = useState({ rules: null, visitorManual: null });
-  const [failedOpen, setFailedOpen] = useState({});
+  // 'gone' hides a document the API no longer serves. 'retry' keeps it after a passing failure.
+  const [openFailures, setOpenFailures] = useState({});
 
   useEffect(() => {
     const controller = new AbortController();
@@ -33,6 +34,7 @@ const MonomachiaDocuments = ({ applicationBaseUrl, copy }) => {
     // Opening the tab before the request keeps it tied to the click, so popup blockers allow it.
     const tab = window.open('', '_blank');
     if (tab) tab.opener = null;
+    setOpenFailures((current) => ({ ...current, [key]: undefined }));
     try {
       const url = await fetchDocumentDownloadUrl(applicationBaseUrl, document.document_id);
       if (tab) {
@@ -40,9 +42,11 @@ const MonomachiaDocuments = ({ applicationBaseUrl, copy }) => {
       } else {
         window.location.href = url;
       }
-    } catch {
+    } catch (error) {
       tab?.close();
-      setFailedOpen((current) => ({ ...current, [key]: true }));
+      // A 404 means staff made the document private or removed it after the page loaded.
+      const failure = error?.status === 404 ? 'gone' : 'retry';
+      setOpenFailures((current) => ({ ...current, [key]: failure }));
     }
   };
 
@@ -62,7 +66,7 @@ const MonomachiaDocuments = ({ applicationBaseUrl, copy }) => {
               </li>
             );
           }
-          if (!document || failedOpen[key]) {
+          if (!document || openFailures[key] === 'gone') {
             return (
               <li key={key}>
                 <span className="monomachia-document is-unavailable" role="status">
@@ -82,6 +86,11 @@ const MonomachiaDocuments = ({ applicationBaseUrl, copy }) => {
               >
                 {name} <span aria-hidden="true">↗</span>
               </button>
+              {openFailures[key] === 'retry' && (
+                <small className="monomachia-document-error" role="alert">
+                  {copy.documentRetry}
+                </small>
+              )}
             </li>
           );
         })}

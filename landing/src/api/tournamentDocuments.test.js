@@ -121,9 +121,10 @@ describe('fetchDocumentDownloadUrl', () => {
       .toBe('https://app.karlbruder.com/api/tournament-documents/12/download-url');
   });
 
-  test('rejects when the document is no longer public', async () => {
+  test('rejects with the HTTP status when the document is no longer public', async () => {
     global.fetch = jest.fn().mockResolvedValue(jsonResponse({ detail: 'Not found' }, 404));
 
-    await expect(fetchDocumentDownloadUrl('https://app.karlbruder.com', 12)).rejects.toThrow();
+    await expect(fetchDocumentDownloadUrl('https://app.karlbruder.com', 12))
+      .rejects.toMatchObject({ status: 404 });
   });
 });

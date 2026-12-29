@@ -85,6 +85,43 @@ test('closes the new tab and shows unavailable when the document was made privat
   expect(screen.getByRole('button', { name: /regulamento/i })).toBeInTheDocument();
 });
 
+test('keeps the button and asks to retry when opening fails for a network reason', async () => {
+  const tab = { opener: null, location: { href: '' }, close: jest.fn() };
+  window.open = jest.fn().mockReturnValue(tab);
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce(listResponse([rules, manual]))
+    .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    .mockResolvedValueOnce(jsonResponse({ download_url: 'https://files.example/rules.pdf' }));
+  render(<MonomachiaDocuments applicationBaseUrl={baseUrl} copy={ptCopy} />);
+
+  const button = await screen.findByRole('button', { name: /regulamento/i });
+  button.focus();
+  fireEvent.click(button);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível abrir. Tente novamente.');
+  expect(tab.close).toHaveBeenCalled();
+  expect(document.activeElement).toBe(button);
+  expect(screen.queryByText('Indisponível no momento')).not.toBeInTheDocument();
+
+  fireEvent.click(button);
+
+  await waitFor(() => expect(tab.location.href).toBe('https://files.example/rules.pdf'));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('asks to retry when the server fails with an error other than 404', async () => {
+  window.open = jest.fn().mockReturnValue({ opener: null, location: { href: '' }, close: jest.fn() });
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce(listResponse([rules]))
+    .mockResolvedValueOnce(jsonResponse({ detail: 'Unavailable' }, 503));
+  render(<MonomachiaDocuments applicationBaseUrl={baseUrl} copy={ptCopy} />);
+
+  fireEvent.click(await screen.findByRole('button', { name: /regulamento/i }));
+
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /regulamento/i })).toBeInTheDocument();
+});
+
 test('does not throw when the browser blocks the new tab', async () => {
   window.open = jest.fn().mockReturnValue(null);
   global.fetch = jest.fn()

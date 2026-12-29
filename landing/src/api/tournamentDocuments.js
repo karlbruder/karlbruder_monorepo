@@ -1,7 +1,11 @@
 const PAGE_SIZE = 100;
 
 async function readJson(response) {
-  if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+  if (!response.ok) {
+    const error = new Error(`Request failed with status ${response.status}`);
+    error.status = response.status;
+    throw error;
+  }
   return response.json();
 }
 

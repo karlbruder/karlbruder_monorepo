@@ -340,6 +340,19 @@
   list-style: none;
 }
 
+.monomachia-documents li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.monomachia-document-error {
+  max-width: 16rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--mono-ink);
+}
+
 .monomachia-document {
   display: inline-flex;
   gap: 0.5rem;
