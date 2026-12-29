@@ -1,0 +1,79 @@
+.st-tournament-detail {
+  min-width: 0;
+  max-width: 72rem;
+}
+
+.st-tournament-detail > a:first-child {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: .5rem;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.payment-reviews .st-detail-heading {
+  margin: 0 0 1.75rem;
+  padding: .5rem 0 1.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.payment-reviews .st-detail-heading h1 {
+  margin: 0;
+  font-family: var(--font-historical);
+  font-size: clamp(2.75rem, 5vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.st-detail-heading p {
+  margin: .65rem 0 0;
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+
+.st-tournament-detail .staff-tournament-form > p:first-child {
+  margin: 0;
+  max-width: 64ch;
+  line-height: 1.5;
+}
+
+.st-tournament-detail .staff-bracket-panel > h2,
+.st-tournament-detail .staff-bracket-documents > h2 {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+
+.st-tournament-detail .staff-tournament-options {
+  gap: .25rem;
+  padding-top: .5rem;
+  border-top: 1px solid var(--line);
+}
+
+.st-tournament-detail .staff-tournament-options .review-check {
+  min-height: 44px;
+  padding: .65rem 0;
+  border: 0;
+  background: transparent;
+}
+
+.st-tournament-detail .staff-tournament-options .review-check:has(input:checked) {
+  background: transparent;
+}
+
+.st-tournament-detail .staff-tournament-save {
+  padding: .75rem 1rem;
+}
+
+@media (max-width: 660px) {
+  .payment-reviews .st-detail-heading {
+    margin-bottom: 1.25rem;
+    padding-bottom: 1.25rem;
+  }
+
+  .st-tournament-detail .staff-tournament-save { padding: .75rem; }
+}

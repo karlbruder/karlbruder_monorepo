@@ -16,7 +16,7 @@ import { StaffTournamentDocuments } from "@/features/tournament/staff/components
 import { StaffTournamentCover } from "@/features/tournament/staff/components/staff-tournament-cover";
 import { StaffTagConfiguration } from "@/features/tournament/staff/components/staff-tag-configuration";
 import { addProductPrice, deactivateProduct, editProduct } from "@/features/products/api/staff-catalog";
-import "@/app/routes/staff/staff-tournament-list.css";
+import "@/app/routes/staff/staff-tournament-detail.css";
 import { routes } from "@/routes";
 
 export function StaffTournamentDetailRoute() {

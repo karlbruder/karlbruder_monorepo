@@ -85,10 +85,6 @@
 .st-error { color: var(--danger); }
 .st-dashboard a:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 
-.st-tournament-detail > a:first-child { display: inline-flex; margin-bottom: 24px; text-decoration: none; }
-.payment-reviews .st-detail-heading { margin: 0 0 24px; }
-.st-detail-heading p { margin: 8px 0 0; color: var(--muted); font-size: 1.125rem; }
-.st-detail-heading h1 { margin: 0; }
 @media (max-width: 660px) {
   .st-dashboard { gap: 24px; }
   .st-dashboard a.st-create { align-self: flex-start; }
