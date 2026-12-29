@@ -151,10 +151,10 @@ export default function TournamentRegistration({
   return (
     <div className="registration-page" lang={locale}>
       <main className="registration-main">
-        <a className="registration-back" href={tournamentHref ?? (tournamentId && !invalidLink ? routes.tournamentHref(tournamentId) : routes.tournaments)}>← {t("tournamentStart")}</a>
+        <a className="registration-back" href={tournamentHref ?? (tournamentId && !invalidLink ? routes.tournamentHref(tournamentId) : routes.tournaments)}>← {t("tournament")}</a>
         <div className={showEventCover ? "registration-cover" : "registration-intro"}>
           <div>
-            {!showEventCover && <p className="registration-eyebrow">{tournament?.name ?? "Karlbrüder"}</p>}
+            {!showEventCover && <p className="registration-eyebrow">{tournament?.name ?? t("tournament")}</p>}
             <h1 className={showEventCover ? "registration-eyebrow" : undefined}>{t("personalRegistration")}</h1>
             {showEventCover && <h2>{tournament.name}</h2>}
             <p>{t(registrationNumber ? "followPaymentRegistrationStatus" : "tournamentDetailsIntro")}</p>

@@ -1,3 +1,4 @@
+import { TournamentPageHeader } from "@/features/tournament/components/tournament-page-header";
 import { lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
@@ -23,7 +24,7 @@ export function StaffMessagingRoute() {
   const sender = useQuery({ queryKey: ["messaging-default-sender", userId], queryFn: () => getDefaultSender(userId) });
   const invalidSender = sender.error instanceof Error && sender.error.message === "http-422";
   return <section className="staff-tournament-messaging"><Link to={routes.staffTournamentHref(tournamentId)}>← {t("tournament")}</Link>
-    <h1>{t("tournamentMessaging")}</h1>
+    <TournamentPageHeader eyebrow={t("tournament")} title={t("tournamentMessaging")} />
     {(query.isPending || sender.isPending) && !query.isError && !sender.isError && <p role="status">{t("loadingRecipients")}</p>}
     {query.isError && <p role="alert">{t("recipientsLoadFailed")} <button onClick={() => void query.refetch()}>{t("retry")}</button></p>}
     {sender.isError && <p role="alert">{invalidSender

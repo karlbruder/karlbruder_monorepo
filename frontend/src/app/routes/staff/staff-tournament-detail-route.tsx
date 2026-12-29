@@ -96,9 +96,9 @@ export function StaffTournamentDetailRoute() {
       {query.data && !missing && (
         <>
           <header className="st-detail-heading">
-            <p className="st-detail-eyebrow">{t("administration")} / {t("manageTournament")}</p>
+            <p className="st-detail-eyebrow">{t("administration")}</p>
             <h1>{query.data.name}</h1>
-            <p>{t("manageTournament")}</p>
+            <p>{t("settingsSections")}</p>
           </header>
 
           <div className="tournament-settings-toolbar" role="group" aria-label={t("settingsSections")}>
@@ -183,10 +183,11 @@ export function StaffTournamentDetailRoute() {
                 <HeaderIcon name="trash" /> {t("deleteTournament")}
               </button>
             ) : (
-              <div>
+              <div className="staff-danger-confirmation">
                 <p>
                   {t("deleteConfirmation")}
                 </p>
+                <div className="staff-danger-actions">
                 <button
                   className="staff-danger-button"
                   disabled={deleting}
@@ -194,13 +195,14 @@ export function StaffTournamentDetailRoute() {
                 >
                   <HeaderIcon name="trash" /> {t("confirmDeletion")}
                 </button>
-                {" "}
                 <button
+                  type="button"
                   disabled={deleting}
                   onClick={() => setConfirming(false)}
                 >
                   {tCommon("cancel")}
                 </button>
+                </div>
               </div>
             )}
           </section>

@@ -10,7 +10,7 @@ export function BracketHero({ tournament, eyebrow, compact, children }: {
 }) {
   return <header className={`bc-hero ${compact ? "bc-hero-compact" : ""}`}>
     <div className="bc-hero-copy">
-      <small>KARLBRÜDER / {eyebrow}</small>
+      <small>{eyebrow}</small>
       <h1>{tournamentDisplayName(tournament.name, tournament.starts_at)}</h1>
       {tournament.location && <p>{tournament.location}</p>}
       {children}
