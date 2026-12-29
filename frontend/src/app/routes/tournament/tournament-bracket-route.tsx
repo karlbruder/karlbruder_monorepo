@@ -4,6 +4,9 @@ import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { ApplicationFooter } from "@/components/application-footer";
 import { TournamentBracket } from "@/features/brackets/components/tournament-bracket";
 import { TournamentCover } from "@/features/tournament/components/tournament-cover";
+import { useQuery } from "@tanstack/react-query";
+import { getTournament } from "@/features/tournament/api/tournament-event";
+import { publicCompetitionOpen } from "@/features/tournament/utils/competition-visibility";
 
 export default function TournamentBracketRoute() {
   const { t } = useTranslation("bracketRoute");
@@ -12,23 +15,30 @@ export default function TournamentBracketRoute() {
   const id = Number(tournamentId);
   const role = session?.user.app_metadata?.karlbruder_role;
   const viewerKey = `${session?.user.id ?? "guest"}:${role ?? "guest"}`;
+  const event = useQuery({
+    queryKey: ["tournaments", id, "registration-entry", session?.user.id ?? "guest"],
+    queryFn: ({ signal }) => getTournament(id, session?.user.id, signal),
+    enabled: authReady && Number.isSafeInteger(id) && id > 0,
+  });
+  const competitionOpen = publicCompetitionOpen(event.data);
 
   return (
     <div className={`application-page${matchId !== undefined ? " match-workspace" : ""}`}>
-      {!authReady ? (
+      {!authReady || event.isLoading && event.fetchStatus !== "idle" ? (
         <p role="status">{t("loading")}</p>
-      ) : Number.isSafeInteger(id) && id > 0 && (matchId === undefined || (Number.isSafeInteger(Number(matchId)) && Number(matchId) > 0)) ? (
+      ) : Number.isSafeInteger(id) && id > 0 && (matchId === undefined || (Number.isSafeInteger(Number(matchId)) && Number(matchId) > 0)) && (matchId === undefined || competitionOpen) ? (
         <TournamentBracket
           key={`${id}:${viewerKey}`}
           id={id}
           matchId={matchId === undefined ? undefined : Number(matchId)}
           account={session?.user.id}
           viewerKey={viewerKey}
+          competitionOpen={competitionOpen}
           canManage={role === "admin"}
           renderCover={tournament => <TournamentCover id={tournament.id} name={tournament.name} startsAt={tournament.starts_at} viewerKey={viewerKey} overview />}
         />
       ) : (
-        <p role="alert">{t("invalidTournament")}</p>
+        <p role="alert">{t(matchId !== undefined && !competitionOpen ? "competitionUnavailable" : "invalidTournament")}</p>
       )}
       {matchId === undefined && <ApplicationFooter />}
     </div>

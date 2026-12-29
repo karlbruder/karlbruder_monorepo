@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BracketActions } from "@/features/brackets/staff/hooks/use-staff-bracket";
 
@@ -15,11 +15,13 @@ export function RoundCountSettings({ roundCount, configuredRoundCount, busy, set
   const { t } = useTranslation("bracket");
   const [draft, setDraft] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
 
   async function save(value: number | null) {
     setSaved(false);
     try {
       await setRoundCount(value);
+      form.current?.dispatchEvent(new Event("form-saved", { bubbles: true }));
       setDraft(null);
       onDraftChange?.(false);
       setSaved(true);
@@ -34,7 +36,7 @@ export function RoundCountSettings({ roundCount, configuredRoundCount, busy, set
     : t("roundCountPositive");
 
   return (
-    <form className="bc-edit" noValidate onSubmit={event => {
+    <form ref={form} className="bc-edit" noValidate onSubmit={event => {
       event.preventDefault();
       if (valid) void save(Number(draft));
     }}>
@@ -49,7 +51,7 @@ export function RoundCountSettings({ roundCount, configuredRoundCount, busy, set
       <div className="bc-actions">
         <button type="submit" disabled={busy || !valid}>{t("saveRoundCount")}</button>
         {!completedRounds && <button type="button" disabled={busy || configuredRoundCount == null} onClick={() => void save(null)}>{t("useDefaultRoundCount")}</button>}
-        {draft !== null && <button type="button" disabled={busy} onClick={() => { setDraft(null); setSaved(false); onDraftChange?.(false); }}>{t("discardRoundCount")}</button>}
+        {draft !== null && <button type="button" disabled={busy} onClick={() => { setDraft(null); setSaved(false); onDraftChange?.(false); form.current?.dispatchEvent(new Event("form-saved", { bubbles: true })); }}>{t("discardRoundCount")}</button>}
       </div>
       {saved && <p role="status">{t("roundCountUpdated")}</p>}
     </form>

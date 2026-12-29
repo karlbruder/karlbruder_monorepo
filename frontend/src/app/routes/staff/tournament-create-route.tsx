@@ -18,7 +18,6 @@ import type { OfferingSelection } from "@/features/tournament/api/schemas";
 export default function TournamentCreateRoute() {
   const { t } = useTranslation("bracket");
   const { t: tCommon } = useTranslation("common");
-  const { t: tStaffNavigation } = useTranslation("staffNavigation");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { session, authReady } = useAuthSession();
@@ -65,7 +64,6 @@ export default function TournamentCreateRoute() {
 
   return (
     <section>
-      <Link to={routes.staffTournaments}>← {tStaffNavigation("tournaments")}</Link>
 
       {partialSave === null ? (
         <TournamentCreateForm

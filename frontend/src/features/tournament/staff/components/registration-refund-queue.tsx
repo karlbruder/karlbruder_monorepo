@@ -35,7 +35,7 @@ export function RegistrationRefundQueue({ userId }: {
   return <>
     <p>{t("allTournamentsStaffAccess")}</p>
     {notice && <p className="review-notice" role="status">{t(notice)}</p>}
-    <form className="review-search" onSubmit={event => {
+    <form className="review-search" role="search" onSubmit={event => {
       event.preventDefault();
       setFilter(search.trim());
       setOffset(0);

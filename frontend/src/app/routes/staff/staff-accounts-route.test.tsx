@@ -66,7 +66,7 @@ it("opens accounts from the guild panel and searches across provider pages by em
     return json({ users: [{ id: "last-account", email: "last@example.test", role: "guild_member" }], next_page: null });
   });
   renderRoute("/staff/tournaments");
-  const panel = screen.getByRole("navigation", { name: "Painel da Guilda" });
+  const panel = screen.getByRole("navigation", { name: "Administração" });
   expect(within(panel).getByRole("link", { name: "Torneios" })).toBeInTheDocument();
   expect(within(panel).getByRole("link", { name: "Conferência de pagamentos" })).toBeInTheDocument();
   fireEvent.click(within(panel).getByRole("link", { name: "Contas de usuários" }));
@@ -131,7 +131,7 @@ it("retries a failed directory load and preserves the draft when saving fails in
       ? json({ detail: "provider unavailable" }, 503)
       : json({ users: [ownAccount], next_page: null }));
   renderRoute();
-  fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Minha conta/ }));
   fireEvent.click(screen.getByRole("button", { name: "English" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Could not load user accounts.");
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));

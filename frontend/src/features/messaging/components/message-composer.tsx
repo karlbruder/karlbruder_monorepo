@@ -31,6 +31,7 @@ export function MessageComposer({ userId, senderEmail, recipients }: Props) {
   const draftFiles = useMessageDraftFiles(userId, editor);
   const imagePicker = useRef<HTMLInputElement>(null);
   const attachmentPicker = useRef<HTMLInputElement>(null);
+  const draftRegion = useRef<HTMLElement>(null);
   const envelopeId = useId();
   const inFlight = useRef(false);
   const client = useQueryClient();
@@ -64,6 +65,7 @@ export function MessageComposer({ userId, senderEmail, recipients }: Props) {
     try {
       const result = await confirmMessage(userId, review.token);
       if (!scope.isCurrent()) return;
+      draftRegion.current?.dispatchEvent(new Event("form-saved", { bubbles: true }));
       setReview(null); setSent(result); setSelected([]); setSubject("");
       setEditorGeneration(generation => generation + 1);
       draftFiles.reset();
@@ -79,7 +81,7 @@ export function MessageComposer({ userId, senderEmail, recipients }: Props) {
     } finally { inFlight.current = false; setPending(false); }
   }
   return <>
-    <section className="review-card message-composer">
+    <section ref={draftRegion} data-unsaved-region className="review-card message-composer">
       <h2>{t("composeEmail")}</h2>
       <div className="message-envelope">
         <div className="message-envelope-row"><label className="message-envelope-label" htmlFor={`${envelopeId}-sender`}>{t("from")}</label><input id={`${envelopeId}-sender`} className="message-subject-input" type="email" autoComplete="email" maxLength={320} value={sender} onChange={event => setSender(event.target.value)} /></div>

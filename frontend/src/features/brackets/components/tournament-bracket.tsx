@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -30,7 +30,15 @@ function BracketPanel({
 }) {
   const { t: tr } = useTranslation("bracket");
   const { t: tErrors } = useTranslation("bracketErrors");
-  const [round, setRound] = useState<number | null>(null);
+  const [params, setParams] = useSearchParams();
+  const roundValue = Number(params.get("round"));
+  const round = Number.isSafeInteger(roundValue) && roundValue > 0 ? roundValue : null;
+  const setRound = (value: number | null) => {
+    const next = new URLSearchParams(params);
+    if (value === null) next.delete("round");
+    else next.set("round", String(value));
+    setParams(next);
+  };
   const navigate = useNavigate();
   const openMatch = (selection: Selection) => {
     navigate(routes.tournamentMatchHref(id, selection.match), { state: { bracketPath: routes.tournamentHref(id) } });
@@ -175,23 +183,25 @@ function TournamentBracketOverview({
   id,
   account,
   viewerKey,
-  canManage = false,
   renderCover,
+  competitionOpen = true,
+  canManage = false,
 }: {
   id: number;
   account?: string;
   viewerKey: string;
+  competitionOpen?: boolean;
   canManage?: boolean;
   renderCover?: (tournament: Overview) => ReactNode;
 }) {
   const { t: tr } = useTranslation("bracket");
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const overview = useBracketOverview(id, viewerKey);
   const requested = params.get("view");
-  const tab = bracketAreas.find(area => area.id === requested && area.id !== "manage")?.id;
+  const tab = competitionOpen ? bracketAreas.find(area => area.id === requested && area.id !== "manage")?.id : undefined;
   const choose = (view?: Tab, discipline?: string) => {
     const next = new URLSearchParams(params);
+    if (view !== tab || discipline !== params.get("discipline")) next.delete("round");
     if (view) next.set("view", view);
     else next.delete("view");
     if (discipline) next.set("discipline", discipline);
@@ -206,8 +216,7 @@ function TournamentBracketOverview({
   const current = tournament.disciplines.find(discipline => discipline.discipline === selected)?.discipline ?? tournament.disciplines[0]?.discipline;
   return (
     <main className="bc-page">
-      <Link className="bc-back-link" to={routes.tournaments}>← {tr("backToTournaments")}</Link>
-      <BracketHero tournament={tournament} eyebrow={tr("tournament")} compact={!!tab}>
+      <BracketHero tournament={tournament} eyebrow={tr("tournament")} compact={!!tab} currentLabel={tab ? tr(bracketAreas.find(area => area.id === tab)?.title ?? "") : undefined}>
         {!tab && <div className="bc-hero-tags">{tournament.disciplines.map(discipline => <span key={discipline.discipline}>{(disciplineLabels[discipline.discipline] ? tr(disciplineLabels[discipline.discipline]) : discipline.discipline)}</span>)}</div>}
       </BracketHero>
       {!tab ? (
@@ -215,21 +224,10 @@ function TournamentBracketOverview({
           t={tournament}
           account={account}
           viewerKey={viewerKey}
+          competitionOpen={competitionOpen}
           canManage={canManage}
+          discipline={current}
           renderCover={renderCover}
-          onOpen={view => {
-            if (view === "manage") {
-              if (!canManage) return;
-              const search = new URLSearchParams();
-              if (current) search.set("discipline", current);
-              navigate({
-                pathname: routes.staffTournamentBracketHref(id),
-                search: search.toString(),
-              });
-              return;
-            }
-            choose(view, current);
-          }}
         />
       ) : (
         <>
@@ -256,7 +254,7 @@ function TournamentBracketOverview({
   );
 }
 
-export function TournamentBracket(props: { id: number; account?: string; viewerKey: string; canManage?: boolean; matchId?: number; renderCover?: (tournament: Overview) => ReactNode }) {
+export function TournamentBracket(props: { id: number; account?: string; viewerKey: string; competitionOpen?: boolean; canManage?: boolean; matchId?: number; renderCover?: (tournament: Overview) => ReactNode }) {
   if (props.matchId === undefined) return <TournamentBracketOverview {...props} />;
   return <main className="bc-page bc-match-screen">
     <TournamentMatch id={props.id} matchId={props.matchId} viewerKey={props.viewerKey} />

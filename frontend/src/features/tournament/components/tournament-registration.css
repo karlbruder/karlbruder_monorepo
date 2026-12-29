@@ -22,11 +22,16 @@
 }
 
 .registration-intro {
+  padding: 8px 0 28px;
   margin-bottom: 25px;
+  border-bottom: 1px solid var(--line);
 }
 
 .registration-intro h1 {
   margin: 0 0 10px;
+  font-family: var(--font-historical);
+  font-size: clamp(2.75rem, 5vw, 3.5rem);
+  line-height: 1.1;
 }
 
 .registration-intro p:last-child {
@@ -34,7 +39,7 @@
 }
 
 .registration-eyebrow {
-  color: var(--accent);
+  color: var(--muted);
   font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 1.7px;
@@ -713,3 +718,6 @@
 .registration-upgrade-form .registration-field { display: grid; gap: .5rem; }
 .registration-upgrade-form p { margin: 0; }
 .registration-upgrade-form .registration-submit { justify-self: start; }
+
+.registration-tournament-identity { margin: 0 0 1.5rem; }
+.registration-tournament-identity .brackets-card-banner { width: 100%; height: clamp(9rem, 20vw, 14rem); border: 1px solid var(--line); }

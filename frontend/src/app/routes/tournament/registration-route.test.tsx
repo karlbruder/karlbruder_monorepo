@@ -60,7 +60,7 @@ function App() {
 }
 
 function renderApp() {
-  const entry = `${window.location.pathname}${window.location.search}` || '/tournaments/42/registration'
+  const entry = `${window.location.pathname}${window.location.search}${window.location.hash}` || '/tournaments/42/registration'
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <App />
@@ -88,6 +88,17 @@ afterEach(() => {
 })
 
 describe('Tournament registration entry', () => {
+  it('uses the tournament cover on the registration entry', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({
+      ok: true, status: 200,
+      json: async () => url.endsWith('/bracket-cover') ? { url: 'https://example.test/tournament-cover.png' } : tournament,
+    })))
+    renderApp()
+    expect(await screen.findByRole('img', { name: `Capa de ${tournament.name}` })).toHaveAttribute('src', 'https://example.test/tournament-cover.png')
+    expect(screen.getByRole('heading', { name: tournament.name }).closest('section')).toHaveClass('registration-next')
+    expect(screen.queryByAltText(/monomachia logo/i)).not.toBeInTheDocument()
+  })
+
   it('uses the URL language before the saved preference, localizes facts, and keeps OAuth on that route', async () => {
     window.localStorage.setItem('registrationLanguage', 'pt')
     window.history.replaceState({}, '', '/tournaments/42/registration?source=landing&lang=en')
@@ -156,7 +167,7 @@ describe('Tournament registration entry', () => {
     const name = await screen.findByRole('textbox', { name: /Nome completo/ })
     fireEvent.change(name, { target: { value: 'Fixture Athlete' } })
     expect(screen.getAllByRole('checkbox')).toHaveLength(7)
-    fireEvent.click(screen.getByRole('button', { name: /^Idioma/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Minha conta/ }))
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
     expect(screen.getByRole('form', { name: 'Registration form' })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: /Full name/ })).toHaveValue('Fixture Athlete')
@@ -228,7 +239,7 @@ describe('Tournament registration entry', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Tente novamente.')
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
     expect(await screen.findByRole('heading', { name: tournament.name })).toBeInTheDocument()
-    expect(request).toHaveBeenCalledTimes(2)
+    expect(request.mock.calls.filter(([url]) => String(url).endsWith('/tournaments/42'))).toHaveLength(2)
   })
 
 })
@@ -256,7 +267,7 @@ it("loads the email-linked registration for a different tournament using the act
   expect(screen.queryByRole("form")).not.toBeInTheDocument();
 });
 it("preserves the tournament and exact registration through email and Google sign-in", async () => {
-  const target = "/tournaments/77/registration?registration_number=T77-001&lang=en";
+  const target = "/tournaments/77/registration?registration_number=T77-001&lang=en#details";
   window.history.replaceState({}, "", target); const request = mockLinkedRegistration(); renderApp();
   const link = await screen.findByRole("link", { name: "Sign in with email" });
   expect(link).toHaveAttribute("href", `/account/sign-in?${new URLSearchParams({ returnTo: target })}`);

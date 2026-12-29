@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getReturnToPath } from "@/features/auth/utils/account-navigation";
+import { getReturnToPath, isTournamentRegistrationPath } from "@/features/auth/utils/account-navigation";
+
+it("recognizes a registration destination with a fragment", () => {
+  expect(isTournamentRegistrationPath("/tournaments/42/registration#details")).toBe(true);
+});
 
 describe("getReturnToPath", () => {
   it.each([

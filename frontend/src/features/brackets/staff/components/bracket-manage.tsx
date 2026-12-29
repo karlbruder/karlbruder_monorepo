@@ -273,7 +273,7 @@ export function BracketManage({
             const reason = prior ? tr("closePriorRound", { number: prior.number }) : undefined;
             const roundKey = `${phase}-${r.number}`;
             return (
-            <div className="bc-round-admin" key={`${phase}-${r.number}`}>
+            <div className="bc-round-admin" id={`round-${phase}-${r.number}`} key={`${phase}-${r.number}`}>
               <div className="bc-row">
                 <h4>{tr(phaseLabel(phase))} · {tr("round")} {r.number}</h4>
                 <span className="bc-chip">{r.closed ? tr("closed") : r.published ? tr("published") : tr("draft")}</span>

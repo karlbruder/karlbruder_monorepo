@@ -4,7 +4,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { HeaderIcon } from "@/components/header-icon";
+import { NavigationDrawer } from "@/components/navigation-drawer";
+import type { WorkspaceDestination, WorkspaceNavigation } from "@/components/workspace-navigation";
+import { WorkspaceNavigationLinks } from "@/components/workspace-navigation";
 import { useAppearance } from "@/hooks/use-appearance";
+import { confirmUnsavedNavigation } from "@/hooks/use-unsaved-form-guard";
 import type { Appearance } from "@/hooks/use-appearance";
 import guildLogo from "@/components/assets/guild-logo.png";
 import { routes } from "@/routes";
@@ -14,6 +18,12 @@ type Props = {
   language: AppLanguage;
   onLanguageChange: (language: AppLanguage) => void;
   navigation: ReactNode;
+  drawerNavigation: ReactNode;
+  workspace?: WorkspaceNavigation;
+  administration: WorkspaceDestination[];
+  tournamentContext: boolean;
+  sidebarExpanded?: boolean;
+  onSidebarToggle?: () => void;
   routeKey: string;
   account?: {
     name?: string;
@@ -24,7 +34,7 @@ type Props = {
   };
 };
 
-type Panel = "appearance" | "language" | "navigation" | "account";
+type Panel = "appearance" | "language" | "account";
 
 const appearances: Appearance[] = ["light", "dark", "system"];
 
@@ -33,8 +43,8 @@ const languages = [
   { value: "en", name: "English", lang: "en" },
 ] as const;
 
-export function ApplicationHeader({ language, onLanguageChange, navigation, routeKey, account, compact = false }: Props) {
-  const { t } = useTranslation(["header", "common"]);
+export function ApplicationHeader({ language, onLanguageChange, navigation, drawerNavigation, workspace, administration, tournamentContext, sidebarExpanded, onSidebarToggle, routeKey, account, compact = false }: Props) {
+  const { t } = useTranslation(["header", "common", "navigation"]);
   const { appearance, changeAppearance } = useAppearance();
   const [panel, setPanel] = useState<{ name: Panel; routeKey: string } | null>(null);
   const [failedPhoto, setFailedPhoto] = useState<string>();
@@ -90,22 +100,26 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
         {!compact && <NavLink className="application-brand" to={account ? routes.home : routes.tournaments} aria-label="Karlbrüder" end>
           <img src={guildLogo} alt="" width="174" />
         </NavLink>}
-        {!compact && <div className="application-navigation" data-panel="navigation">
-          <button className="header-icon-button application-menu-button" type="button" aria-label={t("navigationMenu")} aria-expanded={open === "navigation"} aria-controls={`${prefix}-navigation`} onClick={() => toggle("navigation")}>
-            <HeaderIcon name="menu" />
+        {!compact && <div className="application-navigation">
+          <NavigationDrawer navigation={drawerNavigation} workspace={workspace} administration={administration} tournamentContext={tournamentContext} routeKey={routeKey} />
+          <button className="header-icon-button desktop-sidebar-toggle" type="button" aria-label={t(sidebarExpanded ? "hideSidebar" : "showSidebar", { ns: "navigation" })} title={t(sidebarExpanded ? "hideSidebar" : "showSidebar", { ns: "navigation" })} aria-expanded={sidebarExpanded} aria-controls={workspace ? "application-main-navigation workspace-sidebar" : "application-main-navigation"} onClick={onSidebarToggle}>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 5v14" /><path d={sidebarExpanded ? "M20 12H9m4-4-4 4 4 4" : "M9 12h11m-4-4 4 4-4 4"} /></svg>
           </button>
-          <nav className="application-navigation-content" id={`${prefix}-navigation`} aria-label={t("mainNavigation")}>
+          <nav id="application-main-navigation" className="application-navigation-content" aria-label={t("mainNavigation")}>
+            <span className="application-navigation-heading">{t("mainNavigation")}</span>
             {navigation}
           </nav>
         </div>}
-        <details className="application-utilities" open={compact ? undefined : true} onKeyDown={event => {
+        {workspace && <aside className="workspace-sidebar" id="workspace-sidebar" hidden={!sidebarExpanded}><nav aria-label={workspace.context ? `${workspace.context}: ${workspace.label}` : workspace.label}><WorkspaceNavigationLinks workspace={workspace} /></nav></aside>}
+        <details className="application-utilities" open={compact && !account ? undefined : true} onKeyDown={event => {
           if (compact && event.key === "Escape" && !open) {
             event.currentTarget.open = false;
             event.currentTarget.querySelector("summary")?.focus();
           }
         }}>
-          <summary hidden={!compact} className="header-icon-button" aria-label={t("utilities")} title={t("utilities")}><HeaderIcon name="settings" /></summary>
+          <summary hidden={!compact || Boolean(account)} className="header-icon-button" aria-label={t("utilities")} title={t("utilities")}><HeaderIcon name="settings" /></summary>
         <div className="application-tools">
+          {!account && <>
           <div data-panel="appearance">
             <button
               className="header-icon-button"
@@ -158,6 +172,7 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
               ))}
             </div>
           </div>
+          </>}
           {account && (
             <div className="application-account" data-panel="account">
               <button
@@ -172,17 +187,27 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, rout
                   {photo ? <img src={photo} alt="" width="32" height="32" referrerPolicy="no-referrer" onError={() => setFailedPhoto(photo)} />
                     : account.initials || <HeaderIcon name="person" />}
                 </span>
+                <span className="sidebar-account-name">{account.name || accountLabel}</span>
               </button>
               <div className="preference-popover account-popover" id={`${prefix}-account`} hidden={open !== "account"}>
                 <div className="account-menu-identity">
                   <strong>{account.name || accountLabel}</strong>
                   {account.email && <small>{account.email}</small>}
                 </div>
+                <div className="account-preferences">
+                  <div className="account-preference-row"><span>{appearanceLabel}</span><div className="account-preference-buttons" role="group" aria-label={appearanceLabel}>
+                    {appearances.map(option => <button key={option} type="button" aria-label={t(option)} title={t(option)} aria-pressed={appearance === option} onClick={() => changeAppearance(option)}><HeaderIcon name={option} /></button>)}
+                  </div></div>
+                  <div className="account-preference-row"><span>{languageLabel}</span><div className="account-preference-buttons" role="group" aria-label={languageLabel}>
+                    {languages.map(option => <button key={option.value} type="button" aria-label={option.name} title={option.name} lang={option.lang} aria-pressed={language === option.value} onClick={() => onLanguageChange(option.value)}>{option.value.toUpperCase()}</button>)}
+                  </div></div>
+                </div>
                 <NavLink className="account-action" to={routes.password} onClick={() => setPanel(null)}>
                   <HeaderIcon name="password" />
                   {t("changePassword", { ns: "common" })}
                 </NavLink>
                 <button className="account-action account-sign-out" type="button" onClick={() => {
+                  if (!confirmUnsavedNavigation(false)) return;
                   closeAndRestoreFocus("account");
                   void account.onSignOut();
                 }}>

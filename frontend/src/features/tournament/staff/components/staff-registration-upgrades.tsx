@@ -115,7 +115,7 @@ function UpgradeConfirmation({ mode, blocked, busy, onConfirm, onCancel }: { mod
   const { t } = useTranslation("registration");
   const { t: tCommon } = useTranslation("common");
   const [checked, setChecked] = useState(false);
-  return <form onSubmit={event => { event.preventDefault(); if (checked && !blocked) onConfirm(); }}>
+  return <form data-unsaved-ignore onSubmit={event => { event.preventDefault(); if (checked && !blocked) onConfirm(); }}>
     <label className="record-choice"><input type="checkbox" checked={checked} onChange={event => setChecked(event.target.checked)} required />
       {t("checkedParticipationRequirements")}
     </label>

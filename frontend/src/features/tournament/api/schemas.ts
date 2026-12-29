@@ -41,6 +41,7 @@ export type Tournament = {
   name: string;
   slug: string;
   starts_at: string;
+  is_internal?: boolean;
   ends_at?: string | null;
   location: string | null;
   registration_opens_on: string | null;

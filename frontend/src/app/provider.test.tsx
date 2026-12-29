@@ -116,6 +116,23 @@ describe("AppProvider", () => {
     finishSignOut({ error: null });
   });
 
+  it("warns when remote sign-out fails after the local session is cleared", async () => {
+    vi.mocked(supabase.auth.signOut).mockImplementation(async () => {
+      authStateListener?.("SIGNED_OUT", null);
+      return { error: new Error("unavailable") } as Awaited<ReturnType<typeof supabase.auth.signOut>>;
+    });
+    function SignOutButton() {
+      const { signOut, authError } = useAuthSession();
+      const { t } = useTranslation("common");
+      return <><button onClick={() => void signOut()}>Sign out</button>{authError && <p>{t(authError)}</p>}</>;
+    }
+    render(<AppProvider><CacheProbe /><SignOutButton /></AppProvider>);
+    await screen.findByText("account-a cached");
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByText(/não foi possível confirmar a saída remota/)).toBeInTheDocument();
+    expect(await screen.findByText("signed-out empty")).toBeInTheDocument();
+  });
+
   it("allows new requests after sign-out fails while keeping old work cancelled", async () => {
     vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: new Error("unavailable") } as Awaited<ReturnType<typeof supabase.auth.signOut>>);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 200 })));

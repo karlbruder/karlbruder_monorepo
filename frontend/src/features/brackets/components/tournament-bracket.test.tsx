@@ -8,6 +8,7 @@ import type { Bracket } from "@/features/brackets/api/schemas";
 import { TournamentBracket } from "@/features/brackets/components/tournament-bracket";
 import { BracketRanking } from "@/features/brackets/components/bracket-ranking";
 import { LanguageProvider } from "@/components/language-provider";
+import { TournamentOverview } from "@/features/brackets/components/tournament-overview";
 
 const render = (ui: ReactElement) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -17,6 +18,27 @@ const render = (ui: ReactElement) => {
 };
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+it("shows released competition shortcuts with the selected discipline and staff management", () => {
+  const tournament = { id: 42, name: "Monomachia", description: null, location: null, starts_at: "2020-01-01", disciplines: [] };
+  render(<MemoryRouter><TournamentOverview t={tournament} viewerKey="staff" competitionOpen canManage discipline="sabre" /></MemoryRouter>);
+  expect(screen.getByRole("link", { name: /Fase classificatória/ })).toHaveAttribute("href", "/tournaments/42?view=qualification&discipline=sabre");
+  expect(screen.getByRole("link", { name: /Gerenciar/ })).toHaveAttribute("href", "/staff/tournaments/42/brackets?discipline=sabre");
+  const actions = screen.getByRole("complementary", { name: "Chaves" });
+  const registration = screen.getByRole("link", { name: /Inscrever-me/ });
+  expect(registration).toHaveAttribute("href", "/tournaments/42/registration?discipline=sabre");
+  expect(actions.lastElementChild).toBe(registration);
+});
+
+it("shows placeholders without competition shortcuts or results before release", () => {
+  const tournament = { id: 42, name: "Monomachia", description: null, location: null, starts_at: "2030-01-01", disciplines: [] };
+  render(<MemoryRouter><TournamentOverview t={tournament} viewerKey="guest" competitionOpen={false} canManage /></MemoryRouter>);
+  expect(screen.queryByRole("link", { name: /Fase classificatória/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Gerenciar/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: /Pódios/ })).toBeInTheDocument();
+  expect(screen.getByText(/As chaves e os resultados estarão disponíveis/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Inscrever-me/ })).toHaveAttribute("href", "/tournaments/42/registration");
+});
 
 it("keeps the public results visible during a background refresh and displays new results", async () => {
   const data = {
@@ -63,4 +85,17 @@ it("renders qualification rounds and English number formatting", async () => {
   render(<QueryClientProvider client={client}><LanguageProvider><MemoryRouter initialEntries={["/tournaments/1?view=qualification&discipline=longsword"]}><TournamentBracket id={1} viewerKey="guest" /></MemoryRouter></LanguageProvider></QueryClientProvider>);
   expect(await screen.findByRole("button", { name: /Round 1.*0 of 0 matches completed/ })).toBeInTheDocument();
   window.localStorage.removeItem("registrationLanguage");
+});
+
+it("restores the selected qualification round from a deep link", async () => {
+  const data = {
+    revision: 1, disciplines: [],
+    state: { points: { limbs: 1, torso: 3, head: 3 }, participants: [], qualification: [{ id: 1, number: 2, matches: [], bye: null, closed: true, published: true }], finals: [], qualification_ties: [], final_ties: [], qualification_round_count: 2, completed: false, published: false },
+    standings: [], final_standings: [], round_standings: {},
+  } as Bracket;
+  vi.spyOn(bracketApi, "getOverview").mockResolvedValue({ id: 1, name: "Torneio", description: null, location: null, starts_at: "2026-01-01", disciplines: [{ discipline: "longsword", points: data.state.points }] });
+  vi.spyOn(bracketApi, "getBracket").mockResolvedValue(data);
+  render(<MemoryRouter initialEntries={["/tournaments/1?view=qualification&discipline=longsword&round=2"]}><TournamentBracket id={1} viewerKey="guest" /></MemoryRouter>);
+  expect(await screen.findByRole("heading", { name: "Rodada 2" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /voltar às rodadas/i })).toBeInTheDocument();
 });

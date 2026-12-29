@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { Fragment } from "react";
 import { disciplineLabelKeys } from "@/features/tournament/staff/utils/discipline-labels";
 import { useTranslation } from "react-i18next";
@@ -61,9 +62,9 @@ export function Waitlist({ userId, tournamentId }: Props) {
   }
 
   return <section aria-labelledby="waitlist-title">
-    <Link to={routes.staffTournamentHref(tournamentId)}>← {tCommon("tournament")}</Link>
-    <h1 id="waitlist-title">{t("participantsOnWaitlist")}</h1>
-    <p className="muted">{t("paymentsApprovedStaffDecision")}</p>
+    <PageHeader eyebrow={tCommon("tournament")} title={t("participantsOnWaitlist")} id="waitlist-title">
+      <p>{t("paymentsApprovedStaffDecision")}</p>
+    </PageHeader>
     {query.isPending && <p role="status">{t("loadingWaitlist")}</p>}
     {query.isError && !query.data && <p role="alert">{t("couldNotLoadWaitlist")} <button onClick={() => void query.refetch()}>{tCommon("retry")}</button></p>}
     {query.data && <>

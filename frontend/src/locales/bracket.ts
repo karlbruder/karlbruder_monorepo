@@ -1,6 +1,7 @@
 export const bracketTranslations = {
   "pt": {
     "catalogIntro": "Eventos, inscrições e competições.",
+    "registrationAction": "Inscrever-me",
     "catalogEyebrow": "Explorar",
     "allTournaments": "Todos os torneios",
     "filterTournamentStatus": "Situação do torneio",
@@ -282,6 +283,7 @@ export const bracketTranslations = {
     "loadingResults": "Carregando resultados…",
     "couldNotLoadAllResults": "Não foi possível consultar todos os resultados.",
     "podiumPublicationNotice": "Os três primeiros colocados de cada modalidade serão exibidos após a publicação oficial.",
+    "competitionNotYetOpen": "As chaves e os resultados estarão disponíveis quando a competição começar.",
     "brackets": "Chaves",
     "loadingTournament": "Carregando torneio...",
     "tournamentUnavailable": "Torneio indisponível.",
@@ -588,6 +590,7 @@ export const bracketTranslations = {
   },
   "en": {
     "catalogIntro": "Events, registrations and competitions.",
+    "registrationAction": "Register",
     "catalogEyebrow": "Explore",
     "allTournaments": "All tournaments",
     "filterTournamentStatus": "Tournament status",
@@ -869,6 +872,7 @@ export const bracketTranslations = {
     "loadingResults": "Loading results…",
     "couldNotLoadAllResults": "Could not load all results.",
     "podiumPublicationNotice": "The top three athletes in each discipline will appear after official publication.",
+    "competitionNotYetOpen": "Brackets and results will be available when the competition begins.",
     "brackets": "Brackets",
     "loadingTournament": "Loading tournament...",
     "tournamentUnavailable": "Tournament unavailable.",

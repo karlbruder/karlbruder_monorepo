@@ -1,7 +1,7 @@
 # Documentation
 
 **Created**: 2026-11-04
-**Last updated**: 2026-12-25
+**Last updated**: 2026-12-29
 
 These guides explain how the current system works and how to operate it.
 [Specifications](../specs/README.md) own required behavior, contracts, and open

@@ -42,7 +42,7 @@ it("opens products from the guild panel and shows linked tournaments as known us
     return json({ items: [], total: 0 });
   });
   renderRoute();
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Painel da Guilda" })).getByRole("link", { name: "Produtos" }));
+  fireEvent.click(within(screen.getByRole("navigation", { name: "Administração" })).getByRole("link", { name: "Produtos" }));
   expect(await screen.findByRole("heading", { name: "Produtos", level: 1 })).toBeInTheDocument();
   expect(await screen.findByText("Usado em: Monomachia 2027")).toBeInTheDocument();
 
@@ -60,7 +60,7 @@ it("blocks confirmation when linked tournaments cannot be loaded", async () => {
     return json([plena]);
   });
   renderRoute();
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Painel da Guilda" })).getByRole("link", { name: "Produtos" }));
+  fireEvent.click(within(screen.getByRole("navigation", { name: "Administração" })).getByRole("link", { name: "Produtos" }));
   await screen.findByRole("heading", { name: "Inscrição Plena" });
   fireEvent.click(screen.getByRole("button", { name: "Desativar" }));
   expect(await screen.findByText(/Não foi possível carregar os usos conhecidos/)).toBeInTheDocument();

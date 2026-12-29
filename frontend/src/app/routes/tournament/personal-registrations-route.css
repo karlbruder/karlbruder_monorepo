@@ -1,0 +1,13 @@
+.personal-registrations-page .operational-empty .secondary-link { text-decoration: none; }
+.personal-registrations-page .operational-empty .secondary-link:hover { background: var(--surface-inset); text-decoration: none; }
+.personal-registration-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; list-style: none; margin: 0; padding: 0; }
+.personal-registration-list > li { min-width: 0; }
+.personal-registration-card { display: flex; flex-direction: column; align-items: flex-start; height: 100%; min-width: 0; padding: 22px; border: 1px solid var(--line); background: var(--surface); }
+.personal-registration-status { margin-bottom: 12px; }
+.personal-registration-card h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 1.35rem; overflow-wrap: anywhere; }
+.personal-registration-number { margin: 0; color: var(--muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.personal-registration-next { margin: 16px 0; color: var(--muted); }
+.personal-registration-link { display: inline-flex; align-items: center; gap: 8px; width: 100%; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); color: var(--accent); font-weight: 700; text-decoration: none; }
+.personal-registration-link:hover { color: var(--ink); text-decoration: none; }
+.personal-registration-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+@media (max-width: 660px) { .personal-registration-list { grid-template-columns: minmax(0, 1fr); gap: 20px; } .personal-registration-card { padding: 18px; } }

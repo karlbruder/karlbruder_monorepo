@@ -1,8 +1,9 @@
+import { PageHeader } from "@/components/page-header";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { type TranslationKey, type AppLocale } from "@/lib/i18n";
 import { useLanguage } from "@/hooks/use-language";
-import monomachiaMark from "@/features/tournament/assets/monomachia.svg";
+import { TournamentCover } from "@/features/tournament/components/tournament-cover";
 import { ApplicationFooter } from "@/components/application-footer";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -23,6 +24,7 @@ type Props = {
   tournamentId?: number;
   registrationNumber?: string;
   invalidLink?: boolean;
+  tournamentHref?: string;
   user: User | null;
   authReady: boolean;
   authError: TranslationKey | null;
@@ -144,22 +146,16 @@ export default function TournamentRegistration({
     ? error.message === "http-401" ? "unauthorized" : error.message === "http-404" ? "missing" : "request"
     : tournament === null ? "missing" : null;
 
-  const showEventCover = !user && !registrationNumber && !invalidLink &&
-    !loading && !loadIssue && tournament && /^Monomachia\b/i.test(tournament.name);
-
   return (
     <div className="registration-page" lang={locale}>
       <main className="registration-main">
-        <a className="registration-back" href={routes.home}>← {t("tournamentStart")}</a>
-        <div className={showEventCover ? "registration-cover" : "registration-intro"}>
-          <div>
-            {!showEventCover && <p className="registration-eyebrow">{tournament?.name ?? "Karlbrüder"}</p>}
-            <h1 className={showEventCover ? "registration-eyebrow" : undefined}>{t("personalRegistration")}</h1>
-            {showEventCover && <h2>{tournament.name}</h2>}
-            <p>{t(registrationNumber ? "followPaymentRegistrationStatus" : "tournamentDetailsIntro")}</p>
-          </div>
-          {showEventCover && <div className="registration-cover-mark"><img src={monomachiaMark} alt="" /></div>}
-        </div>
+        <PageHeader eyebrow={tournament?.name ?? t("tournament")} title={t("personalRegistration")}>
+          <p>{t(registrationNumber ? "followPaymentRegistrationStatus" : "tournamentDetailsIntro")}</p>
+        </PageHeader>
+
+        {!invalidLink && !loadIssue && tournament && <div className="registration-tournament-identity">
+          <TournamentCover id={tournament.id} name={tournament.name} startsAt={tournament.starts_at} viewerKey={`${user?.id ?? "guest"}:${user?.app_metadata?.karlbruder_role ?? "guest"}`} />
+        </div>}
 
         {invalidLink ? (
           <p className="registration-notice" role="alert">{t("registrationLinkInvalid")}</p>
@@ -205,8 +201,8 @@ export default function TournamentRegistration({
 
             <aside className="registration-summary">
               <section className="registration-card registration-next" aria-labelledby="event-name">
-                {!showEventCover && <p className="registration-eyebrow">{t("tournament")}</p>}
-                <h2 id="event-name">{showEventCover ? t("tournament") : tournament.name}</h2>
+                <p className="registration-eyebrow">{t("tournament")}</p>
+                <h2 id="event-name">{tournament.name}</h2>
                 <p>{t("browserTimeZoneNotice")}</p>
                 <dl className="registration-facts">
                   <div><dt>{t("tournamentStart")}</dt><dd>{eventDate(tournament.starts_at, locale, t)}</dd></div>

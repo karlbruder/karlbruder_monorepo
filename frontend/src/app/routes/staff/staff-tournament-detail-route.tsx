@@ -1,8 +1,11 @@
+import { PageHeader } from "@/components/page-header";
+import { HeaderIcon } from "@/components/header-icon";
+import { TournamentSettingsSection } from "@/features/tournament/staff/components/tournament-settings-section";
 import { captureSessionScope } from "@/lib/session-scope";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useActiveVisit } from "@/hooks/use-active-visit";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import {
@@ -16,8 +19,7 @@ import { StaffTournamentDocuments } from "@/features/tournament/staff/components
 import { StaffTournamentCover } from "@/features/tournament/staff/components/staff-tournament-cover";
 import { StaffTagConfiguration } from "@/features/tournament/staff/components/staff-tag-configuration";
 import { addProductPrice, deactivateProduct, editProduct } from "@/features/products/api/staff-catalog";
-import { StaffListIcon } from "@/app/routes/staff/staff-list-icon";
-import "@/app/routes/staff/staff-tournament-list.css";
+import "@/app/routes/staff/staff-tournament-detail.css";
 import { routes } from "@/routes";
 
 export function StaffTournamentDetailRoute() {
@@ -25,11 +27,14 @@ export function StaffTournamentDetailRoute() {
   const { session } = useAuthSession();
   const { t } = useTranslation("staffTournaments");
   const { t: tCommon } = useTranslation("common");
-  const { t: tStaffNavigation } = useTranslation("staffNavigation");
+  const { t: tSettings } = useTranslation("staffTournament");
+  const { t: tRegistration } = useTranslation("registration");
+  const { t: tNavigation } = useTranslation("navigation");
   const navigate = useNavigate();
   const client = useQueryClient();
   const isActiveVisit = useActiveVisit();
   const visitId = useId();
+  const settingsPage = useRef<HTMLElement>(null);
 
   const query = useStaffTournament(session!.user.id, tournamentId, visitId);
   const missing =
@@ -71,8 +76,7 @@ export function StaffTournamentDetailRoute() {
   }
 
   return (
-    <section className="st-tournament-detail">
-      <Link to={routes.staffTournaments}>← {tStaffNavigation("tournaments")}</Link>
+    <section className="st-tournament-detail" ref={settingsPage}>
 
       {query.isLoading && (
         <p role="status">
@@ -91,40 +95,19 @@ export function StaffTournamentDetailRoute() {
 
       {query.data && !missing && (
         <>
-          <header className="st-detail-heading">
-            <h1>{t("manageTournament")}</h1>
-            <p>{query.data.name}</p>
-          </header>
+          <PageHeader eyebrow={t("administration")} title={query.data.name}><p>{tNavigation("settings")}</p></PageHeader>
 
-          <p>
-            <Link
-              className="st-manage-matches"
-              to={routes.staffTournamentBracketHref(tournamentId)}
-            >
-              <span className="st-manage-matches-icon">
-                <StaffListIcon name="swords" />
-              </span>
-
-              <span>{t("manageMatches")}</span>
-
-              <StaffListIcon name="arrow" />
-            </Link>
-          </p>
-
-          <p className="st-operations-links">
-            <Link to={routes.staffTournamentAthletesHref(tournamentId)}>
-              {t("manageAthletes")}
-            </Link>
-            <Link to={routes.staffTournamentMessagingHref(tournamentId)}>
-              {t("messaging")}
-            </Link>
-            <Link to={routes.staffTournamentWaitlistHref(tournamentId)}>
-              {t("waitlist")}
-            </Link>
-            <Link to={routes.staffPaymentReviews}>
-              {t("paymentReview")}
-            </Link>
-          </p>
+          <div className="tournament-settings-toolbar" role="group" aria-label={t("settingsSections")}>
+            <span>{t("settingsSections")}</span>
+            <div>
+              <button type="button" onClick={() => settingsPage.current?.querySelectorAll<HTMLDetailsElement>(".tournament-settings-section").forEach(section => { section.open = true; })}>
+                <HeaderIcon name="expand" /> {t("expandSections")}
+              </button>
+              <button type="button" onClick={() => settingsPage.current?.querySelectorAll<HTMLDetailsElement>(".tournament-settings-section").forEach(section => { section.open = false; })}>
+                <HeaderIcon name="collapse" /> {t("collapseSections")}
+              </button>
+            </div>
+          </div>
 
           <StaffTournamentForm
             key={query.data.id}
@@ -142,6 +125,7 @@ export function StaffTournamentDetailRoute() {
             }}
           />
 
+          <TournamentSettingsSection title={tSettings("tournamentCover")} icon="overview">
           <StaffTournamentCover
             key={`cover-${query.data.id}`}
             userId={session!.user.id}
@@ -149,6 +133,9 @@ export function StaffTournamentDetailRoute() {
             fileName={typeof query.data.cover_file_name === "string" ? query.data.cover_file_name : null}
           />
 
+          </TournamentSettingsSection>
+
+          <TournamentSettingsSection title={tCommon("tournamentDocuments")} icon="documents">
           <StaffTournamentDocuments
             key={`policies-${query.data.id}`}
             userId={session!.user.id}
@@ -156,6 +143,9 @@ export function StaffTournamentDetailRoute() {
           />
 
 
+          </TournamentSettingsSection>
+
+          <TournamentSettingsSection title={tSettings("registrationProducts")} icon="products">
           <TournamentProducts
             userId={session!.user.id}
             tournamentId={tournamentId}
@@ -165,42 +155,53 @@ export function StaffTournamentDetailRoute() {
               deactivateProduct: (productId) => deactivateProduct(session!.user.id, productId),
             }}
           />
+          </TournamentSettingsSection>
+
+          <TournamentSettingsSection title={tRegistration("tournamentTags")} icon="registrations">
           <StaffTagConfiguration
             userId={session!.user.id}
             tournamentId={tournamentId}
           />
 
 
-          <div className="review-card staff-delete-panel">
+          </TournamentSettingsSection>
+
+          <section className="review-card staff-delete-panel" aria-labelledby="tournament-danger-title">
+            <div className="staff-danger-intro">
+              <h2 id="tournament-danger-title">{t("dangerZone")}</h2>
+              <p>{t("dangerZoneHelp")}</p>
+            </div>
             {!confirming ? (
               <button
                 className="staff-danger-button"
                 onClick={() => setConfirming(true)}
               >
-                {t("deleteTournament")}
+                <HeaderIcon name="trash" /> {t("deleteTournament")}
               </button>
             ) : (
-              <div>
+              <div className="staff-danger-confirmation">
                 <p>
                   {t("deleteConfirmation")}
                 </p>
+                <div className="staff-danger-actions">
                 <button
                   className="staff-danger-button"
                   disabled={deleting}
                   onClick={remove}
                 >
-                  {t("confirmDeletion")}
+                  <HeaderIcon name="trash" /> {t("confirmDeletion")}
                 </button>
-                {" "}
                 <button
+                  type="button"
                   disabled={deleting}
                   onClick={() => setConfirming(false)}
                 >
                   {tCommon("cancel")}
                 </button>
+                </div>
               </div>
             )}
-          </div>
+          </section>
 
           {error && <p role="alert">{error}</p>}
 

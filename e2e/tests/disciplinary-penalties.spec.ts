@@ -28,7 +28,7 @@ async function createDiscipline(request: APIRequestContext, token: string, name:
   const created = await request.post('/api/staff/tournaments', {
     headers: { Authorization: `Bearer ${token}` },
     data: {
-      name, slug, starts_at: '2027-01-17T12:00:00Z',
+      name, slug, starts_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
       is_internal: false, registration_opens_on: '2026-10-01', registration_closes_on: '2026-10-31',
       bracket_settings: {
         qualification_format: 'swiss', finals_format: 'round_robin',

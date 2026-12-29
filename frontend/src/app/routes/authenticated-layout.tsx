@@ -8,7 +8,7 @@ export function AuthenticatedLayout() {
   const { t } = useTranslation("common");
   const loadingMessage = t("restoringSession");
   const location = useLocation();
-  const returnTo = `${location.pathname}${location.search}`;
+  const returnTo = `${location.pathname}${location.search}${location.hash}`;
 
   if (!authReady) {
     return (

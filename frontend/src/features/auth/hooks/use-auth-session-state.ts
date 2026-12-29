@@ -104,16 +104,22 @@ export function useAuthSessionState() {
     const scope = captureSessionScope();
     userInitiatedSignOutRef.current = true;
     setSessionLapsed(false);
+    setAuthError(null);
     cancelSessionWork();
     try {
       const { error } = await requestSignOut();
       if (error) throw error;
+      return "success" as const;
     } catch {
       if (scope === captureSessionScope()) {
         endSessionScope();
         userInitiatedSignOutRef.current = false;
         setAuthError("unableToSignYouOut");
+      } else if (!currentSessionRef.current) {
+        setAuthError("unableToConfirmRemoteSignOut");
+        return "local-only" as const;
       }
+      return "failed" as const;
     }
   };
 

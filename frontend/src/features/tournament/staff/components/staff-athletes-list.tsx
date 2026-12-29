@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { StaffAthleteTable } from "@/features/tournament/staff/components/staff-athlete-table";
@@ -17,8 +18,7 @@ export function StaffAthletesList({ userId, tournamentId }: { userId: string; to
 
   return (
     <section aria-labelledby="tournament-athletes-title">
-      <Link to={routes.staffTournamentHref(tournamentId)}>← {tStaffNavigation("tournament")}</Link>
-      <h1 id="tournament-athletes-title">{t("title")}</h1>
+      <PageHeader eyebrow={tStaffNavigation("tournament")} title={t("title")} id="tournament-athletes-title" />
       {totals.isPending && <p role="status">{t("loadingSummary")}</p>}
       {totals.isError && <div role="alert"><p>{totals.data ? t("summaryOutdated") : t("summaryUnavailable")}</p><button type="button" onClick={() => void totals.refetch()}>{t("retrySummary")}</button></div>}
       {totals.data && <StaffRegistrationSummary summary={totals.data} />}

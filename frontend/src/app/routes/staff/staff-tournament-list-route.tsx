@@ -20,7 +20,7 @@ export function StaffTournamentListRoute() {
   const { t: tStatus } = useTranslation("bracket");
   const { t: tCommon } = useTranslation("common");
   const query = useStaffTournaments(session!.user.id);
-  const catalog = useTournamentCatalog(query.data ?? []);
+  const catalog = useTournamentCatalog(query.data ?? [], `staff:${session!.user.id}`);
 
   const dateFormat = new Intl.DateTimeFormat(locale, {
     day: "numeric",

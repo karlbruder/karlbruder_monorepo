@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ function matches(product: CatalogProduct, term: string) {
 
 export function ProductCatalog({ userId, knownUses, onChanged }: Props) {
   const { t } = useTranslation("products");
+  const { t: tNavigation } = useTranslation("navigation");
   const client = useQueryClient();
   const products = useCatalogProducts(userId);
   const [search, setSearch] = useState("");
@@ -37,11 +39,9 @@ export function ProductCatalog({ userId, knownUses, onChanged }: Props) {
   }
 
   return <section className="product-catalog" aria-labelledby="product-catalog-title">
-    <div className="staff-page-heading">
-      <h1 id="product-catalog-title">{t("title")}</h1>
-      {!creating && <button type="button" className="staff-primary-button" onClick={() => { setCreating(true); setCreated(false); }}>{t("create")}</button>}
-    </div>
-    <p className="product-catalog-intro">{t("intro")}</p>
+    <PageHeader eyebrow={tNavigation("administration")} title={t("title")} id="product-catalog-title" action={!creating && <button type="button" className="staff-primary-button" onClick={() => { setCreating(true); setCreated(false); }}>{t("create")}</button>}>
+      <p>{t("intro")}</p>
+    </PageHeader>
     {created && <p role="status">{t("created")}</p>}
     {creating && <ProductCreateForm userId={userId}
       onCancel={() => setCreating(false)}

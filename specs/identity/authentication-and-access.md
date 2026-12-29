@@ -1,7 +1,7 @@
 # Authentication and access
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-29
 
 ## Goal
 
@@ -21,6 +21,7 @@ Participants need to sign in, return to their chosen tournament and keep their r
 ### Sessions
 
 - **AUTH-004:** When sign-out starts, cancel pending account requests and transfers and prevent new ones. End local access, clear saved session credentials and cached application data, and leave protected views even if remote sign-out fails. In that case, explain that remote sign-out could not be confirmed. Switching accounts also clears cached data and cancels old work. Refreshing the same account retains its cache.
+- **AUTH-016:** After an explicit successful sign-out, open the public tournament catalog and confirm the session ended. If remote sign-out fails, do not show that confirmation. Keep the failure notice visible. Sign-in and recovery screens provide a way to browse public tournaments. Preserve the existing return destination when authentication is completed.
 - **AUTH-004a:** Use the current session when browsing public tournaments. While checking the session at registration, show progress. On failure, offer retry or sign-in.
 - **AUTH-005:** The backend verifies the token signature, issuer, audience, expiry, required identity claims and authenticated role before granting access.
 - **AUTH-006:** Missing, invalid or expired credentials on a protected request return HTTP 401. A service outage is a distinct, retryable failure (HTTP 503). A 401 for the current signed-in session triggers sign-out once. A guest response, an obsolete session response, a storage transfer failure or a permission denial (HTTP 403) leaves the current session intact. See [decision 0007](../decisions/0007-clear-browser-cache-on-sign-out.md).

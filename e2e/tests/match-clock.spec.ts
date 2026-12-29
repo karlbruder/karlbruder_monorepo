@@ -25,11 +25,12 @@ async function signIn(page: Page) {
 }
 
 async function createDiscipline(request: APIRequestContext, token: string, name: string, slug: string) {
+  const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
   const created = await request.post('/api/staff/tournaments', {
     headers: { Authorization: `Bearer ${token}` },
     data: {
-      name, slug, starts_at: '2027-01-17T12:00:00Z',
-      is_internal: false, registration_opens_on: '2026-10-01', registration_closes_on: '2026-10-31',
+      name, slug, starts_at: daysAgo(1),
+      is_internal: false, registration_opens_on: daysAgo(60).slice(0, 10), registration_closes_on: daysAgo(30).slice(0, 10),
       bracket_settings: {
         qualification_format: 'swiss', finals_format: 'round_robin',
         disciplines: [{ discipline: 'longsword', points: { limbs: 1, torso: 2, head: 3 }, match_time_limit_seconds: 120 }],
@@ -441,7 +442,7 @@ test('returning from match details uses the previous bracket history and restore
   await card.click()
   await expect(page.getByRole('heading', { name: / × / })).toBeVisible()
   await page.getByRole('button', { name: 'Voltar às chaves', exact: true }).click()
-  await expect(page).toHaveURL(`/staff/tournaments/${id}/brackets?discipline=longsword`)
+  await expect(page).toHaveURL(`/staff/tournaments/${id}/brackets?discipline=longsword&phase=qualification&round=1`)
   await expect(card).toBeInViewport()
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(previousScroll - 40)
   await capture(page, testInfo, '10-return-to-bracket-scroll-position')

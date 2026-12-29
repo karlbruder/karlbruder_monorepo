@@ -1,5 +1,5 @@
+import { PageHeader } from "@/components/page-header";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { StaffRegistrationUpgrades } from "@/features/tournament/staff/components/staff-registration-upgrades";
 import { StaffRegistrationPayments } from "@/features/tournament/staff/components/staff-registration-payments";
@@ -11,7 +11,6 @@ import {
   useStaffRegistrationTournament,
   useStaffRegistrations,
 } from "@/features/tournament/staff/hooks/use-staff-registrations";
-import { routes } from "@/routes";
 
 export function StaffRegistrationDetail({
   user,
@@ -31,11 +30,9 @@ export function StaffRegistrationDetail({
   const record = details.data;
 
   return <section className="staff-record" key={registrationNumber} aria-labelledby="staff-record-title">
-    <Link className="record-back" to={routes.staffTournamentAthletesHref(tournamentId)}>← {t("title")}</Link>
-    <header className="record-heading">
-      <h1 id="staff-record-title">{t("manageRegistration")}</h1>
+    <PageHeader eyebrow={tCommon("tournament")} title={t("manageRegistration")} id="staff-record-title">
       {record && <p><strong>{record.full_name}</strong><span>{record.registration_number}</span>{tournament.data?.name && <span>{tournament.data.name}</span>}</p>}
-    </header>
+    </PageHeader>
     {(details.isPending || tournament.isPending) && <p role="status">{t("loadingRegistration")}</p>}
     {(details.isError || tournament.isError) && <p role="alert">{t("couldNotLoadRegistration")} <button type="button" onClick={() => { void details.refetch(); void tournament.refetch(); }}>{tCommon("retry")}</button></p>}
     {record && tournament.data && <>

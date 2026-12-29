@@ -16,7 +16,7 @@ export function PaymentReviewQueue({ userId, onReview }: {
   if (query.error instanceof PaymentReviewRequestError && query.error.status === 403) return <p role="alert">{t("staffAccessRequired")}</p>;
   return <>
     <p>{t("allTournamentsStaffAccess")}</p>
-    <form className="review-search" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); setOffset(0); }}>
+    <form className="review-search" role="search" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); setOffset(0); }}>
       <label>{t("findExactRegistration")}<input value={search} onChange={event => setSearch(event.target.value)} /></label>
       <button>{t("search")}</button>
       <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{t("refreshQueue")}</button>

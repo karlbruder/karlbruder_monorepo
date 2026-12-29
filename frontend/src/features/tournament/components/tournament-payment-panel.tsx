@@ -142,6 +142,7 @@ export default function TournamentPaymentPanel({
       const updatedRegistration = await uploadPaymentProof(tournament.id, registrationNumber, user.id, file);
       scope.throwIfChanged();
       onProofSubmitted(updatedRegistration);
+      form.dispatchEvent(new Event("form-saved", { bubbles: true }));
       form.reset();
       setReplaceMode(false);
       await invalidatePayment();

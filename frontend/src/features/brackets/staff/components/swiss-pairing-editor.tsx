@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { bracketErrorKey } from "@/features/brackets/utils/bracket-errors";
 import { isPairingAuthorizationRequired } from "@/features/brackets/staff/api/request";
@@ -61,6 +61,7 @@ export function SwissPairingEditor({ round, participants, prior, busy, editPairi
   const [authorized, setAuthorized] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
+  const draftRegion = useRef<HTMLDetailsElement>(null);
   const ids = [...pairs.flat(), ...(bye === "" ? [] : [bye])];
   const complete = ids.length === active.length && new Set(ids).size === ids.length && active.every(p => ids.includes(p.id)) && (bye !== "") === Boolean(active.length % 2);
   const previous = new Set(prior.flatMap(r => r.matches.map(m => pairKey(m.a, m.b))));
@@ -76,6 +77,7 @@ export function SwissPairingEditor({ round, participants, prior, busy, editPairi
     setError(null); setSaved(false);
     try {
       await editPairings(round.id, { pairs, bye: bye === "" ? null : bye, allow_rematches: allowRematches });
+      draftRegion.current?.dispatchEvent(new Event("form-saved", { bubbles: true }));
       setBlocked(false); setAuthorized(false); setSaved(true); onDirtyChange(false);
     } catch (caught) {
       setError(caught);
@@ -91,7 +93,7 @@ export function SwissPairingEditor({ round, participants, prior, busy, editPairi
     return <>{active.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</>;
   }
   return (
-    <details className="bc-swiss-edit">
+    <details ref={draftRegion} data-unsaved-region className="bc-swiss-edit">
       <summary>{t("reviewAndEditPairings")}</summary>
       <div className="bc-swiss-pairs">
         {pairs.map(([a, b], i) => (
@@ -110,7 +112,7 @@ export function SwissPairingEditor({ round, participants, prior, busy, editPairi
       {Boolean(error) && <p role="alert" className="bc-error">{tErrors(bracketErrorKey(error))}</p>}
       {saved && <p role="status">{t("draftValidatedAndSaved")}</p>}
       <div className="bc-actions">
-        <button type="button" disabled={busy} onClick={() => { setPairs(round.matches.map(m => [m.a,m.b])); setBye(round.bye ?? ""); resetFeedback(); onDirtyChange(false); }}>{t("restoreDraft")}</button>
+        <button type="button" disabled={busy} onClick={() => { setPairs(round.matches.map(m => [m.a,m.b])); setBye(round.bye ?? ""); resetFeedback(); onDirtyChange(false); draftRegion.current?.dispatchEvent(new Event("form-saved", { bubbles: true })); }}>{t("restoreDraft")}</button>
         <button type="button" className="bc-primary" disabled={busy || !complete} onClick={() => void save()}>{t("validateAndSave")}</button>
       </div>
       {blocked && <div className="bc-swiss-warning">

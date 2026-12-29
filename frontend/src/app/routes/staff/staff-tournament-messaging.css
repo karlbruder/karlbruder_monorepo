@@ -1,0 +1,28 @@
+.staff-tournament-messaging > a {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.staff-tournament-messaging > h1 {
+  margin: 0 0 1.5rem;
+  font-family: var(--font-display);
+}
+
+.staff-tournament-messaging .review-card.message-composer {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.staff-tournament-messaging .message-toolbar button,
+.staff-tournament-messaging .message-toolbar select {
+  min-height: 2.75rem;
+  border-radius: 0;
+}
+
+.staff-tournament-messaging .message-toolbar button,
+.staff-tournament-messaging .message-color-control {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
