@@ -53,10 +53,11 @@ export function ApplicationLayout() {
     }
   }
   const signOutError = authError === "unableToSignYouOut" || authError === "unableToConfirmRemoteSignOut";
-  const guestHeader = !user && !compact && !isTournament;
+  const focusedAuth = location.pathname === routes.newPassword || (!user && [routes.signIn, routes.signUp, routes.recover, routes.checkEmail].some(path => path === location.pathname));
+  const guestHeader = !user && !compact && !isTournament && location.pathname !== routes.tournaments;
 
   return (
-    <div className={`application-shell${!compact ? `${guestHeader ? " application-shell-guest" : ` application-shell-sidebar${sidebarCollapsed ? " sidebar-collapsed" : ""}`}` : ""}`} lang={locale}>
+    <div className={`application-shell${focusedAuth ? " application-shell-auth" : ""}${!compact ? `${guestHeader || focusedAuth ? " application-shell-guest" : ` application-shell-sidebar${sidebarCollapsed ? " sidebar-collapsed" : ""}`}` : ""}`} lang={locale}>
       <ApplicationHeader
         compact={compact}
         language={language}
@@ -67,7 +68,7 @@ export function ApplicationLayout() {
         tournamentContext={isTournament}
         sidebarExpanded={!sidebarCollapsed}
         onSidebarToggle={() => setSidebarCollapsed(value => !value)}
-        account={user ? { ...accountProfile(user), onSignOut: signOutToCatalog } : undefined}
+        account={user && !focusedAuth ? { ...accountProfile(user), onSignOut: signOutToCatalog } : undefined}
         drawerNavigation={<>
           {user && <NavLink to={routes.home} end title={t("home")} aria-label={t("home")}><HeaderIcon name="home" /><span>{t("home")}</span></NavLink>}
           {user && <NavLink to={routes.registrations} title={t("myRegistrations")} aria-label={t("myRegistrations")}><HeaderIcon name="registrations" /><span>{t("myRegistrations")}</span></NavLink>}

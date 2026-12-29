@@ -107,12 +107,12 @@ describe('Public tournament routes', () => {
     expect(screen.getByRole('link', { name: 'Torneios' })).toHaveAttribute('href', '/tournaments')
   })
 
-  it('offers public tournament browsing and sign-in without a sidebar for guests', async () => {
+  it('offers public tournament browsing and sign-in in the guest sidebar', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [], total: 0 }) }))
     const { container } = render(<MemoryRouter initialEntries={['/tournaments']}><App /></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: 'Torneios' })).toBeInTheDocument()
-    expect(container.querySelector('.application-shell')).toHaveClass('application-shell-guest')
-    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/account/sign-in')
+    expect(container.querySelector('.application-shell')).toHaveClass('application-shell-sidebar')
+    expect(await screen.findByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/account/sign-in')
   })
 
   it('opens the tournament catalog and links to tournament details', async () => {
@@ -786,7 +786,7 @@ describe('Account password updates', () => {
     await waitFor(() => expect(screen.getByLabelText('Nova senha')).toHaveFocus())
     expect(screen.getByLabelText('Nova senha')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Nova senha')).toHaveAccessibleDescription(screen.getByRole('alert').textContent!)
-    expect(screen.getByText('Você já está autenticada.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Alterar senha' })).toBeInTheDocument()
     expect(supabase.auth.signOut).not.toHaveBeenCalled()
   })
 })

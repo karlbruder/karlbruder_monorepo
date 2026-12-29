@@ -687,4 +687,22 @@
 .application-header-compact .account-popover .account-sign-out { color: var(--clay); }
 
 .application-shell-guest .desktop-sidebar-toggle { display: none; }
+
+.application-shell-auth > .application-header {
+  position: absolute;
+  top: 1.5rem;
+  right: clamp(2rem, 6vw, 6rem);
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+}
+.application-shell-auth .application-header-inner { display: block; min-height: 0; padding: .15rem; }
+.application-shell-auth .application-brand,
+.application-shell-auth .application-navigation { display: none; }
+.application-shell-auth .application-tools { border: 0; padding: 0; }
+.application-shell-auth .application-header .header-icon-button { color: var(--ink); }
+@media (max-width: 700px) {
+  .application-shell-auth > .application-header { top: 1rem; right: 1rem; color: var(--on-shell); }
+  .application-shell-auth .application-header .header-icon-button { color: var(--on-shell); }
+}
 .signed-out-notice { width: calc(100% - 2 * var(--content-gutter)); max-width: calc(var(--content-max) - 2 * var(--content-gutter)); margin: 1rem auto 0; padding: .75rem 1rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }

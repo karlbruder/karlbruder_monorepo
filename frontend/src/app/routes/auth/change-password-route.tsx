@@ -1,20 +1,23 @@
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { AuthPageFrame } from "@/features/auth/components/auth-page-frame";
+import { PageHeader } from "@/components/page-header";
+import { ApplicationFooter } from "@/components/application-footer";
 import { PasswordUpdateForm } from "@/features/auth/components/password-update-form";
 import { routes } from "@/routes";
+import "@/features/auth/components/account-auth.css";
 
 export default function ChangePasswordRoute() {
   const { t } = useTranslation("common");
   const navigate = useNavigate();
   return (
-    <AuthPageFrame
-      title={t("changePassword")}
-      subtitle={t("changePassword")}
-      showTournamentRegistrationMessage={false}
-    >
-      <p className="account-auth-muted">{t("youAlreadySignedIn")}</p>
-      <PasswordUpdateForm onSuccess={() => navigate(routes.home, { replace: true })} />
-    </AuthPageFrame>
+    <div className="application-page">
+      <main className="application-body">
+        <PageHeader eyebrow={t("account")} title={t("changePassword")} />
+        <div className="account-password-form">
+          <PasswordUpdateForm onSuccess={() => navigate(routes.home, { replace: true })} />
+        </div>
+      </main>
+      <ApplicationFooter />
+    </div>
   );
 }
