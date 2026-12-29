@@ -33,7 +33,7 @@ export function PersonalRegistrationsRoute() {
   const query = useQuery({ queryKey: ["personal-registrations", session!.user.id], queryFn: ({ signal }) => listPersonalRegistrations(session!.user.id, signal), refetchOnMount: "always" });
   return (
     <div className="application-page" lang={locale}>
-      <main className="application-body">
+      <main className="application-body personal-registrations-page">
         <PageHeader eyebrow={tHome("personalArea")} title={tNavigation("myRegistrations")}>
           <p>{t("followPayments")}</p>
         </PageHeader>
