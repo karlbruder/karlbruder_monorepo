@@ -95,6 +95,7 @@ describe('Tournament registration entry', () => {
     })))
     renderApp()
     expect(await screen.findByRole('img', { name: `Capa de ${tournament.name}` })).toHaveAttribute('src', 'https://example.test/tournament-cover.png')
+    expect(screen.getByRole('heading', { name: tournament.name }).closest('section')).toHaveClass('registration-next')
     expect(screen.queryByAltText(/monomachia logo/i)).not.toBeInTheDocument()
   })
 

@@ -155,7 +155,6 @@ export default function TournamentRegistration({
 
         {!invalidLink && !loadIssue && tournament && <div className="registration-tournament-identity">
           <TournamentCover id={tournament.id} name={tournament.name} startsAt={tournament.starts_at} viewerKey={`${user?.id ?? "guest"}:${user?.app_metadata?.karlbruder_role ?? "guest"}`} />
-          <h2>{tournament.name}</h2>
         </div>}
 
         {invalidLink ? (
@@ -202,7 +201,8 @@ export default function TournamentRegistration({
 
             <aside className="registration-summary">
               <section className="registration-card registration-next" aria-labelledby="event-name">
-                <h2 id="event-name">{t("tournament")}</h2>
+                <p className="registration-eyebrow">{t("tournament")}</p>
+                <h2 id="event-name">{tournament.name}</h2>
                 <p>{t("browserTimeZoneNotice")}</p>
                 <dl className="registration-facts">
                   <div><dt>{t("tournamentStart")}</dt><dd>{eventDate(tournament.starts_at, locale, t)}</dd></div>

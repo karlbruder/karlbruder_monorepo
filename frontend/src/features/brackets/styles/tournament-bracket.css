@@ -645,7 +645,7 @@
 .bc-page:not(.bc-match-screen) .bc-hero p { color: var(--muted); }
 .bc-page:not(.bc-match-screen) .bc-hero-tags { margin-top: 1rem; }
 .bc-page:not(.bc-match-screen) .bc-hero-tags > span { padding: .25rem .6rem; border: 1px solid var(--line); border-radius: 0; background: var(--surface); color: var(--muted); }
-.bc-page:not(.bc-match-screen) .bc-registration-link { align-self: stretch; display: inline-flex; justify-content: space-between; gap: 1rem; align-items: center; min-height: 52px; padding: .65rem 1.1rem; border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary); font-weight: 700; text-decoration: none; }
+.bc-page:not(.bc-match-screen) .bc-registration-link { margin-top: 1.25rem; align-self: stretch; display: inline-flex; justify-content: space-between; gap: 1rem; align-items: center; min-height: 52px; padding: .65rem 1.1rem; border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary); font-weight: 700; text-decoration: none; }
 .bc-page:not(.bc-match-screen) .bc-registration-link:hover { background: var(--primary-hover); text-decoration: none; }
 
 .bc-page:not(.bc-match-screen) :is(.bc-panel, .bc-discipline, .bc-cover, .bc-home-podium, .bc-home-podium li, .bc-table-wrap, .bc-final-round, .bc-participant-list, .bc-empty, .bc-swiss-edit, .bc-swiss-audit, .bc-swiss-pair, .bc-swiss-warning) {
