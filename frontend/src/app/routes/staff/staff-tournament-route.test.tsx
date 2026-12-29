@@ -63,7 +63,7 @@ it("shows translated server validation errors and preserves the tournament draft
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("A capacidade não pode ser menor que o número de participantes confirmados.");
   expect(screen.getByLabelText("Nome do torneio")).toHaveValue("Draft");
-  fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Minha conta/ }));
   fireEvent.click(screen.getByRole("button", { name: "English" }));
   expect(screen.getByRole("alert")).toHaveTextContent("Capacity cannot be below confirmed participation.");
   expect(screen.queryByText("Tournament changes saved.")).not.toBeInTheDocument();
@@ -230,7 +230,7 @@ it("asks for deletion confirmation and explains when registrations prevent delet
 it("keeps drafts after validation errors and supports English", async () => {
   fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "POST" ? json({ detail: "bad fields" }, 422) : json([]));
   render(tree("/staff/tournaments/add"));
-  fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Minha conta/ }));
   fireEvent.click(screen.getByRole("button", { name: "English" }));
   fireEvent.change(await screen.findByLabelText("Tournament name"), { target: { value: "Draft" } });
   fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Draft description" } });
@@ -365,7 +365,7 @@ it.each([
 it("localizes validation and server errors in English", async () => {
   fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === "POST" ? json({ detail: "Unrecognized server error" }, 503) : json([]));
   render(tree("/staff/tournaments/add"));
-  fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Minha conta/ }));
   fireEvent.click(screen.getByRole("button", { name: "English" }));
   fireEvent.change(await screen.findByLabelText("Tournament name"), { target: { value: "Draft" } });
   fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Draft description" } });
@@ -499,7 +499,7 @@ it.each([
   await screen.findByLabelText("Nome do torneio");
   fireEvent.click(screen.getByRole("button", { name: "Salvar torneio" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(pt);
-  fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Minha conta/ }));
   fireEvent.click(screen.getByRole("button", { name: "English" }));
   expect(screen.getByRole("alert")).toHaveTextContent(en);
   expect(screen.queryByText("internal server identifier")).not.toBeInTheDocument();

@@ -156,7 +156,7 @@ describe('Tournament registration entry', () => {
     const name = await screen.findByRole('textbox', { name: /Nome completo/ })
     fireEvent.change(name, { target: { value: 'Fixture Athlete' } })
     expect(screen.getAllByRole('checkbox')).toHaveLength(7)
-    fireEvent.click(screen.getByRole('button', { name: /^Idioma/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Minha conta/ }))
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
     expect(screen.getByRole('form', { name: 'Registration form' })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: /Full name/ })).toHaveValue('Fixture Athlete')

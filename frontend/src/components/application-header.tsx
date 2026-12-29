@@ -111,14 +111,15 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, draw
           </nav>
         </div>}
         {workspace && <aside className="workspace-sidebar" id="workspace-sidebar" hidden={!sidebarExpanded}><nav aria-label={workspace.context ? `${workspace.context}: ${workspace.label}` : workspace.label}><WorkspaceNavigationLinks workspace={workspace} /></nav></aside>}
-        <details className="application-utilities" open={compact ? undefined : true} onKeyDown={event => {
+        <details className="application-utilities" open={compact && !account ? undefined : true} onKeyDown={event => {
           if (compact && event.key === "Escape" && !open) {
             event.currentTarget.open = false;
             event.currentTarget.querySelector("summary")?.focus();
           }
         }}>
-          <summary hidden={!compact} className="header-icon-button" aria-label={t("utilities")} title={t("utilities")}><HeaderIcon name="settings" /></summary>
+          <summary hidden={!compact || Boolean(account)} className="header-icon-button" aria-label={t("utilities")} title={t("utilities")}><HeaderIcon name="settings" /></summary>
         <div className="application-tools">
+          {!account && <>
           <div data-panel="appearance">
             <button
               className="header-icon-button"
@@ -171,6 +172,7 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, draw
               ))}
             </div>
           </div>
+          </>}
           {account && (
             <div className="application-account" data-panel="account">
               <button
@@ -192,14 +194,14 @@ export function ApplicationHeader({ language, onLanguageChange, navigation, draw
                   <strong>{account.name || accountLabel}</strong>
                   {account.email && <small>{account.email}</small>}
                 </div>
-                {!compact && <div className="account-preferences">
+                <div className="account-preferences">
                   <div className="account-preference-row"><span>{appearanceLabel}</span><div className="account-preference-buttons" role="group" aria-label={appearanceLabel}>
                     {appearances.map(option => <button key={option} type="button" aria-label={t(option)} title={t(option)} aria-pressed={appearance === option} onClick={() => changeAppearance(option)}><HeaderIcon name={option} /></button>)}
                   </div></div>
                   <div className="account-preference-row"><span>{languageLabel}</span><div className="account-preference-buttons" role="group" aria-label={languageLabel}>
                     {languages.map(option => <button key={option.value} type="button" aria-label={option.name} title={option.name} lang={option.lang} aria-pressed={language === option.value} onClick={() => onLanguageChange(option.value)}>{option.value.toUpperCase()}</button>)}
                   </div></div>
-                </div>}
+                </div>
                 <NavLink className="account-action" to={routes.password} onClick={() => setPanel(null)}>
                   <HeaderIcon name="password" />
                   {t("changePassword", { ns: "common" })}

@@ -193,7 +193,13 @@ it("keeps the live score and clock in the header while hiding main navigation", 
   expect(within(header).getByText("Qualification · Round 1")).toBeInTheDocument();
   expect(within(header).getByText("In progress")).toBeInTheDocument();
   expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();
-  expect(screen.getByLabelText("Preferences and account")).toBeInTheDocument();
+  const account = screen.getByRole("button", { name: /^My account/ });
+  fireEvent.click(account);
+  const preferences = within(document.getElementById(account.getAttribute("aria-controls")!)!);
+  expect(preferences.getByRole("group", { name: "Appearance" })).toBeVisible();
+  expect(preferences.getByRole("group", { name: "Language" })).toBeVisible();
+  fireEvent.keyDown(account, { key: "Escape" });
+  expect(account).toHaveFocus();
   fireEvent.click(screen.getByText("Match video", { selector: "summary" }));
   expect(screen.getByRole("checkbox", { name: "Publication of the video is authorized." })).toBeChecked();
   vi.spyOn(staffMatchesApi, "saveMatchResult").mockImplementation(async () => new Promise(() => {}));
