@@ -50,6 +50,7 @@ from app.tournaments.exceptions import (
     RegistrationInvalidError,
     RegistrationResourceNotFoundError,
     TournamentError,
+    TournamentFinishedError,
 )
 from app.tournaments.registrations.exceptions import (
     ParentalConsentFormNotAllowedError,
@@ -79,6 +80,7 @@ _ERROR_STATUS = {
     RegistrationInvalidError: 422,
     RegistrationResourceNotFoundError: 404,
     RegistrationConflictError: 409,
+    TournamentFinishedError: 409,
     RegistrationDocumentInvalidError: 422,
     CombinedFieldRuleError: 422,
     RegistrationDocumentTooLargeError: 413,
@@ -109,9 +111,12 @@ def register_api_exception_handlers(app: FastAPI) -> None:
             if isinstance(error, InvalidCredentialsException)
             else None
         )
+        content = {"detail": str(error)}
+        if isinstance(error, TournamentFinishedError):
+            content["code"] = "TOURNAMENT_FINISHED"
         return JSONResponse(
             status_code=_ERROR_STATUS[type(error)],
-            content={"detail": str(error)},
+            content=content,
             headers=headers,
         )
 

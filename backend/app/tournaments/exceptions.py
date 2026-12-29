@@ -14,6 +14,10 @@ class RegistrationConflictError(TournamentError):
     """A duplicate or lifecycle conflict prevents the operation."""
 
 
+class TournamentFinishedError(RegistrationConflictError):
+    """Completed brackets prevent changes to tournament configuration."""
+
+
 class CombinedFieldRuleError(TournamentError, ValueError):
     """Two fields that are each valid break a rule together.
 

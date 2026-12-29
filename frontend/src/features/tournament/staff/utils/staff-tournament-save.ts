@@ -21,6 +21,7 @@ export function saveErrorMessage(error: unknown, t: TFunction<"staffTournament">
   if (error.status === 404 || (error.status === 409 && ["Product is inactive", "Product already offered"].includes(String(error.detail))) || (error.status === 422 && error.detail === "Duplicate product"))
     return t("selectedProductUnavailable");
   if (error.status === 409) {
+    if (error.code === "TOURNAMENT_FINISHED") return t("tournamentFinished");
     if (error.detail === "Refunds require a cancellation policy") return t("publishCancellationPolicyBeforeRefunds");
     if (error.detail === "Tournament slug already exists")
       return t("slugInUse");

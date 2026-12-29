@@ -6,10 +6,12 @@ import type { AdditionalTournamentDocument, DocumentPurpose, ParentalConsentForm
 export class StaffTournamentError extends Error {
   readonly status: number;
   readonly detail: unknown;
-  constructor(status: number, detail: unknown) {
+  readonly code: string | undefined;
+  constructor(status: number, detail: unknown, code?: string) {
     super(`Tournament request failed: ${status}`);
     this.status = status;
     this.detail = detail;
+    this.code = code;
   }
 }
 
@@ -21,7 +23,8 @@ async function request<T>(userId: string, path = "", init: RequestInit = {}): Pr
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
     const detail = body && typeof body === "object" && "detail" in body ? body.detail : null;
-    throw new StaffTournamentError(response.status, detail);
+    const code = body && typeof body === "object" && "code" in body && typeof body.code === "string" ? body.code : undefined;
+    throw new StaffTournamentError(response.status, detail, code);
   }
   return response.status === 204 ? undefined as T : response.json();
 }

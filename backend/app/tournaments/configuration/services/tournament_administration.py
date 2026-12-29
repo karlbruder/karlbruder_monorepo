@@ -14,6 +14,7 @@ from app.tournaments.exceptions import (
     RegistrationConflictError,
     RegistrationInvalidError,
     RegistrationResourceNotFoundError,
+    TournamentFinishedError,
 )
 from app.core.files.models import ArchivedFile
 from app.tournaments.brackets.models import Bracket
@@ -140,7 +141,7 @@ def update_tournament(
     try:
         tournament = _lock_tournament(session, tournament_id)
         if is_tournament_finished(session, tournament_id):
-            raise RegistrationConflictError("Tournament is finished and cannot be edited")
+            raise TournamentFinishedError("Tournament is finished and cannot be edited")
         payment = list_objects(
             session,
             TournamentPaymentSettings,

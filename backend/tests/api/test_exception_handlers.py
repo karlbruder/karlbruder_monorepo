@@ -6,6 +6,24 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from app.api.exception_handlers import register_api_exception_handlers
+from app.tournaments.exceptions import TournamentFinishedError
+
+
+def test_finished_tournament_conflict_exposes_stable_code_and_detail():
+    app = FastAPI()
+    register_api_exception_handlers(app)
+
+    @app.get("/finished")
+    def finished():
+        raise TournamentFinishedError("Tournament is finished and cannot be edited")
+
+    response = TestClient(app).get("/finished")
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": "Tournament is finished and cannot be edited",
+        "code": "TOURNAMENT_FINISHED",
+    }
 
 
 def test_unexpected_failures_remain_server_errors_without_exposing_details():
