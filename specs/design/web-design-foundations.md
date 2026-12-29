@@ -5,7 +5,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft — product direction approved; implementation not verified |
+| Status | Draft — current application tokens documented; full implementation verification remains open |
 | Scope | Platform foundation: shared visual identity and design constraints |
 | Applications | landing, frontend |
 | Sources | Karlbrüder Identity Manual (visual identity, applications and governance; decisions approved by the product owner); [public website presentation](../public-website/presentation-and-navigation.md) and [application wireframe review](app-wireframes/README.md) supplied for the 2026-11-04 design review; product-owner web-design decisions of 2026-11-04 |
@@ -79,6 +79,27 @@ Theme behavior must not be conflated with sign-in state. Sharing theme preferenc
 | Brand imagery | Actual community activity | Use licensed/authorized files in release artifacts |
 | Historic imagery | Occasional backgrounds, illustrations and dividers | Never impair interaction or readability |
 | Tournament identity | Event-specific imagery, accents and detail-page treatment | KB-controlled registration and administration UI |
+
+### Current application tokens
+
+The application defines these values in [global.css](../../frontend/src/app/global.css). Reuse semantic roles instead of copying raw colors into new components. Values describe the current implementation and do not replace contrast testing in context.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Canvas `--paper` | `#f2eee5` | `#19191b` |
+| Surface `--surface` | `#faf8f3` | `#252528` |
+| Inset surface `--surface-inset` | `#eeebe3` | `#202023` |
+| Text `--ink` | `#19191b` | `#f2eee5` |
+| Secondary text `--muted` | `#5f6368` | `#bbbcc0` |
+| Boundary `--line` | `#d5d2cb` | `#414146` |
+| Control boundary `--control-line` | `#777b80` | `#85888e` |
+| Accent and default focus | Wine `#782a36` | Gold `#b49a61` |
+| Primary action `--primary` / `--on-primary` | `#19191b` / `#f2eee5` | `#f2eee5` / `#19191b` |
+| Primary hover | `#343438` | `#dfd9cc` |
+
+The dark navigation shell uses charcoal with white text in both themes. The implemented base type roles are Source Sans 3 for body text, Grenze Gotisch for historical headings, and Schwager W04 Black with Roboto Slab and Georgia fallbacks for display text. The bundled fonts include Source Sans 3, Grenze Gotisch and Roboto Slab. Schwager is not bundled in the current application. The small type roles are `.8125rem` and `.9375rem`. The shared spacing tokens include `1rem`, `1.25rem` and `1.5rem`. The content gutter is `clamp(1rem, 3vw, 2.5rem)` and the default content maximum is `80rem`.
+
+The signed-out account screen uses the charcoal identity surface with the guild logo and Latin motto. The form uses the active theme surface. Its wine submit action is a contextual account-screen treatment. The public website remains a separate experience with its own composition.
 
 ### Palette and contrast cautions
 
