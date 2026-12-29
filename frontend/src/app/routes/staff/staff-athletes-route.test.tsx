@@ -39,7 +39,7 @@ it("opens registration management from the athlete list with details and staff t
   fireEvent.click(screen.getByText("Descrição"));
   expect(screen.getByText("Benefícios mantidos: almoço e camiseta")).toBeInTheDocument();
   expect(screen.getByText("Staff tag controls")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("link", { name: "Voltar para Atletas" }));
+  fireEvent.click(screen.getByRole("link", { name: "Atletas" }));
   expect(await screen.findByRole("link", { name: "Gerenciar inscrição" })).toBeInTheDocument();
 });
 
