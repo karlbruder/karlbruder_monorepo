@@ -50,3 +50,16 @@
 .bc-page .bc-swiss-edit .bc-athlete-club {
   margin-top: 2px;
 }
+
+/* Keep the competition sides distinct while matching the tournament surfaces. */
+.bc-page.bc-match-screen .bc-score-side {
+  border-radius: 0;
+}
+
+.bc-page.bc-match-screen .bc-score-side.bc-side-a {
+  background: #8c2535;
+}
+
+.bc-page.bc-match-screen .bc-score-side.bc-side-b {
+  background: #14573e;
+}
