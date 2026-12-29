@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLanguage } from "@/hooks/use-language";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createUpgradeRequest, getUpgradeRequests, getUpgradeTargets } from "@/features/tournament/api/registration-upgrades";
@@ -12,6 +12,7 @@ export function RegistrationUpgrades({ registration, userId, onChanged }: {
   const { t: tCommon } = useTranslation("common");
   const { locale } = useLanguage();
   const client = useQueryClient();
+  const form = useRef<HTMLFormElement>(null);
   const [selected, setSelected] = useState("");
   const [success, setSuccess] = useState(false);
   const { tournament_id: tournamentId, registration_number: number } = registration;
@@ -30,6 +31,7 @@ export function RegistrationUpgrades({ registration, userId, onChanged }: {
   const mutation = useMutation({
     mutationFn: () => createUpgradeRequest(userId, tournamentId, number, target!.offering_id, version),
     onSuccess: async () => {
+      form.current?.dispatchEvent(new Event("form-saved", { bubbles: true }));
       setSelected(""); setSuccess(true); onChanged();
       await Promise.all([client.invalidateQueries({ queryKey: ["registration-upgrade-queue"] }),client.invalidateQueries({ queryKey: key }), client.invalidateQueries({ queryKey: ["payment-reviews"] }), client.invalidateQueries({ queryKey: ["staff-registrations"] }), client.invalidateQueries({ queryKey: ["staff-registration-totals"] }), client.invalidateQueries({ queryKey: ["tournaments", tournamentId] })]);
     },
@@ -46,7 +48,7 @@ export function RegistrationUpgrades({ registration, userId, onChanged }: {
       {mutation.isError && <p role="alert">{t("couldNotSaveUpgrade")} <button type="button" onClick={() => { void targets.refetch(); void requests.refetch(); onChanged(); }}>{tCommon("refresh")}</button></p>}
       {targets.data && requests.data && <>
         {pending.length > 0 && <ul className="registration-upgrade-pending">{pending.map(item => <li key={item.id}>{t("requested")}: {item.product_name} · {money(Math.round(Number(item.quoted_amount) * 100))}{payment.data && <> · {t("remainingAfterPayments")}: {money(Math.max(0, Math.round(Number(item.quoted_amount) * 100) - received - previous))}</>}</li>)}</ul>}
-        {targets.data.length === 0 ? <p>{t("noEligibleUpgrades")}</p> : <form className="registration-upgrade-form" onSubmit={event => { event.preventDefault(); if (selected) { setSuccess(false); mutation.mutate(); } }}>
+        {targets.data.length === 0 ? <p>{t("noEligibleUpgrades")}</p> : <form ref={form} className="registration-upgrade-form" onSubmit={event => { event.preventDefault(); if (selected) { setSuccess(false); mutation.mutate(); } }}>
           <div className="registration-field"><label htmlFor="upgrade-selection">{t("selectRegistrationType")}</label>
           <select id="upgrade-selection" value={selected} onChange={event => setSelected(event.target.value)} required><option value="">{tCommon("select")}</option>{targets.data.map(item => <option key={item.offering_id} value={item.offering_id}>{item.name} · {money(Math.round(Number(item.amount) * 100))}</option>)}</select></div>
           {target?.description && <p>{target.description}</p>}

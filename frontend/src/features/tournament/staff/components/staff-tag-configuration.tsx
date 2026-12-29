@@ -18,8 +18,8 @@ export function StaffTagConfiguration({ userId, tournamentId }: { userId: string
   const [editing, setEditing] = useState<number | "new" | null>(null); const [name, setName] = useState(""); const [description, setDescription] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null); const [pending, setPending] = useState(false); const [message, setMessage] = useState<RegistrationKey | "">("");
   function edit(tag?: TournamentTag) { setEditing(tag?.id ?? "new"); setName(tag?.name ?? ""); setDescription(tag?.eligibility_description ?? ""); setMessage(""); }
-  async function submit(event: FormEvent) { event.preventDefault(); if (pending || editing === null) return; setPending(true); setMessage("");
-    try { await saveTag(userId, tournamentId, { name, eligibility_description: description }, editing === "new" ? undefined : editing); await client.invalidateQueries({ queryKey: tagsKey(userId, tournamentId) }); setEditing(null); setMessage("tagSaved"); }
+  async function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (pending || editing === null) return; const form = event.currentTarget; setPending(true); setMessage("");
+    try { await saveTag(userId, tournamentId, { name, eligibility_description: description }, editing === "new" ? undefined : editing); form.dispatchEvent(new Event("form-saved", { bubbles: true })); await client.invalidateQueries({ queryKey: tagsKey(userId, tournamentId) }); setEditing(null); setMessage("tagSaved"); }
     catch { setMessage("couldNotSaveTag"); } finally { setPending(false); }
   }
   async function remove(id: number) { if (pending) return; setPending(true); setMessage(""); try { await deleteTag(userId, tournamentId, id); await client.invalidateQueries({ queryKey: tagsKey(userId, tournamentId) }); setConfirmDelete(null); setMessage("tagDeleted"); } catch (error) { setMessage(error instanceof TagRequestError && error.status === 409 ? "tagInUseCannotDelete" : "couldNotDeleteTag"); } finally { setPending(false); } }

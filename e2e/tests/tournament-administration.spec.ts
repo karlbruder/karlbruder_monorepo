@@ -148,7 +148,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     await staff.reload()
     await expect(staff.getByLabel('Capacidade de participantes')).toHaveValue('2')
     await expect(staff.getByLabel('Chave Pix')).toHaveValue('capacity-original@example.test')
-    await staff.getByRole('link', { name: 'Gerenciar atletas' }).click()
+    await staff.getByRole('link', { name: 'Atletas', exact: true }).click()
     for (const number of data.confirmed_registration_numbers) {
       await expect(staff.getByRole('row').filter({ hasText: number })).toContainText('Confirmada')
     }
@@ -164,7 +164,7 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     await staff.reload()
     await expect(staff.getByLabel('Capacidade de participantes')).toHaveValue('3')
     await expect(staff.getByLabel('Chave Pix')).toHaveValue('capacity-updated@example.test')
-    await staff.getByRole('link', { name: 'Gerenciar atletas' }).click()
+    await staff.getByRole('link', { name: 'Atletas', exact: true }).click()
     for (const number of data.confirmed_registration_numbers) {
       await expect(staff.getByRole('row').filter({ hasText: number })).toContainText('Confirmada')
     }
@@ -221,12 +221,12 @@ test('staff capacity and closure safeguards preserve existing registrations', as
     await staff.getByRole('button', { name: 'Excluir torneio' }).click()
     await staff.getByRole('button', { name: 'Confirmar exclusão' }).click()
     expect((await deletion).status()).toBe(409)
-    await expect(staff.getByRole('alert')).toContainText('Este torneio possui inscrições e não pode ser excluído.')
+    await expect(staff.getByRole('alert')).toContainText('Este torneio possui inscrições, chaves geradas ou resultados registrados e não pode ser excluído.')
     await capture(staff, testInfo, '06-tournament-with-registrations-deletion-rejected')
     await staff.reload()
     await expect(staff.getByLabel('Capacidade de participantes')).toHaveValue('3')
     await expect(staff.getByRole('checkbox', { name: 'Inscrições encerradas' })).toBeChecked()
-    await staff.getByRole('link', { name: 'Gerenciar atletas' }).click()
+    await staff.getByRole('link', { name: 'Atletas', exact: true }).click()
     for (const number of data.confirmed_registration_numbers) {
       await expect(staff.getByRole('row').filter({ hasText: number })).toContainText('Confirmada')
     }

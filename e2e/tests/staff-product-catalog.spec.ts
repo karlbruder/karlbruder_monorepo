@@ -76,7 +76,7 @@ test('staff manage a standalone product whose changes reach linked tournaments w
     const staff = await staffContext.newPage()
     await signIn(staff, 'catalog-staff')
     await staff.goto('/staff/tournaments')
-    await staff.getByRole('navigation', { name: 'Painel da Guilda' }).getByRole('link', { name: 'Produtos' }).click()
+    await staff.getByRole('navigation', { name: 'Administração', exact: true }).getByRole('link', { name: 'Produtos' }).click()
     await expect(staff.getByRole('heading', { name: 'Produtos', level: 1 })).toBeVisible()
 
     await staff.getByRole('button', { name: 'Criar produto' }).click()

@@ -67,7 +67,8 @@ test('staff find athletes with roster filters and preserve registration evidence
     const created = await create
     expect(created.status()).toBe(201)
     const tagId = (await created.json()).id
-    await staff.getByRole('link', { name: 'Gerenciar atletas' }).click()
+    await expect(staff.getByRole('status').filter({ hasText: 'Tag salva.' })).toBeVisible()
+    await staff.getByRole('link', { name: 'Atletas', exact: true }).click()
     await staff.getByLabel('Buscar por nome, tag ou número da inscrição').fill(number)
     const rows = staff.getByRole('table').filter({ has: staff.getByRole('columnheader', { name: 'Atleta', exact: true }) }).locator('tbody tr')
     await expect(rows).toHaveCount(1)

@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { fixtureData, fixturePassword } from '../fixture-data'
 import { capture } from '../visual-evidence'
 
-test.use({ trace: 'off' })
+test.use({ trace: 'retain-on-failure' })
 
 const proofA = Buffer.from('%PDF-1.4\n% synthetic rejected proof A\n%%EOF\n')
 const proofB = Buffer.from('%PDF-1.4\n% synthetic replacement proof B\n%%EOF\n')
@@ -190,6 +190,7 @@ test('Proof history survives replacement, staff queue review, and paid and compl
     await expect(paidDialog.getByRole('button', { name: 'Aplicar solicitação' })).toBeEnabled()
     await paidDialog.getByRole('button', { name: 'Aplicar solicitação' }).click()
     await expect(staff.getByText('Inscrição alterada.')).toBeVisible()
+    await staff.getByRole('link', { name: 'Menu de administração' }).click()
     await staff.getByRole('link', { name: 'Alterações de inscrição', exact: true }).click()
     await expect(requestRow).toHaveCount(0)
     await staff.reload()

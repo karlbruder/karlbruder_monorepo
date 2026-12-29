@@ -12,7 +12,12 @@ type Guard = {
 
 let activeGuard: Guard | undefined;
 
+function discardRemovedRegions(guard: Guard) {
+  for (const region of guard.dirty) if (!region.isConnected) guard.dirty.delete(region);
+}
+
 export function confirmUnsavedNavigation(clear = true): boolean {
+  if (activeGuard) discardRemovedRegions(activeGuard);
   if (!activeGuard?.dirty.size) return true;
   if (!window.confirm(activeGuard.message)) return false;
   if (clear) activeGuard.dirty.clear();
@@ -23,6 +28,7 @@ export function confirmUnsavedNavigation(clear = true): boolean {
 if (typeof window !== "undefined") window.addEventListener("popstate", event => {
   const guard = activeGuard;
   if (!guard) return;
+  discardRemovedRegions(guard);
   if (guard.restoring) { guard.restoring = false; event.stopImmediatePropagation(); return; }
   const next = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   if (!guard.dirty.size || next === guard.path) return;
@@ -54,6 +60,7 @@ export function useUnsavedFormGuard(message: string) {
     const changed = (event: Event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
+      if (target.closest("[data-unsaved-ignore], form[role='search']")) return;
       const form = target.closest("form, [data-unsaved-region]");
       if (form) {
         guard.current.dirty.add(form);
@@ -64,11 +71,13 @@ export function useUnsavedFormGuard(message: string) {
       if (event.target instanceof Element) guard.current.dirty.delete(event.target);
     };
     const beforeUnload = (event: BeforeUnloadEvent) => {
+      discardRemovedRegions(guard.current);
       if (!guard.current.dirty.size) return;
       event.preventDefault();
       event.returnValue = "";
     };
     const click = (event: MouseEvent) => {
+      discardRemovedRegions(guard.current);
       if (!guard.current.dirty.size || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
