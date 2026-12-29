@@ -6,7 +6,7 @@ import { getDefaultSender } from "@/features/messaging/api/messages";
 import { getTournamentMessageRecipients } from "@/features/tournament/staff/api/messaging-recipients";
 import { useTranslation } from "react-i18next";
 import { routes } from "@/routes";
-import "./staff-tournament-messaging.css";
+import "@/app/routes/staff/staff-tournament-messaging.css";
 
 const MessageComposer = lazy(async () => {
   const { MessageComposer } = await import("@/features/messaging/components/message-composer");
