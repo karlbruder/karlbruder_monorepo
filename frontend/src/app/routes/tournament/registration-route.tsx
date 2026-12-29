@@ -46,7 +46,7 @@ export default function RegistrationRoute() {
       invalidLink={invalidLink}
       user={auth.session?.user ?? null}
       authReady={auth.authReady}
-      authError={auth.authError === "unableToSignYouOut" ? null : auth.authError}
+      authError={auth.authError === "unableToSignYouOut" || auth.authError === "unableToConfirmRemoteSignOut" ? null : auth.authError}
       signInButton={
         <RegistrationSignInPrompt
           returnTo={returnTo}

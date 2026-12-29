@@ -93,9 +93,11 @@ afterEach(() => {
 })
 
 describe('Public tournament routes', () => {
-  it('keeps the desktop sidebar shell collapsible on the tournament catalog', async () => {
+  it('keeps the signed-in desktop sidebar collapsible on the tournament catalog', async () => {
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: signedInSession }, error: null })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [], total: 0 }) }))
     const { container } = render(<MemoryRouter initialEntries={['/tournaments']}><App /></MemoryRouter>)
+    await screen.findByRole('link', { name: 'Minhas inscrições' })
     const toggle = await screen.findByRole('button', { name: 'Ocultar navegação' })
     expect(container.querySelector('.application-shell')).toHaveClass('application-shell-sidebar')
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
@@ -103,6 +105,14 @@ describe('Public tournament routes', () => {
     expect(container.querySelector('.application-shell')).toHaveClass('sidebar-collapsed')
     expect(screen.getByRole('button', { name: 'Mostrar navegação' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByRole('link', { name: 'Torneios' })).toHaveAttribute('href', '/tournaments')
+  })
+
+  it('offers public tournament browsing and sign-in without a sidebar for guests', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [], total: 0 }) }))
+    const { container } = render(<MemoryRouter initialEntries={['/tournaments']}><App /></MemoryRouter>)
+    expect(await screen.findByRole('heading', { name: 'Torneios' })).toBeInTheDocument()
+    expect(container.querySelector('.application-shell')).toHaveClass('application-shell-guest')
+    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/account/sign-in')
   })
 
   it('opens the tournament catalog and links to tournament details', async () => {
@@ -680,10 +690,26 @@ describe('Account password updates', () => {
 
     fireEvent.click(menu)
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
-    expect(await screen.findByRole('heading', { name: 'Boas-vindas de volta.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Torneios' })).toBeInTheDocument()
+    expect(screen.getByText('Sessão encerrada.')).toHaveAttribute('role', 'status')
     expect(supabase.auth.signOut).toHaveBeenCalledOnce()
     expect(screen.queryByRole('button', { name: /Minha conta/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Administração' })).not.toBeInTheDocument()
+  })
+
+  it('opens public tournaments with a warning when remote sign-out fails after local sign-out', async () => {
+    vi.mocked(supabase.auth.signOut).mockImplementation(async () => {
+      authStateListener?.('SIGNED_OUT', null)
+      return { error: new Error('offline') } as Awaited<ReturnType<typeof supabase.auth.signOut>>
+    })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [], total: 0 }) }))
+    render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: /Minha conta/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+    expect(await screen.findByRole('heading', { name: 'Torneios' })).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('não foi possível confirmar a saída remota')
+    expect(screen.queryByText('Sessão encerrada.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Minha conta/ })).not.toBeInTheDocument()
   })
 
   it('calls updateUser from the signed-in change-password screen and keeps the session on success', async () => {
