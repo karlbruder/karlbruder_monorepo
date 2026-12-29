@@ -33,7 +33,7 @@ test('shows the championship page and links registration to the app, with no for
   expect(
     screen.getByRole('heading', { name: /monomachia/i })
   ).toBeInTheDocument();
-  expect(screen.getByLabelText(/em breve, 16 e 17 de janeiro de 2027/i)).toBeInTheDocument();
+  expect(screen.getByLabelText('Inscrições até 30 de dezembro, 16 e 17 de janeiro de 2027')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /ver o anúncio/i })).not.toBeInTheDocument();
   expect(screen.getAllByText(/são carlos, sp/i).length).toBeGreaterThan(0);
   for (const sponsor of [/manzini swordmaker/i, /canto do aço/i, /flèche brasil/i,
@@ -50,6 +50,7 @@ test('shows the championship page and links registration to the app, with no for
 
   fireEvent.click(screen.getByRole('button', { name: /english/i }));
   expect(screen.getByText(/historical fencing championship/i)).toBeInTheDocument();
+  expect(screen.getByLabelText('Registration until December 30, January 16–17, 2027')).toBeInTheDocument();
   expect(screen.getByText(/Social: R\$ 50 · Full: R\$ 100 · Plus: R\$ 200/)).toBeInTheDocument();
   expect(screen.getByText(/term has echoed through history/i)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Register for Monomachia' }))
@@ -64,6 +65,8 @@ test('shows the championship page and links registration to the app, with no for
 test('shows both Faits D\'Armes and Golpe de Estado as homepage partners', () => {
   window.history.pushState({}, '', '/');
   render(<App />);
+
+  expect(screen.getAllByText('Em breve').length).toBeGreaterThan(0);
 
   expect(screen.getByRole('link', { name: /faits d'armes/i })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /golpe de estado/i }))

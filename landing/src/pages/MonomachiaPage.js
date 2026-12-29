@@ -81,8 +81,8 @@ const MonomachiaPage = () => {
             <p className="monomachia-hero-brand">{copy.organizer}</p>
             <p className="monomachia-lead">{copy.eventType}</p>
 
-            <div className="monomachia-date" aria-label={`${copy.moreInfo}, ${copy.dateLong}`}>
-              <span>{copy.moreInfo}</span>
+            <div className="monomachia-date" aria-label={`${copy.registrationDeadline}, ${copy.dateLong}`}>
+              <span>{copy.registrationDeadline}</span>
               <strong>{copy.date}</strong>
             </div>
 
