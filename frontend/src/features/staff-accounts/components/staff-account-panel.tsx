@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { StaffAccountError } from "@/features/staff-accounts/api/staff-accounts";
@@ -12,6 +13,7 @@ type PanelProps = { actorId: string };
 export function StaffAccountPanel({ actorId }: PanelProps) {
   const { t } = useTranslation("staffAccounts");
   const { t: tCommon } = useTranslation("common");
+  const { t: tNavigation } = useTranslation("navigation");
   const accounts = useStaffAccounts(actorId);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -27,8 +29,7 @@ export function StaffAccountPanel({ actorId }: PanelProps) {
 
   return (
     <section className="staff-accounts">
-      <h1>{t("title")}</h1>
-      <p>{t("sessionNote")}</p>
+      <PageHeader eyebrow={tNavigation("administration")} title={t("title")}><p>{t("sessionNote")}</p></PageHeader>
       <label className="staff-account-search">
         {t("search")}{" "}
         <input type="search" value={search} onChange={(event) => {

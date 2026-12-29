@@ -88,6 +88,7 @@ it("shows the global queue, searches exact numbers, pages, and opens a review", 
   fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
   fireEvent.click(await screen.findByRole("button", { name: "Revisar T1-001" }));
   await screen.findByRole("heading", { name: "Conferir pagamento e participação" });
+  expect(within(screen.getByRole("navigation", { name: "Caminho de navegação" })).getByRole("link", { name: "Conferência de pagamentos" })).toHaveAttribute("href", "/staff/payment-reviews");
   await screen.findByText("current.pdf");
   expect(fetchMock.mock.calls.some(([url]) => url.includes("/payment-reviews/T1-001?document_id=20"))).toBe(true);
 });
@@ -199,7 +200,7 @@ it("uses English labels and provides guild panel navigation from home", async ()
   await screen.findByRole("button", { name: "Revisar T1-001" });
   fireEvent.click(screen.getByRole("button", { name: /^Idioma/ }));
   fireEvent.click(screen.getByRole("button", { name: "English" }));
-  expect(screen.getByText("Karlbrüder Guild")).toBeInTheDocument();
+  expect(screen.getByText("Administration", { selector: ".page-header-eyebrow" })).toBeInTheDocument();
   expect(screen.getByRole("navigation", { name: "Administration" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Payment verification" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Review T1-001" }));

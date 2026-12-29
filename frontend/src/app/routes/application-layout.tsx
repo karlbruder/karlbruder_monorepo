@@ -77,7 +77,7 @@ export function ApplicationLayout() {
       {signOutError && <p className="error-message shell-notice" role="alert">{t("signOutError")}</p>}
       <div className={`workspace-layout${workspace ? " workspace-layout-contextual" : ""}`}>
         <div className="workspace-content">
-          {workspace && !isTournament && <p className="workspace-context">{workspace.label}{workspace.destinations.find(item => item.current) && <> / {workspace.destinations.find(item => item.current)?.label}</>}</p>}
+          {workspace && !isTournament && !location.pathname.startsWith("/staff/") && <p className="workspace-context">{workspace.label}{workspace.destinations.find(item => item.current) && <> / {workspace.destinations.find(item => item.current)?.label}</>}</p>}
           <PageHeaderContext.Provider value={crumbs}><Outlet /></PageHeaderContext.Provider>
         </div>
       </div>
