@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { HeaderIcon } from "@/components/header-icon";
 import { ApplicationFooter } from "@/components/application-footer";
 import { PageHeader } from "@/components/page-header";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
@@ -46,7 +47,7 @@ export default function HomeRoute() {
     <main className="application-body home-dashboard">
       <PageHeader eyebrow={t("personalArea")} title={tNavigation("home")} />
       <section className="home-dashboard-section" aria-labelledby="home-next-title">
-        <h2 id="home-next-title">{t("nextCompetition")}</h2>
+        <h2 id="home-next-title"><HeaderIcon name="matches" />{t("nextCompetition")}</h2>
         {tournaments.isPending && <p role="status">{t("loadingTournaments")}</p>}
         {tournaments.isError && <p role="alert">{t("couldNotLoadTournaments")} <button type="button" onClick={() => void tournaments.refetch()}>{tCommon("retry")}</button></p>}
         {tournaments.isSuccess && !next && <div className="home-dashboard-empty"><p>{t("noUpcomingCompetition")}</p><Link to={routes.tournaments}>{t("exploreTournaments")}</Link></div>}
@@ -60,11 +61,11 @@ export default function HomeRoute() {
         {registrations.isError && <p role="alert">{tPersonal("couldNotLoad")} <button type="button" onClick={() => void registrations.refetch()}>{tCommon("retry")}</button></p>}
       </section>
       {tournaments.isSuccess && registrations.isSuccess && otherRegistrations.length > 0 && <section className="home-dashboard-section" aria-labelledby="home-registrations-title">
-        <div className="home-dashboard-section-heading"><h2 id="home-registrations-title">{tNavigation("myRegistrations")}</h2><Link to={routes.registrations}>{t("viewAllRegistrations")} <span aria-hidden="true">→</span></Link></div>
+        <div className="home-dashboard-section-heading"><h2 id="home-registrations-title"><HeaderIcon name="registrations" />{tNavigation("myRegistrations")}</h2><Link to={routes.registrations}>{t("viewAllRegistrations")} <span aria-hidden="true">→</span></Link></div>
         <ul className="home-dashboard-list">{otherRegistrations.map(item => <li key={item.registration_number}><div><strong>{item.tournament_name}</strong><small>{item.registration_number}</small></div><RegistrationStatus status={item.registration_status} /><Link to={routes.tournamentRegistrationHref(item.tournament_id, item.registration_number)}>{tPersonal("viewRegistration")} <span aria-hidden="true">→</span></Link></li>)}</ul>
       </section>}
       {tournaments.isSuccess && others.length > 0 && <section className="home-dashboard-section" aria-labelledby="home-explore-title">
-        <div className="home-dashboard-section-heading"><h2 id="home-explore-title">{t("exploreTournaments")}</h2><Link to={routes.tournaments}>{t("viewAllTournaments")} <span aria-hidden="true">→</span></Link></div>
+        <div className="home-dashboard-section-heading"><h2 id="home-explore-title"><HeaderIcon name="tournaments" />{t("exploreTournaments")}</h2><Link to={routes.tournaments}>{t("viewAllTournaments")} <span aria-hidden="true">→</span></Link></div>
         <ul className="home-dashboard-list">{others.slice(0, 3).map(event => <li key={event.id}><div><strong>{event.name}</strong><small>{formatDate(event.starts_at)}{event.location && <> · {event.location}</>}</small></div><Link to={routes.tournamentHref(event.id)}>{t("viewTournament")} <span aria-hidden="true">→</span></Link></li>)}</ul>
       </section>}
     </main>

@@ -1,6 +1,8 @@
 .home-dashboard { max-width: min(var(--content-max), 76rem); }
 .home-dashboard-section { margin-bottom: 2rem; }
-.home-dashboard-section h2 { margin: 0 0 1rem; font-family: var(--font-display); font-size: 1.3rem; }
+.home-dashboard-section + .home-dashboard-section { padding-top: 2rem; border-top: 1px solid var(--line); }
+.home-dashboard-section h2 { display: flex; align-items: center; gap: .65rem; margin: 0 0 1rem; font-family: var(--font-display); font-size: 1.3rem; }
+.home-dashboard-section h2 .header-icon { width: 1.25rem; height: 1.25rem; flex: none; color: var(--accent); }
 .home-dashboard-section-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
 .home-dashboard-section-heading > a, .home-dashboard-link, .home-dashboard-list a, .home-dashboard-feature-registrations a, .home-dashboard-empty a { color: var(--accent); font-weight: 700; text-decoration: none; }
 .home-dashboard a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
