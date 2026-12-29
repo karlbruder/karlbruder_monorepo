@@ -22,7 +22,7 @@ it("highlights the next tournament even without a registration and excludes it f
   vi.mocked(listPersonalRegistrations).mockResolvedValue([registration(2)]);
   show();
   const next = await screen.findByRole("region", { name: "Próxima competição" });
-  expect(within(next).getByRole("heading", { name: "Tournament 1" })).toBeInTheDocument();
+  expect(await within(next).findByRole("heading", { name: "Tournament 1" })).toBeInTheDocument();
   expect(within(next).getByRole("link", { name: /Ver torneio/ })).toHaveAttribute("href", "/tournaments/1");
   const mine = await screen.findByRole("region", { name: "Minhas inscrições" });
   expect(within(mine).getByText("Tournament 2")).toBeInTheDocument();

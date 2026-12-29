@@ -698,7 +698,7 @@ describe('Account password updates', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Atualizar senha' }))
 
     await waitFor(() => expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'ValidPass1!' }))
-    await screen.findByRole('heading', { name: 'Boas-vindas.' })
+    await screen.findByRole('heading', { name: 'Início' })
     fireEvent.click(await screen.findByRole('button', { name: 'Minha conta · A' }))
     expect(screen.getByRole('link', { name: 'Alterar senha' })).toBeInTheDocument()
     expect(supabase.auth.signOut).not.toHaveBeenCalled()
@@ -716,7 +716,7 @@ describe('Account password updates', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Atualizar senha' }))
 
     await waitFor(() => expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'ValidPass1!' }))
-    await screen.findByRole('heading', { name: 'Boas-vindas.' })
+    await screen.findByRole('heading', { name: 'Início' })
     fireEvent.click(await screen.findByRole('button', { name: 'Minha conta · A' }))
     expect(screen.getByRole('link', { name: 'Alterar senha' })).toBeInTheDocument()
   })
