@@ -1,11 +1,11 @@
 .page-header { padding: 8px 0 28px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
 .page-header-context { display: flex; align-items: center; min-height: 36px; margin-bottom: 8px; }
-.page-header-breadcrumbs { min-width: 0; color: var(--muted); font-size: var(--text-sm); }
-.page-header-breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .25rem; padding: 0; margin: 0; list-style: none; }
-.page-header-breadcrumbs li { display: inline-flex; align-items: center; gap: .25rem; min-width: 0; overflow-wrap: anywhere; }
-.page-header-breadcrumbs a { display: inline-flex; align-items: center; min-height: 36px; padding: .25rem .5rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 600; text-decoration: none; }
-.page-header-breadcrumbs a:hover { border-color: var(--accent); background: var(--surface-inset); color: var(--accent); text-decoration: none; }
-.page-header-breadcrumbs [aria-current="page"] { padding: .25rem .35rem; color: var(--muted); font-weight: 600; }
+.page-header-breadcrumbs { min-width: 0; color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.page-header-breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; padding: 0; margin: 0; list-style: none; }
+.page-header-breadcrumbs li { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; overflow-wrap: anywhere; }
+.page-header .page-header-breadcrumbs a { display: inline-flex; align-items: center; min-height: 36px; color: var(--accent); text-decoration: none; }
+.page-header .page-header-breadcrumbs a:hover { color: var(--ink); text-decoration: none; }
+.page-header-breadcrumbs [aria-current="page"] { color: var(--muted); }
 .page-header a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .page-header-content { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
 .page-header-eyebrow { margin: 0; color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
