@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, matchPath } from "react-router-dom";
 import { ApplicationHeader } from "@/components/application-header";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { accountProfile } from "@/features/auth/utils/account-profile";
@@ -8,6 +8,7 @@ import { routes } from "@/routes";
 import { useWorkspaceNavigation } from "@/app/routes/use-workspace-navigation";
 import { useState } from "react";
 import { useUnsavedFormGuard } from "@/hooks/use-unsaved-form-guard";
+import { PageHeaderContext, type PageBreadcrumb } from "@/components/page-header-context";
 import { HeaderIcon } from "@/components/header-icon";
 
 export function ApplicationLayout() {
@@ -20,6 +21,26 @@ export function ApplicationLayout() {
   const { workspace, admin, compact, isTournament } = useWorkspaceNavigation(user?.id, isAdmin, authReady);
   useUnsavedFormGuard(t("unsavedChanges"));
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const crumbs: PageBreadcrumb[] = [];
+  const staffMatch = matchPath("/staff/tournaments/:tournamentId/*", location.pathname);
+  const publicMatch = matchPath("/tournaments/:tournamentId/*", location.pathname);
+  const tournamentId = staffMatch?.params.tournamentId ?? publicMatch?.params.tournamentId;
+  const numericTournament = tournamentId && /^\d+$/.test(tournamentId);
+  if (location.pathname.startsWith("/staff/tournaments")) {
+    if (location.pathname !== routes.staffTournaments) crumbs.push({ label: t("administration"), href: routes.staffTournaments });
+    if (numericTournament) {
+      const discipline = new URLSearchParams(location.search).get("discipline");
+      const suffix = discipline ? `?${new URLSearchParams({ discipline })}` : "";
+      crumbs.push({ label: workspace?.label ?? t("tournamentContext"), href: routes.staffTournamentHref(tournamentId) + suffix });
+      if (matchPath(routes.staffTournamentAthlete, location.pathname)) crumbs.push({ label: t("athletes"), href: routes.staffTournamentAthletesHref(tournamentId) + suffix });
+    }
+  } else if (numericTournament) {
+    crumbs.push({ label: t("tournaments"), href: routes.tournaments });
+    if (matchPath(routes.tournamentRegistration, location.pathname)) {
+      const discipline = new URLSearchParams(location.search).get("discipline");
+      crumbs.push({ label: workspace?.label ?? t("tournamentContext"), href: routes.tournamentHref(tournamentId) + (discipline ? `?${new URLSearchParams({ discipline })}` : "") });
+    }
+  }
   const signOutError = authError === "unableToSignYouOut";
 
   return (
@@ -56,8 +77,8 @@ export function ApplicationLayout() {
       {signOutError && <p className="error-message shell-notice" role="alert">{t("signOutError")}</p>}
       <div className={`workspace-layout${workspace ? " workspace-layout-contextual" : ""}`}>
         <div className="workspace-content">
-          {workspace && <p className="workspace-context">{workspace.label}{workspace.destinations.find(item => item.current) && <> / {workspace.destinations.find(item => item.current)?.label}</>}</p>}
-          <Outlet />
+          {workspace && !isTournament && <p className="workspace-context">{workspace.label}{workspace.destinations.find(item => item.current) && <> / {workspace.destinations.find(item => item.current)?.label}</>}</p>}
+          <PageHeaderContext.Provider value={crumbs}><Outlet /></PageHeaderContext.Provider>
         </div>
       </div>
     </div>

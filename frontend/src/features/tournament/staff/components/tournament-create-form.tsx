@@ -1,4 +1,4 @@
-import { TournamentPageHeader } from "@/features/tournament/components/tournament-page-header";
+import { PageHeader } from "@/components/page-header";
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -203,9 +203,9 @@ export function TournamentCreateForm({
 
   return (
     <>
-      <TournamentPageHeader eyebrow={t("administration")} title={t("createTournament")}>
+      <PageHeader eyebrow={t("administration")} title={t("createTournament")}>
         <p>{t("configureDisciplinesDocumentsFormat")}</p>
-      </TournamentPageHeader>
+      </PageHeader>
 
       <form className="staff-tournament-form review-card staff-bracket-edit" onSubmit={submit}>
         <fieldset disabled={saving} className="staff-bracket-edit">

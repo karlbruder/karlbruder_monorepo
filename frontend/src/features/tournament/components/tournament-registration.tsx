@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { type TranslationKey, type AppLocale } from "@/lib/i18n";
@@ -135,7 +136,7 @@ function SignedInRegistration({
 }
 
 export default function TournamentRegistration({
-  user, authReady, authError, signInButton, tournamentId, tournamentHref, registrationNumber, invalidLink = false,
+  user, authReady, authError, signInButton, tournamentId, registrationNumber, invalidLink = false,
 }: Props) {
   const { t } = useTranslation("common");
   const { locale } = useLanguage();
@@ -151,16 +152,10 @@ export default function TournamentRegistration({
   return (
     <div className="registration-page" lang={locale}>
       <main className="registration-main">
-        <a className="registration-back" href={tournamentHref ?? (tournamentId && !invalidLink ? routes.tournamentHref(tournamentId) : routes.tournaments)}>← {t("tournament")}</a>
-        <div className={showEventCover ? "registration-cover" : "registration-intro"}>
-          <div>
-            {!showEventCover && <p className="registration-eyebrow">{tournament?.name ?? t("tournament")}</p>}
-            <h1 className={showEventCover ? "registration-eyebrow" : undefined}>{t("personalRegistration")}</h1>
-            {showEventCover && <h2>{tournament.name}</h2>}
-            <p>{t(registrationNumber ? "followPaymentRegistrationStatus" : "tournamentDetailsIntro")}</p>
-          </div>
-          {showEventCover && <div className="registration-cover-mark"><img src={monomachiaMark} alt="" /></div>}
-        </div>
+        <PageHeader eyebrow={tournament?.name ?? t("tournament")} title={t("personalRegistration")}
+          action={showEventCover ? <div className="registration-cover-mark"><img src={monomachiaMark} alt="" /></div> : undefined}>
+          <p>{t(registrationNumber ? "followPaymentRegistrationStatus" : "tournamentDetailsIntro")}</p>
+        </PageHeader>
 
         {invalidLink ? (
           <p className="registration-notice" role="alert">{t("registrationLinkInvalid")}</p>

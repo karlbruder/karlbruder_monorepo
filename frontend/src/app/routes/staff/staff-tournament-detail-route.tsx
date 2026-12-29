@@ -1,10 +1,11 @@
+import { PageHeader } from "@/components/page-header";
 import { HeaderIcon } from "@/components/header-icon";
 import { TournamentSettingsSection } from "@/features/tournament/staff/components/tournament-settings-section";
 import { captureSessionScope } from "@/lib/session-scope";
 import { useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useActiveVisit } from "@/hooks/use-active-visit";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import {
@@ -28,7 +29,7 @@ export function StaffTournamentDetailRoute() {
   const { t: tCommon } = useTranslation("common");
   const { t: tSettings } = useTranslation("staffTournament");
   const { t: tRegistration } = useTranslation("registration");
-  const { t: tStaffNavigation } = useTranslation("staffNavigation");
+  const { t: tNavigation } = useTranslation("navigation");
   const navigate = useNavigate();
   const client = useQueryClient();
   const isActiveVisit = useActiveVisit();
@@ -76,7 +77,6 @@ export function StaffTournamentDetailRoute() {
 
   return (
     <section className="st-tournament-detail" ref={settingsPage}>
-      <Link to={routes.staffTournaments}>← {tStaffNavigation("tournaments")}</Link>
 
       {query.isLoading && (
         <p role="status">
@@ -95,11 +95,7 @@ export function StaffTournamentDetailRoute() {
 
       {query.data && !missing && (
         <>
-          <header className="st-detail-heading">
-            <p className="st-detail-eyebrow">{t("administration")}</p>
-            <h1>{query.data.name}</h1>
-            <p>{tStaffNavigation("settings")}</p>
-          </header>
+          <PageHeader eyebrow={t("administration")} title={query.data.name} currentLabel={tNavigation("settings")}><p>{tNavigation("settings")}</p></PageHeader>
 
           <div className="tournament-settings-toolbar" role="group" aria-label={t("settingsSections")}>
             <span>{t("settingsSections")}</span>

@@ -98,7 +98,6 @@ function StaffBracketOverview({ id, admin, viewerKey }: { id: number; admin: str
   const current = tournament.disciplines.find(discipline => discipline.discipline === selected)?.discipline ?? tournament.disciplines[0]?.discipline;
   return (
     <section className="bc-page bc-staff-page">
-      <Link className="bc-back-link" to={backPath}>← {tr("manageTournament")}</Link>
       <BracketHero tournament={tournament} eyebrow={tr("administration")} compact />
       <div className="bc-row bc-section-heading">
         <div className="bc-heading-group">
