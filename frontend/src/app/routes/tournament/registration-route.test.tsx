@@ -88,6 +88,16 @@ afterEach(() => {
 })
 
 describe('Tournament registration entry', () => {
+  it('uses the tournament cover on the registration entry', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({
+      ok: true, status: 200,
+      json: async () => url.endsWith('/bracket-cover') ? { url: 'https://example.test/tournament-cover.png' } : tournament,
+    })))
+    renderApp()
+    expect(await screen.findByRole('img', { name: `Capa de ${tournament.name}` })).toHaveAttribute('src', 'https://example.test/tournament-cover.png')
+    expect(screen.queryByAltText(/monomachia logo/i)).not.toBeInTheDocument()
+  })
+
   it('uses the URL language before the saved preference, localizes facts, and keeps OAuth on that route', async () => {
     window.localStorage.setItem('registrationLanguage', 'pt')
     window.history.replaceState({}, '', '/tournaments/42/registration?source=landing&lang=en')
@@ -228,7 +238,7 @@ describe('Tournament registration entry', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Tente novamente.')
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
     expect(await screen.findByRole('heading', { name: tournament.name })).toBeInTheDocument()
-    expect(request).toHaveBeenCalledTimes(2)
+    expect(request.mock.calls.filter(([url]) => String(url).endsWith('/tournaments/42'))).toHaveLength(2)
   })
 
 })

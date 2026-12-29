@@ -144,6 +144,9 @@ export function TournamentOverview({
             <span aria-hidden="true">→</span>
           </Link>;
         })}
+        <Link className="bc-registration-link" to={`${routes.tournamentRegistrationHref(t.id)}${discipline ? `?${new URLSearchParams({ discipline })}` : ""}`}>
+          {tr("registrationAction")} <span aria-hidden="true">→</span>
+        </Link>
       </aside>
     </div>
   );

@@ -718,3 +718,8 @@
 .registration-upgrade-form .registration-field { display: grid; gap: .5rem; }
 .registration-upgrade-form p { margin: 0; }
 .registration-upgrade-form .registration-submit { justify-self: start; }
+
+.registration-tournament-identity { display: flex; align-items: center; gap: 1.25rem; margin: 0 0 1.5rem; }
+.registration-tournament-identity .brackets-card-banner { width: min(16rem, 38%); height: 7rem; flex: none; border: 1px solid var(--line); }
+.registration-tournament-identity h2 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .registration-tournament-identity .brackets-card-banner { width: 40%; height: 5.5rem; } }

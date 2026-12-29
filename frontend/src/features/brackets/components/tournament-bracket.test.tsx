@@ -24,6 +24,10 @@ it("shows released competition shortcuts with the selected discipline and staff 
   render(<MemoryRouter><TournamentOverview t={tournament} viewerKey="staff" competitionOpen canManage discipline="sabre" /></MemoryRouter>);
   expect(screen.getByRole("link", { name: /Fase classificatória/ })).toHaveAttribute("href", "/tournaments/42?view=qualification&discipline=sabre");
   expect(screen.getByRole("link", { name: /Gerenciar/ })).toHaveAttribute("href", "/staff/tournaments/42/brackets?discipline=sabre");
+  const actions = screen.getByRole("complementary", { name: "Chaves" });
+  const registration = screen.getByRole("link", { name: /Inscrição e participação/ });
+  expect(registration).toHaveAttribute("href", "/tournaments/42/registration?discipline=sabre");
+  expect(actions.lastElementChild).toBe(registration);
 });
 
 it("shows placeholders without competition shortcuts or results before release", () => {
@@ -33,6 +37,7 @@ it("shows placeholders without competition shortcuts or results before release",
   expect(screen.queryByRole("link", { name: /Gerenciar/ })).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { name: /Pódios/ })).toBeInTheDocument();
   expect(screen.getByText(/As chaves e os resultados estarão disponíveis/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Inscrição e participação/ })).toHaveAttribute("href", "/tournaments/42/registration");
 });
 
 it("keeps the public results visible during a background refresh and displays new results", async () => {
