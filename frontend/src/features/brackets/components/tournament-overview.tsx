@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useQuery, useQueries } from "@tanstack/react-query";
@@ -52,6 +52,11 @@ export function TournamentOverview({
   renderCover?: (tournament: Overview) => ReactNode;
 }) {
   const { t: tr } = useTranslation("bracket");
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const description = t.description || tr("descriptionNotYetAvailable");
+  const isLongDescription = description.length > 400;
+  const expanded = expandedId === t.id;
+  const preview = isLongDescription && !expanded ? `${description.slice(0, 400).trimEnd()}…` : description;
   const policy = useQuery({
     queryKey: ["bc-policy-documents", t.id, viewerKey],
     queryFn: ({ signal }) => getPolicyDocuments(t.id, signal),
@@ -89,7 +94,8 @@ export function TournamentOverview({
             <h2>{tr("aboutTheTournament")}</h2>
           </div>
           {renderCover?.(t)}
-          <p className="bc-description">{t.description || tr("descriptionNotYetAvailable")}</p>
+          <p className="bc-description">{preview}</p>
+          {isLongDescription && <button type="button" className="bc-description-toggle" aria-expanded={expanded} onClick={() => setExpandedId(expanded ? null : t.id)}>{tr(expanded ? "showLess" : "showMore")}</button>}
           {t.location && <p className="bc-muted">{tr("location")}: {t.location}</p>}
           <h3 className="bc-doc-heading">{tr("tournamentDocuments")}</h3>
           {docs.map(doc => <DocumentLink key={`${doc.purpose ?? "additional"}:${doc.id}`} id={t.id} doc={doc} account={account} />)}

@@ -2,6 +2,8 @@ export const bracketTranslations = {
   "pt": {
     "catalogIntro": "Eventos, inscrições e competições.",
     "registrationAction": "Inscrever-me",
+    "showMore": "Mostrar mais",
+    "showLess": "Mostrar menos",
     "catalogEyebrow": "Explorar",
     "allTournaments": "Todos os torneios",
     "filterTournamentStatus": "Situação do torneio",
@@ -591,6 +593,8 @@ export const bracketTranslations = {
   "en": {
     "catalogIntro": "Events, registrations and competitions.",
     "registrationAction": "Register",
+    "showMore": "Show more",
+    "showLess": "Show less",
     "catalogEyebrow": "Explore",
     "allTournaments": "All tournaments",
     "filterTournamentStatus": "Tournament status",

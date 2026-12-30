@@ -1,4 +1,4 @@
-import { act, cleanup, render as renderWithTestingLibrary, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderWithTestingLibrary, screen, waitFor } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -28,6 +28,18 @@ it("shows released competition shortcuts with the selected discipline and staff 
   const registration = screen.getByRole("link", { name: /Inscrever-me/ });
   expect(registration).toHaveAttribute("href", "/tournaments/42/registration?discipline=sabre");
   expect(actions.lastElementChild).toBe(registration);
+});
+
+it("expands and collapses a long tournament description while keeping documents visible", () => {
+  const description = `${"Descrição do torneio. ".repeat(25)}Fim da descrição.`;
+  const tournament = { id: 42, name: "Monomachia", description, location: null, starts_at: "2030-01-01", disciplines: [] };
+  render(<MemoryRouter><TournamentOverview t={tournament} viewerKey="guest" competitionOpen={false} /></MemoryRouter>);
+  expect(screen.queryByText(/Fim da descrição/)).not.toBeInTheDocument();
+  expect(screen.getByText("Documentos do torneio")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Mostrar mais" }));
+  expect(screen.getByText(/Fim da descrição/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Mostrar menos" }));
+  expect(screen.queryByText(/Fim da descrição/)).not.toBeInTheDocument();
 });
 
 it("shows placeholders without competition shortcuts or results before release", () => {

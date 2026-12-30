@@ -681,3 +681,14 @@
 @media (prefers-reduced-motion: reduce) {
   .bc-page:not(.bc-match-screen) button { transition: none; }
 }
+
+.bc-page .bc-description-toggle {
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  padding: .5rem 0;
+}
+.bc-page .bc-description-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }

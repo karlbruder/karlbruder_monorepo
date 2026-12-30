@@ -22,6 +22,7 @@ async function findTournament(page: Page, name: string) {
 
 test('staff persist tournament edits without changing another tournament and delete an empty tournament', async ({ page }, testInfo) => {
   test.setTimeout(120000)
+  const longDescription = `${'A tournament for historical fencing. '.repeat(15)}Final description marker.`
   const sentinelId = fixtureData().tournament_administration.sentinel_tournament_id
   await page.goto('/account/sign-in')
   await page.getByLabel('E-mail', { exact: true }).fill('administration-staff@example.test')
@@ -55,7 +56,7 @@ test('staff persist tournament edits without changing another tournament and del
   const closes = dateOffset(12)
   for (const [label, value] of [
     ['Nome do torneio', 'E2E Administration Updated'], ['Local', 'Updated venue'],
-    ['Descrição', 'Updated description'], ['Data de início', start], ['Data de término', end],
+    ['Descrição', longDescription], ['Data de início', start], ['Data de término', end],
     ['Abertura das inscrições', opens], ['Encerramento das inscrições', closes],
     ['Chave Pix', 'administration-updated@example.test'],
   ]) await (label === 'Descrição' ? page.getByRole('textbox', { name: label, exact: true }) : page.getByLabel(label, { exact: true })).fill(value)
@@ -67,11 +68,19 @@ test('staff persist tournament edits without changing another tournament and del
   await page.reload()
   for (const [label, value] of [
     ['Nome do torneio', 'E2E Administration Updated'], ['Local', 'Updated venue'],
-    ['Descrição', 'Updated description'], ['Data de início', start], ['Data de término', end],
+    ['Descrição', longDescription], ['Data de início', start], ['Data de término', end],
     ['Abertura das inscrições', opens], ['Encerramento das inscrições', closes],
     ['Chave Pix', 'administration-updated@example.test'],
   ]) await expect((label === 'Descrição' ? page.getByRole('textbox', { name: label, exact: true }) : page.getByLabel(label, { exact: true }))).toHaveValue(value)
   await capture(page, testInfo, '01-tournament-edits-reloaded')
+  await page.goto(`/tournaments/${id}`)
+  await expect(page.getByText(/Final description marker/)).not.toBeVisible()
+  await expect(page.getByText('Documentos do torneio')).toBeVisible()
+  await page.getByRole('button', { name: 'Mostrar mais' }).click()
+  await expect(page.getByText(/Final description marker/)).toBeVisible()
+  await capture(page, testInfo, '01a-tournament-description-expanded')
+  await page.getByRole('button', { name: 'Mostrar menos' }).click()
+  await expect(page.getByText(/Final description marker/)).not.toBeVisible()
   await (await findTournament(page, 'E2E Administration Sentinel')).click()
   await expect(page).toHaveURL(new RegExp(`/staff/tournaments/${sentinelId}$`))
   await expect(page.getByLabel('Local', { exact: true })).toHaveValue('Sentinel venue')

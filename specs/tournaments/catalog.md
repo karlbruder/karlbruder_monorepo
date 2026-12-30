@@ -1,7 +1,7 @@
 # Tournament catalog
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-29
+**Last updated**: 2026-12-30
 
 ## Goal
 
@@ -15,7 +15,7 @@ Visitors and participants need to find an event, understand its conditions and k
 - **CAT-002:** Staff configure the event name, description, dates, location, schedule, registration window, payment deadline, discipline capacities, rules, equipment requirements and cancellation policy. Creation requires at least one discipline. Staff may accept the default sporting settings. Show bracket formats, scoring and arenas once a discipline is selected.
 - **CAT-013:** Require both event dates when creating or editing a tournament. The end date cannot precede the start date. Equal dates mean one full day. The staff editor uses the browser’s time zone, from midnight on the start date through 23:59:59 on the end date. Payment deadlines use 23:59:59. The registration window is independent.
 - **CAT-003:** Event details communicate the registration date range and availability per discipline. Warn applicants which selected disciplines will be waitlisted on payment approval unless space opens. Being full does not itself prevent submission or proof upload. Staff may close new registrations. Closed events reject new submissions. Submission never guarantees a seat.
-- **CAT-014:** Give every tournament a prominent registration entry below its competition shortcuts on the overview. Show the description, accessible documents, registration dates and availability. Before opening, show when registration begins if known. While open, show Register even when competitor seats are full. Preserve the selected event and language through sign-in. When closed, explain that new registrations are unavailable.
+- **CAT-014:** Give every tournament a prominent registration entry below its competition shortcuts on the overview. Show the description, accessible documents, registration dates and availability. Collapse descriptions longer than 400 characters by default and allow visitors to expand or collapse them. Before opening, show when registration begins if known. While open, show Register even when competitor seats are full. Preserve the selected event and language through sign-in. When closed, explain that new registrations are unavailable.
 - **CAT-015:** Competition navigation opens on the scheduled start date for public and internal tournaments. Guild staff may select **Start now** for an internal tournament before that date. This changes the tournament start date to the current date. Until competition opens, visitors with event access can see the description, permitted documents and registration information. The overview may show empty bracket and podium sections explaining that competition and results are not yet available. Keep qualification, finals, standings, actual results and the management shortcut unavailable. Staff can prepare brackets through administration.
 - **CAT-016:** Show **Concluded** for either tournament type as soon as all configured disciplines have published final results or the scheduled last day has passed, whichever happens first. No separate finish action is required. Preserve both scheduled dates. Elapsed time alone never publishes results or prevents staff from finishing outstanding matches and publishing results. Configuration locking follows CAT-008.
 - **CAT-004:** Published information must distinguish confirmed facts from unknown details. Unknown prices, dates, policies, or locations are not presented as final values.

@@ -154,6 +154,18 @@ test('document visibility controls guest downloads while accepted versions survi
 
     await signIn(a, 'document-owner-a')
     await a.goto(`/tournaments/${id}/registration`)
+    const entryForm = a.getByRole('form', { name: 'Formulário de inscrição' })
+    const personal = entryForm.getByRole('region', { name: /Dados pessoais/ })
+    const safety = entryForm.getByRole('region', { name: /Segurança e participação/ })
+    await personal.getByLabel('Nome completo *').fill('Fixture preserved')
+    await personal.locator('summary').click()
+    await safety.locator('summary').click()
+    await expect(entryForm.getByRole('button', { name: 'Enviar minha inscrição' })).toBeEnabled()
+    await entryForm.getByRole('button', { name: 'Enviar minha inscrição' }).click()
+    await expect(personal.getByLabel('Nome completo *')).toHaveValue('Fixture preserved')
+    await expect(personal.getByLabel('Telefone *')).toHaveAttribute('aria-invalid', 'true')
+    await expect(safety.getByLabel('Contato de emergência *')).toBeVisible()
+    await capture(a, testInfo, '01c-registration-validation-expanded')
     const form = await fillForm(a, 'Owner A')
     const formValues = await form.evaluate(node => Array.from(new FormData(node as HTMLFormElement).entries()))
     const assertFormPreserved = async () => {
