@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import App from './App';
 import { monomachiaSponsors } from './data/monomachiaSponsors';
 
@@ -36,6 +36,8 @@ test('shows the championship page and links registration to the app, with no for
   ).toBeInTheDocument();
   expect(screen.getByLabelText('Inscrições até 30 de dezembro, 16 e 17 de janeiro de 2027')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /ver o anúncio/i })).not.toBeInTheDocument();
+  expect(within(screen.getByRole('navigation', { name: /navegação da página monomachia/i }))
+    .queryByRole('link', { name: /chaves/i })).not.toBeInTheDocument();
   expect(screen.getAllByText(/são carlos, sp/i).length).toBeGreaterThan(0);
   for (const sponsor of [/manzini swordmaker/i, /canto do aço/i, /flèche brasil/i,
     /sparring gloves/i, /sigi forge/i, /spes historical fencing gear/i]) {
@@ -57,6 +59,8 @@ test('shows the championship page and links registration to the app, with no for
 
   fireEvent.click(screen.getByRole('button', { name: /english/i }));
   expect(screen.getByText(/historical fencing championship/i)).toBeInTheDocument();
+  expect(within(screen.getByRole('navigation', { name: /monomachia page navigation/i }))
+    .queryByRole('link', { name: '' })).not.toBeInTheDocument();
   expect(screen.getByLabelText('Registration until December 30, January 16–17, 2027')).toBeInTheDocument();
   expect(screen.getByText(/Social: R\$ 50 · Full: R\$ 100 · Plus: R\$ 200/)).toBeInTheDocument();
   expect(screen.getByText(/term has echoed through history/i)).toBeInTheDocument();

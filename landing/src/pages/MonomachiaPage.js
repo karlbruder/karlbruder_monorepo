@@ -11,8 +11,6 @@ const MonomachiaPage = () => {
   const { lang, changeLang, t } = useTranslation();
   const copy = t.monomachia;
   const applicationBaseUrl = readApplicationBaseUrl();
-  const bracketsUrl = new URL('/tournaments', applicationBaseUrl);
-  bracketsUrl.searchParams.set('lang', lang);
   const registrationTarget = new URL('/tournaments', applicationBaseUrl);
   if (lang === 'en' || lang === 'pt') registrationTarget.searchParams.set('lang', lang);
   const registrationUrl = registrationTarget.href;
@@ -42,7 +40,6 @@ const MonomachiaPage = () => {
         </a>
 
         <nav aria-label={copy.navLabel}>
-          <a href={bracketsUrl.href}>{copy.brackets}</a>
           <a href="#evento">{copy.championshipNav}</a>
           <a href="#patrocinadores">{copy.sponsorsNav}</a>
           <div className="monomachia-languages" aria-label="Language / Idioma">

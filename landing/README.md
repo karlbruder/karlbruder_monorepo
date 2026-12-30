@@ -41,13 +41,13 @@ Use `http://localhost:5173` locally and the environment's HTTPS application orig
 for deployment. Unset or blank values fall back to `https://app.karlbruder.com`.
 A trailing slash is accepted.
 
-The current Register and Brackets links both target `/tournaments` and pass the selected language as
+The current Register link targets `/tournaments` and passes the selected language as
 `?lang=pt` or `?lang=en`. The site submits no registration data and needs no database or Supabase credentials.
 The site matches public documents by title. If matches belong to multiple tournaments, it hides them to avoid linking the wrong event. Without a reachable backend, document links are hidden and the rest of the page still works.
 
 **Known gap.** [WEB-003](../specs/public-website/presentation-and-navigation.md#rules)
-requires both actions to open Monomachia 2027 details directly or stay on the
-event page if the edition cannot be identified. Both currently open the list. The three advertised competitor prices intentionally
+requires Register to open Monomachia 2027 details directly or stay on the
+event page if the edition cannot be identified. It currently opens the list. The three advertised competitor prices intentionally
 exclude the optional Royalty Pass.
 
 ## Local development

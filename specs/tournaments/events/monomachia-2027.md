@@ -1,7 +1,7 @@
 # Monomachia Karlbrüder 2027
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-29
+**Last updated**: 2026-12-30
 
 Monomachia Karlbrüder 2027 uses the shared platform. The guild sets the event’s entry options, competition rules and coverage conditions.
 
@@ -16,7 +16,7 @@ Monomachia Karlbrüder 2027 uses the shared platform. The guild sets the event�
 | Instagram | [monomachia.karlbruder](https://www.instagram.com/monomachia.karlbruder) |
 | Public presentation | [Monomachia](https://karlbruder.com/monomachia) in Portuguese and English |
 | Registration | The signed-in home highlights the next visible tournament under CAT-018. Monomachia appears there when it is next. |
-| Application entry | [Register and Brackets](../../public-website/presentation-and-navigation.md#rules) both open Monomachia 2027 details. Visitors can register there when registration is open. |
+| Application entry | [Register](../../public-website/presentation-and-navigation.md#rules) opens Monomachia 2027 details. Visitors can register there when registration is open. |
 | Registration date convention | Opening day through closing day, inclusive, UTC−03:00 |
 | Seat assignment | Confirmed competitor registrations occupy seats under [CAP-007](../capacity-and-waitlist.md#rules). |
 
