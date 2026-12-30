@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { type TranslationKey } from "@/lib/i18n";
+import "@/features/tournament/components/registration-status.css";
 
 function statusLabel(status: string): TranslationKey {
   switch (status) {

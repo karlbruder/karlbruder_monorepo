@@ -1,0 +1,36 @@
+.registration-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 6px 9px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  background: var(--blue-tint);
+  color: var(--blue);
+}
+
+.registration-status::before {
+  content: "";
+  height: 5px;
+  width: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.registration-status-confirmed {
+  color: var(--green);
+  background: var(--green-tint);
+}
+
+.registration-status-waitlist, .registration-status-awaiting_payment {
+  color: var(--amber);
+  background: var(--amber-tint);
+}
+
+.registration-status-cancelled {
+  color: var(--muted);
+  background: var(--gray-tint);
+}
+

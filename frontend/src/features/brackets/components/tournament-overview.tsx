@@ -42,6 +42,9 @@ export function TournamentOverview({
   canManage = false,
   discipline,
   renderCover,
+  registrationNumber,
+  registrationStatus,
+  registrationUnknown = false,
 }: {
   t: Overview;
   account?: string;
@@ -50,6 +53,9 @@ export function TournamentOverview({
   canManage?: boolean;
   discipline?: string;
   renderCover?: (tournament: Overview) => ReactNode;
+  registrationNumber?: string;
+  registrationStatus?: ReactNode;
+  registrationUnknown?: boolean;
 }) {
   const { t: tr } = useTranslation("bracket");
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -74,6 +80,9 @@ export function TournamentOverview({
       refetchInterval: PUBLIC_BRACKET_REFRESH_INTERVAL_MS,
     })),
   });
+  const registrationParams = new URLSearchParams();
+  if (registrationNumber) registrationParams.set("registration_number", registrationNumber);
+  if (discipline) registrationParams.set("discipline", discipline);
   const docs = [
     ...Object.entries(policy.data ?? {}).filter(([purpose]) => purpose === "rules").map(([, doc]) => ({ ...doc, purpose: "rules" as const })),
     ...(additional.data ?? []),
@@ -150,8 +159,9 @@ export function TournamentOverview({
             <span aria-hidden="true">→</span>
           </Link>;
         })}
-        <Link className="bc-registration-link" to={`${routes.tournamentRegistrationHref(t.id)}${discipline ? `?${new URLSearchParams({ discipline })}` : ""}`}>
-          {tr("registrationAction")} <span aria-hidden="true">→</span>
+        {registrationStatus && <div className="bc-registration-status"><span>{tr("yourRegistration")}</span>{registrationStatus}</div>}
+        <Link className="bc-registration-link" to={`${routes.tournamentRegistrationHref(t.id)}${registrationParams.size ? `?${registrationParams}` : ""}`}>
+          {tr(registrationNumber ? "followRegistration" : registrationUnknown ? "registrationLabel" : "registrationAction")} <span aria-hidden="true">→</span>
         </Link>
       </aside>
     </div>

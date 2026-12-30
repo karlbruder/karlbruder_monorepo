@@ -692,3 +692,6 @@
   padding: .5rem 0;
 }
 .bc-page .bc-description-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+.bc-page .bc-registration-status { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; color: var(--muted); font-size: var(--text-sm); }
+.bc-page .bc-registration-status + .bc-registration-link { margin-top: 0; }

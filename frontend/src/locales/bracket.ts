@@ -2,6 +2,9 @@ export const bracketTranslations = {
   "pt": {
     "catalogIntro": "Eventos, inscrições e competições.",
     "registrationAction": "Inscrever-me",
+    "followRegistration": "Acompanhar minha inscrição",
+    "yourRegistration": "Sua inscrição",
+    "registrationLabel": "Inscrição",
     "showMore": "Mostrar mais",
     "showLess": "Mostrar menos",
     "catalogEyebrow": "Explorar",
@@ -593,6 +596,9 @@ export const bracketTranslations = {
   "en": {
     "catalogIntro": "Events, registrations and competitions.",
     "registrationAction": "Register",
+    "followRegistration": "Follow my registration",
+    "yourRegistration": "Your registration",
+    "registrationLabel": "Registration",
     "showMore": "Show more",
     "showLess": "Show less",
     "catalogEyebrow": "Explore",

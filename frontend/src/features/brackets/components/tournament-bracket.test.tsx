@@ -42,6 +42,18 @@ it("expands and collapses a long tournament description while keeping documents 
   expect(screen.queryByText(/Fim da descrição/)).not.toBeInTheDocument();
 });
 
+it("links an active registration with its selected discipline", () => {
+  const tournament = { id: 42, name: "Monomachia", description: null, location: null, starts_at: "2030-01-01", disciplines: [] };
+  render(<MemoryRouter><TournamentOverview t={tournament} viewerKey="owner" account="owner" competitionOpen={false} registrationNumber="T42-123" discipline="sabre" /></MemoryRouter>);
+  expect(screen.getByRole("link", { name: /Acompanhar minha inscrição/ })).toHaveAttribute("href", "/tournaments/42/registration?registration_number=T42-123&discipline=sabre");
+});
+
+it("uses a neutral registration action when the account status is unavailable", () => {
+  const tournament = { id: 42, name: "Monomachia", description: null, location: null, starts_at: "2030-01-01", disciplines: [] };
+  render(<MemoryRouter><TournamentOverview t={tournament} viewerKey="owner" account="owner" competitionOpen={false} registrationUnknown /></MemoryRouter>);
+  expect(screen.getByRole("link", { name: "Inscrição" })).toHaveAttribute("href", "/tournaments/42/registration");
+});
+
 it("shows placeholders without competition shortcuts or results before release", () => {
   const tournament = { id: 42, name: "Monomachia", description: null, location: null, starts_at: "2030-01-01", disciplines: [] };
   render(<MemoryRouter><TournamentOverview t={tournament} viewerKey="guest" competitionOpen={false} canManage /></MemoryRouter>);
