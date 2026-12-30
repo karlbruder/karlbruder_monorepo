@@ -6,7 +6,7 @@ import { TournamentBracket } from "@/features/brackets/components/tournament-bra
 import { TournamentCover } from "@/features/tournament/components/tournament-cover";
 import { useQuery } from "@tanstack/react-query";
 import { getTournament } from "@/features/tournament/api/tournament-event";
-import { publicCompetitionOpen } from "@/features/tournament/utils/competition-visibility";
+import { hasTournamentStarted } from "@/features/tournament/utils/competition-visibility";
 
 export default function TournamentBracketRoute() {
   const { t } = useTranslation("bracketRoute");
@@ -20,7 +20,7 @@ export default function TournamentBracketRoute() {
     queryFn: ({ signal }) => getTournament(id, session?.user.id, signal),
     enabled: authReady && Number.isSafeInteger(id) && id > 0,
   });
-  const competitionOpen = publicCompetitionOpen(event.data);
+  const competitionOpen = hasTournamentStarted(event.data);
 
   return (
     <div className={`application-page${matchId !== undefined ? " match-workspace" : ""}`}>

@@ -7,7 +7,7 @@ from app.tournaments.brackets.services.views import (
     list_bracket_discipline_options,
 )
 from app.tournaments.configuration.services.bracket_settings import load_bracket_settings
-from app.tournaments.configuration.services.catalog import load_visible_tournament
+from app.tournaments.configuration.services.catalog import load_visible_tournament, require_internal_tournament_started
 from app.auth.models import AnonymousUser, User
 from app.tournaments.brackets.schemas.views import BracketOverview, BracketView
 from sqlalchemy.orm import Session
@@ -39,6 +39,8 @@ def read_discipline_bracket(
     staff: bool = False,
 ) -> BracketView:
     tournament = load_visible_tournament(session, tournament_id, user)
+    if not staff:
+        require_internal_tournament_started(tournament)
     settings = load_bracket_settings(session, tournament)
     bracket, state = load_bracket_state(
         session, tournament, discipline, get_discipline_points(settings, discipline)

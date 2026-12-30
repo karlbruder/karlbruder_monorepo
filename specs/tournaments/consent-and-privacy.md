@@ -1,7 +1,7 @@
 # Tournament consent and privacy
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-22
+**Last updated**: 2026-12-29
 
 ## Goal
 
@@ -18,7 +18,7 @@ Participants need to know what they are agreeing to, who can see their informati
 - **PRIV-007:** Validate upload types and sizes. Restrict document retrieval to the owner and authorized staff. Keep sensitive records out of email attachments and public website files.
 - **PRIV-008:** Protect data in transit with HTTPS. Limit administrative access, protect against automated submissions and maintain backups.
 - **PRIV-009:** Collect only what the event needs. Later changes to documents or declarations must preserve earlier evidence. If the regulation, cancellation policy, equipment requirements or declarations change before submission, keep personal fields and ask the participant to review and confirm the updated choices.
-- **PRIV-010:** Athletes register themselves. Those under 18 on the tournament’s local start date are minors. To compete, minors must upload a copy of the form signed by their legal guardian. The signing guardian accompanies the athlete during the event. Staff check both identity documents in person without requiring extra copies. Assess publication of a minor’s image, voice and results in the athlete’s best interests. See [Monomachia participation and coverage](events/monomachia-2027.md#participation-and-coverage).
+- **PRIV-010:** Athletes register themselves. In public tournaments, those under 18 on the tournament’s local start date are minors. To compete, minors must upload a copy of the form signed by their legal guardian. The signing guardian accompanies the athlete during the event. Staff check both identity documents in person without requiring extra copies. Internal tournaments do not require age checks or guardian forms. Assess publication of a minor’s image, voice and results in the athlete’s best interests. See [Monomachia participation and coverage](events/monomachia-2027.md#participation-and-coverage).
 - **PRIV-011:** Send privacy requests to `suporte@karlbruder.com`. Guild admins assess what to retain, correct, anonymize or delete and carry out those decisions outside the application. They may verify identity and explain any records they need to keep. The guild council reviews requests to correct or hide published names, including minors’ names. The application provides no automatic retention schedule or deletion workflow. Participants keep the self-service corrections in PRIV-005.
 - **PRIV-012:** The guild approves the final declarations and privacy wording and confirms the basis for each use of personal information outside the application. The application presents the approved documents and records participant choices under PRIV-001–003. No in-app approval workflow is required.
 
@@ -29,7 +29,7 @@ Participants need to know what they are agreeing to, who can see their informati
 - **PRIV-AC-003:** A public result, directory entry or routine export contains no restricted safety notes. Spectators cannot see private registration details.
 - **PRIV-AC-004:** Guests, regular users and guild members without staff privileges cannot browse the directory, even when registered or viewing public results. A directory entry contains only the fields in PRIV-006.
 - **PRIV-AC-005:** Knowing a proof identifier does not let an unrelated participant retrieve the file.
-- **PRIV-AC-006:** A minor without the signed form or accompanying guardian cannot compete.
+- **PRIV-AC-006:** A minor in a public tournament without the signed form or accompanying guardian cannot compete. Internal tournaments do not require the form.
 - **PRIV-AC-007:** Correcting contact information leaves recorded declarations, ownership and staff-only information unchanged. A duplicate identity is rejected.
 - **PRIV-AC-008:** The athlete and authorized staff can open the uploaded guardian form. Other participants cannot.
 - **PRIV-AC-009:** A participant can find the guild contact for a deletion request. Sending a request or withdrawing from an event does not automatically erase registration or payment history.

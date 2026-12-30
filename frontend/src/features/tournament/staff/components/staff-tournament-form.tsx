@@ -36,8 +36,15 @@ export function StaffTournamentForm({
   const [bracketSettings, setBracketSettings] = useState<BracketSettings | null>(
     originalBracketSettings,
   );
-  const [originalValues] = useState(() => staffTournamentFieldValuesFromEvent(event));
+  const [originalValues, setOriginalValues] = useState(() => staffTournamentFieldValuesFromEvent(event));
   const [values, setValues] = useState(originalValues);
+  const [observedStart, setObservedStart] = useState(event.starts_at);
+  if (event.starts_at !== observedStart) {
+    const startsOn = staffTournamentFieldValuesFromEvent(event).startsOn;
+    setObservedStart(event.starts_at);
+    setValues(current => current.startsOn === originalValues.startsOn ? { ...current, startsOn } : current);
+    setOriginalValues(current => ({ ...current, startsOn }));
+  }
   const bracketSettingsChanged =
     values.competitorCapacity !== originalValues.competitorCapacity ||
     JSON.stringify(bracketSettings) !== JSON.stringify(originalBracketSettings);

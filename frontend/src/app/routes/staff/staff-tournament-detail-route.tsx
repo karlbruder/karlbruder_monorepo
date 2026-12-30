@@ -10,6 +10,7 @@ import { useActiveVisit } from "@/hooks/use-active-visit";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import {
   deleteStaffTournament,
+  saveStaffTournament,
   StaffTournamentError,
 } from "@/features/tournament/staff/api/staff-tournaments";
 import { useStaffTournament } from "@/features/tournament/staff/hooks/use-staff-tournaments";
@@ -21,6 +22,7 @@ import { StaffTagConfiguration } from "@/features/tournament/staff/components/st
 import { addProductPrice, deactivateProduct, editProduct } from "@/features/products/api/staff-catalog";
 import "@/app/routes/staff/staff-tournament-detail.css";
 import { routes } from "@/routes";
+import { tournamentLocalCalendarDate } from "@/features/tournament/utils/tournament-local-calendar-date";
 
 export function StaffTournamentDetailRoute() {
   const { tournamentId = "" } = useParams();
@@ -43,6 +45,28 @@ export function StaffTournamentDetailRoute() {
   const [deleting, setDeleting] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState(false);
+
+  async function startTournament() {
+    if (starting) return;
+    const scope = captureSessionScope();
+    setStarting(true);
+    setStartError(false);
+    try {
+      await saveStaffTournament(session!.user.id, { starts_at: new Date().toISOString() }, tournamentId);
+      if (!scope.isCurrent()) return;
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["staff-tournament", session!.user.id, tournamentId] }),
+        client.invalidateQueries({ queryKey: ["tournaments"] }),
+        client.invalidateQueries({ queryKey: ["catalog-tournaments"] }),
+      ]);
+    } catch {
+      if (scope.isCurrent()) setStartError(true);
+    } finally {
+      if (scope.isCurrent()) setStarting(false);
+    }
+  }
 
   async function remove() {
     if (deleting) return;
@@ -96,6 +120,14 @@ export function StaffTournamentDetailRoute() {
       {query.data && !missing && (
         <>
           <PageHeader eyebrow={t("administration")} title={query.data.name}><p>{tNavigation("settings")}</p></PageHeader>
+
+          {query.data.is_internal && tournamentLocalCalendarDate(new Date(query.data.starts_at)) > tournamentLocalCalendarDate(new Date()) && (
+            <div className="tournament-settings-toolbar">
+              <span>{t("startTournamentChangesDate")}</span>
+              <button type="button" disabled={starting} onClick={() => void startTournament()}>{t(starting ? "startingTournament" : "startTournament")}</button>
+              {startError && <p role="alert">{t("couldNotStartTournament")}</p>}
+            </div>
+          )}
 
           <div className="tournament-settings-toolbar" role="group" aria-label={t("settingsSections")}>
             <span>{t("settingsSections")}</span>

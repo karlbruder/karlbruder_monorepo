@@ -1,7 +1,7 @@
 # Implementation gaps
 
 **Created**: 2026-12-22
-**Last updated**: 2026-12-28
+**Last updated**: 2026-12-29
 
 This register groups gaps by topic. It compares the reviewed source at `cc19729` with the [requirements](../specs/README.md). When you pick a gap, recheck the code and tests, then link an existing issue or create one for that work. Remove the entry once the fix is verified.
 
@@ -16,7 +16,7 @@ Reviewed the navigation migration on 2026-12-28 against [KBUI-043–050](../spec
 | Shared shell: [application layout](../frontend/src/app/routes/application-layout.tsx), [header](../frontend/src/components/application-header.tsx) | A shared contextual shell and a desktop sidebar toggle are in place. Desktop administration, public overview and registration were checked in the browser. | Check the remaining loading, error and narrow viewport combinations. KBUI-043/047/050. |
 | Administration: [workspace configuration](../frontend/src/app/routes/use-workspace-navigation.ts) | The six guild-wide destinations now share the sidebar and drawer. The payment queue was checked in the browser and remains guild-wide. | Check every queue and role with direct links. KBUI-044/046. |
 | Staff tournament: [workspace configuration](../frontend/src/app/routes/use-workspace-navigation.ts), [detail route](../frontend/src/app/routes/staff/staff-tournament-detail-route.tsx) | The tournament sections and transition links now share one frame. Settings, athletes, communication, waitlist and match controls were inspected. | Verify long names, unavailable states and all section transitions. KBUI-044/047. |
-| Public tournament: [overview](../frontend/src/features/brackets/components/tournament-overview.tsx), [registration route](../frontend/src/app/routes/tournament/registration-route.tsx) | Overview and registration share a frame. The pre-start overview hides competition navigation. Internal events lack the staff start capability recorded under Competition below. | Verify released public competition, internal access and direct links after that capability exists. KBUI-045/047. |
+| Public tournament: [overview](../frontend/src/features/brackets/components/tournament-overview.tsx), [registration route](../frontend/src/app/routes/tournament/registration-route.tsx) | Overview and registration share a frame. The pre-start overview hides competition navigation. | Verify released public competition, internal access and direct links in the browser. KBUI-045/047. |
 | Mobile drawer: [drawer](../frontend/src/components/navigation-drawer.tsx) | One modal drawer now switches contexts. Escape, backdrop, platform Back, focus restoration, keyboard wrapping and destination selection were checked in the browser. | Check both themes and languages, large text and reduced motion. KBUI-046/048. |
 | Return context: [catalog hook](../frontend/src/features/tournament/hooks/use-tournament-catalog.ts), [competition view](../frontend/src/features/brackets/components/tournament-bracket.tsx), [match view](../frontend/src/features/brackets/components/tournament-match.tsx) | Catalog state and public round selection have regression coverage. Staff match scoring retains its focused view. A cancelled browser Back preserved a settings draft in the browser. | Verify catalog return and match phase, discipline and round through reload and Back/Forward. Check draft protection for all editable workspaces. KBUI-049. |
 
@@ -43,7 +43,7 @@ Use the [platform rules](../specs/tournaments/competition.md), [event exceptions
 
 | Area | Observed gap | How to verify the change |
 | --- | --- | --- |
-| [Start and conclusion](../specs/tournaments/catalog.md) | Catalog status follows dates. Internal events lack a staff start action. | Public competition opens on the start date. Internal member access waits for Start now, including direct links. Keep staff preparation available. Conclude on final publication across all disciplines or elapsed end date, whichever comes first. Preserve dates and allow unfinished work. CAT-015/016 |
+| [Start and conclusion](../specs/tournaments/catalog.md) | Catalog status follows dates. Public direct bracket and match requests do not enforce the start date. | Enforce public access on the start date. Conclude on final publication across all disciplines or elapsed end date, whichever comes first. Preserve dates and allow unfinished work. CAT-015/016 |
 | Roster | Reimport skips known registrations without reporting changes or conflicts. | Report differences and preserve local overrides. TC-005–007 |
 | Round publication | Nothing checks the frozen exchange limit, control points, Arena and judge details through corrections and publication retries. | Cover each through a correction and a retry. TC-025/026 |
 | [Cards and interrupted matches](#cards-and-interrupted-matches) | A mid-match withdrawal uses the absence controls, which give no bonus even when the remaining athlete leads. | Record a withdrawal separately from a pre-match absence and keep the partial score. TC-033/034, MONO-015 |

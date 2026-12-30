@@ -44,9 +44,9 @@ it("shows released public phases and preserves the selected discipline", async (
   expect(result.result.current.workspace?.transitions.at(-1)?.href).toBe("/staff/tournaments/42?discipline=sabre");
 });
 
-it("keeps competition destinations hidden for internal events without a release signal", async () => {
+it("shows competition destinations to a member after an internal tournament starts", async () => {
   vi.spyOn(tournaments, "getTournament").mockResolvedValue({ id: 42, name: "Interno", slug: "interno", starts_at: "2020-01-01T12:00:00Z", is_internal: true, location: null, registration_opens_on: null, registration_closes_on: null, is_registration_closed: false, equipment_requirements: null, acceptance_content: {} as never, acceptance_tokens: {} as never });
   const result = renderHook(() => useWorkspaceNavigation("member", false), { wrapper: wrapper("/tournaments/42") });
   await waitFor(() => expect(result.result.current.workspace?.label).toBe("Interno"));
-  expect(result.result.current.workspace?.destinations).toHaveLength(2);
+  expect(result.result.current.workspace?.destinations.map(item => item.href)).toContain("/tournaments/42?view=qualification");
 });

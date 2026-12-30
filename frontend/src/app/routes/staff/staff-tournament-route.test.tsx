@@ -35,6 +35,26 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
+it("starts an upcoming internal tournament by changing its start date", async () => {
+  let startsAt = "2099-01-17T12:00:00Z";
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.endsWith("/policy-documents")) return json({});
+    if (url.endsWith("/documents") || url.endsWith("/tags") || url.includes("/products")) return json([]);
+    if (url.endsWith("/bracket-cover")) return json({ url: null });
+    if (init?.method === "PATCH") startsAt = JSON.parse(String(init.body)).starts_at;
+    return json({ ...event, is_internal: true, starts_at: startsAt });
+  });
+  render(tree("/staff/tournaments/1"));
+  fireEvent.change(await screen.findByLabelText("Nome do torneio"), { target: { value: "Unsaved name" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Iniciar torneio agora" }));
+  await waitFor(() => expect(screen.getByLabelText("Data de início")).not.toHaveValue("2099-01-17"));
+  expect(screen.queryByRole("button", { name: "Iniciar torneio agora" })).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Nome do torneio")).toHaveValue("Unsaved name");
+  const [, init] = fetchMock.mock.calls.find(([url, options]) => url === "/api/staff/tournaments/1" && options?.method === "PATCH")!;
+  expect(Object.keys(JSON.parse(String(init.body)))).toEqual(["starts_at"]);
+  expect(new Date(startsAt).getTime()).toBeLessThan(Date.now() + 5000);
+});
+
 it("keeps the tournament management page open after saving settings", async () => {
   render(tree("/staff/tournaments"));
   fireEvent.click(await screen.findByRole("link", { name: "First event" }));

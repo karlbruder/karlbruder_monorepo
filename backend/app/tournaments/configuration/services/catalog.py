@@ -29,6 +29,11 @@ def can_view_internal_tournaments(user: User | AnonymousUser) -> bool:
     return get_application_role(user) in ("guild_member", "admin")
 
 
+def require_internal_tournament_started(tournament: Tournament) -> None:
+    if tournament.is_internal and tournament.starts_at.astimezone(TOURNAMENT_LOCAL_TIMEZONE).date() > datetime.now(TOURNAMENT_LOCAL_TIMEZONE).date():
+        raise RegistrationResourceNotFoundError("Tournament not started")
+
+
 def load_visible_tournament(
     session: Session,
     tournament_id: int,

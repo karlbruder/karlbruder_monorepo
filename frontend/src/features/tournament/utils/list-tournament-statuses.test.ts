@@ -55,6 +55,13 @@ describe("tournament status", () => {
     expect(listTournamentStatuses(monomachia, new Date("2027-01-16T12:00:00Z"))).toEqual(["live"]);
   });
 
+  it("uses whole local days for the tournament start and end", () => {
+    const event = { ...monomachia, starts_at: "2027-01-16T15:00:00Z", ends_at: "2027-01-17T15:00:00Z" };
+    expect(listTournamentStatuses(event, new Date("2027-01-16T06:00:00Z"))).toEqual(["live"]);
+    expect(listTournamentStatuses(event, new Date("2027-01-18T02:00:00Z"))).toEqual(["live"]);
+    expect(listTournamentStatuses(event, new Date("2027-01-18T03:00:00Z"))).toEqual(["concluded"]);
+  });
+
   it("shows concluded after the event end", () => {
     expect(listTournamentStatuses(monomachia, new Date("2027-01-18T04:00:00Z"))).toEqual(["concluded"]);
   });

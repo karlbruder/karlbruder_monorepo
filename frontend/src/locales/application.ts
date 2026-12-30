@@ -98,6 +98,10 @@ export const applicationTranslations = {
       viewRegistration: "Acompanhar inscrição",
     },
     staffTournaments: {
+      startTournament: "Iniciar torneio agora",
+      startTournamentChangesDate: "A data de início será alterada para hoje.",
+      startingTournament: "Iniciando torneio...",
+      couldNotStartTournament: "Não foi possível iniciar o torneio. Tente novamente.",
       locationToConfirm: "A confirmar",
       tournamentManagement: "Gestão de torneios",
       intro: "Crie eventos, organize inscrições e gerencie seus torneios.",
@@ -290,6 +294,10 @@ export const applicationTranslations = {
       viewRegistration: "View registration",
     },
     staffTournaments: {
+      startTournament: "Start tournament now",
+      startTournamentChangesDate: "The start date will be changed to today.",
+      startingTournament: "Starting tournament...",
+      couldNotStartTournament: "Could not start the tournament. Try again.",
       locationToConfirm: "To be confirmed",
       tournamentManagement: "Tournament management",
       intro: "Create events, organize registrations and manage tournaments.",

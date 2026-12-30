@@ -11,7 +11,7 @@ from app.tournaments.brackets.services.views import get_discipline_points, build
 from app.tournaments.configuration.models.discipline import Discipline
 from app.tournaments.configuration.models.tournament_discipline import TournamentDiscipline
 from app.tournaments.configuration.services.bracket_settings import load_bracket_settings
-from app.tournaments.configuration.services.catalog import load_visible_tournament
+from app.tournaments.configuration.services.catalog import load_visible_tournament, require_internal_tournament_started
 from app.tournaments.exceptions import RegistrationResourceNotFoundError
 from app.auth.models import AnonymousUser, User
 from app.tournaments.brackets.schemas.views import MatchDetails
@@ -30,6 +30,8 @@ def load_visible_match_context(
     staff: bool = False,
 ) -> tuple[Tournament, tuple[str, PhaseName, int]]:
     tournament = load_visible_tournament(session, tournament_id, user)
+    if not staff:
+        require_internal_tournament_started(tournament)
     query = (
         select(Discipline.slug, Phase.kind, Round.number)
         .select_from(Match)

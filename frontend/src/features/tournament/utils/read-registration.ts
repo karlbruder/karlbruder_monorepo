@@ -22,6 +22,7 @@ export function readRegistration(
   acceptanceToken: string,
   acceptanceLanguage: AppLanguage,
   selectedProduct: TournamentProduct | undefined,
+  isInternal = false,
 ): { payload: RegistrationCreate | null; errors: RegistrationFormErrors; parentalConsentFormFile: File | null } {
   const data = new FormData(form);
   const value = (key: string) => String(data.get(key) ?? "").trim();
@@ -62,7 +63,7 @@ export function readRegistration(
   for (const [key] of requiredDeclarations) {
     if (data.get(key) !== "on") errors[key] = "declarationRequired";
   }
-  const needsParentalConsentForm = Boolean(birthDate) && isMinorAtTournamentStart(birthDate, tournamentStartsAt);
+  const needsParentalConsentForm = !isInternal && Boolean(birthDate) && isMinorAtTournamentStart(birthDate, tournamentStartsAt);
   let parentalConsentFormFile: File | null = null;
   if (needsParentalConsentForm) {
     const fileInput = form.elements.namedItem("parental_consent_form");

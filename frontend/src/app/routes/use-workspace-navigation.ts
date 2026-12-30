@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { matchPath, useLocation } from "react-router-dom";
 import type { WorkspaceDestination, WorkspaceNavigation } from "@/components/workspace-navigation";
 import { getTournament } from "@/features/tournament/api/tournament-event";
-import { publicCompetitionOpen } from "@/features/tournament/utils/competition-visibility";
+import { hasTournamentStarted } from "@/features/tournament/utils/competition-visibility";
 import { routes } from "@/routes";
 
 export function useWorkspaceNavigation(userId: string | undefined, isAdmin: boolean, authReady = true) {
@@ -73,7 +73,7 @@ export function useWorkspaceNavigation(userId: string | undefined, isAdmin: bool
       if (discipline) query.set("discipline", discipline);
       return `${base}?${query}`;
     };
-    const competitionOpen = publicCompetitionOpen(event.data);
+    const competitionOpen = hasTournamentStarted(event.data);
     const currentView = competitionOpen ? view : null;
     workspace = {
       label: event.data?.name ?? t("tournament", { ns: "staffNavigation" }),

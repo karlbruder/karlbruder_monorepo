@@ -80,7 +80,7 @@ export default function TournamentRegistrationForm({
     await productsQuery.refetch();
   };
 
-  const showParentalConsentFormField = Boolean(birthDateForDisplay)
+  const showParentalConsentFormField = !tournament.is_internal && Boolean(birthDateForDisplay)
     && isMinorAtTournamentStart(birthDateForDisplay, tournament.starts_at);
 
   const refreshPolicies = async (form: HTMLFormElement) => {
@@ -102,6 +102,7 @@ export default function TournamentRegistrationForm({
       tournament.acceptance_tokens[language],
       language,
       products.find(product => product.id === selectedProductId),
+      tournament.is_internal === true,
     );
     setErrors(nextErrors);
     setRequestError(null);

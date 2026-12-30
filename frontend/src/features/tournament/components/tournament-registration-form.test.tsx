@@ -420,6 +420,16 @@ describe('Athlete submits their own registration and sees the result', () => {
     expect(screen.getByText(/Envie o termo de responsabilidade assinado/)).toBeInTheDocument()
   })
 
+  it('does not ask for a guardian form for an internal tournament', async () => {
+    const request = mockPresignedRegistrationFlow()
+    vi.stubGlobal('fetch', request)
+    render(<TournamentRegistrationForm tournament={{ ...tournament, is_internal: true }} user={session.user} />)
+    await fillRequired({ birthDate: '2010-06-01' })
+    expect(screen.queryByLabelText(/Termo de responsabilidade assinado/)).not.toBeInTheDocument()
+    submit()
+    await waitFor(() => expect(request.mock.calls.some(([url]) => String(url).endsWith('/registrations'))).toBe(true))
+  })
+
   it('presigns, uploads, and creates registration with storage key fields for a minor', async () => {
     const request = mockPresignedRegistrationFlow()
     vi.stubGlobal('fetch', request)

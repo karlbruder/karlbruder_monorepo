@@ -1,6 +1,7 @@
 """Lifecycle rules that the relational bracket store must keep."""
 
 import pytest
+from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 
 from app.tournaments.models import Bracket, Competitor, Tournament
@@ -97,6 +98,37 @@ def test_late_competitor_stays_off_the_public_roster_until_a_published_round(set
     public_names = [person["name"] for person in public["state"]["participants"]]
     assert "Late Athlete" not in public_names
     assert len(public_names) == 4
+
+
+def test_internal_match_is_visible_to_members_after_scheduled_start(setup):
+    client, key, session, _ = setup
+    tournament_id = _create_event(client, key, competitor_capacity=8)
+    tournament = session.get(Tournament, tournament_id)
+    tournament.is_internal = True
+    tournament.starts_at = datetime.now(UTC) + timedelta(days=2)
+    tournament.ends_at = tournament.starts_at + timedelta(days=1)
+    _configure(session, tournament_id)
+    session.commit()
+    admin = _headers(key, role="admin")
+    member = _headers(key, role="guild_member")
+    staff = StaffClient(client, f"/api/staff/tournaments/{tournament_id}/brackets/longsword", admin)
+    revision = staff.add_athletes(4)
+    generated = staff.draw_round(revision, "internal-start")
+    match_id = generated["state"]["qualification"][0]["matches"][0]["id"]
+    assert staff.publish_round(staff.round_id(), generated["revision"], publication_authorized=True).status_code == 200
+    path = f"/api/tournaments/{tournament_id}/matches/{match_id}"
+    bracket = f"/api/tournaments/{tournament_id}/brackets/longsword"
+    assert client.get(path, headers=member).status_code == 404
+    assert client.get(bracket, headers=member).status_code == 404
+    assert client.get(f"/api/staff/tournaments/{tournament_id}/matches/{match_id}", headers=admin).status_code == 200
+    tournament.starts_at = datetime.now(UTC) - timedelta(days=2)
+    tournament.ends_at = datetime.now(UTC) - timedelta(days=1)
+    session.commit()
+    assert client.get(path, headers=member).status_code == 200
+    assert client.get(path, headers=admin).status_code == 200
+    assert client.get(bracket, headers=member).status_code == 200
+    assert client.get(path).status_code == 404
+    assert client.get(path, headers=_headers(key, role="regular_user")).status_code == 404
 
 
 def test_published_round_keeps_scoring_and_duration_after_settings_change(setup):

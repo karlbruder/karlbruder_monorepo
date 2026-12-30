@@ -577,6 +577,21 @@ def _minor_registration(**overrides):
     return _registration(birth_date="2010-06-01", **overrides)
 
 
+def test_internal_registration_does_not_require_guardian_form(setup):
+    from app.tournaments.registrations.services.tournament_registrations import require_registration_eligibility
+
+    client, key, session, _storage = setup
+    event_id = _create_event(client, key, internal=True)
+    owner = _headers(key, role="guild_member", email="internal-minor@example.test")
+    response = _post_registration(client, event_id, owner, _minor_registration(email="internal-minor@example.test"))
+    assert response.status_code == 201, response.text
+    assert response.json()["parental_consent_required"] is False
+    registration = session.scalar(select(TournamentRegistration).where(
+        TournamentRegistration.registration_number == response.json()["registration_number"]
+    ))
+    require_registration_eligibility(session, session.get(Tournament, event_id), registration)
+
+
 def test_parental_consent_form_on_create_and_read(setup):
     """Minors need a staged S3 object. Adults must not send a storage key. Reads return presigned URLs."""
     client, key, db_session, storage = setup

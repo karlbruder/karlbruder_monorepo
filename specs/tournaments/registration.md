@@ -1,7 +1,7 @@
 # Tournament registration
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-23
+**Last updated**: 2026-12-29
 
 ## Goal
 
@@ -23,7 +23,7 @@ Participants need to register for an event, correct their details and check whet
 - **REG-012:** Compare emails and document numbers ignoring case, whitespace, periods and hyphens. Display the submitted contact address with its punctuation intact.
 - **REG-013:** Owners can withdraw by confirming cancellation even when application refunds are disabled. Staff can cancel any registration. Cancellation releases all occupied seats immediately. [Refunds](payments-and-confirmation.md#rules) remain separate.
 - **REG-014:** Apply ordinary duplicate checks to a repeated submission, including after a lost response.
-- **REG-015:** Minor competitors upload a signed guardian form at registration or before upgrading into competition. If a date change makes a form necessary, show the missing document separately from payment instructions and allow upload before participation. [PRIV-010](consent-and-privacy.md#rules) governs event-day checks.
+- **REG-015:** Minor competitors in public tournaments upload a signed guardian form at registration or before upgrading into competition. Internal tournaments do not require age checks or guardian forms. If a public tournament date change makes a form necessary, show the missing document separately from payment instructions and allow upload before participation. [PRIV-010](consent-and-privacy.md#rules) governs event-day checks.
 - **REG-016:** A cancelled registration is read-only for its owner. A replacement receives a new number even if a refund is pending. The application offers no reopening control. Only admins may manually reopen a record outside the application, subject to uniqueness and available capacity.
 - **REG-017:** Staff may close new registrations independently of dates. Registration can remain open when disciplines are full. Warn applicants about waitlists for selected disciplines under [CAP-008](capacity-and-waitlist.md#rules).
 - **REG-018:** Provide Portuguese and English labels, declarations, errors and outcomes. Keep the selected language through sign-in and refresh. Switching language preserves entered values. Staff-entered descriptions, tags and official documents remain in their supplied language.

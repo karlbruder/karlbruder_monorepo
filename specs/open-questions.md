@@ -1,7 +1,7 @@
 # Open-question index
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-27
+**Last updated**: 2026-12-29
 
 There are **no open current-scope decisions** and **13 deferred entries**. Each deferred question is defined in its owning specification.
 
@@ -34,7 +34,7 @@ See [implementation gaps and verification](../docs/implementation-gaps.md), [dep
 
 Do not re-ask about the three application roles, global admin access, self-registration, minor participation conditions, guest access to public tournaments, internal-event restrictions, public-results eligibility, application domains/registration route, or the initial release boundary.
 
-The local/production stack split, Supabase UUID ownership, seat assignment only at staff approval, cancellation/refund progression, S3/Ministack storage, SES SMTP, and Cloudflare/EC2 TLS path are also established in the specs. Minor competitors upload a signed guardian form. Staff check both the athlete’s and signing guardian’s identity documents at the event. Final policy wording and live deployment verification may still need work without making settled choices undecided again.
+The local/production stack split, Supabase UUID ownership, seat assignment only at staff approval, cancellation/refund progression, S3/Ministack storage, SES SMTP, and Cloudflare/EC2 TLS path are also established in the specs. Minor competitors in public tournaments upload a signed guardian form. Staff check both the athlete’s and signing guardian’s identity documents at the event. Internal tournaments do not require age checks or guardian forms. Final policy wording and live deployment verification may still need work without making settled choices undecided again.
 
 Late Pix transfers are a staff judgment: staff may accept them subject to ordinary capacity checks or decline participation. Application refunds follow [PAY-009](tournaments/payments-and-confirmation.md#rules). Event policies may require the guild to return funds separately. Staff may explicitly increase capacity within event limits, but the system does not increase it or make late-payment judgments automatically.
 

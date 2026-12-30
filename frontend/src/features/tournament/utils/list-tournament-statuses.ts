@@ -26,9 +26,10 @@ function distanceStatus(event: TournamentStatusSource, now: Date): "future" | "u
 export function listTournamentStatuses(event: TournamentStatusSource, now = new Date()): TournamentStatus[] {
   const startsAt = new Date(event.starts_at);
   const endsAt = event.ends_at ? new Date(event.ends_at) : startsAt;
+  const today = tournamentLocalCalendarDate(now);
 
-  if (now > endsAt) return ["concluded"];
-  if (now >= startsAt) return ["live"];
+  if (today > tournamentLocalCalendarDate(endsAt)) return ["concluded"];
+  if (today >= tournamentLocalCalendarDate(startsAt)) return ["live"];
   if (registrationHasClosed(event, now)) return ["comingSoon", "registrationClosed"];
 
   const distance = distanceStatus(event, now);

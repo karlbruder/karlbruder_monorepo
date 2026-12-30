@@ -284,7 +284,7 @@ def create_tournament_registration(
     original_file_name = payload.parental_consent_form_original_file_name
     has_staged_parental_consent_form = staged_storage_key is not None
 
-    is_minor = is_minor_at_tournament_start(payload.birth_date, tournament.starts_at)
+    is_minor = not tournament.is_internal and is_minor_at_tournament_start(payload.birth_date, tournament.starts_at)
     if is_minor and not has_staged_parental_consent_form:
         raise ParentalConsentFormRequiredError("Parental consent form is required")
     if not is_minor and has_staged_parental_consent_form:
@@ -483,7 +483,7 @@ def submit_registration_parental_consent_form(
         ).one_or_none()
         if registration is None or registration.user_id != user.id:
             raise RegistrationResourceNotFoundError("Registration not found")
-        if registration.registration_status == "cancelled" or not is_minor_at_tournament_start(
+        if tournament.is_internal or registration.registration_status == "cancelled" or not is_minor_at_tournament_start(
             registration.birth_date, tournament.starts_at
         ):
             raise RegistrationConflictError("Parental consent form is not required")
@@ -519,7 +519,7 @@ def submit_registration_parental_consent_form(
 
 def require_registration_eligibility(session: Session, tournament: Tournament, registration: TournamentRegistration) -> None:
     """Require the existing parental evidence before confirming participation."""
-    if is_minor_at_tournament_start(registration.birth_date, tournament.starts_at) and not object_exists(
+    if not tournament.is_internal and is_minor_at_tournament_start(registration.birth_date, tournament.starts_at) and not object_exists(
         session, TournamentRegistrationDocument,
         TournamentRegistrationDocument.registration_id == registration.id,
         TournamentRegistrationDocument.document_type == "parental_consent_form",
@@ -530,6 +530,7 @@ def require_registration_eligibility(session: Session, tournament: Tournament, r
 def is_registration_parental_consent_required(registration: TournamentRegistration) -> bool:
     return (
         registration.registration_status != "cancelled"
+        and not registration.tournament.is_internal
         and is_minor_at_tournament_start(registration.birth_date, registration.tournament.starts_at)
         and not any(document.document_type == "parental_consent_form" for document in registration.documents)
     )
