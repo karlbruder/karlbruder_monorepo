@@ -50,7 +50,7 @@ describe('findMonomachiaDocuments', () => {
   });
 
   test('matches the regulamento fragment anywhere in a rules title', () => {
-    const rules = doc({ title: 'Torneio 2027 — Regulamentação' });
+    const rules = doc({ title: 'Torneio 2027 — Regulamento técnico' });
 
     expect(findMonomachiaDocuments([rules]).rules).toBe(rules);
   });
