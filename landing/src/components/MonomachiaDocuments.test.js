@@ -9,7 +9,7 @@ const rules = {
   document_id: 1,
   tournament_id: 3,
   tournament_name: 'Monomachia Karlbrüder 2027',
-  title: 'Regulamento',
+  title: 'Regulamento do Torneio - Momonaquia 2027',
   purpose: 'rules',
 };
 const manual = { ...rules, document_id: 2, title: 'Manual do Visitante', purpose: null };

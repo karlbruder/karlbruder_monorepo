@@ -54,7 +54,7 @@ function normalize(text) {
  * @example findMonomachiaDocuments(items) // { rules: {...} | null, visitorManual: {...} | null }
  */
 export function findMonomachiaDocuments(items) {
-  const isRules = (item) => normalize(item.title) === 'regulamento';
+  const isRules = (item) => normalize(item.title).includes('regulamento');
   const isVisitorManual = (item) => normalize(item.title).includes('manual do visitante');
   const matches = items.filter((item) => isRules(item) || isVisitorManual(item));
 

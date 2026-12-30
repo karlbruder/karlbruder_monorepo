@@ -36,6 +36,25 @@ describe('findMonomachiaDocuments', () => {
     expect(found).toEqual({ rules, visitorManual: manual });
   });
 
+  test('finds the rules when the title includes the tournament name', () => {
+    const rules = doc({ title: 'Regulamento do Torneio - Momonaquia 2027' });
+    const manual = doc({ document_id: 2, purpose: null, title: 'Manual do Visitante' });
+
+    expect(findMonomachiaDocuments([rules, manual])).toEqual({ rules, visitorManual: manual });
+  });
+
+  test('matches a rules title with leading whitespace and different case', () => {
+    const rules = doc({ title: '  REGULAMENTO: Torneio 2027' });
+
+    expect(findMonomachiaDocuments([rules]).rules).toBe(rules);
+  });
+
+  test('matches the regulamento fragment anywhere in a rules title', () => {
+    const rules = doc({ title: 'Torneio 2027 — Regulamentação' });
+
+    expect(findMonomachiaDocuments([rules]).rules).toBe(rules);
+  });
+
   test('matches titles and tournament names regardless of case and accents', () => {
     const manual = doc({
       purpose: null,
