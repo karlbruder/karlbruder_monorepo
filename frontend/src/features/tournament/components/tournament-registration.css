@@ -450,6 +450,9 @@
 
 .registration-status-facts {
   margin: 18px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
 }
 
 .registration-status-facts dt {
@@ -464,9 +467,22 @@
 
 .registration-payment-proof-summary {
   border: 1px solid var(--line);
-
-  padding: 14px;
+  background: var(--surface-inset);
+  padding: 18px;
   margin: 20px 0;
+}
+
+.registration-payment-proof-summary h3 {
+  margin: 0 0 10px;
+}
+
+.registration-payment-proof-summary p {
+  line-height: 1.6;
+}
+
+.registration-payment-proof-summary button {
+  display: block;
+  margin-top: 12px;
 }
 
 .registration-payment-proof-summary p {
@@ -504,9 +520,26 @@
 
 .registration-payment-panel > button:last-child {
   margin-top: 18px;
+  margin-inline-start: 12px;
   background: transparent;
   color: var(--ink);
   border-color: var(--control-line);
+}
+
+.registration-card > button + .registration-notice,
+.registration-card > p + button,
+.registration-card > button + button {
+  margin-top: 16px;
+}
+
+.registration-card > .registration-notice:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 700px) {
+  .registration-payment-panel > button:last-child {
+    margin-inline-start: 0;
+  }
 }
 
 .registration-consent-document {
@@ -721,3 +754,23 @@
 
 .registration-tournament-identity { margin: 0 0 1.5rem; }
 .registration-tournament-identity .brackets-card-banner { width: 100%; height: clamp(9rem, 20vw, 14rem); border: 1px solid var(--line); }
+
+.registration-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 1.25rem;
+  font-weight: 700;
+  list-style: none;
+}
+
+.registration-section-title::-webkit-details-marker { display: none; }
+.registration-section-title::after { content: "+"; margin-inline-start: auto; color: var(--muted); font-size: 1.4rem; }
+.registration-section[open] > .registration-section-title { margin-bottom: 18px; }
+.registration-section[open] > .registration-section-title::after { content: "−"; }
+.registration-section-title span { color: var(--muted); font-size: var(--text-xs); }
+.registration-section-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.registration-choice input[aria-invalid="true"] { outline: 2px solid var(--danger-edge); outline-offset: 2px; }
+.registration-option:has(input[aria-invalid="true"]) { border-color: var(--danger-edge); }
+.registration-section-title h2 { display: flex; align-items: center; gap: 8px; margin: 0; font: inherit; }

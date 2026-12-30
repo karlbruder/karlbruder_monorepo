@@ -104,6 +104,11 @@ export default function TournamentRegistrationForm({
       products.find(product => product.id === selectedProductId),
       tournament.is_internal === true,
     );
+    for (const name of Object.keys(nextErrors)) {
+      const control = form.querySelector(`[name="${name}"]`);
+      const section = control?.closest("details.registration-section");
+      if (section instanceof HTMLDetailsElement) section.open = true;
+    }
     setErrors(nextErrors);
     setRequestError(null);
     if (!payload || !tags.data) return;
@@ -113,6 +118,8 @@ export default function TournamentRegistrationForm({
       const clientFileError = await validateParentalConsentFormFile(parentalConsentFormFile);
       if (!scope.isCurrent()) return;
       if (clientFileError) {
+        const section = form.querySelector("#parental_consent_form")?.closest("details.registration-section");
+        if (section instanceof HTMLDetailsElement) section.open = true;
         setErrors(previous => ({ ...previous, parental_consent_form: clientFileError }));
         return;
       }
@@ -181,8 +188,8 @@ export default function TournamentRegistrationForm({
           onSelect={setSelectedProductId}
           onRetry={() => void refreshProducts()}
         />
-        <section className="registration-card registration-section" aria-labelledby="registration-personal-title">
-          <h2 id="registration-personal-title"><span>01</span> {t("personalDetails")}</h2>
+        <details className="registration-card registration-section" open role="region" aria-labelledby="registration-personal-title">
+          <summary id="registration-personal-title" className="registration-section-title"><h2><span>01</span> {t("personalDetails")}</h2></summary>
           <div className="registration-grid">
             <Field name="full_name" label={t("fullName")} errors={errors} required />
             <Field name="social_name" label={t("preferredNameOptional")} errors={errors} />
@@ -221,10 +228,10 @@ export default function TournamentRegistrationForm({
             <Field name="state_or_province" label={t("stateProvinceOptional")} errors={errors} />
           </div>
           <p className="registration-help">{t("registrationEmailMatchNotice")}</p>
-        </section>
+        </details>
 
-        <section className="registration-card registration-section" aria-labelledby="registration-sport-title">
-          <h2 id="registration-sport-title"><span>02</span> {t("experience")}</h2>
+        <details className="registration-card registration-section" open role="region" aria-labelledby="registration-sport-title">
+          <summary id="registration-sport-title" className="registration-section-title"><h2><span>02</span> {t("experience")}</h2></summary>
           <div className="registration-grid">
             <Field name="hema_experience_description" label={t("hemaPracticeDuration")} errors={errors} placeholder={t("experienceExample")} />
             <Field name="hema_started_year" label={t("yearYouStartedHema")} errors={errors} type="number" min="1" />
@@ -250,13 +257,13 @@ export default function TournamentRegistrationForm({
           {tags.isPending && <p role="status">{t("loadingTags")}</p>}
           {tags.isError && <p role="alert">{t("couldNotLoadTags")} <button type="button" onClick={() => void tags.refetch()}>{t("retry")}</button></p>}
           {Boolean(tags.data?.length) && <><TagChoices tags={tags.data!} selected={selectedTags} onChange={setSelectedTags} hint={t("optionalSelectAny")} /><p>{t("tagsChangeUntilRegistrationCloses")}</p></>}
-        </section>
+        </details>
 
         <TournamentDocuments policies={acceptanceContent.policies} tournamentId={tournament.id}
           additionalDocuments={additionalDocuments} userId={user.id} />
 
-        <section className="registration-card registration-section" aria-labelledby="registration-safety-title">
-          <h2 id="registration-safety-title"><span>03</span> {t("safetyParticipation")}</h2>
+        <details className="registration-card registration-section" open role="region" aria-labelledby="registration-safety-title">
+          <summary id="registration-safety-title" className="registration-section-title"><h2><span>03</span> {t("safetyParticipation")}</h2></summary>
           <div className="registration-grid">
             <Field name="emergency_contact_name" label={t("emergencyContact")} errors={errors} required />
             <Field name="emergency_contact_phone" label={t("emergencyContactPhone")} errors={errors} type="tel" required />
@@ -327,7 +334,7 @@ export default function TournamentRegistrationForm({
               );
             })}
           </div>
-        </section>
+        </details>
 
         <div className="registration-submit-row">
           <button className="registration-submit" type="submit" disabled={pending || !tags.data}>{t(pending ? "submittingRegistration" : "submitMyRegistration")}</button>

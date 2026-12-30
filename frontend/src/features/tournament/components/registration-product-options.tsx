@@ -22,17 +22,17 @@ export function RegistrationProductOptions({
   const { locale } = useLanguage();
 
   return (
-    <section className="registration-card registration-section" aria-labelledby="registration-option-title">
-      <h2 id="registration-option-title">{t("registrationType")}</h2>
+    <details className="registration-card registration-section" open role="region" aria-labelledby="registration-option-title">
+      <summary id="registration-option-title" className="registration-section-title"><h2>{t("registrationType")}</h2></summary>
       {productsState === "loading" && <p role="status">{t("loadingOptions")}</p>}
       {productsState === "error" && <p role="alert">{t("couldNotLoadOptions")} <button type="button" onClick={onRetry}>{t("retry")}</button></p>}
       {productsState === "ready" && products.length === 0 && <p>{t("noRegistrationTypesAvailable")}</p>}
       {products.some(product => product.id === selectedProductId && product.consumes_capacity && product.capacity_full) && <p className="registration-notice" role="status">{t("competitorSeatsFullWaitlistNotice")}</p>}
       {products.map(product => <label key={product.id} className="registration-option">
-        <input type="radio" name="tournament_product_id" value={product.id} checked={selectedProductId === product.id} disabled={product.price_id === null} onChange={() => onSelect(product.id)} />
+        <input type="radio" aria-invalid={Boolean(errors.tournament_product_id)} name="tournament_product_id" value={product.id} checked={selectedProductId === product.id} disabled={product.price_id === null} onChange={() => onSelect(product.id)} />
         <span><strong>{product.name}</strong><br />{product.description}<br />{product.amount === null ? t("priceNotYetAvailable") : new Intl.NumberFormat(locale, { style: "currency", currency: product.currency ?? "BRL" }).format(Number(product.amount))}</span>
       </label>)}
       {errors.tournament_product_id && <p role="alert">{t("selectAvailableRegistrationType")}</p>}
-    </section>
+    </details>
   );
 }

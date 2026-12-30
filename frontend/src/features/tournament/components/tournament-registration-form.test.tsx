@@ -199,6 +199,22 @@ describe('Athlete submits their own registration and sees the result', () => {
     expect(screen.getByText(/not yet confirmed or reserved/)).toBeInTheDocument()
   })
 
+  it('preserves values in collapsed sections and opens sections with validation errors', async () => {
+    await setTestLanguage('en')
+    render(<TournamentRegistrationForm tournament={tournament} user={session.user} />)
+    const name = screen.getByLabelText('Full name *')
+    fireEvent.change(name, { target: { value: 'Fixture Athlete' } })
+    const personal = name.closest('details')!
+    const safety = screen.getByText('Sample rules declaration *').closest('details')!
+    personal.open = false
+    safety.open = false
+    fireEvent.submit(screen.getByRole('form', { name: 'Registration form' }))
+    expect(personal.open).toBe(true)
+    expect(safety.open).toBe(true)
+    expect(name).toHaveValue('Fixture Athlete')
+    expect(screen.getByLabelText('Sample rules declaration *')).toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('shows English validation without sending or preaccepting declarations', async () => {
     await setTestLanguage('en')
     const request = vi.fn()

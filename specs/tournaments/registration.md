@@ -1,7 +1,7 @@
 # Tournament registration
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-29
+**Last updated**: 2026-12-30
 
 ## Goal
 
@@ -18,7 +18,7 @@ Participants need to register for an event, correct their details and check whet
 - **REG-007:** Show the number, purchased option and description, summary, status and next step. One registration covers all selected disciplines under the offering’s selection limit. Charge the published package price once. Select the sole available discipline automatically for a competitive offering. Participants can refresh their status without waiting for email.
 - **REG-008:** Personal history includes only the signed-in account’s registrations, including cancellations, even for admins. Open the current registration by default or offer registration if eligible. A direct link opens only the specified owned record after sign-in. For a missing, malformed or unauthorized reference, show that it is unavailable without opening a different record or form. Staff access all registrations through administration. Older registration links preserve the selected tournament and registration. Without a valid tournament, they open the tournament list.
 - **REG-009:** Owners can correct personal, sporting and emergency contact details on non-cancelled registrations, even after closing. Staff can also correct cancelled records. Preserve ownership, registration number, purchased terms, declarations and payment history. Only the application manages timestamps. Keep [staff safety notes private](consent-and-privacy.md#rules).
-- **REG-010:** Support phones and desktops. Label fields clearly and identify what needs correcting when validation fails.
+- **REG-010:** Support phones and desktops. Label fields clearly and identify what needs correcting when validation fails. Registration form sections can be collapsed without losing values. Open sections containing validation errors on submission and highlight the affected fields.
 - **REG-011:** Use the participant’s existing account. At creation the registration email must match the account email under REG-012. Afterwards the owner or staff can edit the registration contact email independently. Neither address change transfers ownership. [Notifications](communications.md#rules) always use the current account email.
 - **REG-012:** Compare emails and document numbers ignoring case, whitespace, periods and hyphens. Display the submitted contact address with its punctuation intact.
 - **REG-013:** Owners can withdraw by confirming cancellation even when application refunds are disabled. Staff can cancel any registration. Cancellation releases all occupied seats immediately. [Refunds](payments-and-confirmation.md#rules) remain separate.
