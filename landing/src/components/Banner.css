@@ -1,29 +1,33 @@
+.landing-carousel .landing-banner-frame {
+  display: block;
+  width: 85%;
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.landing-banner-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .banner-monomachia {
   --mono-ink: #022430;
   --mono-wine: #642226;
   --mono-clay: #e19861;
   --mono-white: #fff9ed;
-  display: grid;
-  grid-template-areas: "identity poster" "copy poster";
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr);
-  grid-template-rows: max-content 1fr;
-  gap: 1.5rem clamp(1.5rem, 5vw, 5rem);
-  align-content: center;
-  width: 85%;
-  min-height: 0;
-  margin: 0 auto;
-  padding: clamp(1.5rem, 4vw, 4rem);
-  overflow: hidden;
+  container-type: inline-size;
   color: var(--mono-ink) !important;
+  font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   text-align: left;
   text-decoration: none !important;
   background:
     radial-gradient(circle at 15% 18%, rgba(225, 152, 97, 0.24), transparent 28rem),
-    linear-gradient(135deg, rgba(249, 236, 211, 0.96), rgba(242, 209, 162, 0.96)),
+    linear-gradient(135deg, rgba(249, 236, 211, 0.96) 0%, rgba(242, 209, 162, 0.96) 100%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='48' viewBox='0 0 96 48'%3E%3Cg fill='none' stroke='%23642226' stroke-width='2'%3E%3Cpath d='M0 8h32v32H8V16h16v16h-8v-8'/%3E%3Cpath d='M48 8h32v32H56V16h16v16h-8v-8'/%3E%3C/g%3E%3C/svg%3E");
   background-size: auto, auto, 96px 48px;
-  border: 1px solid rgba(100, 34, 38, 0.18);
-  aspect-ratio: 16 / 9;
 }
 
 .banner-monomachia *,
@@ -32,165 +36,104 @@
   box-sizing: border-box;
 }
 
-.banner-monomachia-identity {
-  grid-area: identity;
-  display: flex;
-  gap: clamp(0.7rem, 1.5vw, 1.4rem);
-  align-items: center;
-  min-width: 0;
-  container-type: inline-size;
-}
-
-.banner-monomachia-logo {
-  flex: none;
-  width: clamp(64px, 8vw, 110px);
-  filter: drop-shadow(0 1.25rem 1.5rem rgba(2, 36, 48, 0.15));
-}
-
-.banner-monomachia-title {
-  min-width: 0;
-}
-
-.banner-monomachia-title strong {
-  display: block;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(2rem, 11cqw, 5.5rem);
-  font-weight: 500;
-  line-height: 0.84;
-  letter-spacing: -0.055em;
-  text-transform: uppercase;
-}
-
-.banner-monomachia-brand {
-  margin: 0.8rem 0 0;
-  color: var(--mono-wine);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1rem, 2vw, 1.4rem);
-  font-weight: 700;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-}
-
-.banner-monomachia-copy {
-  grid-area: copy;
-  min-width: 0;
-}
-
-.banner-monomachia-lead {
-  margin: 1.4rem 0 2.2rem;
-  font-size: clamp(0.85rem, 1.5vw, 1.05rem);
-  font-weight: 900;
-  line-height: 1.5;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-}
-
-.banner-monomachia-date {
-  display: inline-grid;
-  max-width: 100%;
-  padding: 0.8rem 1.1rem 0.9rem;
-  color: var(--mono-white);
-  background: var(--mono-wine);
-  border-left: 5px solid var(--mono-clay);
-  box-shadow: 0.65rem 0.65rem 0 var(--mono-ink);
-  transform: rotate(-1deg);
-}
-
-.banner-monomachia-date span {
-  font-size: 0.65rem;
-  font-weight: 900;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.banner-monomachia-date strong {
-  margin-top: 0.2rem;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1.3rem, 2.5vw, 2rem);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.banner-monomachia-location {
-  display: inline-flex;
-  gap: 0.55rem;
-  align-items: center;
-  margin: 1.8rem 0 0;
-  font-size: 0.9rem;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.banner-monomachia-location span { color: var(--mono-wine); }
-
-.banner-monomachia-poster-wrap {
-  position: relative;
-  grid-area: poster;
-  align-self: start;
-  justify-self: center;
-  width: min(100%, 370px);
-}
-
-.banner-monomachia-poster-shadow {
-  position: absolute;
-  inset: 1.7rem -1.1rem -1.2rem 1.4rem;
-  background: var(--mono-wine);
-  border: 2px solid var(--mono-ink);
-  transform: rotate(3deg);
-}
-
-.banner-monomachia-poster {
-  position: relative;
-  margin: 0;
-  padding: 0.75rem;
-  background: #edc58f;
-  border: 2px solid var(--mono-ink);
-  box-shadow: 0 1.8rem 4rem rgba(2, 36, 48, 0.24);
-  transform: rotate(-1.1deg);
-}
-
-.banner-monomachia-poster img {
-  display: block;
+.banner-monomachia .monomachia-hero {
+  grid-template-areas: "identity poster" "copy poster";
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.64fr);
+  grid-template-rows: max-content 1fr;
+  gap: 2cqw 4cqw;
   width: 100%;
-  aspect-ratio: 4394 / 6108;
-  object-fit: cover;
+  height: 100%;
+  min-height: 0;
+  padding: 4cqw 5cqw;
 }
 
-.banner-monomachia-poster figcaption {
-  padding: 0.65rem 0 0.05rem;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.25em;
-  text-align: center;
-  text-transform: uppercase;
+.banner-monomachia .monomachia-hero-identity {
+  flex-direction: row;
+  gap: 2cqw;
+  text-align: left;
 }
 
-@media (max-width: 1100px) {
-  .banner-monomachia { aspect-ratio: auto; }
+.banner-monomachia .monomachia-hero-logo {
+  width: clamp(26px, 16cqw, 110px);
+  margin: 0;
 }
 
-@media (max-width: 720px) {
-  .banner-monomachia {
-    grid-template-areas: "identity" "poster" "copy";
-    grid-template-columns: 1fr;
-    grid-template-rows: auto;
-    gap: 2.75rem;
+.banner-monomachia .monomachia-hero-title strong {
+  font-size: clamp(1rem, 10cqw, 5.5rem);
+  white-space: nowrap;
+}
+
+.banner-monomachia .monomachia-hero-brand {
+  margin-top: 1.5cqw;
+  font-size: clamp(0.55rem, 3.2cqw, 1.4rem);
+  letter-spacing: 0.2em;
+}
+
+.banner-monomachia .monomachia-hero-copy {
+  container-type: inline-size;
+  text-align: left;
+}
+
+.banner-monomachia .monomachia-lead {
+  margin: 2cqw 0 4cqw;
+  font-size: clamp(0.65rem, 3cqw, 1.05rem);
+}
+
+.banner-monomachia .monomachia-date {
+  display: inline-grid;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 2cqw 2.5cqw;
+  border-left-width: 4px;
+  box-shadow: 0.4rem 0.4rem 0 var(--mono-ink);
+}
+
+.banner-monomachia .monomachia-date span {
+  font-size: clamp(0.55rem, 1.8cqw, 0.65rem);
+  letter-spacing: 0.08em;
+}
+
+.banner-monomachia .monomachia-date strong {
+  font-size: clamp(0.85rem, 5.2cqw, 2rem);
+  line-height: 1.2;
+}
+
+.banner-monomachia .monomachia-location {
+  justify-content: flex-start;
+  margin: clamp(0.85rem, 4cqw, 1.5rem) 0 0;
+  font-size: clamp(0.65rem, 2.6cqw, 0.9rem);
+}
+
+.banner-monomachia .monomachia-poster-wrap {
+  width: min(100%, 30cqw, 370px);
+}
+
+.banner-monomachia .monomachia-poster {
+  padding: clamp(0.25rem, 0.8cqw, 0.75rem);
+}
+
+.banner-monomachia .monomachia-poster figcaption {
+  padding: 0.3rem 0 0;
+  font-size: clamp(0.35rem, 0.8cqw, 0.7rem);
+  letter-spacing: 0.16em;
+}
+
+.banner-monomachia .monomachia-poster-shadow {
+  inset: 1.5cqw -1cqw -1cqw 1.2cqw;
+}
+
+@media (max-width: 600px) {
+  .landing-carousel .landing-banner-frame {
     width: 92%;
-    padding: 3rem 1rem;
-    text-align: center;
+    aspect-ratio: 1 / 1;
   }
 
-  .banner-monomachia-identity {
-    flex-direction: column;
-    text-align: center;
+  .banner-monomachia .monomachia-hero {
+    padding: 6cqw 5cqw;
   }
 
-  .banner-monomachia-logo { width: 135px; }
-  .banner-monomachia-title strong { font-size: clamp(1.8rem, 10vw, 4rem); }
-  .banner-monomachia-brand { margin-top: 0.9rem; }
-  .banner-monomachia-poster-wrap { width: min(90%, 430px); }
-  .banner-monomachia-date { transform: none; }
-  .banner-monomachia-location { display: flex; justify-content: center; }
+  .banner-monomachia .monomachia-poster-wrap {
+    width: min(100%, 36cqw);
+  }
 }

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from '../components/LanguageContext';
 import MonomachiaDocuments from '../components/MonomachiaDocuments';
-import { MonomachiaIdentity, MonomachiaPoster } from '../components/MonomachiaArtwork';
+import { MonomachiaEventDetails, MonomachiaIdentity, MonomachiaPoster } from '../components/MonomachiaArtwork';
 import { FaInstagram } from 'react-icons/fa';
 import { applicationBaseUrl as readApplicationBaseUrl } from '../config/applicationUrl';
 import { monomachiaPartners } from '../data/partners';
@@ -76,19 +76,7 @@ const MonomachiaPage = () => {
           <MonomachiaIdentity copy={copy} prefix="monomachia-hero" heading="h1" />
           <MonomachiaPoster copy={copy} prefix="monomachia" />
 
-          <div className="monomachia-hero-copy">
-            <p className="monomachia-lead">{copy.eventType}</p>
-
-            <div className="monomachia-date" aria-label={`${copy.registrationDeadline}, ${copy.dateLong}`}>
-              <span>{copy.registrationDeadline}</span>
-              <strong>{copy.date}</strong>
-            </div>
-
-            <div className="monomachia-location">
-              <span aria-hidden="true">✦</span>
-              {copy.location}
-            </div>
-
+          <MonomachiaEventDetails copy={copy}>
             <div className="monomachia-actions">
               <a className="monomachia-register-link" href={registrationUrl}>
                 {copy.register}
@@ -104,7 +92,7 @@ const MonomachiaPage = () => {
             </div>
 
             <MonomachiaDocuments applicationBaseUrl={applicationBaseUrl} copy={copy} />
-          </div>
+          </MonomachiaEventDetails>
 
           <section
             className="monomachia-hero-partners"

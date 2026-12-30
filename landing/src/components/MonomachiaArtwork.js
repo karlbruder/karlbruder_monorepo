@@ -17,3 +17,18 @@ export const MonomachiaPoster = ({ copy, prefix, decorative = false }) => (
     </figure>
   </div>
 );
+
+export const MonomachiaEventDetails = ({ copy, children }) => (
+  <div className="monomachia-hero-copy">
+    <p className="monomachia-lead">{copy.eventType}</p>
+    <div className="monomachia-date" aria-label={`${copy.registrationDeadline}, ${copy.dateLong}`}>
+      <span>{copy.registrationDeadline}</span>
+      <strong>{copy.date}</strong>
+    </div>
+    <div className="monomachia-location">
+      <span aria-hidden="true">✦</span>
+      {copy.location}
+    </div>
+    {children}
+  </div>
+);

@@ -2,7 +2,8 @@ import Carousel from 'react-bootstrap/Carousel';
 import Container from 'react-bootstrap/Container';
 import { Link } from 'react-router-dom';
 import { useTranslation } from './LanguageContext';
-import { MonomachiaIdentity, MonomachiaPoster } from './MonomachiaArtwork';
+import { MonomachiaEventDetails, MonomachiaIdentity, MonomachiaPoster } from './MonomachiaArtwork';
+import '../pages/MonomachiaPage.css';
 import './Banner.css';
 
 const photos = [
@@ -18,42 +19,29 @@ const Banner = () => {
 
   return (
     <Container fluid className='text-center bg-black'>
-      <Carousel>
+      <Carousel className="landing-carousel">
         <Carousel.Item>
           <Link
             to="/monomachia"
-            className="banner-monomachia"
+            className="landing-banner-frame banner-monomachia"
             aria-label={`${copy.eventName} ${copy.organizer}. ${copy.dateLong}, ${copy.location}`}
           >
-            <MonomachiaIdentity copy={copy} prefix="banner-monomachia" decorative />
-            <MonomachiaPoster copy={copy} prefix="banner-monomachia" decorative />
-            <div className="banner-monomachia-copy">
-              <p className="banner-monomachia-lead">{copy.eventType}</p>
-
-              <div
-                className="banner-monomachia-date"
-                aria-label={`${copy.registrationDeadline}, ${copy.dateLong}`}
-              >
-                <span>{copy.registrationDeadline}</span>
-                <strong>{copy.date}</strong>
-              </div>
-
-              <div className="banner-monomachia-location">
-                <span aria-hidden="true">✦</span>
-                {copy.location}
-              </div>
+            <div className="monomachia-hero">
+              <MonomachiaIdentity copy={copy} prefix="monomachia-hero" decorative />
+              <MonomachiaPoster copy={copy} prefix="monomachia" decorative />
+              <MonomachiaEventDetails copy={copy} />
             </div>
-
           </Link>
         </Carousel.Item>
         {photos.map(photo => (
           <Carousel.Item key={photo}>
-            <img
-              src={process.env.PUBLIC_URL + `/banner/${photo}`}
-              width='85%'
-              className='d-inline-block'
-              alt={`Karl Bruder Hematology banner ${photo.replace('.jpg', '')}`}
-            />
+            <div className="landing-banner-frame">
+              <img
+                src={process.env.PUBLIC_URL + `/banner/${photo}`}
+                className="landing-banner-photo"
+                alt={`Karl Bruder Hematology banner ${photo.replace('.jpg', '')}`}
+              />
+            </div>
           </Carousel.Item>
         ))}
       </Carousel>

@@ -272,7 +272,9 @@
   filter: drop-shadow(0 1.25rem 1.5rem rgba(2, 36, 48, 0.15));
 }
 
-.monomachia-hero h1 {
+.monomachia-hero h1,
+.monomachia-hero-title strong {
+  display: block;
   max-width: 720px;
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
@@ -329,10 +331,12 @@
 }
 
 .monomachia-location {
-  display: inline-flex;
+  display: flex;
   gap: 0.55rem;
   align-items: center;
-  margin-left: 2rem;
+  width: max-content;
+  max-width: 100%;
+  margin: 1.8rem 0 0;
   font-size: 0.9rem;
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -806,7 +810,8 @@
     margin-left: auto;
   }
 
-  .monomachia-hero h1 {
+  .monomachia-hero h1,
+  .monomachia-hero-title strong {
     max-width: 100%;
     font-size: clamp(2rem, 11vw, 4rem);
     line-height: 0.9;
@@ -943,7 +948,8 @@
     font-size: 1rem;
   }
 
-  .monomachia-hero h1 {
+  .monomachia-hero h1,
+  .monomachia-hero-title strong {
     font-size: clamp(1.8rem, 11vw, 3.2rem);
   }
 
