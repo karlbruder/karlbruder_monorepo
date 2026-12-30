@@ -208,22 +208,15 @@ export default function TournamentPaymentPanel({
         {proofDocument.failed && <p role="alert">{t("couldNotOpenProof")}</p>}
         {payment.proof_history && payment.proof_history.length > 1 && <ul>{payment.proof_history.map(proof => <li key={proof.id}>{proof.original_file_name} · {proof.review ? (proof.review.decision === "approved" ? t("approved") : t("rejected")) : t("pendingReview")}{proof.review?.rejection_reason && ` · ${proof.review.rejection_reason}`} <button type="button" onClick={() => void openProof(proof.id)}>{t("openProof")}</button></li>)}</ul>}
         {payment.latest_payment_proof ? (
-          <p>
-            {t("latestUploadedProof")}: {payment.latest_payment_proof.original_file_name}
-            <br />
-            {t("submittedOn")} {formatDateTime(payment.latest_payment_proof.submitted_at, locale, t)}
-            {payment.proof_history?.length === 1 && <> <button type="button" onClick={() => void openProof(payment.proof_history![0].id)}>{t("openProof")}</button></>}
-          </p>
+          <div>
+            <p>{t("latestUploadedProof")}: {payment.latest_payment_proof.original_file_name}<br />
+              {t("submittedOn")} {formatDateTime(payment.latest_payment_proof.submitted_at, locale, t)}</p>
+            {payment.proof_history?.length === 1 && <button type="button" onClick={() => void openProof(payment.proof_history![0].id)}>{t("openProof")}</button>}
+          </div>
         ) : (
           <p>{t("noPaymentProofUploadedYet")}</p>
         )}
       </div>
-
-      {canUpload && payment.latest_payment_proof && !showReplaceForm && (
-        <button type="button" className="registration-submit" onClick={() => setReplaceMode(true)}>
-          {registrationStatus === "confirmed" ? t("submitAnotherProof") : t("replacePaymentProof")}
-        </button>
-      )}
 
       {showReplaceForm && (
         <form className="registration-payment-proof-form" aria-label={t("paymentProof")} onSubmit={submitProof}>
@@ -247,7 +240,15 @@ export default function TournamentPaymentPanel({
       )}
 
       {awaitingPayment && canUpload && <p className="registration-seat-note">{t("registrationSubmissionNotice")}</p>}
-      <button type="button" className="registration-submit" disabled={isFetching || pending} onClick={() => { void refetch(); void onRegistrationRefresh(); }}>{t("refreshStatus")}</button>
+      <div className="registration-payment-actions">
+      {canUpload && payment.latest_payment_proof && !showReplaceForm && (
+        <button type="button" className="registration-submit" onClick={() => setReplaceMode(true)}>
+          {registrationStatus === "confirmed" ? t("submitAnotherProof") : t("replacePaymentProof")}
+        </button>
+      )}
+
+        <button type="button" disabled={isFetching || pending} onClick={() => { void refetch(); void onRegistrationRefresh(); }}>{t("refreshStatus")}</button>
+      </div>
     </section>
   );
 }

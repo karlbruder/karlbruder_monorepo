@@ -103,6 +103,10 @@ test.describe('Payment review', () => {
       await expect(registration.getByText('Confirmada', { exact: true })).toBeVisible()
       await expect(registration.getByRole('status')).toContainText('Sua participação está confirmada')
       await capture(owner, testInfo, '04-owner-participation-confirmed')
+      await owner.setViewportSize({ width: 390, height: 844 })
+      await expect(owner.getByRole('region', { name: 'Sua inscrição' })).toBeVisible()
+      expect(await owner.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      await capture(owner, testInfo, '05-owner-confirmed-mobile')
     } finally {
       await ownerContext.close()
       await staffContext.close()

@@ -58,8 +58,8 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
   if (editing && !cancelled) return <RegistrationEdit registration={registration} tournament={tournament} user={user} onBack={() => setEditing(false)} onSaved={() => { void query.refetch(); }} />;
   return <>
     {!cancelled && <RegistrationProgress current={registration.registration_status === "awaiting_payment" ? 2 : 3} />}
-    <section className="registration-card" aria-label={t("yourRegistration")}>
-      <h2>{t("yourRegistration")}</h2><strong>{registration.registration_number}</strong>
+    <section className="registration-card registration-overview-card" aria-label={t("yourRegistration")}>
+      <div className="registration-overview-heading"><h2>{t("yourRegistration")}</h2><strong>{registration.registration_number}</strong></div>
       {transientRefreshError && <p role="alert">{t("couldNotRefreshRegistrationTry")} <button type="button" onClick={() => void query.refetch()}>{t("retry")}</button></p>}
       <dl className="registration-status-facts">
         {registration.product_name && <div><dt>{t("registrationType")}</dt><dd>{registration.product_name}</dd></div>}

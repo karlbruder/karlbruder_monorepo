@@ -738,3 +738,45 @@
 .registration-choice input[aria-invalid="true"] { outline: 2px solid var(--danger-edge); outline-offset: 2px; }
 .registration-option:has(input[aria-invalid="true"]) { border-color: var(--danger-edge); }
 .registration-section-title h2 { display: flex; align-items: center; gap: 8px; margin: 0; font: inherit; }
+
+.registration-submit {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  cursor: pointer;
+}
+.registration-submit:hover:not(:disabled) { background: var(--primary-hover); }
+.registration-card button:focus-visible, .registration-submit:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.registration-card button:disabled, .registration-submit:disabled { cursor: not-allowed; opacity: .55; }
+.registration-card > h2 { margin: 0 0 1rem; }
+.registration-overview-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.registration-overview-heading h2 { margin: 0; }
+.registration-overview-heading strong { color: var(--muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.registration-overview-card > p:not(.registration-notice) { line-height: 1.6; }
+.registration-overview-card > button { margin-top: .5rem; }
+.registration-overview-card > .registration-notice { margin-top: 1.25rem; }
+.registration-payment-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.registration-payment-proof-summary { line-height: 1.6; }
+.registration-payment-proof-summary ul { padding-inline-start: 1.25rem; }
+.registration-payment-proof-summary li + li { margin-top: 1rem; }
+.registration-upgrade-form { gap: 1rem; }
+.registration-option { cursor: pointer; }
+.registration-option:has(input:checked) { background: var(--surface-inset); padding-inline: .75rem; }
+.registration-option:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.registration-progress li { padding-right: .5rem; }
+@media (max-width: 700px) {
+  .registration-payment-actions { flex-direction: column; align-items: stretch; }
+  .registration-payment-actions button { width: 100%; }
+  .registration-overview-heading { align-items: flex-start; flex-direction: column; }
+}
