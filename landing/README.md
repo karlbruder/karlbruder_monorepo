@@ -1,7 +1,7 @@
 # Karlbrüder public website
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-29
+**Last updated**: 2026-12-30
 
 Public React website for `karlbruder.com`, built with Create React App
 (`react-scripts`). It introduces the group and presents Monomachia. Sign-in and
@@ -43,8 +43,7 @@ A trailing slash is accepted.
 
 The current Register and Brackets links both target `/tournaments` and pass the selected language as
 `?lang=pt` or `?lang=en`. The site submits no registration data and needs no database or Supabase credentials.
-Without a reachable backend, the Monomachia documents show as unavailable and the rest
-of the page still works.
+The site matches public documents by title. If matches belong to multiple tournaments, it hides them to avoid linking the wrong event. Without a reachable backend, document links are hidden and the rest of the page still works.
 
 **Known gap.** [WEB-003](../specs/public-website/presentation-and-navigation.md#rules)
 requires both actions to open Monomachia 2027 details directly or stay on the

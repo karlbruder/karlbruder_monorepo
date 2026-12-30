@@ -173,19 +173,23 @@
 }
 
 .monomachia-hero {
+  --hero-vertical-spacing: clamp(4.5rem, 8vh, 6rem);
   position: relative;
   display: grid;
   grid-template-areas:
+    "identity poster"
     "copy poster"
     "partners partners";
   grid-template-columns: minmax(0, 1fr) minmax(320px, 390px);
+  grid-template-rows: max-content auto auto;
+  align-content: start;
   column-gap: clamp(3rem, 7vw, 7rem);
   row-gap: 1.5rem;
-  align-items: center;
+  align-items: start;
   width: min(100% - 3rem, 1240px);
   min-height: calc(100vh - 88px);
   margin: 0 auto;
-  padding: 2.25rem 0 1.5rem;
+  padding: var(--hero-vertical-spacing) 0 1.5rem;
 }
 
 .monomachia-hero::before {
@@ -220,6 +224,21 @@
   writing-mode: vertical-rl;
 }
 
+.monomachia-hero-identity {
+  position: relative;
+  z-index: 2;
+  grid-area: identity;
+  container-type: inline-size;
+  display: flex;
+  gap: clamp(0.7rem, 1.5vw, 1.4rem);
+  align-items: center;
+  min-width: 0;
+}
+
+.monomachia-hero-title {
+  min-width: 0;
+}
+
 .monomachia-hero-copy {
   position: relative;
   z-index: 2;
@@ -247,8 +266,9 @@
 }
 
 .monomachia-hero-logo {
-  width: clamp(110px, 13vw, 170px);
-  margin: 0 0 1rem -0.3rem;
+  flex: none;
+  width: clamp(64px, 8vw, 110px);
+  margin: 0;
   filter: drop-shadow(0 1.25rem 1.5rem rgba(2, 36, 48, 0.15));
 }
 
@@ -256,7 +276,7 @@
   max-width: 720px;
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(3.2rem, 7vw, 7rem);
+  font-size: clamp(2rem, 11cqw, 5.5rem);
   font-weight: 500;
   line-height: 0.84;
   letter-spacing: -0.055em;
@@ -335,7 +355,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin: 1.6rem 0 0;
+  margin: 1rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -355,40 +375,23 @@
 
 .monomachia-document {
   display: inline-flex;
-  gap: 0.5rem;
+  gap: 0.35rem;
   align-items: center;
-  min-height: 44px;
-  padding: 0.55rem 0.95rem;
+  padding: 0.35rem 0;
   color: var(--mono-ink);
-  background: rgba(255, 249, 237, 0.72);
-  border: 2px solid var(--mono-ink);
+  background: transparent;
+  border: 0;
   font: inherit;
-  font-size: 0.78rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
   cursor: pointer;
-  transition: color 160ms ease, background 160ms ease;
 }
 
-button.monomachia-document:hover,
-button.monomachia-document:focus-visible {
-  color: var(--mono-white);
-  background: var(--mono-ink);
-}
-
-.monomachia-document small {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: none;
-}
-
-.monomachia-document.is-pending,
-.monomachia-document.is-unavailable {
-  cursor: default;
-  border-style: dashed;
-  opacity: 0.8;
+.monomachia-document:hover,
+.monomachia-document:focus-visible {
+  color: var(--mono-wine);
 }
 
 .monomachia-register-link {
@@ -426,6 +429,7 @@ button.monomachia-document:focus-visible {
   position: relative;
   z-index: 2;
   grid-area: poster;
+  align-self: start;
   justify-self: center;
   width: min(100%, 370px);
   scroll-margin-top: 2rem;
@@ -572,6 +576,7 @@ button.monomachia-document:focus-visible {
   z-index: 3;
   display: grid;
   grid-area: partners;
+  margin-top: calc(var(--hero-vertical-spacing) + 1.5rem);
   grid-template-columns: 180px minmax(0, 1fr);
   gap: 1.25rem;
   align-items: center;
@@ -755,12 +760,19 @@ button.monomachia-document:focus-visible {
 
   .monomachia-hero {
     grid-template-areas:
+      "identity"
+      "poster"
       "copy"
-      "partners"
-      "poster";
+      "partners";
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
     gap: 2.75rem;
     padding: 3rem 0 5rem;
+  }
+
+  .monomachia-hero-identity {
+    flex-direction: column;
+    text-align: center;
   }
 
   .monomachia-hero-copy {
@@ -775,7 +787,7 @@ button.monomachia-document:focus-visible {
 
   .monomachia-hero h1 {
     max-width: 100%;
-    font-size: clamp(2.7rem, 13.5vw, 4.5rem);
+    font-size: clamp(2rem, 11vw, 4rem);
     line-height: 0.9;
     overflow-wrap: anywhere;
   }
@@ -803,16 +815,7 @@ button.monomachia-document:focus-visible {
   }
 
   .monomachia-documents ul {
-    flex-direction: column;
-    width: min(100%, 350px);
-    margin-right: auto;
-    margin-left: auto;
-  }
-
-  .monomachia-document {
-    justify-content: space-between;
-    width: 100%;
-    text-align: left;
+    justify-content: center;
   }
 
   .monomachia-actions {
@@ -832,6 +835,7 @@ button.monomachia-document:focus-visible {
   }
 
   .monomachia-hero-partners {
+    margin-top: 0;
     grid-template-columns: 1fr;
     gap: 0.65rem;
     width: 100%;
@@ -915,7 +919,7 @@ button.monomachia-document:focus-visible {
   }
 
   .monomachia-hero h1 {
-    font-size: clamp(2.35rem, 13vw, 3.2rem);
+    font-size: clamp(1.8rem, 11vw, 3.2rem);
   }
 
   .monomachia-date {

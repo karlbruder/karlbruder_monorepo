@@ -47,21 +47,16 @@ function normalize(text) {
 }
 
 /**
- * Picks the Monomachia 2027 rules and visitor manual from the public document list.
+ * Picks the rules and visitor manual by title from the public document list.
  * Matching documents from more than one tournament are treated as ambiguous, so neither is
- * returned, as WEB-003 does for an edition it cannot identify.
+ * returned, to avoid linking documents from different tournaments.
  *
  * @example findMonomachiaDocuments(items) // { rules: {...} | null, visitorManual: {...} | null }
  */
 export function findMonomachiaDocuments(items) {
-  const isRules = (item) => item.purpose === 'rules';
-  const isVisitorManual = (item) => item.purpose === null
-    && normalize(item.title).includes('manual do visitante');
-  const matches = items.filter((item) => {
-    const tournament = normalize(item.tournament_name);
-    return tournament.includes('monomachia') && tournament.includes('2027')
-      && (isRules(item) || isVisitorManual(item));
-  });
+  const isRules = (item) => normalize(item.title) === 'regulamento';
+  const isVisitorManual = (item) => normalize(item.title).includes('manual do visitante');
+  const matches = items.filter((item) => isRules(item) || isVisitorManual(item));
 
   if (new Set(matches.map((item) => item.tournament_id)).size > 1) {
     return { rules: null, visitorManual: null };

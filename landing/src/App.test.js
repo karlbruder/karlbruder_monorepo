@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from './App';
 import { monomachiaPartners } from './data/partners';
 
@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 
 // The page loads documents after the first render. Waiting avoids updates after a test ends.
-const documentsSettled = () => screen.findAllByText('Indisponível no momento');
+const documentsSettled = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 
 afterEach(() => {
   delete global.fetch;
@@ -94,7 +94,8 @@ test('keeps the Monomachia page and registration usable when documents cannot lo
   window.history.pushState({}, '', '/monomachia');
   render(<App />);
 
-  expect(await documentsSettled()).toHaveLength(2);
+  await documentsSettled();
+  expect(screen.queryByRole('navigation', { name: /documentos/i })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Inscreva-se no Monomachia' }))
     .toHaveAttribute('href', 'https://app.karlbruder.com/tournaments?lang=pt');
   expect(global.fetch.mock.calls[0][0])

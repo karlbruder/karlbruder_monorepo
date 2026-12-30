@@ -46,14 +46,11 @@ describe('findMonomachiaDocuments', () => {
     expect(findMonomachiaDocuments([manual]).visitorManual).toBe(manual);
   });
 
-  test('ignores documents from other tournaments and other editions', () => {
-    const found = findMonomachiaDocuments([
-      doc({ tournament_id: 4, tournament_name: 'Torneio Interno 2027' }),
-      doc({ tournament_id: 5, tournament_name: 'Monomachia 2026' }),
-      doc({ tournament_id: 3, purpose: null, title: 'Mapa do local' }),
-    ]);
-
-    expect(found).toEqual({ rules: null, visitorManual: null });
+  test('finds documents by title when the tournament name has no year', () => {
+    const rules = doc({ tournament_name: 'Monomachia' });
+    const manual = doc({ document_id: 2, tournament_name: 'Monomachia', purpose: null, title: 'Manual do Visitante' });
+    expect(findMonomachiaDocuments([rules, manual, doc({ title: 'Mapa do local' })]))
+      .toEqual({ rules, visitorManual: manual });
   });
 
   test('returns nothing when two tournaments could be Monomachia 2027', () => {

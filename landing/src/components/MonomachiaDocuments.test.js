@@ -29,29 +29,30 @@ afterEach(() => {
   window.open = originalOpen;
 });
 
-test('shows loading text, then buttons for the public rules and visitor manual', async () => {
+test('shows available documents after loading', async () => {
   global.fetch = jest.fn().mockResolvedValue(listResponse([rules, manual]));
   render(<MonomachiaDocuments applicationBaseUrl={baseUrl} copy={ptCopy} />);
 
-  expect(screen.getAllByText('Carregando…')).toHaveLength(2);
+  expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   expect(await screen.findByRole('button', { name: 'Regulamento (abre em uma nova aba)' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Manual do visitante (abre em uma nova aba)' })).toBeInTheDocument();
 });
 
-test('marks both documents unavailable when the list request fails', async () => {
+test('hides documents when the list request fails', async () => {
   global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
   render(<MonomachiaDocuments applicationBaseUrl={baseUrl} copy={ptCopy} />);
 
-  expect(await screen.findAllByText('Indisponível no momento')).toHaveLength(2);
+  await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+  expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 
-test('marks only the missing document unavailable', async () => {
+test('hides only the missing document', async () => {
   global.fetch = jest.fn().mockResolvedValue(listResponse([rules]));
   render(<MonomachiaDocuments applicationBaseUrl={baseUrl} copy={ptCopy} />);
 
   expect(await screen.findByRole('button', { name: /regulamento/i })).toBeInTheDocument();
-  expect(screen.getByRole('status')).toHaveTextContent('Manual do visitanteIndisponível no momento');
+  expect(screen.queryByText('Manual do visitante')).not.toBeInTheDocument();
 });
 
 test('opens the signed file URL in a new tab without an opener', async () => {
@@ -70,7 +71,7 @@ test('opens the signed file URL in a new tab without an opener', async () => {
   expect(global.fetch.mock.calls[1][0]).toBe(`${baseUrl}/api/tournament-documents/1/download-url`);
 });
 
-test('closes the new tab and shows unavailable when the document was made private', async () => {
+test('closes the new tab and hides a document made private', async () => {
   const tab = { opener: null, location: { href: '' }, close: jest.fn() };
   window.open = jest.fn().mockReturnValue(tab);
   global.fetch = jest.fn()
@@ -81,7 +82,7 @@ test('closes the new tab and shows unavailable when the document was made privat
   fireEvent.click(await screen.findByRole('button', { name: /manual do visitante/i }));
 
   await waitFor(() => expect(tab.close).toHaveBeenCalled());
-  expect(screen.getByRole('status')).toHaveTextContent('Manual do visitanteIndisponível no momento');
+  expect(screen.queryByText('Manual do visitante')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: /regulamento/i })).toBeInTheDocument();
 });
 
@@ -131,5 +132,5 @@ test('does not throw when the browser blocks the new tab', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: /regulamento/i }));
 
-  await waitFor(() => expect(screen.getAllByText('Indisponível no momento')).toHaveLength(2));
+  await waitFor(() => expect(screen.queryByRole('navigation')).not.toBeInTheDocument());
 });

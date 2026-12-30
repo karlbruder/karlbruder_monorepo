@@ -12,7 +12,6 @@ const DOCUMENT_KEYS = ['rules', 'visitorManual'];
  * Each file opens through a fresh signed URL because those links expire.
  */
 const MonomachiaDocuments = ({ applicationBaseUrl, copy }) => {
-  const [status, setStatus] = useState('loading');
   const [documents, setDocuments] = useState({ rules: null, visitorManual: null });
   // 'gone' hides a document the API no longer serves. 'retry' keeps it after a passing failure.
   const [openFailures, setOpenFailures] = useState({});
@@ -22,11 +21,8 @@ const MonomachiaDocuments = ({ applicationBaseUrl, copy }) => {
     fetchPublicDocuments(applicationBaseUrl, controller.signal)
       .then((items) => {
         setDocuments(findMonomachiaDocuments(items));
-        setStatus('ready');
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setStatus('failed');
-      });
+      .catch(() => {});
     return () => controller.abort();
   }, [applicationBaseUrl]);
 
@@ -50,32 +46,15 @@ const MonomachiaDocuments = ({ applicationBaseUrl, copy }) => {
     }
   };
 
+  const availableKeys = DOCUMENT_KEYS.filter((key) => documents[key] && openFailures[key] !== 'gone');
+  if (availableKeys.length === 0) return null;
+
   return (
     <nav className="monomachia-documents" aria-label={copy.documentsLabel}>
       <ul>
-        {DOCUMENT_KEYS.map((key) => {
+        {availableKeys.map((key) => {
           const name = copy[`${key}Document`];
           const document = documents[key];
-          if (status === 'loading') {
-            return (
-              <li key={key}>
-                <span className="monomachia-document is-pending">
-                  {name}
-                  <small>{copy.documentLoading}</small>
-                </span>
-              </li>
-            );
-          }
-          if (!document || openFailures[key] === 'gone') {
-            return (
-              <li key={key}>
-                <span className="monomachia-document is-unavailable" role="status">
-                  {name}
-                  <small>{copy.documentUnavailable}</small>
-                </span>
-              </li>
-            );
-          }
           return (
             <li key={key}>
               <button

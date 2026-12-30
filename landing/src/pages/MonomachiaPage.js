@@ -71,14 +71,27 @@ const MonomachiaPage = () => {
 
       <main id="conteudo">
         <section className="monomachia-hero" id="evento">
-          <div className="monomachia-hero-copy">
+          <div className="monomachia-hero-identity">
             <img
               className="monomachia-hero-logo"
               src="/monomachia/logo.svg"
               alt="Monomachia Karlbrüder"
             />
-            <h1>{copy.eventName}</h1>
-            <p className="monomachia-hero-brand">{copy.organizer}</p>
+            <div className="monomachia-hero-title">
+              <h1>{copy.eventName}</h1>
+              <p className="monomachia-hero-brand">{copy.organizer}</p>
+            </div>
+          </div>
+
+          <div className="monomachia-poster-wrap" id="anuncio">
+            <div className="monomachia-poster-shadow" aria-hidden="true" />
+            <figure className="monomachia-poster">
+              <img src="/monomachia/monomarcas.jpg" alt={copy.posterAlt} />
+              <figcaption>Monomachia · MMXXVII</figcaption>
+            </figure>
+          </div>
+
+          <div className="monomachia-hero-copy">
             <p className="monomachia-lead">{copy.eventType}</p>
 
             <div className="monomachia-date" aria-label={`${copy.registrationDeadline}, ${copy.dateLong}`}>
@@ -90,8 +103,6 @@ const MonomachiaPage = () => {
               <span aria-hidden="true">✦</span>
               {copy.location}
             </div>
-
-            <MonomachiaDocuments applicationBaseUrl={applicationBaseUrl} copy={copy} />
 
             <div className="monomachia-actions">
               <a className="monomachia-register-link" href={registrationUrl}>
@@ -106,6 +117,8 @@ const MonomachiaPage = () => {
                 {copy.instagram} <span aria-hidden="true">↗</span>
               </a>
             </div>
+
+            <MonomachiaDocuments applicationBaseUrl={applicationBaseUrl} copy={copy} />
           </div>
 
           <section
@@ -138,16 +151,6 @@ const MonomachiaPage = () => {
             </div>
           </section>
 
-          <div className="monomachia-poster-wrap" id="anuncio">
-            <div className="monomachia-poster-shadow" aria-hidden="true" />
-            <figure className="monomachia-poster">
-              <img
-                src="/monomachia/monomarcas.jpg"
-                alt={copy.posterAlt}
-              />
-              <figcaption>Monomachia · MMXXVII</figcaption>
-            </figure>
-          </div>
         </section>
 
         <section className="monomachia-info" aria-labelledby="info-title">
