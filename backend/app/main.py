@@ -90,7 +90,13 @@ karlbruder_app.include_router(router)
 register_api_exception_handlers(karlbruder_app)
 karlbruder_app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    # Landing names from DEP-004 read the public tournament documents API.
+    allow_origins=[
+        "http://localhost:3000",
+        "https://karlbruder.com",
+        "https://prod.karlbruder.com",
+        "https://dev.karlbruder.com",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

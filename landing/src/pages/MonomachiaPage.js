@@ -1,14 +1,16 @@
 import { useEffect } from 'react';
 import { useTranslation } from '../components/LanguageContext';
-import { monomachiaPartners } from '../data/partners';
+import MonomachiaDocuments from '../components/MonomachiaDocuments';
+import { MonomachiaEventDetails, MonomachiaIdentity, MonomachiaPoster } from '../components/MonomachiaArtwork';
+import { FaInstagram } from 'react-icons/fa';
+import { applicationBaseUrl as readApplicationBaseUrl } from '../config/applicationUrl';
+import { monomachiaSponsors } from '../data/monomachiaSponsors';
 import './MonomachiaPage.css';
 
 const MonomachiaPage = () => {
   const { lang, changeLang, t } = useTranslation();
   const copy = t.monomachia;
-  const applicationBaseUrl = process.env.REACT_APP_APPLICATION_URL?.trim() || 'https://app.karlbruder.com';
-  const bracketsUrl = new URL('/tournaments', applicationBaseUrl);
-  bracketsUrl.searchParams.set('lang', lang);
+  const applicationBaseUrl = readApplicationBaseUrl();
   const registrationTarget = new URL('/tournaments', applicationBaseUrl);
   if (lang === 'en' || lang === 'pt') registrationTarget.searchParams.set('lang', lang);
   const registrationUrl = registrationTarget.href;
@@ -38,7 +40,6 @@ const MonomachiaPage = () => {
         </a>
 
         <nav aria-label={copy.navLabel}>
-          <a href={bracketsUrl.href}>{copy.brackets}</a>
           <a href="#evento">{copy.championshipNav}</a>
           <a href="#patrocinadores">{copy.sponsorsNav}</a>
           <div className="monomachia-languages" aria-label="Language / Idioma">
@@ -69,26 +70,10 @@ const MonomachiaPage = () => {
 
       <main id="conteudo">
         <section className="monomachia-hero" id="evento">
-          <div className="monomachia-hero-copy">
-            <img
-              className="monomachia-hero-logo"
-              src="/monomachia/logo.svg"
-              alt="Monomachia Karlbrüder"
-            />
-            <h1>{copy.eventName}</h1>
-            <p className="monomachia-hero-brand">{copy.organizer}</p>
-            <p className="monomachia-lead">{copy.eventType}</p>
+          <MonomachiaIdentity copy={copy} prefix="monomachia-hero" heading="h1" />
+          <MonomachiaPoster copy={copy} prefix="monomachia" />
 
-            <div className="monomachia-date" aria-label={`${copy.moreInfo}, ${copy.dateLong}`}>
-              <span>{copy.moreInfo}</span>
-              <strong>{copy.date}</strong>
-            </div>
-
-            <div className="monomachia-location">
-              <span aria-hidden="true">✦</span>
-              {copy.location}
-            </div>
-
+          <MonomachiaEventDetails copy={copy}>
             <div className="monomachia-actions">
               <a className="monomachia-register-link" href={registrationUrl}>
                 {copy.register}
@@ -99,10 +84,12 @@ const MonomachiaPage = () => {
                 target="_blank"
                 rel="noreferrer"
               >
-                {copy.instagram} <span aria-hidden="true">↗</span>
+                <FaInstagram aria-hidden="true" /> {copy.instagram}
               </a>
             </div>
-          </div>
+
+            <MonomachiaDocuments applicationBaseUrl={applicationBaseUrl} copy={copy} />
+          </MonomachiaEventDetails>
 
           <section
             className="monomachia-hero-partners"
@@ -115,32 +102,25 @@ const MonomachiaPage = () => {
             </div>
 
             <div className="monomachia-partner-grid">
-              {monomachiaPartners.map((partner) => (
-                <a
-                  className={`monomachia-partner-card${partner.wide ? ' monomachia-partner-card--wide' : ''}`}
-                  href={partner.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  key={partner.name}
-                  aria-label={`${partner.name} (${copy.newTab})`}
-                >
-                  <img src={partner.logo} alt={`${partner.name} logo`} />
-                  <span>{partner.name}</span>
-                </a>
-              ))}
+              {monomachiaSponsors.map((sponsor) => {
+                const Card = sponsor.href ? 'a' : 'div';
+                return (
+                  <Card
+                    className="monomachia-partner-card"
+                    href={sponsor.href}
+                    target={sponsor.href ? '_blank' : undefined}
+                    rel={sponsor.href ? 'noopener noreferrer' : undefined}
+                    key={sponsor.name}
+                    aria-label={sponsor.href ? `${sponsor.name} (${copy.newTab})` : undefined}
+                  >
+                    <img src={sponsor.logo} alt={`${sponsor.name} logo`} />
+                    <span aria-hidden="true">{sponsor.name}</span>
+                  </Card>
+                );
+              })}
             </div>
           </section>
 
-          <div className="monomachia-poster-wrap" id="anuncio">
-            <div className="monomachia-poster-shadow" aria-hidden="true" />
-            <figure className="monomachia-poster">
-              <img
-                src="/monomachia/monomarcas.jpg"
-                alt={copy.posterAlt}
-              />
-              <figcaption>Monomachia · MMXXVII</figcaption>
-            </figure>
-          </div>
         </section>
 
         <section className="monomachia-info" aria-labelledby="info-title">

@@ -2,6 +2,9 @@ import Carousel from 'react-bootstrap/Carousel';
 import Container from 'react-bootstrap/Container';
 import { Link } from 'react-router-dom';
 import { useTranslation } from './LanguageContext';
+import { MonomachiaEventDetails, MonomachiaIdentity, MonomachiaPoster } from './MonomachiaArtwork';
+import { monomachiaSponsors } from '../data/monomachiaSponsors';
+import '../pages/MonomachiaPage.css';
 import './Banner.css';
 
 const photos = [
@@ -17,61 +20,39 @@ const Banner = () => {
 
   return (
     <Container fluid className='text-center bg-black'>
-      <Carousel>
+      <Carousel className="landing-carousel">
         <Carousel.Item>
           <Link
             to="/monomachia"
-            className="banner-monomachia"
+            className="landing-banner-frame banner-monomachia"
             aria-label={`${copy.eventName} ${copy.organizer}. ${copy.dateLong}, ${copy.location}`}
           >
-            <div className="banner-monomachia-copy">
-              <div className="banner-monomachia-wordmark">
-                <img
-                  src={process.env.PUBLIC_URL + '/monomachia/logo.svg'}
-                  alt=""
-                />
-                <span>
-                  <strong>{copy.eventName}</strong>
-                  <small>{copy.organizer}</small>
-                </span>
+            <div className="monomachia-hero">
+              <MonomachiaIdentity copy={copy} prefix="monomachia-hero" decorative />
+              <MonomachiaPoster copy={copy} prefix="monomachia" decorative />
+              <MonomachiaEventDetails copy={copy} />
+              <div className="banner-sponsors" aria-hidden="true">
+                <span className="banner-sponsors-title">{copy.sponsors}</span>
+                <div className="banner-sponsors-grid">
+                  {monomachiaSponsors.map((sponsor) => (
+                    <div className="banner-sponsor-logo" key={sponsor.name}>
+                      <img src={sponsor.logo} alt="" />
+                    </div>
+                  ))}
+                </div>
               </div>
-
-              <p className="banner-monomachia-lead">{copy.eventType}</p>
-
-              <div
-                className="banner-monomachia-date"
-                aria-label={`${copy.moreInfo}, ${copy.dateLong}`}
-              >
-                <span>{copy.moreInfo}</span>
-                <strong>{copy.date}</strong>
-              </div>
-
-              <div className="banner-monomachia-location">
-                <span aria-hidden="true">✦</span>
-                {copy.location}
-              </div>
-            </div>
-
-            <div className="banner-monomachia-poster-wrap" aria-hidden="true">
-              <div className="banner-monomachia-poster-shadow" />
-              <figure className="banner-monomachia-poster">
-                <img
-                  src={process.env.PUBLIC_URL + '/monomachia/monomarcas.jpg'}
-                  alt=""
-                />
-                <figcaption>Monomachia · MMXXVII</figcaption>
-              </figure>
             </div>
           </Link>
         </Carousel.Item>
         {photos.map(photo => (
           <Carousel.Item key={photo}>
-            <img
-              src={process.env.PUBLIC_URL + `/banner/${photo}`}
-              width='85%'
-              className='d-inline-block'
-              alt={`Karl Bruder Hematology banner ${photo.replace('.jpg', '')}`}
-            />
+            <div className="landing-banner-frame">
+              <img
+                src={process.env.PUBLIC_URL + `/banner/${photo}`}
+                className="landing-banner-photo"
+                alt={`Karl Bruder Hematology banner ${photo.replace('.jpg', '')}`}
+              />
+            </div>
           </Carousel.Item>
         ))}
       </Carousel>

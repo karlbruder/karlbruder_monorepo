@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-28
+**Last updated**: 2026-12-29
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -352,6 +352,8 @@ An unknown, private, removed, or internal-tournament document returns 404.
 Making a document private stops new links at once. A link already issued stays
 valid until it expires. Landing builds the list from the first route and opens
 files from the second.
+Landing calls both routes cross-origin. The backend CORS list allows the
+landing names from [DEP-004](../../../specs/platform/deployment.md#shared-rules).
 
 These routes read only tournament documents and their archived files. They never
 reach registration documents, payment proofs, or parental consent forms.

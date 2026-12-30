@@ -30,14 +30,39 @@ def test_openapi_includes_health_metadata_and_domain_routes_with_bearer_security
     assert paths["/api/users/me"]["get"]["security"] == [{"HTTPBearer": []}]
 
 
-def test_existing_cors_origin_receives_credentialed_response_headers():
-    response = TestClient(karlbruder_app).get(
-        "/api/health", headers={"Origin": "http://localhost:3000"}
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "http://localhost:3000",
+        "https://karlbruder.com",
+        "https://prod.karlbruder.com",
+        "https://dev.karlbruder.com",
+    ],
+)
+def test_allowed_cors_origin_receives_credentialed_response_headers(origin):
+    response = TestClient(karlbruder_app).get("/api/health", headers={"Origin": origin})
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == origin
+    assert response.headers["access-control-allow-credentials"] == "true"
+
+
+def test_landing_origin_preflight_for_public_documents_succeeds():
+    response = TestClient(karlbruder_app).options(
+        "/api/tournament-documents",
+        headers={"Origin": "https://karlbruder.com", "Access-Control-Request-Method": "GET"},
     )
 
     assert response.status_code == 200
-    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
-    assert response.headers["access-control-allow-credentials"] == "true"
+    assert response.headers["access-control-allow-origin"] == "https://karlbruder.com"
+
+
+@pytest.mark.parametrize("origin", ["https://evil.example", "http://karlbruder.com"])
+def test_unlisted_origin_receives_no_cors_headers(origin):
+    response = TestClient(karlbruder_app).get("/api/health", headers={"Origin": origin})
+
+    assert response.status_code == 200
+    assert "access-control-allow-origin" not in response.headers
 
 
 @pytest.mark.parametrize("path", ["/docs", "/redoc", "/api/redoc", "/openapi.json", "/docs/oauth2-redirect"])
