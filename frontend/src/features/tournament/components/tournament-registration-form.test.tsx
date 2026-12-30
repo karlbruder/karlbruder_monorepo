@@ -215,6 +215,25 @@ describe('Athlete submits their own registration and sees the result', () => {
     expect(screen.getByLabelText('Sample rules declaration *')).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('clears corrected errors while retaining errors for invalid and untouched fields', async () => {
+    await setTestLanguage('en')
+    render(<TournamentRegistrationForm tournament={tournament} user={session.user} />)
+    fireEvent.submit(screen.getByRole('form', { name: 'Registration form' }))
+    const name = screen.getByLabelText('Full name *')
+    const phone = screen.getByLabelText('Phone number *')
+    fireEvent.change(name, { target: { value: '  ' } })
+    expect(name).toHaveAttribute('aria-invalid', 'true')
+    fireEvent.change(name, { target: { value: 'Fixture Athlete' } })
+    expect(name).toHaveAttribute('aria-invalid', 'false')
+    expect(phone).toHaveAttribute('aria-invalid', 'true')
+    const declaration = screen.getByLabelText('Sample rules declaration *')
+    fireEvent.click(declaration)
+    expect(declaration).toHaveAttribute('aria-invalid', 'false')
+    const year = screen.getByLabelText('Year you started HEMA')
+    fireEvent.change(year, { target: { value: '2020' } })
+    expect(screen.getByLabelText('HEMA practice duration')).toHaveAttribute('aria-invalid', 'false')
+  })
+
   it('shows English validation without sending or preaccepting declarations', async () => {
     await setTestLanguage('en')
     const request = vi.fn()

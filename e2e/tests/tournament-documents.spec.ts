@@ -167,6 +167,8 @@ test('document visibility controls guest downloads while accepted versions survi
     await expect(safety.getByLabel('Contato de emergência *')).toBeVisible()
     await capture(a, testInfo, '01c-registration-validation-expanded')
     const form = await fillForm(a, 'Owner A')
+    await expect(form.locator('[aria-invalid="true"]')).toHaveCount(0)
+    await expect(form.getByText('Revise os campos indicados antes de enviar.')).toHaveCount(0)
     const formValues = await form.evaluate(node => Array.from(new FormData(node as HTMLFormElement).entries()))
     const assertFormPreserved = async () => {
       expect(await form.evaluate(node => Array.from(new FormData(node as HTMLFormElement).entries()))).toEqual(formValues)
@@ -185,6 +187,9 @@ test('document visibility controls guest downloads while accepted versions survi
     await form.getByRole('button', { name: 'Enviar minha inscrição' }).click()
     const region = a.getByRole('region', { name: 'Sua inscrição' })
     await expect(region.getByText('Aguardando pagamento')).toBeVisible()
+    const editActionScreenshot = testInfo.outputPath('02a-registration-edit-action.png')
+    await region.screenshot({ path: editActionScreenshot })
+    await testInfo.attach('02a-registration-edit-action', { path: editActionScreenshot, contentType: 'image/png' })
     const numberA = await region.locator('strong').innerText()
     const before = await registration(a, id, numberA, 'document-owner-a')
     assertAcceptedDeclarations(before)

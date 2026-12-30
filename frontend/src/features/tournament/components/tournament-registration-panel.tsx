@@ -66,7 +66,7 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
         <div><dt>{t("status")}</dt><dd><RegistrationStatus status={registration.registration_status} /></dd></div>
       </dl>
       {registration.product_description && <p>{registration.product_description}</p>}
-      {!cancelled && <button type="button" onClick={() => setEditing(true)}>{t("editRegistrationDetails")}</button>}
+      {!cancelled && <button type="button" className="registration-edit-action" onClick={() => setEditing(true)}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>{t("editRegistrationDetails")}</button>}
       <RegistrationParentalConsent
         tournamentId={tournament.id}
         registrationNumber={registrationNumber}

@@ -780,3 +780,5 @@
   .registration-payment-actions button { width: 100%; }
   .registration-overview-heading { align-items: flex-start; flex-direction: column; }
 }
+
+.registration-card button.registration-edit-action { display: inline-flex; align-items: center; gap: .625rem; font-weight: 600; }

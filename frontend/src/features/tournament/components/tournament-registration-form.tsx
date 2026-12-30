@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { type TranslationKey } from "@/lib/i18n";
 import { useLanguage } from "@/hooks/use-language";
 import { useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ChangeEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createRegistration, RegistrationRequestError } from "@/features/tournament/api/registrations";
 import { getTournament } from "@/features/tournament/api/tournament-event";
@@ -90,6 +90,48 @@ export default function TournamentRegistrationForm({
     setRequestError("termsChangedReadUpdatedContentConfirm");
   };
 
+  const revalidateEditedFields = (event: ChangeEvent<HTMLFormElement>) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
+    const name = target.name;
+    if (!name) return;
+    const form = event.currentTarget;
+    const productId = Number(new FormData(form).get("tournament_product_id"));
+    const { errors: updated } = readRegistration(
+      form, user.email, tournament.starts_at, "", tournament.acceptance_tokens[language], language,
+      products.find(product => product.id === productId), tournament.is_internal === true,
+    );
+    const affected = new Set([name]);
+    if (name === "hema_started_year" || name === "hema_experience_description") {
+      affected.add("hema_started_year");
+      affected.add("hema_experience_description");
+    }
+    if (name === "birth_date") affected.add("parental_consent_form");
+    setErrors(previous => {
+      const next = { ...previous };
+      for (const field of affected) {
+        if (!(field in previous)) continue;
+        if (field === "parental_consent_form" && name === field && target instanceof HTMLInputElement && target.files?.length) continue;
+        if (updated[field]) next[field] = updated[field];
+        else delete next[field];
+      }
+      return next;
+    });
+    if (name === "parental_consent_form" && target instanceof HTMLInputElement && target.files?.[0]) {
+      const file = target.files[0];
+      void validateParentalConsentFormFile(file).then(error => {
+        if (target.files?.[0] !== file) return;
+        setErrors(previous => {
+          if (!(name in previous)) return previous;
+          const next = { ...previous };
+          if (error) next[name] = error;
+          else delete next[name];
+          return next;
+        });
+      });
+    }
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (requestPending.current) return;
@@ -174,7 +216,7 @@ export default function TournamentRegistrationForm({
   if (result) return <RegistrationSuccess result={result} tournament={tournament} />;
 
   return (
-    <form className="registration-form" aria-label={t("registrationForm")} onSubmit={submit} noValidate>
+    <form className="registration-form" aria-label={t("registrationForm")} onSubmit={submit} onChange={revalidateEditedFields} noValidate>
       <RegistrationProgress current={1} />
       {Object.keys(errors).length > 0 && <p className="registration-error-summary" role="alert">{t("highlightedFieldsNotice")}</p>}
       {requestError && <p className="registration-error-summary" role="alert">{t(requestError)}</p>}
