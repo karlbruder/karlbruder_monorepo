@@ -602,10 +602,9 @@
   display: grid;
   grid-area: partners;
   margin-top: calc(var(--hero-vertical-spacing) + 1.5rem);
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: center;
-  padding: 0.8rem 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1.25rem;
   color: var(--mono-white);
   background: var(--mono-ink);
   border: 1px solid rgba(225, 152, 97, 0.7);
@@ -631,50 +630,49 @@
 }
 
 .monomachia-partner-grid {
+  --sponsor-columns: 7;
+  --sponsor-gap: 0.55rem;
   position: relative;
   z-index: 1;
-  display: grid;
-  /* The page sets --sponsor-columns to half the sponsors, so desktop always shows two rows. */
-  grid-template-columns: repeat(var(--sponsor-columns, 4), minmax(0, 1fr));
-  gap: 0.55rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sponsor-gap);
 }
 
 .monomachia-partner-card {
   display: flex;
+  flex: 0 0 calc((100% - (var(--sponsor-columns) - 1) * var(--sponsor-gap)) / var(--sponsor-columns));
   flex-direction: column;
   gap: 0.3rem;
   align-items: center;
   justify-content: center;
-  min-height: 76px;
-  padding: 0.4rem;
+  min-width: 0;
+  min-height: 118px;
+  padding: 0.55rem;
   color: var(--mono-ink) !important;
   text-decoration: none;
-  background: var(--mono-cream);
+  background: var(--mono-clay);
   border: 1px solid var(--mono-clay);
   transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
-.monomachia-partner-card:hover,
-.monomachia-partner-card:focus-visible {
+a.monomachia-partner-card:hover,
+a.monomachia-partner-card:focus-visible {
   box-shadow: 0.25rem 0.25rem 0 var(--mono-clay);
   transform: translate(-0.1rem, -0.1rem);
 }
 
 .monomachia-partner-card img {
-  width: min(100%, 88px);
-  height: 46px;
+  width: 100%;
+  height: 76px;
   object-fit: contain;
-  mix-blend-mode: multiply;
-}
-
-.monomachia-partner-card--wide img {
-  width: min(100%, 105px);
 }
 
 .monomachia-partner-card span {
-  font-size: 0.46rem;
+  font-size: 0.58rem;
   font-weight: 900;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.04em;
   text-align: center;
   text-transform: uppercase;
 }
@@ -737,6 +735,10 @@
     display: flex;
     width: max-content;
     margin: 1.8rem 0 0;
+  }
+
+  .monomachia-partner-grid {
+    --sponsor-columns: 5;
   }
 
   .monomachia-info {
@@ -898,23 +900,19 @@
   }
 
   .monomachia-partner-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.35rem;
+    --sponsor-columns: 3;
+    --sponsor-gap: 0.35rem;
   }
 
   .monomachia-partner-card {
     min-width: 0;
-    min-height: 60px;
-    padding: 0.3rem;
+    min-height: 96px;
+    padding: 0.35rem;
   }
 
   .monomachia-partner-card img {
     width: 100%;
-    height: 48px;
-  }
-
-  .monomachia-partner-card span {
-    display: none;
+    height: 62px;
   }
 
   .monomachia-footer {
@@ -925,10 +923,6 @@
 }
 
 @media (max-width: 380px) {
-  .monomachia-partner-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .monomachia-header {
     width: calc(100% - 1rem);
   }
@@ -960,15 +954,15 @@
 
 @media (max-width: 340px) {
   .monomachia-partner-grid {
-    gap: 0.2rem;
+    --sponsor-gap: 0.2rem;
   }
 
   .monomachia-partner-card {
-    min-height: 52px;
+    min-height: 86px;
   }
 
   .monomachia-partner-card img {
-    height: 40px;
+    height: 54px;
   }
 }
 

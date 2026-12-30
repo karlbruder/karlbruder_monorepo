@@ -4,7 +4,7 @@ import MonomachiaDocuments from '../components/MonomachiaDocuments';
 import { MonomachiaEventDetails, MonomachiaIdentity, MonomachiaPoster } from '../components/MonomachiaArtwork';
 import { FaInstagram } from 'react-icons/fa';
 import { applicationBaseUrl as readApplicationBaseUrl } from '../config/applicationUrl';
-import { monomachiaPartners } from '../data/partners';
+import { monomachiaSponsors } from '../data/monomachiaSponsors';
 import './MonomachiaPage.css';
 
 const MonomachiaPage = () => {
@@ -104,23 +104,23 @@ const MonomachiaPage = () => {
               <h2 id="partners-title">{copy.sponsors}</h2>
             </div>
 
-            <div
-              className="monomachia-partner-grid"
-              style={{ '--sponsor-columns': Math.max(1, Math.ceil(monomachiaPartners.length / 2)) }}
-            >
-              {monomachiaPartners.map((partner) => (
-                <a
-                  className={`monomachia-partner-card${partner.wide ? ' monomachia-partner-card--wide' : ''}`}
-                  href={partner.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  key={partner.name}
-                  aria-label={`${partner.name} (${copy.newTab})`}
-                >
-                  <img src={partner.logo} alt={`${partner.name} logo`} />
-                  <span>{partner.name}</span>
-                </a>
-              ))}
+            <div className="monomachia-partner-grid">
+              {monomachiaSponsors.map((sponsor) => {
+                const Card = sponsor.href ? 'a' : 'div';
+                return (
+                  <Card
+                    className="monomachia-partner-card"
+                    href={sponsor.href}
+                    target={sponsor.href ? '_blank' : undefined}
+                    rel={sponsor.href ? 'noopener noreferrer' : undefined}
+                    key={sponsor.name}
+                    aria-label={sponsor.href ? `${sponsor.name} (${copy.newTab})` : undefined}
+                  >
+                    <img src={sponsor.logo} alt={`${sponsor.name} logo`} />
+                    <span aria-hidden="true">{sponsor.name}</span>
+                  </Card>
+                );
+              })}
             </div>
           </section>
 

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from './App';
-import { monomachiaPartners } from './data/partners';
+import { monomachiaSponsors } from './data/monomachiaSponsors';
 
 const originalApplicationUrl = process.env.REACT_APP_APPLICATION_URL;
 
@@ -44,9 +44,12 @@ test('shows the championship page and links registration to the app, with no for
   expect(screen.getByRole('link', { name: /golpe de estado/i }))
     .toHaveAttribute('href', 'https://www.instagram.com/_golpedeestado_');
   expect(screen.queryByRole('link', { name: /faits d'armes/i })).not.toBeInTheDocument();
-  // Half the sponsors per row keeps them in two desktop rows. Jest has no layout, so this checks the input.
-  expect(screen.getByRole('link', { name: /manzini swordmaker/i }).parentElement.style
-    .getPropertyValue('--sponsor-columns')).toBe(String(Math.ceil(monomachiaPartners.length / 2)));
+  expect(monomachiaSponsors).toHaveLength(13);
+  for (const sponsor of monomachiaSponsors) {
+    expect(screen.getByRole('img', { name: `${sponsor.name} logo` }))
+      .toHaveAttribute('src', sponsor.logo);
+  }
+  expect(screen.queryByRole('link', { name: /wukusi/i })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Inscreva-se no Monomachia' }))
     .toHaveAttribute('href', 'https://app.karlbruder.com/tournaments?lang=pt');
   expect(screen.getByText(/Social: R\$ 50 · Plena: R\$ 100 · Plus: R\$ 200/)).toBeInTheDocument();
@@ -73,6 +76,7 @@ test('shows both Faits D\'Armes and Golpe de Estado as homepage partners', () =>
   expect(screen.getByText('Inscrições até 30 de dezembro')).toBeInTheDocument();
 
   expect(screen.getByRole('link', { name: /faits d'armes/i })).toBeInTheDocument();
+  expect(screen.queryByRole('img', { name: /wukusi/i })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: /golpe de estado/i }))
     .toHaveAttribute('href', 'https://www.instagram.com/_golpedeestado_');
 });
