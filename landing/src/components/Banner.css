@@ -37,9 +37,9 @@
 }
 
 .banner-monomachia .monomachia-hero {
-  grid-template-areas: "identity poster" "copy poster";
+  grid-template-areas: "identity poster" "copy poster" "sponsors poster";
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.64fr);
-  grid-template-rows: max-content 1fr;
+  grid-template-rows: max-content max-content 1fr;
   gap: 2cqw 4cqw;
   width: 100%;
   height: 100%;
@@ -123,6 +123,50 @@
   inset: 1.5cqw -1cqw -1cqw 1.2cqw;
 }
 
+.banner-sponsors {
+  position: relative;
+  z-index: 2;
+  grid-area: sponsors;
+  min-width: 0;
+  max-width: 34rem;
+  padding: clamp(0.35rem, 1cqw, 0.7rem);
+  background: var(--mono-ink);
+  border: 1px solid var(--mono-clay);
+}
+
+.banner-sponsors-title {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--mono-white);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(0.7rem, 1.3cqw, 1rem);
+  font-weight: 700;
+}
+
+.banner-sponsors-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(0.12rem, 0.35cqw, 0.3rem);
+}
+
+.banner-sponsor-logo {
+  display: flex;
+  flex: 0 0 calc((100% - 6 * clamp(0.12rem, 0.35cqw, 0.3rem)) / 7);
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: clamp(1.1rem, 3.1cqw, 2.8rem);
+  padding: 0.1rem;
+  background: var(--mono-clay);
+}
+
+.banner-sponsor-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 @media (max-width: 600px) {
   .landing-carousel .landing-banner-frame {
     width: 92%;
@@ -130,10 +174,40 @@
   }
 
   .banner-monomachia .monomachia-hero {
-    padding: 6cqw 5cqw;
+    grid-template-areas: "identity poster" "copy poster" "sponsors sponsors";
+    grid-template-rows: max-content max-content 1fr;
+    gap: 1cqw 4cqw;
+    padding: 5cqw 5cqw 18cqw;
+  }
+
+  .banner-sponsors {
+    align-self: end;
+    width: 100%;
+    max-width: none;
+  }
+
+  .banner-sponsors-title {
+    font-size: 0.7rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .banner-sponsor-logo {
+    height: 6cqw;
   }
 
   .banner-monomachia .monomachia-poster-wrap {
     width: min(100%, 36cqw);
+  }
+}
+
+@media (max-width: 420px) {
+  .landing-carousel .landing-banner-frame {
+    aspect-ratio: 1 / 1.1;
+  }
+}
+
+@media (max-width: 360px) {
+  .landing-carousel .landing-banner-frame {
+    aspect-ratio: 1 / 1.25;
   }
 }

@@ -3,6 +3,7 @@ import Container from 'react-bootstrap/Container';
 import { Link } from 'react-router-dom';
 import { useTranslation } from './LanguageContext';
 import { MonomachiaEventDetails, MonomachiaIdentity, MonomachiaPoster } from './MonomachiaArtwork';
+import { monomachiaSponsors } from '../data/monomachiaSponsors';
 import '../pages/MonomachiaPage.css';
 import './Banner.css';
 
@@ -30,6 +31,16 @@ const Banner = () => {
               <MonomachiaIdentity copy={copy} prefix="monomachia-hero" decorative />
               <MonomachiaPoster copy={copy} prefix="monomachia" decorative />
               <MonomachiaEventDetails copy={copy} />
+              <div className="banner-sponsors" aria-hidden="true">
+                <span className="banner-sponsors-title">{copy.sponsors}</span>
+                <div className="banner-sponsors-grid">
+                  {monomachiaSponsors.map((sponsor) => (
+                    <div className="banner-sponsor-logo" key={sponsor.name}>
+                      <img src={sponsor.logo} alt="" />
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </Link>
         </Carousel.Item>

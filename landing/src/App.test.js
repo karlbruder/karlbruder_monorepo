@@ -79,6 +79,9 @@ test('shows both Faits D\'Armes and Golpe de Estado as homepage partners', () =>
 
   expect(screen.getByText('Inscrições até 30 de dezembro')).toBeInTheDocument();
 
+  const banner = screen.getByRole('link', { name: /monomachia karlbrüder.*são carlos/i });
+  expect(banner.querySelectorAll('.banner-sponsor-logo img')).toHaveLength(13);
+  expect(banner.querySelector('a')).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: /faits d'armes/i })).toBeInTheDocument();
   expect(screen.queryByRole('img', { name: /wukusi/i })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: /golpe de estado/i }))
