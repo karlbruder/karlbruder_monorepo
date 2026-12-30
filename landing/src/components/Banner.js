@@ -2,6 +2,7 @@ import Carousel from 'react-bootstrap/Carousel';
 import Container from 'react-bootstrap/Container';
 import { Link } from 'react-router-dom';
 import { useTranslation } from './LanguageContext';
+import { MonomachiaIdentity, MonomachiaPoster } from './MonomachiaArtwork';
 import './Banner.css';
 
 const photos = [
@@ -24,25 +25,16 @@ const Banner = () => {
             className="banner-monomachia"
             aria-label={`${copy.eventName} ${copy.organizer}. ${copy.dateLong}, ${copy.location}`}
           >
+            <MonomachiaIdentity copy={copy} prefix="banner-monomachia" decorative />
+            <MonomachiaPoster copy={copy} prefix="banner-monomachia" decorative />
             <div className="banner-monomachia-copy">
-              <div className="banner-monomachia-wordmark">
-                <img
-                  src={process.env.PUBLIC_URL + '/monomachia/logo.svg'}
-                  alt=""
-                />
-                <span>
-                  <strong>{copy.eventName}</strong>
-                  <small>{copy.organizer}</small>
-                </span>
-              </div>
-
               <p className="banner-monomachia-lead">{copy.eventType}</p>
 
               <div
                 className="banner-monomachia-date"
-                aria-label={`${copy.moreInfo}, ${copy.dateLong}`}
+                aria-label={`${copy.registrationDeadline}, ${copy.dateLong}`}
               >
-                <span>{copy.moreInfo}</span>
+                <span>{copy.registrationDeadline}</span>
                 <strong>{copy.date}</strong>
               </div>
 
@@ -52,16 +44,6 @@ const Banner = () => {
               </div>
             </div>
 
-            <div className="banner-monomachia-poster-wrap" aria-hidden="true">
-              <div className="banner-monomachia-poster-shadow" />
-              <figure className="banner-monomachia-poster">
-                <img
-                  src={process.env.PUBLIC_URL + '/monomachia/monomarcas.jpg'}
-                  alt=""
-                />
-                <figcaption>Monomachia · MMXXVII</figcaption>
-              </figure>
-            </div>
           </Link>
         </Carousel.Item>
         {photos.map(photo => (

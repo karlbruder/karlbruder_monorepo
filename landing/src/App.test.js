@@ -70,7 +70,7 @@ test('shows both Faits D\'Armes and Golpe de Estado as homepage partners', () =>
   window.history.pushState({}, '', '/');
   render(<App />);
 
-  expect(screen.getAllByText('Em breve').length).toBeGreaterThan(0);
+  expect(screen.getByText('Inscrições até 30 de dezembro')).toBeInTheDocument();
 
   expect(screen.getByRole('link', { name: /faits d'armes/i })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /golpe de estado/i }))

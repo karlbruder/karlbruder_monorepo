@@ -351,11 +351,29 @@
   margin-top: 2rem;
 }
 
+.monomachia-documents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.35rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.monomachia-documents-prompt {
+  display: inline-flex;
+  flex: none;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 .monomachia-documents ul {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin: 1rem 0 0;
+  align-items: center;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -382,7 +400,7 @@
   background: transparent;
   border: 0;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 1rem;
   font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 0.25rem;
@@ -419,8 +437,11 @@
 }
 
 .monomachia-text-link {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
   padding: 0.35rem 0;
-  font-size: 0.8rem;
+  font-size: 1rem;
   font-weight: 800;
   text-underline-offset: 0.35rem;
 }
@@ -812,6 +833,10 @@
     justify-content: center;
     margin-right: auto;
     margin-left: auto;
+  }
+
+  .monomachia-documents {
+    justify-content: center;
   }
 
   .monomachia-documents ul {

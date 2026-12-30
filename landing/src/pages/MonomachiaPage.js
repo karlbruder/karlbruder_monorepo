@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { useTranslation } from '../components/LanguageContext';
 import MonomachiaDocuments from '../components/MonomachiaDocuments';
+import { MonomachiaIdentity, MonomachiaPoster } from '../components/MonomachiaArtwork';
+import { FaInstagram } from 'react-icons/fa';
 import { applicationBaseUrl as readApplicationBaseUrl } from '../config/applicationUrl';
 import { monomachiaPartners } from '../data/partners';
 import './MonomachiaPage.css';
@@ -71,25 +73,8 @@ const MonomachiaPage = () => {
 
       <main id="conteudo">
         <section className="monomachia-hero" id="evento">
-          <div className="monomachia-hero-identity">
-            <img
-              className="monomachia-hero-logo"
-              src="/monomachia/logo.svg"
-              alt="Monomachia Karlbrüder"
-            />
-            <div className="monomachia-hero-title">
-              <h1>{copy.eventName}</h1>
-              <p className="monomachia-hero-brand">{copy.organizer}</p>
-            </div>
-          </div>
-
-          <div className="monomachia-poster-wrap" id="anuncio">
-            <div className="monomachia-poster-shadow" aria-hidden="true" />
-            <figure className="monomachia-poster">
-              <img src="/monomachia/monomarcas.jpg" alt={copy.posterAlt} />
-              <figcaption>Monomachia · MMXXVII</figcaption>
-            </figure>
-          </div>
+          <MonomachiaIdentity copy={copy} prefix="monomachia-hero" heading="h1" />
+          <MonomachiaPoster copy={copy} prefix="monomachia" />
 
           <div className="monomachia-hero-copy">
             <p className="monomachia-lead">{copy.eventType}</p>
@@ -114,7 +99,7 @@ const MonomachiaPage = () => {
                 target="_blank"
                 rel="noreferrer"
               >
-                {copy.instagram} <span aria-hidden="true">↗</span>
+                <FaInstagram aria-hidden="true" /> {copy.instagram}
               </a>
             </div>
 

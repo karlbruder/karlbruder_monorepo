@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FiArrowRight, FiFileText } from 'react-icons/fi';
 import {
   fetchDocumentDownloadUrl,
   fetchPublicDocuments,
@@ -51,6 +52,9 @@ const MonomachiaDocuments = ({ applicationBaseUrl, copy }) => {
 
   return (
     <nav className="monomachia-documents" aria-label={copy.documentsLabel}>
+      <span className="monomachia-documents-prompt">
+        {copy.documentsPrompt} <FiArrowRight aria-hidden="true" />
+      </span>
       <ul>
         {availableKeys.map((key) => {
           const name = copy[`${key}Document`];
@@ -63,7 +67,7 @@ const MonomachiaDocuments = ({ applicationBaseUrl, copy }) => {
                 onClick={() => openDocument(key, document)}
                 aria-label={`${name} (${copy.newTab})`}
               >
-                {name} <span aria-hidden="true">↗</span>
+                <FiFileText aria-hidden="true" /> {name}
               </button>
               {openFailures[key] === 'retry' && (
                 <small className="monomachia-document-error" role="alert">
