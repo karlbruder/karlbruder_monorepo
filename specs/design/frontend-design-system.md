@@ -5,7 +5,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Accepted direction. Component catalog implementation pending |
+| Status | Accepted direction. Component catalog implementation partial |
 | Scope | The React application in `frontend/` |
 | Source | Product-owner approval on 1 January 2027 |
 | Rule prefix | `KBDS` |

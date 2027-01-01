@@ -75,7 +75,7 @@ decorators, but cannot become dependencies of production code. Dependency and
 staff boundaries remain enforced. Storybook does not authorize a component kit,
 a styling framework, landing migration or production deployment changes.
 
-This direction is accepted. Catalog implementation and migration remain pending.
+This direction is accepted. Catalog implementation and migration are partial. See the [implementation guide](../../docs/frontend-design-system-guide.md) for coverage.
 
 ## References
 

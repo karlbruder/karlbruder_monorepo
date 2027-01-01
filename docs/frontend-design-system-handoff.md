@@ -6,9 +6,10 @@
 ## Current state
 
 The `feature/frontend-design-system` branch contains the documentation preparation.
-Storybook, stories, new components and migration are not implemented by that
-preparation. Docker stacks and package files were not changed. This handoff is
-an implementation brief, not an issue plan or evidence of completion.
+The preparation preceded implementation. Storybook and a first sign-in migration
+are now present. See the [implementation guide](frontend-design-system-guide.md)
+for actual coverage and verification. This handoff remains the full implementation
+brief, not evidence of completion.
 
 The [catalog specification](../specs/design/frontend-design-system.md) owns KBDS
 requirements. [KBWD](../specs/design/web-design-foundations.md) and

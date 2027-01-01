@@ -19,8 +19,8 @@ Use the [README](README.md) for setup and check commands as needed. Account crea
 
 Follow [the catalog contract](../specs/design/frontend-design-system.md) (`KBDS`).
 The accepted direction is Storybook inside `frontend/`, with production components
-and colocated `*.stories.tsx`. Initial implementation is pending. Do not claim a
-catalog check was performed until the catalog and relevant examples exist.
+and colocated `*.stories.tsx`. Initial implementation is partial. Consult the
+[implementation guide](../docs/frontend-design-system-guide.md) for coverage and verification status.
 
 - For UI work, find and inspect existing component examples when available before creating a replacement. Reuse supported components and update their stories and usage guidance when their contract changes.
 - Stories import real components and shared styles through the existing source setup. Do not copy markup or maintain catalog-only appearance fixes. Preserve feature and staff ownership. Production source must not import stories, Storybook configuration or test helpers.

@@ -173,10 +173,10 @@ places Storybook configuration in `frontend/.storybook/` and stories beside
 production components. The application and catalog must use the same components,
 styles, tokens and licensed fonts. There is no separate root catalog project.
 
-**Implementation pending:** Storybook dependencies, commands, stories and consumer
-migration have not been added. Use the [implementation handoff](../docs/frontend-design-system-handoff.md)
-for the initial scope. This guide must gain verified start, build and focused-check
-commands when that work is delivered. No catalog check is currently available.
+The catalog is partially implemented. Run `npm run storybook` to start it or
+`npm run build-storybook` to build it. The [implementation guide](../docs/frontend-design-system-guide.md)
+links examples, records migration coverage and lists outstanding verification.
+The [handoff](../docs/frontend-design-system-handoff.md) retains the full scope.
 
 For UI work, read the relevant design rules, inspect component examples when
 available, and check affected application screens at desktop and phone widths.
@@ -186,9 +186,8 @@ See [frontend instructions](AGENTS.md#design-system-and-component-catalog).
 ### Current implementation notes
 
 The frontend currently defines tokens and local fonts in `src/app/global.css`.
-The entry point also imports `src/app/app.css`. Catalog setup must account for
-both shared styles and component-specific dependencies without relying on route
-import order. See [the source map](#source-map) for ownership.
+The entry point also imports `src/app/app.css`. Catalog examples import the global stylesheet and component-specific styles.
+Remaining route-owned style dependencies still need review. See [the source map](#source-map) for ownership.
 
 The application offers Light, Dark and System appearance and Portuguese and
 English language. System follows device appearance. Preferences currently use
