@@ -6,7 +6,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 APP = BACKEND / "app"
 TESTS = BACKEND / "tests"
 
-DOMAINS = ("api", "auth", "karlmart", "messaging", "tournaments")
+DOMAINS = ("api", "athletes", "auth", "karlmart", "messaging", "tournaments")
 INTEGRATION_PACKAGES = ("auth/supabase",)
 # Entry points that sit at a domain root without being one of the layout modules.
 ROOT_EXCEPTIONS = {"api/exception_handlers.py", "auth/dependencies.py"}
