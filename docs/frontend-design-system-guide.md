@@ -28,13 +28,15 @@ presentation. It has not been approved as a visual baseline for all forms.
 | [Toast](http://localhost:6006/?path=/story/components-toast--success) | Existing [Toast](../frontend/src/components/toast.tsx) is used by application features. | Verify keyboard dismissal and announcement in a browser. |
 | [Workspace navigation](http://localhost:6006/?path=/story/components-workspace-navigation--tournament) | Existing [WorkspaceNavigationLinks](../frontend/src/components/workspace-navigation.tsx) is used by the header and drawer. | Check drawer interactions and representative responsive layouts. |
 | [Registration product options](http://localhost:6006/?path=/story/tournament-registration-product-options--available) | Existing [RegistrationProductOptions](../frontend/src/features/tournament/components/registration-product-options.tsx) uses real radio controls and its own production stylesheet. | Review selection, loading, error and empty states in the tournament screen. |
+| [Tag choices](http://localhost:6006/?path=/story/tournament-tag-choices--available) | Existing [TagChoices](../frontend/src/features/tournament/components/tag-choices.tsx) provides a labeled checkbox group. | Check the surrounding registration workflow and disabled state on the application screen. |
 | [Registration status](http://localhost:6006/?path=/story/tournament-registration-status--awaiting-payment) | Existing [RegistrationStatus](../frontend/src/features/tournament/components/registration-status.tsx) renders localized domain states. | Verify all states in the application and distinguish status from payment confirmation. |
+| [Staff registration summary](http://localhost:6006/?path=/story/tournament-staff-registration-summary--summary) | Existing [StaffRegistrationSummary](../frontend/src/features/tournament/staff/components/staff-registration-summary.tsx) renders a synthetic data table. | The story imports the existing staff stylesheet. Move shared table styles to an independent owner before broader reuse. |
 | [Foundations](http://localhost:6006/?path=/story/foundations-tokens-and-typography--default) | Renders values and fonts from [global.css](../frontend/src/app/global.css). | Review color contrast and add representative theme and large-text checks. |
 
 The original field and notice styles were removed after their account consumers
 migrated. The account submit class remains for recovery links. The recovery screen
-uses the shared field, action and success feedback. The catalog does not yet cover
-tables, surfaces or all navigation and feature-owned controls. Existing
+uses the shared field, action and success feedback. The catalog does not yet cover all table variants, surfaces, navigation and
+feature-owned controls. Existing
 toast and page header stories cover components that were already adopted.
 
 ### Remaining recurring consumers
@@ -68,7 +70,7 @@ and desktop widths. Do not treat an existing screenshot as design approval.
 From `frontend/`, run `npx playwright install chromium` once, then run
 `npm run test-storybook`. The runner starts a separate local Storybook on port
 6007, blocks requests outside localhost and uses synthetic data. It checks keyboard
-input, dialog focus and dismissal, radio selection, and WCAG-tagged axe rules. These component
+input, dialog focus and dismissal, radio and checkbox selection, table scrolling, and WCAG-tagged axe rules. These component
 checks do not replace page-level accessibility or screen review.
 
 The two checked-in screenshots were reviewed on macOS with the Playwright Chromium
@@ -90,7 +92,7 @@ because a command generated it.
 
 The catalog build, normal application build and lint passed. Desktop and 390px
 sign-in and recovery were inspected before and after extraction. The catalog account pattern
-was inspected in Portuguese and in English with dark appearance. The catalog runner checks four component interactions and WCAG-tagged axe rules.
+was inspected in Portuguese and in English with dark appearance. The catalog runner checks six component interactions and WCAG-tagged axe rules.
 Two representative macOS baselines were reviewed. Other states and page-level
 accessibility remain outstanding.
 The isolated Compose suite ran after earlier package download timeouts. At the

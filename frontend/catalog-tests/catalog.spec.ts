@@ -61,3 +61,26 @@ test('registration options allow keyboard selection and keep unavailable choices
   await expect(page.getByRole('radio', { name: /sem preço disponível/ })).toBeDisabled()
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
 })
+
+test('tag choices toggle with the keyboard and describe their eligibility', async ({ page }) => {
+  await page.goto('/iframe.html?id=tournament-tag-choices--available&viewMode=story')
+  const choice = page.getByRole('checkbox', { name: /Iniciante/ })
+  await choice.focus()
+  await page.keyboard.press('Space')
+  await expect(choice).toBeChecked()
+  await expect(page.getByText('Para atletas em sua primeira temporada.')).toBeVisible()
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+})
+
+test('staff summary table can receive keyboard focus and scroll on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/iframe.html?id=tournament-staff-registration-summary--summary&viewMode=story')
+  const region = page.getByRole('region', { name: 'Resumo por produto' })
+  await expect(region).toBeVisible()
+  await region.focus()
+  await expect(region).toBeFocused()
+  const before = await region.evaluate(element => element.scrollLeft)
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => region.evaluate(element => element.scrollLeft)).toBeGreaterThan(before)
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+})
