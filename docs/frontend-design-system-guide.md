@@ -19,19 +19,20 @@ presentation. It has not been approved as a visual baseline for all forms.
 
 | Example | Production source and adoption | Remaining work |
 | --- | --- | --- |
-| [Text field](http://localhost:6006/?path=/story/components-text-field--default) | [TextField](../frontend/src/components/text-field.tsx) is used by sign-in. It retains the account input styling. | Sign-up, recovery, verification and password update still use `account-auth-field`. Select, textarea, checkbox, radio and other feature fields are not consolidated. |
-| [Primary button](http://localhost:6006/?path=/story/components-primary-button--default) | [PrimaryButton](../frontend/src/components/primary-button.tsx) is used by sign-in. | Other account actions still use `account-auth-submit`. Google and link actions have distinct semantics and remain separate. Other button variants need inventory and review. |
+| [Text field](http://localhost:6006/?path=/story/components-text-field--default) | [TextField](../frontend/src/components/text-field.tsx) is used by sign-in, sign-up, recovery, verification and password update. It retains the account input styling. | Select, textarea, checkbox, radio and other feature fields are not consolidated. |
+| [Primary button](http://localhost:6006/?path=/story/components-primary-button--default) | [PrimaryButton](../frontend/src/components/primary-button.tsx) is used by sign-in, sign-up, recovery, verification and password update. | Recovery links, Google and link actions have distinct semantics and remain separate. Other button variants need inventory and review. |
 | [Account fields](http://localhost:6006/?path=/story/patterns-account-fields--default) | A synthetic composition of the same components. It uses real translations and makes no submission request. | Add invalid, pending and translated responsive interaction checks. |
+| [Status notice](http://localhost:6006/?path=/story/components-status-notice--success) | [StatusNotice](../frontend/src/components/status-notice.tsx) renders recovery and verification success, expired session and service errors. | Other features retain their own notices and need review before migration. |
 | [Page header](http://localhost:6006/?path=/story/components-page-header--root) | Existing [PageHeader](../frontend/src/components/page-header.tsx) is used across application routes. | Verify all states and responsive breadcrumb behavior. |
 | [Edit dialog](http://localhost:6006/?path=/story/components-edit-dialog--default) | Existing [EditDialog](../frontend/src/components/edit-dialog.tsx) supplies modal focus behavior. | Escape dismissal and focus restoration were checked manually. Verify busy behavior and automate the check. |
 | [Toast](http://localhost:6006/?path=/story/components-toast--success) | Existing [Toast](../frontend/src/components/toast.tsx) is used by application features. | Verify keyboard dismissal and announcement in a browser. |
 | [Foundations](http://localhost:6006/?path=/story/foundations-tokens-and-typography--default) | Renders values and fonts from [global.css](../frontend/src/app/global.css). | Review color contrast and add representative theme and large-text checks. |
 
-The old account styles remain because the consumers listed above still need them.
-The catalog does not yet cover navigation, tables, surfaces, alerts,
-status badges or feature-owned controls. No data or feedback screen has been
-migrated as part of this first extraction. The existing toast and page header stories
-are catalog coverage of already adopted components, not new screen migrations.
+The original field and notice styles were removed after their account consumers
+migrated. The account submit class remains for recovery links. The recovery screen
+uses the shared field, action and success feedback. The catalog does not yet cover
+navigation, tables, surfaces, status badges or feature-owned controls. Existing
+toast and page header stories cover components that were already adopted.
 
 ## Change and review a component
 
@@ -50,9 +51,10 @@ accessibility and browser interaction checks have not yet been established.
 ## Verification status
 
 The catalog build, normal application build and lint passed. Desktop and 390px
-sign-in were inspected before and after extraction. The catalog account pattern
+sign-in and recovery were inspected before and after extraction. The catalog account pattern
 was inspected in Portuguese and in English with dark appearance. Automated
 accessibility, browser interactions and reviewed visual baselines remain outstanding.
-The isolated Compose test image build timed out downloading an npm package.
-The Make target ran its cleanup. A retry also timed out on a different package. The Node 20 image also
-reported engine warnings for existing Supabase and i18n dependencies. A catalog build alone does not satisfy KBDS acceptance.
+The isolated Compose suite ran after earlier package download timeouts. It passed
+644 tests and had one timeout in the unrelated product catalog test. The Make
+target ran cleanup. Node 20 reported engine warnings for existing Supabase and
+i18n dependencies. A catalog build alone does not satisfy KBDS acceptance.

@@ -104,25 +104,6 @@
   margin: 0 0 30px;
 }
 
-.account-auth-field {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-bottom: 17px;
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.account-auth-field input {
-  border: 1px solid var(--control-line);
-
-  background: var(--surface);
-  color: var(--ink);
-  padding: 12px;
-  min-height: 44px;
-  width: 100%;
-}
-
 .account-auth-divider {
   border: 0;
   border-top: 1px solid var(--line);
@@ -144,40 +125,6 @@
   height: 1px;
   background: var(--line);
   flex: 1;
-}
-
-.account-auth-notice {
-
-  border: 1px solid;
-  border-left-width: 3px;
-  margin-bottom: 18px;
-  padding: 15px 17px;
-  font-size: var(--text-sm);
-}
-
-.account-auth-notice.info {
-  background: var(--blue-tint);
-  color: var(--blue);
-  border-color: var(--blue-line);
-  border-left-color: var(--blue-edge);
-}
-
-.account-auth-notice.success {
-  background: var(--green-tint);
-  color: var(--green);
-  border-color: var(--green-line);
-  border-left-color: var(--green-edge);
-}
-
-.account-auth-notice.error {
-  background: var(--error-tint);
-  color: var(--danger);
-  border-color: var(--danger-line);
-  border-left-color: var(--danger-edge);
-}
-
-.account-auth-notice p:last-child {
-  margin-bottom: 0;
 }
 
 .account-auth-text-button {

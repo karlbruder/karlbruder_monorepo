@@ -1,19 +1,20 @@
+import { StatusNotice } from "@/components/status-notice";
 import { useTranslation } from "react-i18next";
 
 export function AuthStatusNotice({ kind }: { kind: "expired" | "unavailable" }) {
   const { t } = useTranslation("common");
   if (kind === "expired") {
     return (
-      <div className="account-auth-notice info" role="status">
+      <StatusNotice variant="info">
         <strong>{t("sessionExpired")}</strong>
         <p className="account-auth-muted">{t("signInToContinueWithTournament")}</p>
-      </div>
+      </StatusNotice>
     );
   }
   return (
-    <div className="account-auth-notice error" role="alert">
+    <StatusNotice variant="error">
       <strong>{t("serviceTemporarilyUnavailable")}</strong>
       <p className="account-auth-muted">{t("unableToReachSignInService")}</p>
-    </div>
+    </StatusNotice>
   );
 }
