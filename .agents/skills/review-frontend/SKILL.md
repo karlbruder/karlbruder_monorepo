@@ -3,7 +3,7 @@ name: review-frontend
 description: Review frontend/ changes for compliance with applicable AGENTS.md instructions. Use for a focused, read-only frontend instruction review, not issue or general code review.
 ---
 
-# Review FRONTEND instructions
+# Review frontend changes against AGENTS.md
 
 Review only changes under `frontend/` against applicable repository instructions.
 Do not review issue acceptance, task intent, general code quality, or unrelated
@@ -14,25 +14,32 @@ in chat.
 
 ## Establish the boundary
 
-Accept an explicit comparison or paths when supplied. Resolve and record refs
+Intersect any supplied paths with `frontend/`. Honor an explicit comparison,
+including a staged-only or unstaged-only request. Resolve and record refs
 and SHAs. For a branch comparison, inspect the merge-base-to-source diff, using
 that exact source revision for code evidence. Do not mix in the working tree.
 If no comparison is supplied, review the current working tree against HEAD,
 including staged and unstaged changes and untracked, non-ignored files under
-`frontend/`. Account for staged changes that differ from the final working tree.
+`frontend/`. Inspect `git diff --cached` and `git diff` separately so changes
+that cancel out remain visible. Use `git ls-files --others --exclude-standard`
+for untracked files. Scope these commands to the selected paths. Label findings
+that apply only to the index and avoid reporting the same violation twice.
 Report the selected boundary and any excluded or unreadable changes. If the
 selected scope has no changes, say so and stop. Do not fetch or guess missing
 refs.
 
 Read root `AGENTS.md`, `frontend/AGENTS.md`, and every descendant `AGENTS.md`
 applicable to changed files. Follow parent and child instructions together and
-respect their stated scope, exceptions and confirmed user overrides. Identify
-conflicts rather than inventing a resolution. Apply the instructions currently
+respect their stated scope, exceptions and confirmed user overrides. For an
+unresolved parent-child conflict, pause only the affected checks, cite both
+files and lines, recommend the scoped child rule and ask which to follow.
+Continue independent checks. Apply the instructions currently
 in force and report their revision or working-tree state. If a comparison uses
 another revision, distinguish its source files from current instructions.
 Read only relevant linked guidance when an instruction requires it or when it is
-needed to establish whether that instruction applies. Do not load an issue,
-plan, or unrelated task context.
+needed to establish whether that instruction applies. Use linked material as
+evidence only. Every finding must follow from an applicable AGENTS.md rule.
+Do not load an issue, plan, or unrelated task context.
 
 ## Review and report
 
