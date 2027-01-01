@@ -1,3 +1,4 @@
+import { ReviewTableRegion } from "@/features/tournament/staff/components/review-table-region";
 import { useTranslation } from "react-i18next";
 import { useId, useState, type ReactNode } from "react";
 import { useLanguage } from "@/hooks/use-language";
@@ -91,7 +92,7 @@ export function StaffAthleteTable({ registrations, renderRegistrationAction }: {
       <p>{registrations.length === 0 ? t("noRegistrationsFound") : t("noAthletesMatchSearch")}</p>
       {filtered && <button type="button" onClick={clearFilters}>{t("showAllRegistrations")}</button>}
     </div> : <>
-      <div className="review-table-scroll" role="region" aria-label={t("athleteTable")} aria-describedby="athlete-table-scroll-hint" tabIndex={0}>
+      <ReviewTableRegion label={t("athleteTable")} describedBy={`${id}-scroll-hint`}>
         <table className="review-table athlete-table">
           <thead><tr>
             {header("name", tCommon("athlete"))}
@@ -113,8 +114,8 @@ export function StaffAthleteTable({ registrations, renderRegistrationAction }: {
             <td>{renderRegistrationAction(item.registration_number)}</td>
           </tr>)}</tbody>
         </table>
-      </div>
-      <p className="athlete-table-scroll-hint muted" id="athlete-table-scroll-hint">{t("scrollAthleteTable")}</p>
+      </ReviewTableRegion>
+      <p className="athlete-table-scroll-hint muted" id={`${id}-scroll-hint`}>{t("scrollAthleteTable")}</p>
     </>}
   </section>;
 }

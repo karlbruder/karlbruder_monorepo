@@ -32,10 +32,14 @@ presentation. It has not been approved as a visual baseline for all forms.
 | [Workspace navigation](http://localhost:6006/?path=/story/components-workspace-navigation--tournament) | Existing [WorkspaceNavigationLinks](../frontend/src/components/workspace-navigation.tsx) is used by the header and drawer. | Check drawer interactions and representative responsive layouts. |
 | [Registration eligibility note](http://localhost:6006/?path=/story/tournament-registration-eligibility-note--default) | [RegistrationEligibilityNote](../frontend/src/features/tournament/components/registration-eligibility-note.tsx) renders the registration form textarea and its associated explanation. | Other feature textareas remain independent. |
 | [Registration select](http://localhost:6006/?path=/story/tournament-registration-select--default) | [RegistrationSelect](../frontend/src/features/tournament/components/registration-select.tsx) is used for document type and handedness in registration and detail correction. It links validation feedback to the control. | Other feature selects remain outside this contract. |
-| [Review table region](http://localhost:6006/?path=/story/tournament-staff-review-table-region--default) | [ReviewTableRegion](../frontend/src/features/tournament/staff/components/review-table-region.tsx) is used by the payment review queue and staff registration summary. | Athlete table, waitlist, upgrade queue and refund queue still use the same CSS directly and need migration. |
+| [Review table region](http://localhost:6006/?path=/story/tournament-staff-review-table-region--default) | [ReviewTableRegion](../frontend/src/features/tournament/staff/components/review-table-region.tsx) is used by the payment review queue, registration summary, athlete table, waitlist, upgrade queue and refund queue. | Review other table families before treating this staff presentation as universal. |
 | [Registration product options](http://localhost:6006/?path=/story/tournament-registration-product-options--available) | Existing [RegistrationProductOptions](../frontend/src/features/tournament/components/registration-product-options.tsx) uses real radio controls and its own production stylesheet. | Review selection, loading, error and empty states in the tournament screen. |
 | [Tag choices](http://localhost:6006/?path=/story/tournament-tag-choices--available) | Existing [TagChoices](../frontend/src/features/tournament/components/tag-choices.tsx) provides a labeled checkbox group. | Check the surrounding registration workflow and disabled state on the application screen. |
 | [Registration status](http://localhost:6006/?path=/story/tournament-registration-status--awaiting-payment) | Existing [RegistrationStatus](../frontend/src/features/tournament/components/registration-status.tsx) renders localized domain states. | Verify all states in the application and distinguish status from payment confirmation. |
+| [Athlete table](http://localhost:6006/?path=/story/tournament-staff-athlete-table--with-registration) | The staff athlete table uses the shared region and table styles. | Its sticky header, filters and wider minimum width are intentional. |
+| [Waitlist](http://localhost:6006/?path=/story/tournament-staff-waitlist--with-participant) | The staff waitlist uses the shared region and table styles. | Its wider table and decision controls are feature-specific. |
+| [Upgrade queue](http://localhost:6006/?path=/story/tournament-staff-upgrade-queue--pending) | The pending upgrade queue uses the shared region and table styles. | Review the surrounding action styling with other staff queues. |
+| [Refund queue](http://localhost:6006/?path=/story/tournament-staff-refund-queue--pending) | The pending refund queue uses the shared region and table styles. | Review the surrounding action styling with other staff queues. |
 | [Staff registration summary](http://localhost:6006/?path=/story/tournament-staff-registration-summary--summary) | Existing [StaffRegistrationSummary](../frontend/src/features/tournament/staff/components/staff-registration-summary.tsx) renders a synthetic data table. | The story imports the staff stylesheet for the surrounding card. Its scroll region uses the independently imported review table styles. |
 | [Foundations](http://localhost:6006/?path=/story/foundations-tokens-and-typography--default) | Renders values and fonts from [global.css](../frontend/src/app/global.css). | Review color contrast and add representative theme and large-text checks. |
 
@@ -50,8 +54,9 @@ page header stories cover components that were already adopted.
 
 - The staff payment-review queue, athlete table, waitlist, upgrade queue,
   registration summary and refund queue use `review-table-scroll` and
-  `review-table` classes. The scroll region and cell styles now live in `review-table.css`. Payment review and the summary use
-  `ReviewTableRegion`. The other four consumers still use the classes directly.
+  `review-table` classes and `ReviewTableRegion`. The shared scroll, cell and
+  secondary-action styles live in `review-table.css`. The athlete table retains
+  sticky headings and a wider layout. The waitlist retains a wider minimum width.
 - Tournament registration, cancellation, payment, product options and several
   staff views use `registration-notice`. Its variants communicate domain-specific
   states. Compare them with the account notice before choosing any shared contract.
@@ -82,10 +87,14 @@ From `frontend/`, run `npx playwright install chromium` once, then run
 `npm run test-storybook`. The runner starts a separate local Storybook on port
 6007, blocks requests outside localhost and uses synthetic data. It checks keyboard
 input, dialog focus and dismissal, radio and checkbox selection, select validation,
-textarea guidance, table scrolling, field label associations and WCAG-tagged axe rules. The test
+textarea guidance, table scrolling, staff queue states, field label associations and WCAG-tagged axe rules. The test
 server disables the interactive accessibility addon so its axe version cannot race
 the runner. Normal Storybook keeps the addon. These checks do not replace page-level
 accessibility or screen review.
+
+Storybook replaces the configured API client with a fixture-only client. The staff
+queue stories use a fresh query cache, synthetic records and disabled mutations.
+Unknown requests fail locally. Production code does not import these helpers.
 
 The two checked-in screenshots were reviewed on macOS with the Playwright Chromium
 version in the lockfile. The phone example shows the dark form, visible keyboard
@@ -108,8 +117,11 @@ The catalog build, normal application build and lint passed. Desktop and 390px
 sign-in and recovery were inspected before and after extraction. A disposable E2E
 stack was used to inspect the registration form and payment queue before and after
 their migrations at desktop and 390px widths. The catalog account pattern was
-inspected in Portuguese and in English with dark appearance. The catalog runner
-performs nine component and documentation checks, including WCAG-tagged axe rules.
+inspected in Portuguese and in English with dark appearance. The athlete table and
+empty waitlist, upgrade and refund screens were compared at desktop and 390px.
+The populated queue states were checked in Storybook with synthetic records. The catalog runner
+performs fifteen component and documentation checks, including WCAG-tagged axe rules
+and Portuguese and English interface labels for representative examples.
 Two representative macOS baselines were reviewed. Other states and page-level
 accessibility remain outstanding. The Compose Storybook service started without the
 application services, served the catalog and reached a healthy state.
@@ -118,5 +130,9 @@ default parallelism, 644 tests passed and one product catalog test timed out.
 That test passed in isolation. The full suite then passed all 645 tests with
 `--maxWorkers=2`, including translation parity. The focused registration creation,
 correction, staff queue and summary suites passed all 78 tests after the control
-and table migrations. Each project was cleaned up. Node 20 reported engine warnings for existing Supabase
+and table migrations. The four remaining staff table consumers were then migrated.
+The complete isolated suite passed all 645 tests again with two workers. Each
+test project was cleaned up. A focused localization and staff table run passed 21
+tests after the catalog language audit. Story examples use translation resources for
+interface copy. Synthetic names and product descriptions remain fixture data. Node 20 reported engine warnings for existing Supabase
 and i18n dependencies. A catalog build alone does not satisfy KBDS acceptance.

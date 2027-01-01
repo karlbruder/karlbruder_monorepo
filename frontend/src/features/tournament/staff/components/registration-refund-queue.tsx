@@ -1,3 +1,4 @@
+import { ReviewTableRegion } from "@/features/tournament/staff/components/review-table-region";
 import { useTranslation } from "react-i18next";
 import { type TranslationKey } from "@/lib/i18n";
 import { useLanguage } from "@/hooks/use-language";
@@ -50,7 +51,7 @@ export function RegistrationRefundQueue({ userId }: {
         {query.data.items.length === 0 ? (
           <div className="operational-empty"><p>{t("noOutstandingRefunds")}</p></div>
         ) : (
-          <div className="review-table-scroll" role="region" aria-label={t("outstandingRefunds")} tabIndex={0}>
+          <ReviewTableRegion label={t("outstandingRefunds")}>
             <table className="review-table">
               <thead>
                 <tr>
@@ -74,7 +75,7 @@ export function RegistrationRefundQueue({ userId }: {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ReviewTableRegion>
         )}
         {(offset > 0 || offset + query.data.limit < query.data.total) &&
           <nav className="review-actions" aria-label={t("outstandingRefunds")}>

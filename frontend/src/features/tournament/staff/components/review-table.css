@@ -29,3 +29,19 @@
   border-bottom: 0;
 }
 
+
+.review-table td small {
+  display: block;
+  color: var(--muted);
+}
+
+.review-table td .secondary-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.review-table td .secondary-button:hover {
+  background: var(--surface-inset);
+}
+

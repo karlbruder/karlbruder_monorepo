@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import type { ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -10,7 +11,7 @@ const meta = {
   args: { tags: [
     { id: 1, tournament_id: 1, name: "Iniciante", eligibility_description: "Para atletas em sua primeira temporada." },
     { id: 2, tournament_id: 1, name: "Exemplo com um nome mais longo", eligibility_description: "Descrição sintética de elegibilidade." },
-  ], selected: [], hint: "Selecione as opções aplicáveis.", onChange: () => {} },
+  ], selected: [], hint: "", onChange: () => {} },
   render: args => <InteractiveChoices {...args} />,
 } satisfies Meta<typeof TagChoices>;
 export default meta;
@@ -19,5 +20,6 @@ export const Available: Story = {};
 export const Disabled: Story = { args: { disabled: true } };
 function InteractiveChoices(args: ComponentProps<typeof TagChoices>) {
   const [selected, setSelected] = useState(args.selected);
-  return <TagChoices {...args} selected={selected} onChange={setSelected} />;
+  const { t } = useTranslation("common");
+  return <TagChoices {...args} hint={t("eligibilityReviewNotice")} selected={selected} onChange={setSelected} />;
 }
