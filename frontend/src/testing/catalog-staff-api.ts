@@ -1,3 +1,6 @@
+import { catalogTournament } from "@/testing/catalog-notice-data";
+import { catalogRegistrationProducts, catalogRegistrationTags } from "@/testing/catalog-registration-data";
+
 const registration = {
   registration_number: "T1-000001-1", full_name: "Atleta de exemplo", social_name: null,
   registration_status: "waitlist", parental_consent_required: false, tags: [],
@@ -5,9 +8,30 @@ const registration = {
 };
 
 export async function apiFetch(path: string, init: RequestInit = {}, options?: { expectedAccountId?: string }): Promise<Response> {
-  if (init.method && init.method !== "GET") return Response.json({ detail: "Catalog actions are disabled" }, { status: 403 });
+  const method = init.method ?? "GET";
+  if (options?.expectedAccountId === "catalog-loading") await new Promise(() => {});
+  if (method === "PATCH" && /^\/tournaments\/\d+\/registrations\/[^/]+$/.test(path)) {
+    if (options?.expectedAccountId === "catalog-error") return Response.json({ detail: "Synthetic error" }, { status: 503 });
+    return new Response(null, { status: 204 });
+  }
+  if (method === "POST" && /^\/tournaments\/\d+\/registrations$/.test(path)) {
+    if (options?.expectedAccountId === "catalog-error") return Response.json({ detail: "Synthetic error" }, { status: 503 });
+    return Response.json({
+      registration_number: "T1-000001-1",
+      registration_status: "awaiting_payment",
+      full_name: "Atleta de exemplo",
+      email: "athlete@example.test",
+      tournament_id: 1,
+      product_name: "Competidor",
+      product_description: "Participação na competição",
+    }, { status: 201 });
+  }
+  if (method !== "GET") return Response.json({ detail: "Catalog actions are disabled" }, { status: 403 });
   if (options?.expectedAccountId === "catalog-error") return Response.json({ detail: "Synthetic error" }, { status: 503 });
   const empty = options?.expectedAccountId === "catalog-empty";
+  if (/^\/tournaments\/\d+\/products$/.test(path)) return Response.json(empty ? [] : catalogRegistrationProducts);
+  if (/^\/tournaments\/\d+\/tags$/.test(path)) return Response.json(catalogRegistrationTags);
+  if (/^\/tournaments\/\d+$/.test(path)) return Response.json(catalogTournament);
   if (path.startsWith("/staff/tournaments/payment-reviews?")) {
     const filter = new URLSearchParams(path.split("?")[1]).get("registration_number");
     const noMatch = empty || !!filter && filter !== registration.registration_number;

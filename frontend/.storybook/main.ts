@@ -12,6 +12,7 @@ const config: StorybookConfig = {
       ...config,
       resolve: { ...config.resolve, alias: [
         { find: '@/lib/api-client', replacement: fileURLToPath(new URL('../src/testing/catalog-staff-api.ts', import.meta.url)) },
+        { find: '@/features/auth/api/auth', replacement: fileURLToPath(new URL('../src/testing/catalog-auth-api.ts', import.meta.url)) },
         { find: '@', replacement: fileURLToPath(new URL('../src', import.meta.url)) },
         ...aliases,
       ] },
