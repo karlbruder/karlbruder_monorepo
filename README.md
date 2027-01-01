@@ -68,8 +68,9 @@ make up
 ```
 
 To start only the frontend component catalog, run `docker compose up --build -d storybook`.
-It does not need the backend, authentication or frontend credentials. Open
+It does not need the backend, authentication or application `.env` files. Open
 [Storybook](http://localhost:6006). Rebuild the service after dependency changes.
+The application services still need the configuration listed above.
 
 This builds images and starts Compose in the background. `make help` lists the
 available commands.

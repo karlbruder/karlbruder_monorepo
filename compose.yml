@@ -54,7 +54,8 @@ services:
         condition: service_healthy
 
     env_file:
-      - ./backend/.env
+      - path: ./backend/.env
+        required: false
 
     environment:
       <<: *backend-environment
@@ -82,7 +83,8 @@ services:
     restart: unless-stopped
 
     env_file:
-      - ./frontend/.env
+      - path: ./frontend/.env
+        required: false
 
     environment:
       API_PROXY_TARGET: http://backend:8000
@@ -165,7 +167,8 @@ services:
     restart: unless-stopped
 
     env_file:
-      - ./landing/.env
+      - path: ./landing/.env
+        required: false
 
     volumes:
       - ./landing/src:/app/src
