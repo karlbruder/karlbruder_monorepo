@@ -1,3 +1,4 @@
+import { RegistrationNotice } from "@/features/tournament/components/registration-notice";
 import { StaffActionButton } from "@/features/tournament/staff/components/staff-action-button";
 import { ReviewTableRegion } from "@/features/tournament/staff/components/review-table-region";
 import { PageHeader } from "@/components/page-header";
@@ -78,9 +79,9 @@ export function Waitlist({ userId, tournamentId }: Props) {
         </Fragment>)}
         <div><strong>{query.data.registrations.length}</strong><span>{t("participantsWaiting")}</span></div>
       </div>
-      <div className="registration-notice"><strong>{t("noAutomaticPromotion")}</strong><p>{t("freeSeatDoesNotChangeRegistration")}</p></div>
+      <RegistrationNotice as="div"><strong>{t("noAutomaticPromotion")}</strong><p>{t("freeSeatDoesNotChangeRegistration")}</p></RegistrationNotice>
       <StaffActionButton type="button" onClick={() => void query.refetch()} disabled={query.isFetching}>{tCommon("refresh")}</StaffActionButton>
-      {result && <p role="status" className="registration-notice registration-notice-success">{result.message} {result.refund && <Link to={routes.staffRefunds}>{t("openRefundQueue")}</Link>}</p>}
+      {result && <RegistrationNotice role="status" variant="success">{result.message} {result.refund && <Link to={routes.staffRefunds}>{t("openRefundQueue")}</Link>}</RegistrationNotice>}
       {query.isError && <p role="alert">{t("couldNotRefreshWaitlist")}</p>}
       {query.data.registrations.length === 0 ? <div className="operational-empty"><p>{t("noPaidRegistrationsWaiting")}</p></div> : <ReviewTableRegion labelledBy={titleId}>
         <table className="review-table waitlist-table"><thead><tr><th scope="col">{t("participant")}</th><th scope="col">{tCommon("registration")}</th><th scope="col">Tags</th><th scope="col">{tCommon("payment")}</th><th scope="col">{t("actions")}</th></tr></thead><tbody>

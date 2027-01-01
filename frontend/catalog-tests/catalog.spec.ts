@@ -232,3 +232,16 @@ test('payment review search filters synthetic records and shares primary styling
     return { background: css.backgroundColor, color: css.color, border: css.borderColor }
   })).toEqual(style)
 })
+
+test('registration notices preserve translated states and are used by production examples', async ({ page }) => {
+  await page.goto('/iframe.html?id=tournament-registration-notice--waitlist&viewMode=story&globals=language:en')
+  const notice = page.getByRole('status')
+  await expect(notice).toContainText('Your payment was approved, but you do not have a confirmed place.')
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+  await page.goto('/iframe.html?id=tournament-registration-notice--error&viewMode=story&globals=language:pt')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.goto('/iframe.html?id=tournament-registration-product-options--capacity-full&viewMode=story&globals=language:en')
+  await expect(page.getByRole('status')).toContainText('Competitor seats are full.')
+  await page.goto('/iframe.html?id=tournament-staff-waitlist--empty&viewMode=story&globals=language:en')
+  await expect(page.getByText('No automatic promotion')).toBeVisible()
+})

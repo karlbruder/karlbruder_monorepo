@@ -27,6 +27,7 @@ presentation. It has not been approved as a visual baseline for all forms.
 | [Staff action button](http://localhost:6006/?path=/story/tournament-staff-action-button--default) | [StaffActionButton](../frontend/src/features/tournament/staff/components/staff-action-button.tsx) renders neutral actions in the payment review, upgrade, refund and waitlist queues, plus primary search actions in payment review and refunds. The same stylesheet supplies the legacy staff button baseline. | Other staff buttons still rely on legacy selectors. Settings primary, destructive actions and navigation links retain distinct treatments. |
 | [Account fields](http://localhost:6006/?path=/story/patterns-account-fields--default) | A synthetic composition of the same components. It uses real translations and makes no submission request. | Add invalid, pending and translated responsive interaction checks. |
 | [Status notice](http://localhost:6006/?path=/story/components-status-notice--success) | [StatusNotice](../frontend/src/components/status-notice.tsx) renders recovery and verification success, expired session and service errors. | Other features retain their own notices and need review before migration. |
+| [Registration notice](http://localhost:6006/?path=/story/tournament-registration-notice--information) | [RegistrationNotice](../frontend/src/features/tournament/components/registration-notice.tsx) is used by registration product options, staff athlete table and waitlist. Existing registration notice classes use the same extracted stylesheet. | Other registration and payment consumers still use classes directly. Compare the account notice contract before consolidating styles. |
 | [Page header](http://localhost:6006/?path=/story/components-page-header--root) | Existing [PageHeader](../frontend/src/components/page-header.tsx) is used across application routes. | Verify all states and responsive breadcrumb behavior. |
 | [Edit dialog](http://localhost:6006/?path=/story/components-edit-dialog--default) | Existing [EditDialog](../frontend/src/components/edit-dialog.tsx) supplies modal focus behavior. | Escape dismissal and focus restoration have browser coverage. Verify the busy state. |
 | [Toast](http://localhost:6006/?path=/story/components-toast--success) | Existing [Toast](../frontend/src/components/toast.tsx) is used by application features. | Verify keyboard dismissal and announcement in a browser. |
@@ -59,9 +60,10 @@ page header stories cover components that were already adopted.
   `review-table` classes and `ReviewTableRegion`. The shared scroll, cell and
   secondary-action styles live in `review-table.css`. The athlete table retains
   sticky headings and a wider layout. The waitlist retains a wider minimum width.
-- Tournament registration, cancellation, payment, product options and several
-  staff views use `registration-notice`. Its variants communicate domain-specific
-  states. Compare them with the account notice before choosing any shared contract.
+- Tournament registration, cancellation, payment and several staff views still
+  use `registration-notice` classes directly. Product options, athlete table and
+  waitlist now use `RegistrationNotice`. Its shared stylesheet preserves the other
+  consumers. Compare it with account notices before choosing a common contract.
 - `WorkspaceNavigationLinks` is used by the application header and navigation drawer.
   Its presentation currently depends on shell styles in `app.css`.
 - Registration form, details, upgrades and product options contain input, select,
@@ -125,7 +127,7 @@ their migrations at desktop and 390px widths. The catalog account pattern was
 inspected in Portuguese and in English with dark appearance. The athlete table and
 empty waitlist, upgrade and refund screens were compared at desktop and 390px.
 The populated queue states were checked in Storybook with synthetic records. The catalog runner
-performs seventeen component and documentation checks, including WCAG-tagged axe rules
+performs eighteen component and documentation checks, including WCAG-tagged axe rules
 and Portuguese and English interface labels for representative examples.
 Two representative macOS baselines were reviewed. Other states and page-level
 accessibility remain outstanding. The Compose Storybook service started without the
@@ -150,3 +152,8 @@ catalog. Payment and refund search now share a primary action variant. Their pop
 The payment review, refund and translation parity Compose checks passed 26 tests
 after the search action migration. The catalog exercises synthetic search and
 checks that both queues use the same primary styling.
+
+The registration notice extraction preserved the waitlist application screen at
+desktop and 390px in an isolated synthetic stack. The focused registration, staff
+and translation Compose suite passed 61 tests. Catalog checks exercise localized
+information, error and waitlist states and the affected production examples.

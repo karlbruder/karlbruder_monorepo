@@ -1,3 +1,4 @@
+import { RegistrationNotice } from "@/features/tournament/components/registration-notice";
 import { ReviewTableRegion } from "@/features/tournament/staff/components/review-table-region";
 import { useTranslation } from "react-i18next";
 import { useId, useState, type ReactNode } from "react";
@@ -106,7 +107,7 @@ export function StaffAthleteTable({ registrations, renderRegistrationAction }: {
             <th scope="row">{item.social_name || item.full_name}</th>
             <td><strong>{item.registration_number}</strong>
               <div className="review-table-status"><RegistrationStatus status={item.registration_status} /></div>
-              {item.parental_consent_required && <p className="registration-notice" role="status">{tStaffAthletes("parentalConsentMissing")}</p>}
+              {item.parental_consent_required && <RegistrationNotice role="status">{tStaffAthletes("parentalConsentMissing")}</RegistrationNotice>}
             </td>
             <td>{item.product_name ?? tCommon("unavailable")}</td>
             <td><span className={`athlete-payment athlete-payment-${item.payment_status ?? "unavailable"}`}>{item.payment_status ? t(paymentLabelKeys[item.payment_status]) : t("paymentUnavailable")}</span></td>

@@ -13,6 +13,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const WithRegistration: Story = {};
+export const ParentalConsentRequired: Story = { args: { registrations: [{ ...meta.args.registrations[0], parental_consent_required: true }] } };
 export const Empty: Story = { args: { registrations: [] } };
 
 function RegistrationAction({ number }: { number: string }) {

@@ -19,6 +19,7 @@ type Story = StoryObj<typeof meta>;
 export const Available: Story = {
   render: args => <InteractiveOptions {...args} />,
 };
+export const CapacityFull: Story = { args: { products: [{ ...products[0], consumes_capacity: true, capacity_full: true }], selectedProductId: 1 } };
 export const Loading: Story = { args: { products: [], productsState: "loading" } };
 export const Error: Story = { args: { products: [], productsState: "error" } };
 export const Empty: Story = { args: { products: [] } };

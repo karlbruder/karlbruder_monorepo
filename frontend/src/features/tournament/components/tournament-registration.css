@@ -1,3 +1,5 @@
+@import "./registration-notice.css";
+
 .registration-page {
   min-height: 100vh;
   background: var(--paper);
@@ -222,42 +224,6 @@
   color: var(--muted);
   font-size: var(--text-xs);
   margin: 10px 0 0;
-}
-
-.registration-notice {
-  background: var(--blue-tint);
-  color: var(--blue);
-  border: 1px solid var(--blue-line);
-  border-left: 3px solid var(--blue-edge);
-
-  padding: 15px 17px;
-  margin-bottom: 18px;
-  font-size: var(--text-sm);
-}
-
-.registration-notice p:last-child {
-  margin-bottom: 0;
-}
-
-.registration-notice-error, .registration-notice[role="alert"] {
-  background: var(--error-tint);
-  color: var(--danger);
-  border-color: var(--danger-line);
-  border-left-color: var(--danger-edge);
-}
-
-.registration-notice-waitlist {
-  background: var(--amber-tint);
-  color: var(--amber);
-  border-color: var(--amber-line);
-  border-left-color: var(--amber-edge);
-}
-
-.registration-notice-success {
-  background: var(--green-tint);
-  color: var(--green);
-  border-color: var(--green-line);
-  border-left-color: var(--green-edge);
 }
 
 .registration-success-facts .registration-payment-amount {
