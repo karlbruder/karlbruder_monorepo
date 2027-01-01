@@ -10,6 +10,7 @@ export default defineConfig({
     },
   },
   test: {
+    include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
     env: {
       VITE_SUPABASE_URL: 'https://test.example.invalid',

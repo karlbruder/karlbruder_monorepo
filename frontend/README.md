@@ -174,7 +174,9 @@ production components. The application and catalog must use the same components,
 styles, tokens and licensed fonts. There is no separate root catalog project.
 
 The catalog is partially implemented. Run `npm run storybook` to start it or
-`npm run build-storybook` to build it. The [implementation guide](../docs/frontend-design-system-guide.md)
+`npm run build-storybook` to build it. Run `npm run check-storybook` to type-check
+its sources and `npm run test-storybook` for isolated browser checks after installing
+Playwright Chromium. The [implementation guide](../docs/frontend-design-system-guide.md)
 links examples, records migration coverage and lists outstanding verification.
 The [handoff](../docs/frontend-design-system-handoff.md) retains the full scope.
 

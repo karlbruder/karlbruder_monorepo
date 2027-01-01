@@ -1,4 +1,6 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import "@/features/tournament/components/tournament-registration.css";
 import { useLanguage } from "@/hooks/use-language";
 import type { RegistrationFormErrors } from "@/features/tournament/utils/read-registration";
 import type { TournamentProduct } from "@/features/tournament/api/schemas";
@@ -18,12 +20,13 @@ export function RegistrationProductOptions({
   onSelect: (productId: number) => void;
   onRetry: () => void;
 }) {
+  const titleId = useId();
   const { t } = useTranslation("common");
   const { locale } = useLanguage();
 
   return (
-    <details className="registration-card registration-section" open role="region" aria-labelledby="registration-option-title">
-      <summary id="registration-option-title" className="registration-section-title"><h2>{t("registrationType")}</h2></summary>
+    <details className="registration-card registration-section" open role="region" aria-labelledby={titleId}>
+      <summary id={titleId} className="registration-section-title"><h2>{t("registrationType")}</h2></summary>
       {productsState === "loading" && <p role="status">{t("loadingOptions")}</p>}
       {productsState === "error" && <p role="alert">{t("couldNotLoadOptions")} <button type="button" onClick={onRetry}>{t("retry")}</button></p>}
       {productsState === "ready" && products.length === 0 && <p>{t("noRegistrationTypesAvailable")}</p>}

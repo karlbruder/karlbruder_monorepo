@@ -26,13 +26,34 @@ presentation. It has not been approved as a visual baseline for all forms.
 | [Page header](http://localhost:6006/?path=/story/components-page-header--root) | Existing [PageHeader](../frontend/src/components/page-header.tsx) is used across application routes. | Verify all states and responsive breadcrumb behavior. |
 | [Edit dialog](http://localhost:6006/?path=/story/components-edit-dialog--default) | Existing [EditDialog](../frontend/src/components/edit-dialog.tsx) supplies modal focus behavior. | Escape dismissal and focus restoration were checked manually. Verify busy behavior and automate the check. |
 | [Toast](http://localhost:6006/?path=/story/components-toast--success) | Existing [Toast](../frontend/src/components/toast.tsx) is used by application features. | Verify keyboard dismissal and announcement in a browser. |
+| [Workspace navigation](http://localhost:6006/?path=/story/components-workspace-navigation--tournament) | Existing [WorkspaceNavigationLinks](../frontend/src/components/workspace-navigation.tsx) is used by the header and drawer. | Check drawer interactions and representative responsive layouts. |
+| [Registration product options](http://localhost:6006/?path=/story/tournament-registration-product-options--available) | Existing [RegistrationProductOptions](../frontend/src/features/tournament/components/registration-product-options.tsx) uses real radio controls and its own production stylesheet. | Review selection, loading, error and empty states in the tournament screen. |
+| [Registration status](http://localhost:6006/?path=/story/tournament-registration-status--awaiting-payment) | Existing [RegistrationStatus](../frontend/src/features/tournament/components/registration-status.tsx) renders localized domain states. | Verify all states in the application and distinguish status from payment confirmation. |
 | [Foundations](http://localhost:6006/?path=/story/foundations-tokens-and-typography--default) | Renders values and fonts from [global.css](../frontend/src/app/global.css). | Review color contrast and add representative theme and large-text checks. |
 
 The original field and notice styles were removed after their account consumers
 migrated. The account submit class remains for recovery links. The recovery screen
 uses the shared field, action and success feedback. The catalog does not yet cover
-navigation, tables, surfaces, status badges or feature-owned controls. Existing
+tables, surfaces or all navigation and feature-owned controls. Existing
 toast and page header stories cover components that were already adopted.
+
+### Remaining recurring consumers
+
+- The staff payment-review queue, athlete table, waitlist, upgrade queue,
+  registration summary and refund queue use `review-table-scroll` and
+  `review-table` from the staff payment-review stylesheet. The scroll region and
+  cell styles need a shared owner before table stories can stand independently.
+- Tournament registration, cancellation, payment, product options and several
+  staff views use `registration-notice`. Its variants communicate domain-specific
+  states. Compare them with the account notice before choosing any shared contract.
+- `WorkspaceNavigationLinks` is used by the application header and navigation drawer.
+  Its presentation currently depends on shell styles in `app.css`.
+- Registration form, details, upgrades and product options contain input, select,
+  checkbox and radio controls. The catalog toolbar and tag choices add other
+  selection contexts. Their labels, validation and layout remain feature-owned.
+  Review each before proposing a common control.
+- Recovery links still use `account-auth-submit`. Google sign-in and email links
+  deliberately retain their own presentation and link or provider semantics.
 
 ## Change and review a component
 
@@ -42,19 +63,38 @@ fixtures synthetic and isolated. Use the toolbar for light or dark appearance an
 Portuguese or English. Verify the affected application screen separately at phone
 and desktop widths. Do not treat an existing screenshot as design approval.
 
-A reproducible screenshot comparison runner and reviewed baselines are not yet
-available. Add an isolated browser runner, review the first images against KBWD and
-KBUI, and document the exact comparison and approval workflow before relying on
-visual regression results. The accessibility addon is installed, but automated
-accessibility and browser interaction checks have not yet been established.
+## Catalog checks and visual review
+
+From `frontend/`, run `npx playwright install chromium` once, then run
+`npm run test-storybook`. The runner starts a separate local Storybook on port
+6007, blocks requests outside localhost and uses synthetic data. It checks keyboard
+input, dialog focus and dismissal, radio selection, and WCAG-tagged axe rules. These component
+checks do not replace page-level accessibility or screen review.
+
+The two checked-in screenshots were reviewed on macOS with the Playwright Chromium
+version in the lockfile. The phone example shows the dark form, visible keyboard
+focus and controls at least 44px high under KBUI-009 and KBUI-041. The desktop
+notice includes a textual outcome and semantic feedback under KBUI-031. They are
+narrow examples, not approval of all themes or existing components. On another OS,
+Playwright expects an OS-specific baseline. Font rendering can also differ.
+
+For a visual difference, inspect the expected, actual and diff files in
+`frontend/test-results/`. Compare the changed state with KBWD, KBUI and the affected
+application screen. Correct unintended changes first. Only after review, run
+`npm run test-storybook -- --update-snapshots` on the target OS and inspect the
+resulting files under `catalog-tests/catalog.spec.ts-snapshots/`. Include the reason
+for a deliberate visual change in the review. Never accept every difference merely
+because a command generated it.
 
 ## Verification status
 
 The catalog build, normal application build and lint passed. Desktop and 390px
 sign-in and recovery were inspected before and after extraction. The catalog account pattern
-was inspected in Portuguese and in English with dark appearance. Automated
-accessibility, browser interactions and reviewed visual baselines remain outstanding.
-The isolated Compose suite ran after earlier package download timeouts. It passed
-644 tests and had one timeout in the unrelated product catalog test. The Make
-target ran cleanup. Node 20 reported engine warnings for existing Supabase and
+was inspected in Portuguese and in English with dark appearance. The catalog runner checks four component interactions and WCAG-tagged axe rules.
+Two representative macOS baselines were reviewed. Other states and page-level
+accessibility remain outstanding.
+The isolated Compose suite ran after earlier package download timeouts. At the
+default parallelism, 644 tests passed and one product catalog test timed out.
+That test passed in isolation. The full suite then passed all 645 tests with
+`--maxWorkers=2`, including translation parity. A focused 40-test registration form rerun passed after the section ID change. Each project was cleaned up. Node 20 reported engine warnings for existing Supabase and
 i18n dependencies. A catalog build alone does not satisfy KBDS acceptance.

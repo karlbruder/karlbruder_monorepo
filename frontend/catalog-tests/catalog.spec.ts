@@ -1,0 +1,63 @@
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+
+// Stories must remain usable without live services, including when a future import changes.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url())
+    if (url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') return route.abort()
+    return route.continue()
+  })
+})
+
+test('account fields support keyboard input and have no detectable accessibility violations', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/iframe.html?id=patterns-account-fields--default&viewMode=story&globals=language:en;theme:dark')
+  const email = page.getByRole('textbox', { name: 'Email' })
+  await expect(email).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(email).toBeFocused()
+  await page.keyboard.type('athlete@example.test')
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('Password')).toBeFocused()
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+  await page.evaluate(() => document.fonts.ready)
+  await expect(page).toHaveScreenshot('account-fields-phone-dark.png', { animations: 'disabled' })
+})
+
+test('dialog opens with title focus and restores focus after Escape', async ({ page }) => {
+  await page.goto('/iframe.html?id=components-edit-dialog--default&viewMode=story')
+  const trigger = page.getByRole('button', { name: 'Edit' })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'Edit details' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: 'Edit details' })).toBeFocused()
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+})
+
+test('success notice communicates feedback without color alone', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/iframe.html?id=components-status-notice--success&viewMode=story')
+  const notice = page.getByRole('status')
+  await expect(notice).toContainText('Instructions sent')
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+  await page.evaluate(() => document.fonts.ready)
+  await expect(page).toHaveScreenshot('status-notice-desktop-light.png', { animations: 'disabled' })
+})
+
+test('registration options allow keyboard selection and keep unavailable choices disabled', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/iframe.html?id=tournament-registration-product-options--available&viewMode=story')
+  const competitor = page.getByRole('radio', { name: /Competidor/ })
+  const supporter = page.getByRole('radio', { name: /Apoiador/ })
+  await competitor.focus()
+  await page.keyboard.press('Space')
+  await expect(competitor).toBeChecked()
+  await page.keyboard.press('ArrowDown')
+  await expect(supporter).toBeChecked()
+  await expect(page.getByRole('radio', { name: /sem preço disponível/ })).toBeDisabled()
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+})

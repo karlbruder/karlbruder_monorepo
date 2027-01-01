@@ -5,8 +5,10 @@ import { useLayoutEffect } from 'react'
 import { i18n } from '@/lib/i18n'
 import { applyAppearance } from '@/hooks/use-appearance'
 import '@/app/global.css'
+import '@/app/app.css'
 
 const preview: Preview = {
+  tags: ['autodocs'],
   globalTypes: {
     theme: { description: 'Appearance', toolbar: { items: ['light', 'dark'] } },
     language: { description: 'Language', toolbar: { items: ['pt', 'en'] } },
