@@ -11,6 +11,6 @@ export default defineConfig({
     url: 'http://127.0.0.1:6007/iframe.html',
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { STORYBOOK_DISABLE_TELEMETRY: '1' },
+    env: { STORYBOOK_DISABLE_TELEMETRY: '1', CATALOG_BROWSER_TEST: '1' },
   },
 })

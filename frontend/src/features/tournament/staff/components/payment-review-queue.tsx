@@ -1,3 +1,4 @@
+import { ReviewTableRegion } from "@/features/tournament/staff/components/review-table-region";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { PaymentReviewRequestError } from "@/features/tournament/staff/api/payment-reviews";
@@ -26,7 +27,7 @@ export function PaymentReviewQueue({ userId, onReview }: {
       {query.data.items.length === 0 ? (
         <div className="operational-empty"><p>{t("noPendingPaymentProofs")}</p></div>
       ) : (
-        <div className="review-table-scroll" role="region" aria-label={t("proofsAwaitingReview")} tabIndex={0}>
+        <ReviewTableRegion label={t("proofsAwaitingReview")}>
           <table className="review-table">
             <thead>
               <tr>
@@ -47,7 +48,7 @@ export function PaymentReviewQueue({ userId, onReview }: {
               ))}
             </tbody>
           </table>
-        </div>
+        </ReviewTableRegion>
       )}
       <nav className="review-actions" aria-label={t("proofsAwaitingReview")}>
         <button disabled={offset === 0 || query.isFetching} onClick={() => setOffset(Math.max(0, offset - 20))}>{t("previous")}</button>

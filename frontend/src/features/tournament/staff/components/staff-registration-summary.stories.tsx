@@ -20,4 +20,5 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Summary: Story = {};
-export const Empty: Story = { args: { summary: { ...summary, products: [], counts: { total: 0, confirmed: 0, cancelled: 0, occupied_seats: 0 } } } };
+const zero = { ...metric, amount: "0.00" };
+export const Empty: Story = { args: { summary: { ...summary, products: [], disciplines: [], counts: { total: 0, confirmed: 0, cancelled: 0, occupied_seats: 0 }, money: { currency: "BRL", registration_prices: zero, discounts: zero, after_discounts: zero, received: zero } } } };

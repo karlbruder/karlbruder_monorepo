@@ -84,3 +84,31 @@ test('staff summary table can receive keyboard focus and scroll on a phone', asy
   await expect.poll(() => region.evaluate(element => element.scrollLeft)).toBeGreaterThan(before)
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
 })
+
+test('field examples keep distinct labels when the docs page renders them together', async ({ page }) => {
+  await page.goto('/iframe.html?id=components-text-field--docs&viewMode=docs')
+  const fields = page.locator('.text-field input')
+  await expect(fields).toHaveCount(4)
+  const ids = await fields.evaluateAll(elements => elements.map(element => element.id))
+  expect(new Set(ids).size).toBe(ids.length)
+  for (const id of ids) await expect(page.locator(`label[for="${id}"]`)).toHaveCount(1)
+})
+
+test('registration select exposes its validation explanation and supports selection', async ({ page }) => {
+  await page.goto('/iframe.html?id=tournament-registration-select--invalid&viewMode=story')
+  const field = page.getByRole('combobox', { name: 'Documento' })
+  await expect(field).toHaveAttribute('aria-invalid', 'true')
+  await expect(field).toHaveAccessibleDescription('Selecione um documento.')
+  await field.selectOption('passport')
+  await expect(field).toHaveValue('passport')
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+})
+
+test('registration note remains labeled and exposes its eligibility explanation', async ({ page }) => {
+  await page.goto('/iframe.html?id=tournament-registration-eligibility-note--default&viewMode=story')
+  const note = page.getByRole('textbox', { name: 'Categoria / caso especial (opcional)' })
+  await expect(note).toHaveAccessibleDescription('A equipe confirma a elegibilidade conforme o regulamento.')
+  await note.fill('Synthetic note')
+  await expect(note).toHaveValue('Synthetic note')
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+})

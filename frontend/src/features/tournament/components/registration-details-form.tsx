@@ -1,3 +1,4 @@
+import { RegistrationSelect } from "@/features/tournament/components/registration-select";
 import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { RegistrationRequestError, updateRegistrationDetails } from "@/features/tournament/api/registrations";
@@ -65,8 +66,8 @@ export function RegistrationDetailsForm({ registration, tournamentId, userId, on
     finally { setPending(false); }
   }
   return <form onSubmit={submit}>
-      <section className="registration-card"><h3>{t("personalDetails")}</h3><div className="registration-grid">{personal.map(field)}<div className="registration-field"><label htmlFor="edit-document">{t("identityDocument")} *</label><select id="edit-document" value={values.identity_document_type} onChange={event => setValues(current => ({ ...current, identity_document_type: event.target.value }))}><option value="cpf">CPF</option><option value="passport">{t("passport")}</option></select></div></div></section>
-      <section className="registration-card"><h3>{t("experienceAndTeam")}</h3><div className="registration-grid">{experience.map(field)}<div className="registration-field"><label htmlFor="edit-handedness">{t("handedness")}</label><select id="edit-handedness" value={values.handedness} onChange={event => setValues(current => ({ ...current, handedness: event.target.value }))}><option value="">{t("notSpecified")}</option><option value="right">{t("rightHanded")}</option><option value="left">{t("leftHanded")}</option><option value="ambidextrous">{t("ambidextrous")}</option></select></div></div></section>
+      <section className="registration-card"><h3>{t("personalDetails")}</h3><div className="registration-grid">{personal.map(field)}<RegistrationSelect id="edit-document" label={<>{t("identityDocument")} *</>} value={values.identity_document_type} onChange={event => setValues(current => ({ ...current, identity_document_type: event.target.value }))}><option value="cpf">CPF</option><option value="passport">{t("passport")}</option></RegistrationSelect></div></section>
+      <section className="registration-card"><h3>{t("experienceAndTeam")}</h3><div className="registration-grid">{experience.map(field)}<RegistrationSelect id="edit-handedness" label={t("handedness")} value={values.handedness} onChange={event => setValues(current => ({ ...current, handedness: event.target.value }))}><option value="">{t("notSpecified")}</option><option value="right">{t("rightHanded")}</option><option value="left">{t("leftHanded")}</option><option value="ambidextrous">{t("ambidextrous")}</option></RegistrationSelect></div></section>
       <section className="registration-card"><h3>{t("emergencyContact")}</h3><div className="registration-grid">{emergency.map(field)}</div></section>
       {error && <p role="alert">{t(error)}</p>}{saved && <p role="status">{t("registrationDetailsSaved")}</p>}
       <button className="registration-submit" type="submit" disabled={pending}>{t("saveChanges")}</button>

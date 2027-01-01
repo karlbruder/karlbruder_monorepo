@@ -7,7 +7,10 @@ This is a partial implementation of [KBDS](../specs/design/frontend-design-syste
 The catalog uses production components, global tokens and local font files. Run it
 from `frontend/` with `npm run storybook`. Build it with `npm run build-storybook`.
 Type-check catalog configuration and stories with `npm run check-storybook`.
-The default local catalog address is `http://localhost:6006`. The build output is
+Alternatively, run `docker compose up --build -d storybook` from the repository
+root. This starts the catalog without the backend or frontend credentials. Rebuild
+the service after changing dependencies. The default local catalog address is
+`http://localhost:6006`. The build output is
 ignored and is not part of the application build. Storybook telemetry is disabled
 in both commands.
 
@@ -19,32 +22,36 @@ presentation. It has not been approved as a visual baseline for all forms.
 
 | Example | Production source and adoption | Remaining work |
 | --- | --- | --- |
-| [Text field](http://localhost:6006/?path=/story/components-text-field--default) | [TextField](../frontend/src/components/text-field.tsx) is used by sign-in, sign-up, recovery, verification and password update. It retains the account input styling. | Select, textarea, checkbox, radio and other feature fields are not consolidated. |
+| [Text field](http://localhost:6006/?path=/story/components-text-field--default) | [TextField](../frontend/src/components/text-field.tsx) is used by sign-in, sign-up, recovery, verification and password update. It retains the account input styling. | Registration has a separate select. Other inputs and textarea fields are not consolidated. |
 | [Primary button](http://localhost:6006/?path=/story/components-primary-button--default) | [PrimaryButton](../frontend/src/components/primary-button.tsx) is used by sign-in, sign-up, recovery, verification and password update. | Recovery links, Google and link actions have distinct semantics and remain separate. Other button variants need inventory and review. |
 | [Account fields](http://localhost:6006/?path=/story/patterns-account-fields--default) | A synthetic composition of the same components. It uses real translations and makes no submission request. | Add invalid, pending and translated responsive interaction checks. |
 | [Status notice](http://localhost:6006/?path=/story/components-status-notice--success) | [StatusNotice](../frontend/src/components/status-notice.tsx) renders recovery and verification success, expired session and service errors. | Other features retain their own notices and need review before migration. |
 | [Page header](http://localhost:6006/?path=/story/components-page-header--root) | Existing [PageHeader](../frontend/src/components/page-header.tsx) is used across application routes. | Verify all states and responsive breadcrumb behavior. |
-| [Edit dialog](http://localhost:6006/?path=/story/components-edit-dialog--default) | Existing [EditDialog](../frontend/src/components/edit-dialog.tsx) supplies modal focus behavior. | Escape dismissal and focus restoration were checked manually. Verify busy behavior and automate the check. |
+| [Edit dialog](http://localhost:6006/?path=/story/components-edit-dialog--default) | Existing [EditDialog](../frontend/src/components/edit-dialog.tsx) supplies modal focus behavior. | Escape dismissal and focus restoration have browser coverage. Verify the busy state. |
 | [Toast](http://localhost:6006/?path=/story/components-toast--success) | Existing [Toast](../frontend/src/components/toast.tsx) is used by application features. | Verify keyboard dismissal and announcement in a browser. |
 | [Workspace navigation](http://localhost:6006/?path=/story/components-workspace-navigation--tournament) | Existing [WorkspaceNavigationLinks](../frontend/src/components/workspace-navigation.tsx) is used by the header and drawer. | Check drawer interactions and representative responsive layouts. |
+| [Registration eligibility note](http://localhost:6006/?path=/story/tournament-registration-eligibility-note--default) | [RegistrationEligibilityNote](../frontend/src/features/tournament/components/registration-eligibility-note.tsx) renders the registration form textarea and its associated explanation. | Other feature textareas remain independent. |
+| [Registration select](http://localhost:6006/?path=/story/tournament-registration-select--default) | [RegistrationSelect](../frontend/src/features/tournament/components/registration-select.tsx) is used for document type and handedness in registration and detail correction. It links validation feedback to the control. | Other feature selects remain outside this contract. |
+| [Review table region](http://localhost:6006/?path=/story/tournament-staff-review-table-region--default) | [ReviewTableRegion](../frontend/src/features/tournament/staff/components/review-table-region.tsx) is used by the payment review queue and staff registration summary. | Athlete table, waitlist, upgrade queue and refund queue still use the same CSS directly and need migration. |
 | [Registration product options](http://localhost:6006/?path=/story/tournament-registration-product-options--available) | Existing [RegistrationProductOptions](../frontend/src/features/tournament/components/registration-product-options.tsx) uses real radio controls and its own production stylesheet. | Review selection, loading, error and empty states in the tournament screen. |
 | [Tag choices](http://localhost:6006/?path=/story/tournament-tag-choices--available) | Existing [TagChoices](../frontend/src/features/tournament/components/tag-choices.tsx) provides a labeled checkbox group. | Check the surrounding registration workflow and disabled state on the application screen. |
 | [Registration status](http://localhost:6006/?path=/story/tournament-registration-status--awaiting-payment) | Existing [RegistrationStatus](../frontend/src/features/tournament/components/registration-status.tsx) renders localized domain states. | Verify all states in the application and distinguish status from payment confirmation. |
-| [Staff registration summary](http://localhost:6006/?path=/story/tournament-staff-registration-summary--summary) | Existing [StaffRegistrationSummary](../frontend/src/features/tournament/staff/components/staff-registration-summary.tsx) renders a synthetic data table. | The story imports the existing staff stylesheet. Move shared table styles to an independent owner before broader reuse. |
+| [Staff registration summary](http://localhost:6006/?path=/story/tournament-staff-registration-summary--summary) | Existing [StaffRegistrationSummary](../frontend/src/features/tournament/staff/components/staff-registration-summary.tsx) renders a synthetic data table. | The story imports the staff stylesheet for the surrounding card. Its scroll region uses the independently imported review table styles. |
 | [Foundations](http://localhost:6006/?path=/story/foundations-tokens-and-typography--default) | Renders values and fonts from [global.css](../frontend/src/app/global.css). | Review color contrast and add representative theme and large-text checks. |
 
 The original field and notice styles were removed after their account consumers
 migrated. The account submit class remains for recovery links. The recovery screen
-uses the shared field, action and success feedback. The catalog does not yet cover all table variants, surfaces, navigation and
-feature-owned controls. Existing
-toast and page header stories cover components that were already adopted.
+uses the shared field, action and success feedback. The catalog does not yet cover
+all table variants, surfaces, navigation and feature-owned controls. The eligibility
+textarea is cataloged with its registration-specific explanation. Existing toast and
+page header stories cover components that were already adopted.
 
 ### Remaining recurring consumers
 
 - The staff payment-review queue, athlete table, waitlist, upgrade queue,
   registration summary and refund queue use `review-table-scroll` and
-  `review-table` from the staff payment-review stylesheet. The scroll region and
-  cell styles need a shared owner before table stories can stand independently.
+  `review-table` classes. The scroll region and cell styles now live in `review-table.css`. Payment review and the summary use
+  `ReviewTableRegion`. The other four consumers still use the classes directly.
 - Tournament registration, cancellation, payment, product options and several
   staff views use `registration-notice`. Its variants communicate domain-specific
   states. Compare them with the account notice before choosing any shared contract.
@@ -70,8 +77,11 @@ and desktop widths. Do not treat an existing screenshot as design approval.
 From `frontend/`, run `npx playwright install chromium` once, then run
 `npm run test-storybook`. The runner starts a separate local Storybook on port
 6007, blocks requests outside localhost and uses synthetic data. It checks keyboard
-input, dialog focus and dismissal, radio and checkbox selection, table scrolling, and WCAG-tagged axe rules. These component
-checks do not replace page-level accessibility or screen review.
+input, dialog focus and dismissal, radio and checkbox selection, select validation,
+textarea guidance, table scrolling, field label associations and WCAG-tagged axe rules. The test
+server disables the interactive accessibility addon so its axe version cannot race
+the runner. Normal Storybook keeps the addon. These checks do not replace page-level
+accessibility or screen review.
 
 The two checked-in screenshots were reviewed on macOS with the Playwright Chromium
 version in the lockfile. The phone example shows the dark form, visible keyboard
@@ -91,12 +101,18 @@ because a command generated it.
 ## Verification status
 
 The catalog build, normal application build and lint passed. Desktop and 390px
-sign-in and recovery were inspected before and after extraction. The catalog account pattern
-was inspected in Portuguese and in English with dark appearance. The catalog runner checks six component interactions and WCAG-tagged axe rules.
+sign-in and recovery were inspected before and after extraction. A disposable E2E
+stack was used to inspect the registration form and payment queue before and after
+their migrations at desktop and 390px widths. The catalog account pattern was
+inspected in Portuguese and in English with dark appearance. The catalog runner
+performs nine component and documentation checks, including WCAG-tagged axe rules.
 Two representative macOS baselines were reviewed. Other states and page-level
-accessibility remain outstanding.
+accessibility remain outstanding. The Compose Storybook service started without the
+application services, served the catalog and reached a healthy state.
 The isolated Compose suite ran after earlier package download timeouts. At the
 default parallelism, 644 tests passed and one product catalog test timed out.
 That test passed in isolation. The full suite then passed all 645 tests with
-`--maxWorkers=2`, including translation parity. A focused 40-test registration form rerun passed after the section ID change. Each project was cleaned up. Node 20 reported engine warnings for existing Supabase and
-i18n dependencies. A catalog build alone does not satisfy KBDS acceptance.
+`--maxWorkers=2`, including translation parity. The focused registration creation,
+correction, staff queue and summary suites passed all 78 tests after the control
+and table migrations. Each project was cleaned up. Node 20 reported engine warnings for existing Supabase
+and i18n dependencies. A catalog build alone does not satisfy KBDS acceptance.

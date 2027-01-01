@@ -13,6 +13,8 @@ import { validateParentalConsentFormFile } from "@/features/tournament/utils/val
 import { readRegistration, requiredDeclarations, type RegistrationFormErrors } from "@/features/tournament/utils/read-registration";
 import { registrationRequestMessage } from "@/features/tournament/utils/registration-request-message";
 import { RegistrationProgress } from "@/features/tournament/components/registration-progress";
+import { RegistrationEligibilityNote } from "@/features/tournament/components/registration-eligibility-note";
+import { RegistrationSelect } from "@/features/tournament/components/registration-select";
 import { RegistrationProductOptions } from "@/features/tournament/components/registration-product-options";
 import { TournamentDocumentButton } from "@/features/tournament/components/tournament-document-button";
 import { TournamentDocuments } from "@/features/tournament/components/tournament-documents";
@@ -241,13 +243,9 @@ export default function TournamentRegistrationForm({
               {errors.email && <span className="registration-field-error">{t(errors.email)}</span>}
             </div>
             <Field name="phone" label={t("phoneNumber")} errors={errors} type="tel" required />
-            <div className="registration-field">
-              <label htmlFor="identity_document_type">{t("identityDocument")} *</label>
-              <select id="identity_document_type" name="identity_document_type" required aria-invalid={Boolean(errors.identity_document_type)}>
-                <option value="">{t("select")}</option><option value="cpf">CPF</option><option value="passport">{t("passport")}</option>
-              </select>
-              {errors.identity_document_type && <span className="registration-field-error">{t(errors.identity_document_type)}</span>}
-            </div>
+            <RegistrationSelect id="identity_document_type" name="identity_document_type" label={<>{t("identityDocument")} *</>} required aria-invalid={Boolean(errors.identity_document_type)} error={errors.identity_document_type && t(errors.identity_document_type)}>
+              <option value="">{t("select")}</option><option value="cpf">CPF</option><option value="passport">{t("passport")}</option>
+            </RegistrationSelect>
             <Field name="identity_document_number" label={t("documentNumber")} errors={errors} required />
             <div className="registration-field">
               <label htmlFor="birth_date">{t("dateOfBirth")} *</label>
@@ -282,18 +280,10 @@ export default function TournamentRegistrationForm({
             <Field name="club" label={t("clubOptional")} errors={errors} />
             <Field name="instructor_name" label={t("responsibleInstructorOptional")} errors={errors} />
             <Field name="hema_ratings_reference" label={t("hemaRatingsReferenceOptional")} errors={errors} />
-            <div className="registration-field">
-              <label htmlFor="handedness">{t("handednessOptional")}</label>
-              <select id="handedness" name="handedness" aria-invalid={Boolean(errors.handedness)}>
-                <option value="">{t("notSpecified")}</option><option value="right">{t("rightHanded")}</option><option value="left">{t("leftHanded")}</option><option value="ambidextrous">{t("ambidextrous")}</option>
-              </select>
-              {errors.handedness && <span className="registration-field-error">{t(errors.handedness)}</span>}
-            </div>
-            <div className="registration-field registration-grid-wide">
-              <label htmlFor="category_or_eligibility_note">{t("categorySpecialCaseOptional")}</label>
-              <textarea id="category_or_eligibility_note" name="category_or_eligibility_note" rows={3} />
-              <span className="registration-help">{t("eligibilityReviewNotice")}</span>
-            </div>
+            <RegistrationSelect id="handedness" name="handedness" label={t("handednessOptional")} aria-invalid={Boolean(errors.handedness)} error={errors.handedness && t(errors.handedness)}>
+              <option value="">{t("notSpecified")}</option><option value="right">{t("rightHanded")}</option><option value="left">{t("leftHanded")}</option><option value="ambidextrous">{t("ambidextrous")}</option>
+            </RegistrationSelect>
+            <RegistrationEligibilityNote />
           </div>
           {(!tags.data || tags.data.length > 0) && <h3>{t("yourTags")}</h3>}
           {tags.isPending && <p role="status">{t("loadingTags")}</p>}

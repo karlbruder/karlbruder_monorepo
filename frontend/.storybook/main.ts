@@ -3,7 +3,7 @@ import { fileURLToPath, URL } from 'node:url'
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.stories.tsx'],
-  addons: ['@storybook/addon-a11y', '@storybook/addon-docs'],
+  addons: [...(process.env.CATALOG_BROWSER_TEST ? [] : ['@storybook/addon-a11y']), '@storybook/addon-docs'],
   framework: '@storybook/react-vite',
   viteFinal: async (config) => ({
     ...config,
