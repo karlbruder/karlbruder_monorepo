@@ -43,7 +43,7 @@ export function RegistrationRefundQueue({ userId }: {
       setOffset(0);
     }}>
       <label>{t("findExactRegistration")}<input value={search} onChange={event => setSearch(event.target.value)} maxLength={50} /></label>
-      <button type="submit">{t("search")}</button>
+      <StaffActionButton type="submit" variant="primary">{t("search")}</StaffActionButton>
       <StaffActionButton type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{t("refreshQueue")}</StaffActionButton>
     </form>
     {query.isPending ? <p role="status">{t("loadingRefunds")}</p> :

@@ -207,3 +207,28 @@ test('staff action button is localized, keyboard operable and shared by the queu
   await page.goto('/iframe.html?id=tournament-staff-action-button--disabled&viewMode=story&globals=language:pt')
   await expect(page.getByRole('button', { name: 'Atualizar fila' })).toBeDisabled()
 })
+
+test('payment review search filters synthetic records and shares primary styling with refunds', async ({ page }) => {
+  await page.goto('/iframe.html?id=tournament-staff-payment-review-queue--pending&viewMode=story&globals=language:en')
+  const search = page.getByRole('search')
+  const button = search.getByRole('button', { name: 'Search' })
+  await expect(button).toHaveClass(/staff-action-button-primary/)
+  const style = await button.evaluate(element => {
+    const css = getComputedStyle(element)
+    return { background: css.backgroundColor, color: css.color, border: css.borderColor }
+  })
+  await search.getByRole('textbox').fill('T1-000001-1')
+  await button.click()
+  await expect(page.getByRole('region', { name: 'Proofs awaiting review' }).getByRole('table')).toBeVisible()
+  await search.getByRole('textbox').fill('missing')
+  await button.click()
+  await expect(page.locator('.operational-empty')).toBeVisible()
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+  await page.goto('/iframe.html?id=tournament-staff-refund-queue--pending&viewMode=story&globals=language:en')
+  const refundSearch = page.getByRole('search').getByRole('button', { name: 'Search' })
+  await expect(refundSearch).toHaveClass(/staff-action-button-primary/)
+  expect(await refundSearch.evaluate(element => {
+    const css = getComputedStyle(element)
+    return { background: css.backgroundColor, color: css.color, border: css.borderColor }
+  })).toEqual(style)
+})

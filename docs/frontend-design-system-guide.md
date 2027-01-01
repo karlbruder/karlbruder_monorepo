@@ -24,7 +24,7 @@ presentation. It has not been approved as a visual baseline for all forms.
 | --- | --- | --- |
 | [Text field](http://localhost:6006/?path=/story/components-text-field--default) | [TextField](../frontend/src/components/text-field.tsx) is used by sign-in, sign-up, recovery, verification and password update. It retains the account input styling. | Registration has a separate select. Other inputs and textarea fields are not consolidated. |
 | [Primary button](http://localhost:6006/?path=/story/components-primary-button--default) | [PrimaryButton](../frontend/src/components/primary-button.tsx) is used by sign-in, sign-up, recovery, verification and password update. | Recovery links, Google and link actions have distinct semantics and remain separate. Other button variants need inventory and review. |
-| [Staff action button](http://localhost:6006/?path=/story/tournament-staff-action-button--default) | [StaffActionButton](../frontend/src/features/tournament/staff/components/staff-action-button.tsx) renders neutral actions in the upgrade queue, refund queue and waitlist. The same stylesheet supplies the legacy staff button baseline. | Other staff buttons still rely on the legacy selector. Primary search, destructive actions and navigation links retain their distinct treatments. |
+| [Staff action button](http://localhost:6006/?path=/story/tournament-staff-action-button--default) | [StaffActionButton](../frontend/src/features/tournament/staff/components/staff-action-button.tsx) renders neutral actions in the payment review, upgrade, refund and waitlist queues, plus primary search actions in payment review and refunds. The same stylesheet supplies the legacy staff button baseline. | Other staff buttons still rely on legacy selectors. Settings primary, destructive actions and navigation links retain distinct treatments. |
 | [Account fields](http://localhost:6006/?path=/story/patterns-account-fields--default) | A synthetic composition of the same components. It uses real translations and makes no submission request. | Add invalid, pending and translated responsive interaction checks. |
 | [Status notice](http://localhost:6006/?path=/story/components-status-notice--success) | [StatusNotice](../frontend/src/components/status-notice.tsx) renders recovery and verification success, expired session and service errors. | Other features retain their own notices and need review before migration. |
 | [Page header](http://localhost:6006/?path=/story/components-page-header--root) | Existing [PageHeader](../frontend/src/components/page-header.tsx) is used across application routes. | Verify all states and responsive breadcrumb behavior. |
@@ -40,6 +40,7 @@ presentation. It has not been approved as a visual baseline for all forms.
 | [Athlete table](http://localhost:6006/?path=/story/tournament-staff-athlete-table--with-registration) | The staff athlete table uses the shared region and table styles. | Its sticky header, filters and wider minimum width are intentional. |
 | [Waitlist](http://localhost:6006/?path=/story/tournament-staff-waitlist--with-participant) | The staff waitlist uses the shared region and table styles. | Its wider table and decision controls are feature-specific. |
 | [Upgrade queue](http://localhost:6006/?path=/story/tournament-staff-upgrade-queue--pending) | The pending upgrade queue uses the shared region and table styles. | Review the surrounding action styling with other staff queues. |
+| [Payment review queue](http://localhost:6006/?path=/story/tournament-staff-payment-review-queue--pending) | The production queue uses shared neutral and primary search actions with isolated synthetic records. | Review the separate proof decision form and its actions. |
 | [Refund queue](http://localhost:6006/?path=/story/tournament-staff-refund-queue--pending) | The pending refund queue uses the shared region and table styles. | Review the surrounding action styling with other staff queues. |
 | [Staff registration summary](http://localhost:6006/?path=/story/tournament-staff-registration-summary--summary) | Existing [StaffRegistrationSummary](../frontend/src/features/tournament/staff/components/staff-registration-summary.tsx) renders a synthetic data table. | The story imports the staff stylesheet for the surrounding card. Its scroll region uses the independently imported review table styles. |
 | [Foundations](http://localhost:6006/?path=/story/foundations-tokens-and-typography--default) | Renders values and fonts from [global.css](../frontend/src/app/global.css). | Review color contrast and add representative theme and large-text checks. |
@@ -124,7 +125,7 @@ their migrations at desktop and 390px widths. The catalog account pattern was
 inspected in Portuguese and in English with dark appearance. The athlete table and
 empty waitlist, upgrade and refund screens were compared at desktop and 390px.
 The populated queue states were checked in Storybook with synthetic records. The catalog runner
-performs sixteen component and documentation checks, including WCAG-tagged axe rules
+performs seventeen component and documentation checks, including WCAG-tagged axe rules
 and Portuguese and English interface labels for representative examples.
 Two representative macOS baselines were reviewed. Other states and page-level
 accessibility remain outstanding. The Compose Storybook service started without the
@@ -144,4 +145,8 @@ and i18n dependencies. A catalog build alone does not satisfy KBDS acceptance.
 The neutral staff action was compared on the upgrade and refund screens at desktop
 and 390px widths using an isolated synthetic stack. The empty queue screenshots
 were unchanged after migration. Populated and error states were exercised in the
-catalog. Search submit remains a separate primary action.
+catalog. Payment and refund search now share a primary action variant. Their populated payment queue and empty refund screens matched before and after screenshots at desktop and 390px.
+
+The payment review, refund and translation parity Compose checks passed 26 tests
+after the search action migration. The catalog exercises synthetic search and
+checks that both queues use the same primary styling.

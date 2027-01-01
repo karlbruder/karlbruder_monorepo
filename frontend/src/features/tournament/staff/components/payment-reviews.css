@@ -58,12 +58,6 @@
   flex: 1 1 100%;
 }
 
-.review-search button[type="submit"], .review-search button:not([type]) {
-  background: var(--wine);
-  color: var(--on-shell);
-  border-color: var(--action-line);
-}
-
 .review-documents {
   list-style: none;
   padding: 0;

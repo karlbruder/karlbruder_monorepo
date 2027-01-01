@@ -6,7 +6,7 @@ import { StaffActionButton } from "@/features/tournament/staff/components/staff-
 const meta = {
   title: "Tournament staff/Action button",
   component: StaffActionButton,
-  parameters: { docs: { description: { component: "Neutral staff queue action. Use a native button for an action and provide a translated label. Primary search and navigation links retain their own treatments. KBUI-009 and KBUI-041 apply." } } },
+  parameters: { docs: { description: { component: "Staff queue actions in neutral and primary search treatments. Use a native button with a translated label. Navigation links retain their own semantics. KBUI-009 and KBUI-041 apply." } } },
   args: { type: "button", children: "" },
   render: args => <LocalizedButton {...args} />,
 } satisfies Meta<typeof StaffActionButton>;
@@ -14,8 +14,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Disabled: Story = { args: { disabled: true } };
+export const PrimarySearch: Story = { args: { variant: "primary", type: "submit" } };
+export const PrimarySearchDisabled: Story = { args: { variant: "primary", type: "submit", disabled: true } };
 
 function LocalizedButton(args: ComponentProps<typeof StaffActionButton>) {
   const { t } = useTranslation("common");
-  return <StaffActionButton {...args}>{t("refreshQueue")}</StaffActionButton>;
+  return <StaffActionButton {...args}>{t(args.variant === "primary" ? "search" : "refreshQueue")}</StaffActionButton>;
 }

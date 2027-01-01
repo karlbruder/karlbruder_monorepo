@@ -8,3 +8,11 @@
   font-weight: 600;
   padding: 12px 17px;
 }
+
+.review-search button[type="submit"],
+.review-search button:not([type]),
+.staff-action-button-primary {
+  background: var(--wine);
+  color: var(--on-shell);
+  border-color: var(--action-line);
+}

@@ -1,3 +1,4 @@
+import { StaffActionButton } from "@/features/tournament/staff/components/staff-action-button";
 import { ReviewTableRegion } from "@/features/tournament/staff/components/review-table-region";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
@@ -19,8 +20,8 @@ export function PaymentReviewQueue({ userId, onReview }: {
     <p>{t("allTournamentsStaffAccess")}</p>
     <form className="review-search" role="search" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); setOffset(0); }}>
       <label>{t("findExactRegistration")}<input value={search} onChange={event => setSearch(event.target.value)} /></label>
-      <button>{t("search")}</button>
-      <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{t("refreshQueue")}</button>
+      <StaffActionButton type="submit" variant="primary">{t("search")}</StaffActionButton>
+      <StaffActionButton type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{t("refreshQueue")}</StaffActionButton>
     </form>
     {query.isPending ? <p role="status">{t("loadingReviews")}</p> : query.isError ? <p role="alert">{t("couldNotLoadPaymentReviews")}</p> : <>
       <p>{t("proofsAwaitingReview")}: {query.data.total}</p>
@@ -43,7 +44,7 @@ export function PaymentReviewQueue({ userId, onReview }: {
                   <th scope="row">{item.full_name}</th>
                   <td><strong>{item.registration_number}</strong><small>{item.tournament_name}</small></td>
                   <td>{new Date(item.submitted_at).toLocaleString(locale)}</td>
-                  <td><button onClick={() => onReview(item.registration_number, item.document_id)} aria-label={`${t("review")} ${item.registration_number}${query.data.items.filter(row => row.registration_number === item.registration_number).length > 1 ? ` #${item.document_id}` : ""}`}>{t("review")}</button></td>
+                  <td><StaffActionButton onClick={() => onReview(item.registration_number, item.document_id)} aria-label={`${t("review")} ${item.registration_number}${query.data.items.filter(row => row.registration_number === item.registration_number).length > 1 ? ` #${item.document_id}` : ""}`}>{t("review")}</StaffActionButton></td>
                 </tr>
               ))}
             </tbody>
@@ -51,9 +52,9 @@ export function PaymentReviewQueue({ userId, onReview }: {
         </ReviewTableRegion>
       )}
       <nav className="review-actions" aria-label={t("proofsAwaitingReview")}>
-        <button disabled={offset === 0 || query.isFetching} onClick={() => setOffset(Math.max(0, offset - 20))}>{t("previous")}</button>
+        <StaffActionButton disabled={offset === 0 || query.isFetching} onClick={() => setOffset(Math.max(0, offset - 20))}>{t("previous")}</StaffActionButton>
         <span>{offset + (query.data.total ? 1 : 0)}–{Math.min(offset + query.data.items.length, query.data.total)} / {query.data.total}</span>
-        <button disabled={offset + 20 >= query.data.total || query.isFetching} onClick={() => setOffset(offset + 20)}>{t("next")}</button>
+        <StaffActionButton disabled={offset + 20 >= query.data.total || query.isFetching} onClick={() => setOffset(offset + 20)}>{t("next")}</StaffActionButton>
       </nav>
     </>}
     <p>{t("paymentReviewNoSeatNotice")}</p>
