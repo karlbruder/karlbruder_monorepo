@@ -173,7 +173,10 @@ places Storybook configuration in `frontend/.storybook/` and stories beside
 production components. The application and catalog must use the same components,
 styles, tokens and licensed fonts. There is no separate root catalog project.
 
-The catalog is partially implemented. Run `npm run storybook` to start it or
+The catalog is partially implemented. From the repository root, run
+`docker compose up --build -d storybook` and open [Storybook](http://localhost:6006).
+It runs independently of the backend. Alternatively, from `frontend/`, run
+`npm run storybook` to start it or
 `npm run build-storybook` to build it. Run `npm run check-storybook` to type-check
 its sources and `npm run test-storybook` for isolated browser checks after installing
 Playwright Chromium. The [implementation guide](../docs/frontend-design-system-guide.md)

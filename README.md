@@ -67,6 +67,10 @@ Start services:
 make up
 ```
 
+To start only the frontend component catalog, run `docker compose up --build -d storybook`.
+It does not need the backend, authentication or frontend credentials. Open
+[Storybook](http://localhost:6006). Rebuild the service after dependency changes.
+
 This builds images and starts Compose in the background. `make help` lists the
 available commands.
 
@@ -74,6 +78,7 @@ available commands.
 | --- | --- |
 | Public website | `http://localhost:3000` |
 | Application frontend | `http://localhost:5173` |
+| Frontend component catalog | `http://localhost:6006` |
 | Backend Swagger UI | `http://localhost:8000/api/docs` |
 | Backend liveness | `http://localhost:8000/api/health` |
 | Domain database diagnostic | `http://localhost:8000/api/health/db` |

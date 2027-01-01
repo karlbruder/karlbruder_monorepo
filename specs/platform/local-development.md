@@ -1,7 +1,7 @@
 # Local development
 
 **Created**: 2026-10-17
-**Last updated**: 2026-12-22
+**Last updated**: 2027-01-01
 
 ## Goal
 
@@ -22,6 +22,8 @@ Let a contributor understand the monorepo, configure the relevant applications, 
 - **DEV-011:** Production application email uses AWS SES SMTP. Local and test settings enable SMTP capture through Mailpit by default. Application mail is disabled when SMTP is not enabled.
 - **DEV-012:** Keep the historical wireframes available over HTTP on port 4000 for explicit review. See the [design warning](../design/README.md).
 - **DEV-013:** Local seeding provides public paid, public free, and internal free tournament fixtures, plus three staff and ten competitor accounts with usable, preconfirmed sign-in. Some competitors participate in multiple tournaments, with examples of no tags, one tag, and multiple tournament-scoped tags. Seed scenarios include awaiting payment, pending proof review, paid confirmation, cancellation, and paid and complimentary upgrades, with consistent synthetic financial evidence in local storage. Seeding sends no emails. A local reset clears application data and all objects in the configured local Ministack bucket before recreating fixtures, while preserving the bucket setup. Internal fixtures enforce the existing guild-member access rules. It preserves existing development registrations on repeated runs and reuses hosted accounts by email without changing them after local database resets. Missing accounts are created with the documented mock credentials and confirmed email. Fixture values, credentials, commands, and recovery procedures belong in the [local development guide](../../docs/local-development.md).
+
+- **DEV-014:** Local Compose provides the frontend Storybook catalog on loopback port 6006. It starts independently of application services and does not require development credentials. Keep it out of production Compose.
 
 ## Development setup
 
