@@ -43,6 +43,11 @@ Do not load an issue, plan, or unrelated task context.
 
 ## Review and report
 
+Read and apply the area-specific [checklist and examples](references/checklist.md).
+They are review aids, not new rules. Check each relevant category and confirm
+every candidate against the current applicable instructions and actual code.
+
+
 Inspect each in-scope changed file and its diff, including additions, renames,
 deletions and relevant test changes. Examine adjacent unchanged code, consumers,
 configuration, or files outside the area only as needed to establish the facts.
@@ -66,3 +71,18 @@ coverage and limitations, including anything not inspected or not verifiable.
 If no confirmed violations are found, say so without claiming the area is fully
 compliant. Include the reviewed refs or working-tree state and the instructions
 used. Never turn findings into changes without a separate implementation request.
+
+## Report template
+
+- Boundary: source/base SHAs or working-tree and index scope, selected paths,
+  untracked files and applicable instruction files.
+- Confirmed findings, highest impact first: `[area/path:line]` and the index,
+  worktree or source revision; `AGENTS.md` section and rule; observed evidence;
+  consequence. For an omission, identify the changed subject and where you
+  checked for the required counterpart.
+- Unverified: candidate, missing evidence and why it cannot be confirmed.
+- Coverage: report checked and not checked for translations, stories and consumers, ownership and imports, tests and visual evidence.
+  State excluded files, unreadable content and any instruction conflict.
+
+Use “none found” where appropriate. Do not label a missing execution log as a
+confirmed failure to run a check.
