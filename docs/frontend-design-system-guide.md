@@ -27,7 +27,7 @@ presentation. It has not been approved as a visual baseline for all forms.
 | [Staff action button](http://localhost:6006/?path=/story/tournament-staff-action-button--default) | [StaffActionButton](../frontend/src/features/tournament/staff/components/staff-action-button.tsx) renders neutral actions in the payment review, upgrade, refund and waitlist queues, plus primary search actions in payment review and refunds. The same stylesheet supplies the legacy staff button baseline. | Other staff buttons still rely on legacy selectors. Settings primary, destructive actions and navigation links retain distinct treatments. |
 | [Account fields](http://localhost:6006/?path=/story/patterns-account-fields--default) | A synthetic composition of the same components. It uses real translations and makes no submission request. | Add invalid, pending and translated responsive interaction checks. |
 | [Status notice](http://localhost:6006/?path=/story/components-status-notice--success) | [StatusNotice](../frontend/src/components/status-notice.tsx) renders recovery and verification success, expired session and service errors. | Other features retain their own notices and need review before migration. |
-| [Registration notice](http://localhost:6006/?path=/story/tournament-registration-notice--information) | [RegistrationNotice](../frontend/src/features/tournament/components/registration-notice.tsx) is used by registration product options, staff athlete table and waitlist. Existing registration notice classes use the same extracted stylesheet. | Other registration and payment consumers still use classes directly. Compare the account notice contract before consolidating styles. |
+| [Registration notice](http://localhost:6006/?path=/story/tournament-registration-notice--information) | [RegistrationNotice](../frontend/src/features/tournament/components/registration-notice.tsx) is used by registration product options, cancellation, staff athlete table and waitlist. Existing registration notice classes use the same extracted stylesheet. | Other registration and payment consumers still use classes directly. Compare the account notice contract before consolidating styles. |
 | [Page header](http://localhost:6006/?path=/story/components-page-header--root) | Existing [PageHeader](../frontend/src/components/page-header.tsx) is used across application routes. | Verify all states and responsive breadcrumb behavior. |
 | [Edit dialog](http://localhost:6006/?path=/story/components-edit-dialog--default) | Existing [EditDialog](../frontend/src/components/edit-dialog.tsx) supplies modal focus behavior. | Escape dismissal and focus restoration have browser coverage. Verify the busy state. |
 | [Toast](http://localhost:6006/?path=/story/components-toast--success) | Existing [Toast](../frontend/src/components/toast.tsx) is used by application features. | Verify keyboard dismissal and announcement in a browser. |
@@ -36,6 +36,7 @@ presentation. It has not been approved as a visual baseline for all forms.
 | [Registration select](http://localhost:6006/?path=/story/tournament-registration-select--default) | [RegistrationSelect](../frontend/src/features/tournament/components/registration-select.tsx) is used for document type and handedness in registration and detail correction. It links validation feedback to the control. | Other feature selects remain outside this contract. |
 | [Review table region](http://localhost:6006/?path=/story/tournament-staff-review-table-region--default) | [ReviewTableRegion](../frontend/src/features/tournament/staff/components/review-table-region.tsx) is used by the payment review queue, registration summary, athlete table, waitlist, upgrade queue and refund queue. | Review other table families before treating this staff presentation as universal. |
 | [Registration product options](http://localhost:6006/?path=/story/tournament-registration-product-options--available) | Existing [RegistrationProductOptions](../frontend/src/features/tournament/components/registration-product-options.tsx) uses real radio controls and its own production stylesheet. | Review selection, loading, error and empty states in the tournament screen. |
+| [Registration cancellation](http://localhost:6006/?path=/story/tournament-registration-cancellation--entry) | The real cancellation component uses `RegistrationNotice` and isolated synthetic stories for entry, confirmation and pending upload. | Other registration actions and notices remain separate. |
 | [Tag choices](http://localhost:6006/?path=/story/tournament-tag-choices--available) | Existing [TagChoices](../frontend/src/features/tournament/components/tag-choices.tsx) provides a labeled checkbox group. | Check the surrounding registration workflow and disabled state on the application screen. |
 | [Registration status](http://localhost:6006/?path=/story/tournament-registration-status--awaiting-payment) | Existing [RegistrationStatus](../frontend/src/features/tournament/components/registration-status.tsx) renders localized domain states. | Verify all states in the application and distinguish status from payment confirmation. |
 | [Athlete table](http://localhost:6006/?path=/story/tournament-staff-athlete-table--with-registration) | The staff athlete table uses the shared region and table styles. | Its sticky header, filters and wider minimum width are intentional. |
@@ -60,9 +61,9 @@ page header stories cover components that were already adopted.
   `review-table` classes and `ReviewTableRegion`. The shared scroll, cell and
   secondary-action styles live in `review-table.css`. The athlete table retains
   sticky headings and a wider layout. The waitlist retains a wider minimum width.
-- Tournament registration, cancellation, payment and several staff views still
+- Tournament registration, payment and several staff views still
   use `registration-notice` classes directly. Product options, athlete table and
-  waitlist now use `RegistrationNotice`. Its shared stylesheet preserves the other
+  waitlist and cancellation now use `RegistrationNotice`. Its shared stylesheet preserves the other
   consumers. Compare it with account notices before choosing a common contract.
 - `WorkspaceNavigationLinks` is used by the application header and navigation drawer.
   Its presentation currently depends on shell styles in `app.css`.
@@ -127,7 +128,7 @@ their migrations at desktop and 390px widths. The catalog account pattern was
 inspected in Portuguese and in English with dark appearance. The athlete table and
 empty waitlist, upgrade and refund screens were compared at desktop and 390px.
 The populated queue states were checked in Storybook with synthetic records. The catalog runner
-performs eighteen component and documentation checks, including WCAG-tagged axe rules
+performs nineteen component and documentation checks, including WCAG-tagged axe rules
 and Portuguese and English interface labels for representative examples.
 Two representative macOS baselines were reviewed. Other states and page-level
 accessibility remain outstanding. The Compose Storybook service started without the
@@ -157,3 +158,8 @@ The registration notice extraction preserved the waitlist application screen at
 desktop and 390px in an isolated synthetic stack. The focused registration, staff
 and translation Compose suite passed 61 tests. Catalog checks exercise localized
 information, error and waitlist states and the affected production examples.
+
+The cancellation confirmation was inspected at desktop and 390px before and
+after its notice migration. The notice and content matched. Full-page desktop
+captures differed in fixed sidebar position due to scroll. The focused Compose
+run passed 22 tests and the catalog exercises opening and closing confirmation.

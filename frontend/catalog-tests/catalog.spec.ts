@@ -245,3 +245,13 @@ test('registration notices preserve translated states and are used by production
   await page.goto('/iframe.html?id=tournament-staff-waitlist--empty&viewMode=story&globals=language:en')
   await expect(page.getByText('No automatic promotion')).toBeVisible()
 })
+
+test('cancellation example opens and closes confirmation without a live service', async ({ page }) => {
+  await page.goto('/iframe.html?id=tournament-registration-cancellation--entry&viewMode=story&globals=language:en')
+  await page.getByRole('button', { name: 'Cancel participation' }).click()
+  await expect(page.getByRole('heading', { name: 'Cancel participation' })).toBeFocused()
+  await expect(page.getByText('Cancellation ends participation and releases any occupied seat immediately.')).toBeVisible()
+  await page.getByRole('button', { name: 'Keep my registration' }).click()
+  await expect(page.getByRole('button', { name: 'Cancel participation' })).toBeVisible()
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+})

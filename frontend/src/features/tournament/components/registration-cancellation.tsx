@@ -1,3 +1,4 @@
+import { RegistrationNotice } from "@/features/tournament/components/registration-notice";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -64,7 +65,7 @@ export function RegistrationCancellation({
     <section className="registration-card">
       {confirming ? <>
         <h2 ref={cancellationHeading} tabIndex={-1}>{t("cancelParticipation")}</h2>
-        <p className="registration-notice">{t("cancellationReleasesSeat")}</p>
+        <RegistrationNotice>{t("cancellationReleasesSeat")}</RegistrationNotice>
         <p>{t("verifiedPaymentRefundTimeline")}</p>
         {(registrationStatus === "awaiting_payment" || registrationStatus === "awaiting_payment_confirmation") &&
           <p>{t("unverifiedPixCancellationNotice")}</p>}
