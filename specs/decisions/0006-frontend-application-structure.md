@@ -1,7 +1,7 @@
 # 0006: Frontend application structure
 
 **Created**: 2026-11-01
-**Last updated**: 2026-12-28
+**Last updated**: 2027-01-01
 
 | Field | Value |
 | --- | --- |
@@ -57,6 +57,25 @@ Staff and audience screens had grown inside the same components, switched by an 
 Sibling features such as `staff-brackets` were considered. They would have needed an exception to the rule that a feature does not import another feature. A folder inside the feature keeps that rule.
 
 ESLint enforces the boundary for shipped code. The working rules are in [frontend/AGENTS.md](../../frontend/AGENTS.md#staff-code).
+
+## Component catalog on 1 January 2027
+
+The product owner selected Storybook as a local component catalog inside
+`frontend/`. The [catalog contract](../design/frontend-design-system.md) owns
+its rules and acceptance criteria. This extends the existing source layout.
+
+Storybook configuration lives in `frontend/.storybook/`. Stories sit beside their
+production components. Shared and feature-owned UI retain their existing owners.
+Both the application and catalog import the same implementations, tokens, styles
+and licensed fonts. A separate root catalog application or distributed UI package
+would add another ownership boundary without solving the immediate reuse problem.
+
+Stories are development examples. They can use isolated fixtures and focused
+decorators, but cannot become dependencies of production code. Dependency and
+staff boundaries remain enforced. Storybook does not authorize a component kit,
+a styling framework, landing migration or production deployment changes.
+
+This direction is accepted. Catalog implementation and migration remain pending.
 
 ## References
 

@@ -1,7 +1,7 @@
 # Documentation
 
 **Created**: 2026-11-04
-**Last updated**: 2026-12-29
+**Last updated**: 2027-01-01
 
 These guides explain how the current system works and how to operate it.
 [Specifications](../specs/README.md) own required behavior, contracts, and open
@@ -17,6 +17,7 @@ that a live environment has been verified.
 | Set up local services | [Root README](../README.md#local-setup-with-docker-compose) |
 | Populate or reset local data and use mock accounts | [Local development environment](local-development.md) |
 | Work on one application | [Backend](../backend/README.md), [frontend](../frontend/README.md), or [landing](../landing/README.md) |
+| Implement the frontend component catalog | [Design system handoff](frontend-design-system-handoff.md), initial brief for pending implementation |
 | Understand the current release pipeline and infrastructure | [Application deployment](deployment.md) |
 | Apply, reset, or verify domain migrations | [Database migrations](database-migrations.md) |
 | Database function and trigger policy | [Decision 0010](../specs/decisions/0010-database-functions-trigger-and-procedures.md) |

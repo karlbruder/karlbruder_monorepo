@@ -1,7 +1,7 @@
 # Karlbrüder web design foundations
 
 **Created**: 2026-11-04
-**Last updated**: 2026-12-27
+**Last updated**: 2027-01-01
 
 | Field | Value |
 | --- | --- |
@@ -80,26 +80,20 @@ Theme behavior must not be conflated with sign-in state. Sharing theme preferenc
 | Historic imagery | Occasional backgrounds, illustrations and dividers | Never impair interaction or readability |
 | Tournament identity | Event-specific imagery, accents and detail-page treatment | KB-controlled registration and administration UI |
 
-### Current application tokens
+### Token ownership and implementation
 
-The application defines these values in [global.css](../../frontend/src/app/global.css). Reuse semantic roles instead of copying raw colors into new components. Values describe the current implementation and do not replace contrast testing in context.
+[KBWD-006](#rules) owns semantic visual roles. Executable token values currently
+live in [global.css](../../frontend/src/app/global.css). Keep primitive brand
+values separate from theme-aware semantic roles for surfaces, text, boundaries,
+actions, focus and feedback. Reuse those roles instead of copying literal values
+into screens or documentation tables.
 
-| Role | Light | Dark |
-| --- | --- | --- |
-| Canvas `--paper` | `#f2eee5` | `#19191b` |
-| Surface `--surface` | `#faf8f3` | `#252528` |
-| Inset surface `--surface-inset` | `#eeebe3` | `#202023` |
-| Text `--ink` | `#19191b` | `#f2eee5` |
-| Secondary text `--muted` | `#5f6368` | `#bbbcc0` |
-| Boundary `--line` | `#d5d2cb` | `#414146` |
-| Control boundary `--control-line` | `#777b80` | `#85888e` |
-| Accent and default focus | Wine `#782a36` | Gold `#b49a61` |
-| Primary action `--primary` / `--on-primary` | `#19191b` / `#f2eee5` | `#f2eee5` / `#19191b` |
-| Primary hover | `#343438` | `#dfd9cc` |
-
-The dark navigation shell uses charcoal with white text in both themes. The implemented base type roles are Source Sans 3 for body text, Grenze Gotisch for historical headings, and Schwager W04 Black with Roboto Slab and Georgia fallbacks for display text. The bundled fonts include Source Sans 3, Grenze Gotisch and Roboto Slab. Schwager is not bundled in the current application. The small type roles are `.8125rem` and `.9375rem`. The shared spacing tokens include `1rem`, `1.25rem` and `1.5rem`. The content gutter is `clamp(1rem, 3vw, 2.5rem)` and the default content maximum is `80rem`.
-
-The signed-out account screen uses the charcoal identity surface with the guild logo and Latin motto. The form uses the active theme surface. Its wine submit action is a contextual account-screen treatment. The public website remains a separate experience with its own composition.
+The [frontend catalog contract](frontend-design-system.md) requires foundations
+examples to render actual token values and licensed fonts from that implementation.
+The [frontend guide](../../frontend/README.md#current-implementation-notes) records
+current asset availability and theme mechanics. A catalog example must not imply
+that a font substitute or incomplete cross-site preference mechanism satisfies
+an unverified requirement.
 
 ### Palette and contrast cautions
 
@@ -140,7 +134,7 @@ None at the product-foundation level. Specific page arrangements and component s
 
 ## Implementation decisions
 
-- Inspect both application projects before choosing the token implementation, CSS strategy or theme-state mechanism; do not assume a framework, styling library or existing reusable component package.
+- The frontend catalog follows KBDS and initially reuses the application's CSS custom properties and style setup. Inspect both applications before a later shared-package extraction or change to cross-site theme synchronization. Catalog work does not require landing migration or a replacement styling framework.
 - Evaluate a shared preference mechanism appropriate to `karlbruder.com` / `app.karlbruder.com` and their corresponding development origins. A shared-domain preference cookie is one possible solution; `localStorage` by itself is origin-scoped and does not directly synchronize subdomains. Do not broaden cookie scope to authentication or personal data merely to implement visual preference.
 - Expose primitive palette tokens separately from accessible semantic tokens, per theme and per surface context. Verify contrast before fixing semantic values; do not assume the primitive steel can serve as small-body text.
 - Preserve the actual brand SVG/logo geometry and check licensing before bundling fonts. The supplied proprietary Schwager font is **not** permission to redistribute it in a public repository or application build.

@@ -1,7 +1,7 @@
 # Karlbrüder shared UI components
 
 **Created**: 2026-11-04
-**Last updated**: 2026-12-29
+**Last updated**: 2027-01-01
 
 | Field | Value |
 | --- | --- |
@@ -23,6 +23,11 @@ Developers and agents must be able to build new forms, tournament cards, menus, 
 **Does not own:** authorization, registration state machines, payment/proof business rules, staff permissions, tournament capacity, data contracts, endpoint paths, business wording, final site navigation items, or whether future modules exist. Those remain in their owning product specifications.
 
 **Delivery boundary:** the current application establishes the visual patterns below. An implemented pattern does not establish that every screen or state conforms. The owning feature specs govern behavior. The existing wireframes are historical examples only.
+
+The [frontend catalog contract](frontend-design-system.md) (`KBDS`) defines how
+these rules become discoverable production components, colocated Storybook
+examples and verification. KBUI remains the owner of presentation and generic
+interaction requirements. The catalog is not a second design specification.
 
 ## Rules
 
@@ -206,16 +211,17 @@ None blocking this shared component contract. Detailed component measurements an
 
 ## Implementation decisions
 
-- Inspect existing components and route composition in `landing/` and `frontend/` before choosing a shared package, CSS modules, utility framework, design-token format or component library. No technology is mandated here.
+- The frontend component catalog uses Storybook inside `frontend/` under KBDS. Inspect existing components and route composition before consolidating implementations. Keep CSS custom properties as the initial token implementation. A shared package, styling framework, component kit or landing migration is not part of the selected catalog direction.
 - Implement primitive colors and semantic colors separately; account for theme and component context. Test actual contrast, not just token names.
 - Avoid hard-coded event colors inside generic form fields; event identity should enter through explicit banner/accent/cover slots without overriding universal form/status controls.
 - Keep state vocabulary and access rights sourced from `CAT`, `AUTH`, `REG`, `PAY`, `CAP`, `ADM` and `PRIV`. Design fixtures must not be treated as live tournament facts.
-- Use the existing wireframe IDs/states in review and delivery issues; a design ref such as `WF-05/rejected` supplements `PAY-004` / its acceptance criterion, rather than replacing it.
+- Use direct component story references and owning rule IDs for current review. Historical wireframe IDs may supplement an explicit historical comparison. They do not define required appearance or replace product acceptance criteria.
 - Maintain accessible component states, focus, semantics, readable widths, keyboard navigation and reduced motion across both themes before considering the visual treatment done.
 
 ## Related specifications
 
 - [Web design foundations](web-design-foundations.md) — shared tokens, themes, type and brand (`KBWD`).
+- [Frontend design system and component catalog](frontend-design-system.md) (`KBDS`), production reuse, story coverage and agent verification.
 - [Institutional website experience](institutional-site-experience.md) — public-page application of components (`KBWEB`).
 - [Application wireframe review](app-wireframes/README.md) — WF-01 through WF-22, illustrative states.
 - Owning behavior specs: [public website](../public-website/presentation-and-navigation.md) (`WEB`), [catalog](../tournaments/catalog.md) (`CAT`), [registration](../tournaments/registration.md) (`REG`), [payments and confirmation](../tournaments/payments-and-confirmation.md) (`PAY`), [capacity and waitlist](../tournaments/capacity-and-waitlist.md) (`CAP`), [administration](../tournaments/administration.md) (`ADM`), [consent and privacy](../tournaments/consent-and-privacy.md) (`PRIV`), and [authentication and access](../identity/authentication-and-access.md) (`AUTH`).

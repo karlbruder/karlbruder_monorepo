@@ -15,6 +15,19 @@ Use the [README](README.md) for setup and check commands as needed. Account crea
 - Compare the affected application screens against current design guidance in a browser at desktop and phone widths. Check relevant normal, loading, empty, error, and success states, localized copy, keyboard focus, overflow, and loaded images. Keep verification proportional to the change. Behavioral tests do not establish visual fidelity.
 - Report the design guidance and application states checked, intentional deviations, and any visual checks that could not be completed. Do not claim a visual match from source inspection alone.
 
+## Design system and component catalog
+
+Follow [the catalog contract](../specs/design/frontend-design-system.md) (`KBDS`).
+The accepted direction is Storybook inside `frontend/`, with production components
+and colocated `*.stories.tsx`. Initial implementation is pending. Do not claim a
+catalog check was performed until the catalog and relevant examples exist.
+
+- For UI work, find and inspect existing component examples when available before creating a replacement. Reuse supported components and update their stories and usage guidance when their contract changes.
+- Stories import real components and shared styles through the existing source setup. Do not copy markup or maintain catalog-only appearance fixes. Preserve feature and staff ownership. Production source must not import stories, Storybook configuration or test helpers.
+- Keep configuration and decorators in `.storybook/`. Keep reusable fixture and mock helpers in `src/testing/`. Story-only imports may use those helpers. Configure lint exceptions narrowly for stories without relaxing production boundaries.
+- Use deterministic synthetic data and only the providers an example needs. Catalog examples must not depend on live authentication, backend services or real credentials. Check supported states, themes, languages and responsive behavior under KBDS.
+- Catalog checks complement the required application screen checks. Review visual baselines against KBWD and KBUI. Update actual consumers when replacing a shared implementation, and record remaining migration coverage.
+
 ## Internationalization
 
 Keep interface text in the Portuguese and English resources in `src/locales/`.
