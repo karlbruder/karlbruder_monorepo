@@ -1,3 +1,4 @@
+import { RegistrationNotice } from "@/features/tournament/components/registration-notice";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { type TranslationKey, type AppLocale } from "@/lib/i18n";
@@ -165,9 +166,9 @@ export default function TournamentPaymentPanel({
   if (error || !payment) {
     return (
       <section className="registration-card" aria-labelledby="payment-panel-title">
-        <p className="registration-notice" role="alert">
+        <RegistrationNotice role="alert">
           {t(error instanceof Error && error.message === "http-404" ? "registrationUnavailableForAccount" : "unableToLoadPaymentInstructions")}
-        </p>
+        </RegistrationNotice>
         <button type="button" onClick={() => { void refetch(); void onRegistrationRefresh(); }}>{t("retry")}</button>
       </section>
     );
@@ -189,18 +190,18 @@ export default function TournamentPaymentPanel({
         {canUpload && <div><dt>{t("pixKey")}</dt><dd>{payment.payment_options.pix.pix_key ?? t("tournamentsPixKeyNotConfiguredYet")}</dd></div>}
       </dl>
       {canUpload && registrationStatus === "awaiting_payment" && payment.current_review?.decision !== "rejected" && <p className="registration-help">{t("pixTransferInstructions")}</p>}
-      {awaitingPayment && canUpload && payment.current_review?.decision === "rejected" && <div className="registration-notice registration-notice-error" role="status">
+      {awaitingPayment && canUpload && payment.current_review?.decision === "rejected" && <RegistrationNotice as="div" variant="error" role="status">
         <h3>{t("paymentProofRejected")}</h3>
         <p>{payment.current_review.rejection_reason}</p>
         <p>{t("replacementPaymentProofInstructions")}</p>
-      </div>}
-      {registrationStatus === "waitlist" && <p className="registration-notice registration-notice-waitlist" role="status">{t("waitlistPaymentNotice")}</p>}
-      {registrationStatus === "cancelled" && <p className="registration-notice" role="status">{t("cancelledRegistrationProofsDisabled")}</p>}
+      </RegistrationNotice>}
+      {registrationStatus === "waitlist" && <RegistrationNotice variant="waitlist" role="status">{t("waitlistPaymentNotice")}</RegistrationNotice>}
+      {registrationStatus === "cancelled" && <RegistrationNotice role="status">{t("cancelledRegistrationProofsDisabled")}</RegistrationNotice>}
 
       {canUpload && !rejected && registrationStatus === "awaiting_payment_confirmation" && (
-        <p className="registration-notice" role="status">
+        <RegistrationNotice role="status">
           {t("paymentProofReviewNotice")}
-        </p>
+        </RegistrationNotice>
       )}
 
       <div className="registration-payment-proof-summary">

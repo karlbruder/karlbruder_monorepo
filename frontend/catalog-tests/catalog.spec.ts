@@ -255,3 +255,19 @@ test('cancellation example opens and closes confirmation without a live service'
   await expect(page.getByRole('button', { name: 'Cancel participation' })).toBeVisible()
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
 })
+
+test('registration notice consumers render isolated translated application states', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/')) requests.push(request.url()) })
+  const examples = [
+    ['tournament-registration-entry--invalid-link', 'alert', 'This registration link is invalid.'],
+    ['tournament-registration-panel--confirmed', 'status', 'Your participation is confirmed.'],
+    ['tournament-payment-panel--waitlist', 'status', 'Your payment was approved, but you do not have a confirmed place.'],
+    ['tournament-staff-registration-detail--consent-required', 'status', 'Signed parental consent form missing. Verify before participation.'],
+  ] as const
+  for (const [id, role, text] of examples) {
+    await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=language:en`)
+    await expect(page.getByRole(role).filter({ hasText: text })).toBeVisible()
+  }
+  expect(requests).toEqual([])
+})

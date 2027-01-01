@@ -1,3 +1,4 @@
+import { RegistrationNotice } from "@/features/tournament/components/registration-notice";
 import { PageHeader } from "@/components/page-header";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -89,17 +90,17 @@ function SignedInRegistration({
     <>
       <p className="registration-signed-in">{t("youSignedInAs")} {user.email}.</p>
       {!registrationNumber && additionalDocuments.isError && (
-        <p className="registration-notice" role="alert">
+        <RegistrationNotice role="alert">
           {t("couldNotLoadAdditionalDocuments")}
           {" "}<button type="button" onClick={() => void additionalDocuments.refetch()}>{t("retry")}</button>
-        </p>
+        </RegistrationNotice>
       )}
       {!registrationNumber && (selectedRegistrationNumber || (ownRegistrationsQuery.isSuccess && unavailable)) && (
         <TournamentDocuments policies={tournament.acceptance_content[language].policies} tournamentId={tournament.id}
           additionalDocuments={additionalDocuments.data} userId={user.id} />
       )}
       {!selectedRegistrationNumber && ownRegistrationsQuery.isPending ? (
-        <p className="registration-notice" role="status">{t("loadingTournamentDetails")}</p>
+        <RegistrationNotice role="status">{t("loadingTournamentDetails")}</RegistrationNotice>
       ) : !selectedRegistrationNumber && ownRegistrationsQuery.isError ? (
         <div><p role="alert">{t("couldNotLoadRegistration")}</p><button onClick={() => void ownRegistrationsQuery.refetch()}>{t("retry")}</button></div>
       ) : selectedRegistrationNumber ? (
@@ -111,9 +112,9 @@ function SignedInRegistration({
           onCancelled={() => setCancelledNumber(selectedRegistrationNumber)}
         />
       ) : tournament.is_registration_closed ? (
-        <p className="registration-notice" role="status">{t("newRegistrationsClosedByOrganizers")}</p>
+        <RegistrationNotice role="status">{t("newRegistrationsClosedByOrganizers")}</RegistrationNotice>
       ) : !tournament.registration_opens_on || !tournament.registration_closes_on ? (
-        <p className="registration-notice" role="status">{t("registrationConfigurationPending")}</p>
+        <RegistrationNotice role="status">{t("registrationConfigurationPending")}</RegistrationNotice>
       ) : (
         <TournamentRegistrationForm
           tournament={tournament}
@@ -158,22 +159,22 @@ export default function TournamentRegistration({
         </div>}
 
         {invalidLink ? (
-          <p className="registration-notice" role="alert">{t("registrationLinkInvalid")}</p>
+          <RegistrationNotice role="alert">{t("registrationLinkInvalid")}</RegistrationNotice>
         ) : registrationNumber && !authReady ? (
           <p role="status">{t("restoringSession")}</p>
         ) : registrationNumber && !user ? (
           <section className="registration-card"><h2>{t("yourRegistration")}</h2><p>{t("signInToViewRegistration")}</p>{signInButton}</section>
         ) : loading ? (
-          <p className="registration-notice" role="status">{t("loadingTournamentDetails")}</p>
+          <RegistrationNotice role="status">{t("loadingTournamentDetails")}</RegistrationNotice>
         ) : loadIssue ? (
           <div>
-            <p className="registration-notice" role="alert">
+            <RegistrationNotice role="alert">
               {authError ? t(authError) : loadIssue === "missing"
                 ? t("tournamentNotAvailable")
                 : loadIssue === "unauthorized"
                   ? t("accessToTournamentDetailsWasDenied")
                   : t("unableToLoadTournamentDetails")}
-            </p>
+            </RegistrationNotice>
             {authError && !user && signInButton}
             {loadIssue === "request" && (
               <button type="button" onClick={() => void refetch()}>{t("retry")}</button>
