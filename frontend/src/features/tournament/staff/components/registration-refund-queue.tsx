@@ -1,3 +1,4 @@
+import { StaffActionButton } from "@/features/tournament/staff/components/staff-action-button";
 import { ReviewTableRegion } from "@/features/tournament/staff/components/review-table-region";
 import { useTranslation } from "react-i18next";
 import { type TranslationKey } from "@/lib/i18n";
@@ -43,7 +44,7 @@ export function RegistrationRefundQueue({ userId }: {
     }}>
       <label>{t("findExactRegistration")}<input value={search} onChange={event => setSearch(event.target.value)} maxLength={50} /></label>
       <button type="submit">{t("search")}</button>
-      <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{t("refreshQueue")}</button>
+      <StaffActionButton type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{t("refreshQueue")}</StaffActionButton>
     </form>
     {query.isPending ? <p role="status">{t("loadingRefunds")}</p> :
       query.isError ? <p role="alert">{t("couldNotLoadRefunds")}</p> :
@@ -68,8 +69,8 @@ export function RegistrationRefundQueue({ userId }: {
                     <td><strong>{refund.registration_number}</strong><small>{refund.tournament_name}</small></td>
                     <td><strong>{formatRefundAmount(refund.amount_owed, locale)}</strong><small>{formatRefundDeadline(refund.due_on, locale)}</small></td>
                     <td>
-                      <button type="button" disabled={query.isFetching} onClick={() => { setNotice(undefined); setSelected(refund); }}
-                        aria-label={`${t("recordCompletedRefund")} ${refund.registration_number} ${formatRefundAmount(refund.amount_owed, locale)} #${refund.id}`}>{t("recordCompletedRefund")}</button>
+                      <StaffActionButton type="button" disabled={query.isFetching} onClick={() => { setNotice(undefined); setSelected(refund); }}
+                        aria-label={`${t("recordCompletedRefund")} ${refund.registration_number} ${formatRefundAmount(refund.amount_owed, locale)} #${refund.id}`}>{t("recordCompletedRefund")}</StaffActionButton>
                     </td>
                   </tr>
                 ))}
@@ -79,8 +80,8 @@ export function RegistrationRefundQueue({ userId }: {
         )}
         {(offset > 0 || offset + query.data.limit < query.data.total) &&
           <nav className="review-actions" aria-label={t("outstandingRefunds")}>
-            <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - query.data.limit))}>{t("previous")}</button>
-            <button type="button" disabled={offset + query.data.limit >= query.data.total} onClick={() => setOffset(offset + query.data.limit)}>{t("next")}</button>
+            <StaffActionButton type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - query.data.limit))}>{t("previous")}</StaffActionButton>
+            <StaffActionButton type="button" disabled={offset + query.data.limit >= query.data.total} onClick={() => setOffset(offset + query.data.limit)}>{t("next")}</StaffActionButton>
           </nav>}
       </>}
   </>;

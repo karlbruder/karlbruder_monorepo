@@ -24,6 +24,7 @@ presentation. It has not been approved as a visual baseline for all forms.
 | --- | --- | --- |
 | [Text field](http://localhost:6006/?path=/story/components-text-field--default) | [TextField](../frontend/src/components/text-field.tsx) is used by sign-in, sign-up, recovery, verification and password update. It retains the account input styling. | Registration has a separate select. Other inputs and textarea fields are not consolidated. |
 | [Primary button](http://localhost:6006/?path=/story/components-primary-button--default) | [PrimaryButton](../frontend/src/components/primary-button.tsx) is used by sign-in, sign-up, recovery, verification and password update. | Recovery links, Google and link actions have distinct semantics and remain separate. Other button variants need inventory and review. |
+| [Staff action button](http://localhost:6006/?path=/story/tournament-staff-action-button--default) | [StaffActionButton](../frontend/src/features/tournament/staff/components/staff-action-button.tsx) renders neutral actions in the upgrade queue, refund queue and waitlist. The same stylesheet supplies the legacy staff button baseline. | Other staff buttons still rely on the legacy selector. Primary search, destructive actions and navigation links retain their distinct treatments. |
 | [Account fields](http://localhost:6006/?path=/story/patterns-account-fields--default) | A synthetic composition of the same components. It uses real translations and makes no submission request. | Add invalid, pending and translated responsive interaction checks. |
 | [Status notice](http://localhost:6006/?path=/story/components-status-notice--success) | [StatusNotice](../frontend/src/components/status-notice.tsx) renders recovery and verification success, expired session and service errors. | Other features retain their own notices and need review before migration. |
 | [Page header](http://localhost:6006/?path=/story/components-page-header--root) | Existing [PageHeader](../frontend/src/components/page-header.tsx) is used across application routes. | Verify all states and responsive breadcrumb behavior. |
@@ -66,6 +67,9 @@ page header stories cover components that were already adopted.
   checkbox and radio controls. The catalog toolbar and tag choices add other
   selection contexts. Their labels, validation and layout remain feature-owned.
   Review each before proposing a common control.
+- Staff queue actions now use `StaffActionButton`. Other staff screens still use
+  native buttons styled by the `.payment-reviews button` fallback in the same
+  stylesheet. Inventory those consumers and their primary or destructive variants.
 - Recovery links still use `account-auth-submit`. Google sign-in and email links
   deliberately retain their own presentation and link or provider semantics.
 
@@ -120,7 +124,7 @@ their migrations at desktop and 390px widths. The catalog account pattern was
 inspected in Portuguese and in English with dark appearance. The athlete table and
 empty waitlist, upgrade and refund screens were compared at desktop and 390px.
 The populated queue states were checked in Storybook with synthetic records. The catalog runner
-performs fifteen component and documentation checks, including WCAG-tagged axe rules
+performs sixteen component and documentation checks, including WCAG-tagged axe rules
 and Portuguese and English interface labels for representative examples.
 Two representative macOS baselines were reviewed. Other states and page-level
 accessibility remain outstanding. The Compose Storybook service started without the
@@ -136,3 +140,8 @@ test project was cleaned up. A focused localization and staff table run passed 2
 tests after the catalog language audit. Story examples use translation resources for
 interface copy. Synthetic names and product descriptions remain fixture data. Node 20 reported engine warnings for existing Supabase
 and i18n dependencies. A catalog build alone does not satisfy KBDS acceptance.
+
+The neutral staff action was compared on the upgrade and refund screens at desktop
+and 390px widths using an isolated synthetic stack. The empty queue screenshots
+were unchanged after migration. Populated and error states were exercised in the
+catalog. Search submit remains a separate primary action.

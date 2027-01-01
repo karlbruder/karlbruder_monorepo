@@ -1,3 +1,4 @@
+import { StaffActionButton } from "@/features/tournament/staff/components/staff-action-button";
 import { ReviewTableRegion } from "@/features/tournament/staff/components/review-table-region";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
@@ -18,7 +19,7 @@ export function RegistrationUpgradeQueue({ userId }: { userId: string }) {
   return <>
     <p>{t("allTournamentsStaffAccess")}</p>
     <p>{t("verifyProofsBeforePaidRequest")}</p>
-    <div className="review-actions"><button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{t("refreshQueue")}</button></div>
+    <div className="review-actions"><StaffActionButton type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{t("refreshQueue")}</StaffActionButton></div>
     {query.isPending ? <p role="status">{t("loadingRequests")}</p> : query.isError ? <p role="alert">{t("couldNotLoadRequests")}</p> : <>
       <p>{t("pendingRequests")}: {query.data.total}</p>
       {query.data.items.length === 0 ? <div className="operational-empty"><p>{t("noPendingRequests")}</p></div> : <ReviewTableRegion label={t("pendingRequests")}>
@@ -31,8 +32,8 @@ export function RegistrationUpgradeQueue({ userId }: { userId: string }) {
         </tr>)}</tbody></table>
       </ReviewTableRegion>}
       {(offset > 0 || offset + query.data.limit < query.data.total) && <nav className="review-actions" aria-label={t("requestPages")}>
-        <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - query.data.limit))}>{tCommon("previous")}</button>
-        <button type="button" disabled={offset + query.data.limit >= query.data.total} onClick={() => setOffset(offset + query.data.limit)}>{tCommon("next")}</button>
+        <StaffActionButton type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - query.data.limit))}>{tCommon("previous")}</StaffActionButton>
+        <StaffActionButton type="button" disabled={offset + query.data.limit >= query.data.total} onClick={() => setOffset(offset + query.data.limit)}>{tCommon("next")}</StaffActionButton>
       </nav>}
     </>}
   </>;

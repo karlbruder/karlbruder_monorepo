@@ -186,3 +186,24 @@ test('catalog interface labels follow the selected language', async ({ page }) =
     }
   }
 })
+
+test('staff action button is localized, keyboard operable and shared by the queues', async ({ page }) => {
+  await page.goto('/iframe.html?id=tournament-staff-action-button--default&viewMode=story&globals=language:en')
+  const action = page.getByRole('button', { name: 'Refresh queue' })
+  await expect(action).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(action).toBeFocused()
+  const styles = await action.evaluate(element => {
+    const style = getComputedStyle(element)
+    return { background: style.backgroundColor, color: style.color, border: style.borderColor, minHeight: style.minHeight }
+  })
+  await page.goto('/iframe.html?id=tournament-staff-upgrade-queue--pending&viewMode=story&globals=language:en')
+  const queueAction = page.getByRole('button', { name: 'Refresh queue' })
+  await expect(queueAction).toHaveClass(/staff-action-button/)
+  expect(await queueAction.evaluate(element => {
+    const style = getComputedStyle(element)
+    return { background: style.backgroundColor, color: style.color, border: style.borderColor, minHeight: style.minHeight }
+  })).toEqual(styles)
+  await page.goto('/iframe.html?id=tournament-staff-action-button--disabled&viewMode=story&globals=language:pt')
+  await expect(page.getByRole('button', { name: 'Atualizar fila' })).toBeDisabled()
+})
