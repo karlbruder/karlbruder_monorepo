@@ -66,9 +66,13 @@ page header stories cover components that were already adopted.
 
 ## Change and review a component
 
-Inspect the owning KBWD and KBUI rules and existing consumers first. Update the
-production component, its colocated story and actual consumers together. Keep
-fixtures synthetic and isolated. Use the toolbar for light or dark appearance and
+Start in Storybook and this inventory. Inspect the owning KBWD and KBUI rules,
+related examples and existing consumers. Reuse an applicable production component.
+Add a colocated story for a new visual component or for an edited component that
+has none. Update the production component, story and actual consumers together.
+Route-only composition and nonvisual modules do not need their own stories. Record
+a concrete blocker here if a required example cannot be isolated. Keep fixtures
+synthetic and isolated. Use the toolbar for light or dark appearance and
 Portuguese or English. Verify the affected application screen separately at phone
 and desktop widths. Do not treat an existing screenshot as design approval.
 
