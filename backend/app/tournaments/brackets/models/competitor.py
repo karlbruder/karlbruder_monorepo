@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Uuid, text
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.athletes.models import Athlete
 from app.core.db.base import BaseModel
 
 
@@ -21,6 +22,13 @@ class Competitor(BaseModel):
             "discipline_entry_id",
             unique=True,
             postgresql_where=text("discipline_entry_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_competitor_athlete",
+            "bracket_id",
+            "athlete_id",
+            unique=True,
+            postgresql_where=text("athlete_id IS NOT NULL"),
         ),
         CheckConstraint(
             "experience IS NULL OR experience BETWEEN 0 AND 100",
@@ -42,6 +50,10 @@ class Competitor(BaseModel):
 
     bracket_id: Mapped[int] = mapped_column(
         ForeignKey("public.brackets.id", ondelete="CASCADE"), nullable=False
+    )
+    # Empty only for competitors that predate athletes and await the backfill.
+    athlete_id: Mapped[int | None] = mapped_column(
+        ForeignKey(Athlete.id, name="fk_competitors_athlete_id", ondelete="RESTRICT")
     )
     user_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True))
     discipline_entry_id: Mapped[int | None] = mapped_column(

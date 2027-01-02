@@ -11,6 +11,10 @@ from app.tournaments.brackets.schemas.competitors import (
     CompetitorCreate,
     CompetitorRegistrationImport,
     CompetitorUpdate,
+    OptionalIdentityDocument,
+)
+from app.tournaments.registrations.services.tournament_registrations import (
+    normalize_tournament_registration_identity,
 )
 from app.tournaments.brackets.services.changes import BracketChange, apply_bracket_change
 from app.tournaments.brackets.services.resources import find_competitor_discipline
@@ -33,6 +37,25 @@ def _add_competitor_entries(change: BracketChange, entries: list[CompetitorEntry
     change.state["participants"].extend(additions)
 
 
+def _add_manual_competitor_entries(
+    change: BracketChange,
+    entries: list[CompetitorEntry],
+    documents: list[OptionalIdentityDocument],
+) -> None:
+    first_added = len(change.state["participants"])
+    _add_competitor_entries(change, entries)
+    # Entries without a registration are never skipped, so both lists align.
+    added = change.state["participants"][first_added:]
+    for person, document in zip(added, documents, strict=True):
+        if document.identity_document_number is None:
+            continue
+        number = normalize_tournament_registration_identity(document.identity_document_number)
+        if not number:
+            fail_input("Enter a valid identity document number.")
+        person["identity_document_type"] = document.identity_document_type
+        person["identity_document_number_normalized"] = number
+
+
 def create_single_competitor(
     session: Session,
     tournament_id: int,
@@ -43,7 +66,7 @@ def create_single_competitor(
     entries: list[CompetitorEntry] = [(None, payload.name, payload.club, payload.experience)]
     return apply_bracket_change(
         session, tournament_id, discipline, admin, payload.revision,
-        lambda change: _add_competitor_entries(change, entries),
+        lambda change: _add_manual_competitor_entries(change, entries, [payload]),
     )
 
 
@@ -57,7 +80,7 @@ def create_competitor_batch(
     entries: list[CompetitorEntry] = [(None, item.name, item.club, item.experience) for item in payload.competitors]
     return apply_bracket_change(
         session, tournament_id, discipline, admin, payload.revision,
-        lambda change: _add_competitor_entries(change, entries),
+        lambda change: _add_manual_competitor_entries(change, entries, list(payload.competitors)),
     )
 
 

@@ -1,7 +1,7 @@
 # Future plans
 
 **Created**: 2026-12-27
-**Last updated**: 2026-12-27
+**Last updated**: 2027-01-01
 
 Planned, not implemented. Current rules stay in their owning specifications. Terms follow the [application vocabulary](taxonomy.md#application-vocabulary).
 
@@ -63,8 +63,20 @@ New modules follow the [backend module rules](../backend/AGENTS.md#module-layout
 
 - `Athlete` has an optional unique account reference. It is not a local user table.
 - Every competitor links to one athlete.
+- Adding a competitor gets or creates the athlete. This covers registration import, manual entry and CSV. An account has at most one.
+- `Athlete` has an optional identity document (type and normalized number). It is unique when present.
+- The lookup uses the account first, then the identity document. Otherwise it creates a new athlete.
+- A document match never links an account. If the athlete has no account, reuse it and leave the account empty.
+- If the account and the document point to different athletes, use the account match. Staff merge them later.
+- Accounts do not claim athletes. Staff link them when needed.
+- Manual and CSV entries accept an optional identity document. The backend comes first. The CSV parser and screens follow later.
+- A new athlete copies the competitor snapshot fields. After that the two are separate. The account holder or staff edit the athlete.
+- Later, the application will ask users whether they want to create their athlete profile.
+- A separate script backfills existing competitors. Migrations do not.
 - Names never merge athletes automatically. Staff merge them explicitly, and the merge is recorded.
+- A merge moves the duplicate's competitors and matches to the athlete staff keep.
 - A merge is refused when both athletes compete in the same bracket.
+- Identity documents are visible to staff only, as in [PRIV-004](tournaments/consent-and-privacy.md#rules).
 
 ### Cards and sanctions
 
@@ -114,7 +126,7 @@ Each schema step follows the [migration guide](../docs/database-migrations.md).
 
 - [RES-005](tournaments/results.md#confirmed-direction) lets only staff enter results. Athletes recording unofficial matches needs an amendment.
 - Leagues, duels and rankings each need their own specification.
-- [Consent and privacy](tournaments/consent-and-privacy.md) must cover lasting rankings, including athletes without accounts and minors.
+- [Consent and privacy](tournaments/consent-and-privacy.md) must cover lasting rankings, including athletes without accounts and minors. It must also say why athletes keep identity documents beyond one tournament.
 
 ## Deferred questions
 

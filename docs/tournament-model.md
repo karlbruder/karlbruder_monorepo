@@ -1,7 +1,7 @@
 # Tournament model and feature map
 
 **Created**: 2026-12-23
-**Last updated**: 2026-12-27
+**Last updated**: 2027-01-01
 
 One registration covers the purchase. A discipline entry tracks a seat. A competitor records participation in one bracket. See the [competition requirements](../specs/tournaments/competition.md) and [implementation gaps](implementation-gaps.md) for outstanding workflows.
 
@@ -183,6 +183,9 @@ flowchart TD
   subgraph registrations3["Registrations"]
     TournamentDisciplineEntry
   end
+  subgraph athletes3["Athletes"]
+    Athlete
+  end
   subgraph brackets3["Brackets"]
     Bracket
     Competitor
@@ -209,6 +212,7 @@ flowchart TD
   TournamentDiscipline -->|zero or one| Bracket
   Bracket --> Competitor
   TournamentDisciplineEntry -->|optional source| Competitor
+  Athlete --> Competitor
   Bracket --> Phase
   Phase --> Round
   Bracket --> SwissPlanPairing
@@ -235,7 +239,7 @@ flowchart TD
 ```
 
 - **Discipline** identifies a sport. **TournamentDiscipline** configures it for an event. **Bracket** is its sporting run. A tournament may have multiple disciplines. A configured discipline can exist before anyone prepares its bracket.
-- **Competitor** captures the name, club and experience used in one bracket. A confirmed registration is one source. Manual and CSV competitors can have neither an account nor a registration. The same registration can enter different brackets. There is no shared tournament identity for an external athlete across brackets.
+- **Competitor** captures the name, club and experience used in one bracket. A confirmed registration is one source. Manual and CSV competitors can have neither an account nor a registration. The same registration can enter different brackets. Each new competitor links to an **Athlete**, the same person across brackets. The account matches first, then the identity document. Names never match, so a manual or CSV entry creates a new athlete.
 - **Phase** groups qualification, finals or their tie-breaks, including tag ties. A phase row appears when it has rounds. A **SwissPlanPairing** is evidence of a possible remaining schedule. It never reserves a published match for spectators.
 - **Round** holds the draw audit, optional bye, publication and closure flags, and published scoring settings. The service selects competitors from the bracket for matches and byes.
 - **RoundArena** preserves the selected Arena and judge for that round. An assigned match references it through `round_arena_id`. Staff see the Arena number. Unassigned matches have no Arena reference.

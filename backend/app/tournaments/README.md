@@ -1,7 +1,7 @@
 # Tournament module
 
 **Created**: 2026-10-26
-**Last updated**: 2026-12-29
+**Last updated**: 2027-01-01
 
 This module manages tournament configuration, registration, participant documents,
 payment review, and cancellation. It serves Monomachia and other tournaments
@@ -562,7 +562,7 @@ All paths start with `/api/staff/tournaments/{tournament_id}`. `B` is
 | --- | --- | --- |
 | `GET B` | No body | Bracket |
 | `PATCH B` | `qualification_round_count` | Bracket |
-| `POST B/competitors` | `name`, `club`, `experience` | Bracket |
+| `POST B/competitors` | `name`, `club`, `experience`, optional identity document | Bracket |
 | `POST B/competitors/batch` | `competitors` | Bracket |
 | `POST B/competitors/import-registrations` | `pass_ids`, `registration_ids` | Bracket |
 | `PATCH /competitors/{competitor_id}` | `active` | Bracket |
@@ -587,7 +587,7 @@ All paths start with `/api/staff/tournaments/{tournament_id}`. `B` is
 | `PATCH /penalties/{penalty_id}` | `deduction`, `reason`, `issued_at` | Bracket |
 | `DELETE /penalties/{penalty_id}` | None | Bracket |
 
-Arena selection is `arena_count` or `arena_numbers`. Request bodies reject unknown fields. A penalty update changes only the fields
+Arena selection is `arena_count` or `arena_numbers`. Request bodies reject unknown fields. A manual or batch competitor may include `identity_document_type` and `identity_document_number`, both or neither. It only finds or creates the athlete and is never returned. A penalty update changes only the fields
 it sends. Its athlete, card color, match and phase cannot change.
 
 Every change locks the tournament and checks the revision. A retry with the old

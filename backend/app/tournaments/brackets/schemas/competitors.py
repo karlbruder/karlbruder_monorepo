@@ -2,18 +2,32 @@
 
 from typing import TypedDict
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from app.tournaments.brackets.schemas.revisions import RevisionedWrite, StrictModel
+from app.tournaments.registrations.schemas import IdentityDocumentNumber, IdentityDocumentType
 
 
-class ManualParticipant(StrictModel):
+class OptionalIdentityDocument(StrictModel):
+    """Identifies the athlete of an entry without a registration. Never returned."""
+
+    identity_document_type: IdentityDocumentType | None = None
+    identity_document_number: IdentityDocumentNumber | None = None
+
+    @model_validator(mode="after")
+    def require_document_type_with_number(self):
+        if (self.identity_document_type is None) != (self.identity_document_number is None):
+            raise ValueError("Enter both the identity document type and number, or neither.")
+        return self
+
+
+class ManualParticipant(OptionalIdentityDocument):
     name: str = Field(min_length=1, max_length=200)
     club: str = Field(min_length=1, max_length=200)
     experience: int | None = Field(default=None, ge=0, le=100, strict=True)
 
 
-class CompetitorCreate(RevisionedWrite):
+class CompetitorCreate(RevisionedWrite, OptionalIdentityDocument):
     name: str = Field(max_length=200)
     club: str = Field(max_length=200)
     experience: int | None = Field(default=None, ge=0, le=100, strict=True)

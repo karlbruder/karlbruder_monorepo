@@ -28,6 +28,9 @@ class Participant(TypedDict):
     club: str
     active: bool
     registration_id: NotRequired[int | None]
+    # Only set while adding an entry without a registration. Never loaded back.
+    identity_document_type: NotRequired[str | None]
+    identity_document_number_normalized: NotRequired[str | None]
     experience: NotRequired[int | None]
     experience_known: NotRequired[bool]
     tags: NotRequired[list[str]]

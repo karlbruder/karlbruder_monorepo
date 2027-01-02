@@ -6,6 +6,7 @@ from alembic import context
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 
+import app.athletes.models  # noqa: F401 - metadata registry
 import app.core.files.models  # noqa: F401 - metadata registry
 import app.karlmart.catalog.models  # noqa: F401 - metadata registry
 import app.karlmart.orders.models  # noqa: F401 - metadata registry

@@ -17,6 +17,7 @@ Keep short helpers beside their only caller. Extract for distinct responsibility
 | `app/core/db/` | Shared model base, engine factories, and session scopes |
 | `app/<domain>/` | Domain rules, data access, errors, and models |
 | `app/core/` | Shared infrastructure and mechanisms |
+| `app/scripts/` | Commands operators run by hand (eg. backfills). |
 | `config/` | Shared process and infrastructure settings |
 | `tests/` | Tests mirroring source ownership |
 
