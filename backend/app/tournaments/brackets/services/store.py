@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.athletes.services.athletes import get_or_create_athlete
 from app.core.db.bulk import bulk_create_objects, bulk_delete_objects, bulk_update_objects
 from app.core.db.crud import create_object, delete_object, get_or_create_object, list_objects
 from app.tournaments.brackets.models import (
@@ -643,12 +644,14 @@ def _save_competitors(session: Session, bracket: Bracket, state: BracketState) -
     ]
     sources = (
         {
-            registration_id: (entry_id, user_id)
-            for registration_id, entry_id, user_id in session.execute(
+            source.id: source
+            for source in session.execute(
                 select(
                     TournamentRegistration.id,
-                    TournamentDisciplineEntry.id,
+                    TournamentDisciplineEntry.id.label("entry_id"),
                     TournamentRegistration.user_id,
+                    TournamentRegistration.identity_document_type,
+                    TournamentRegistration.identity_document_number_normalized,
                 )
                 .join(TournamentDisciplineEntry)
                 .where(
@@ -661,22 +664,39 @@ def _save_competitors(session: Session, bracket: Bracket, state: BracketState) -
         if registration_ids
         else {}
     )
+    athlete_ids = {row.athlete_id for row in existing.values() if row.athlete_id is not None}
     id_map = {}
     kept = set()
     for person in participants:
         current_id = person["id"]
         row = existing.get(current_id) if isinstance(current_id, int) else None
+        registration_id = person.get("registration_id")
+        if registration_id is not None and registration_id not in sources:
+            raise BracketError("Missing discipline entry.")
+        source = sources.get(registration_id)
         if row is None:
+            athlete, _ = get_or_create_athlete(
+                session,
+                display_name=person["name"],
+                club=person.get("club") or "",
+                user_id=source.user_id if source else None,
+                identity_document_type=source.identity_document_type if source else None,
+                identity_document_number_normalized=(
+                    source.identity_document_number_normalized if source else None
+                ),
+            )
+            if athlete.id in athlete_ids:
+                raise BracketError("This athlete is already in the bracket.")
+            athlete_ids.add(athlete.id)
             row = Competitor(
                 bracket_id=bracket.id,
+                athlete_id=athlete.id,
                 display_name=person["name"],
                 club=person.get("club") or "",
             )
             create_object(session, row)
-        source = person.get("registration_id")
-        if source is not None and source not in sources:
-            raise BracketError("Missing discipline entry.")
-        row.discipline_entry_id, row.user_id = sources.get(source, (None, None)) if source is not None else (None, None)
+        row.discipline_entry_id = source.entry_id if source else None
+        row.user_id = source.user_id if source else None
         row.display_name = person["name"]
         row.club = person.get("club") or ""
         row.experience = person.get("experience")
