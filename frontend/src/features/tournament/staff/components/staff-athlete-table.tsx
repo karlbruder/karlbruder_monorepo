@@ -1,3 +1,5 @@
+import { RegistrationNotice } from "@/features/tournament/components/registration-notice";
+import { ReviewTableRegion } from "@/features/tournament/staff/components/review-table-region";
 import { useTranslation } from "react-i18next";
 import { useId, useState, type ReactNode } from "react";
 import { useLanguage } from "@/hooks/use-language";
@@ -91,7 +93,7 @@ export function StaffAthleteTable({ registrations, renderRegistrationAction }: {
       <p>{registrations.length === 0 ? t("noRegistrationsFound") : t("noAthletesMatchSearch")}</p>
       {filtered && <button type="button" onClick={clearFilters}>{t("showAllRegistrations")}</button>}
     </div> : <>
-      <div className="review-table-scroll" role="region" aria-label={t("athleteTable")} aria-describedby="athlete-table-scroll-hint" tabIndex={0}>
+      <ReviewTableRegion label={t("athleteTable")} describedBy={`${id}-scroll-hint`}>
         <table className="review-table athlete-table">
           <thead><tr>
             {header("name", tCommon("athlete"))}
@@ -105,7 +107,7 @@ export function StaffAthleteTable({ registrations, renderRegistrationAction }: {
             <th scope="row">{item.social_name || item.full_name}</th>
             <td><strong>{item.registration_number}</strong>
               <div className="review-table-status"><RegistrationStatus status={item.registration_status} /></div>
-              {item.parental_consent_required && <p className="registration-notice" role="status">{tStaffAthletes("parentalConsentMissing")}</p>}
+              {item.parental_consent_required && <RegistrationNotice role="status">{tStaffAthletes("parentalConsentMissing")}</RegistrationNotice>}
             </td>
             <td>{item.product_name ?? tCommon("unavailable")}</td>
             <td><span className={`athlete-payment athlete-payment-${item.payment_status ?? "unavailable"}`}>{item.payment_status ? t(paymentLabelKeys[item.payment_status]) : t("paymentUnavailable")}</span></td>
@@ -113,8 +115,8 @@ export function StaffAthleteTable({ registrations, renderRegistrationAction }: {
             <td>{renderRegistrationAction(item.registration_number)}</td>
           </tr>)}</tbody>
         </table>
-      </div>
-      <p className="athlete-table-scroll-hint muted" id="athlete-table-scroll-hint">{t("scrollAthleteTable")}</p>
+      </ReviewTableRegion>
+      <p className="athlete-table-scroll-hint muted" id={`${id}-scroll-hint`}>{t("scrollAthleteTable")}</p>
     </>}
   </section>;
 }

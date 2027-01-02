@@ -1,0 +1,2 @@
+.text-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 17px; font-size: var(--text-sm); font-weight: 600; }
+.text-field input { border: 1px solid var(--control-line); background: var(--surface); color: var(--ink); padding: 12px; min-height: 44px; width: 100%; }

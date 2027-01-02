@@ -1,3 +1,4 @@
+import { RegistrationNotice } from "@/features/tournament/components/registration-notice";
 import { PageHeader } from "@/components/page-header";
 import { useTranslation } from "react-i18next";
 import type { User } from "@supabase/supabase-js";
@@ -43,7 +44,7 @@ export function StaffRegistrationDetail({
           <div><dt>{t("participation")}</dt><dd><RegistrationStatus status={record.registration_status} /></dd></div>
           <div><dt>{tCommon("payment")}</dt><dd>{record.payment_status ? tRegistration(paymentLabelKeys[record.payment_status]) : tCommon("unavailable")}</dd></div>
         </dl>
-        {record.parental_consent_required && record.registration_status !== "cancelled" && <p className="registration-notice" role="status">{t("parentalConsentMissing")}</p>}
+        {record.parental_consent_required && record.registration_status !== "cancelled" && <RegistrationNotice role="status">{t("parentalConsentMissing")}</RegistrationNotice>}
         {record.product_description && <details className="record-description"><summary>{tCommon("description")}</summary><p>{record.product_description}</p></details>}
         <StaffRegistrationUpgrades registration={record} userId={user.id} onChanged={() => details.refetch({ throwOnError: true })} />
       </section>

@@ -1,3 +1,4 @@
+import { ReviewTableRegion } from "@/features/tournament/staff/components/review-table-region";
 import { disciplineLabelKeys } from "@/features/tournament/staff/utils/discipline-labels";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "@/hooks/use-language";
@@ -18,9 +19,9 @@ export function StaffRegistrationSummary({ summary }: { summary: RegistrationSum
     {summary.disciplines.map(({ id, discipline, occupied, capacity }) =>
       <p key={id}><strong>{summary.disciplines.length > 1 && tStaff(disciplineLabelKeys[discipline]) + " · "}{t("competitorSeats")}: {occupied} / {capacity ?? t("unlimitedSeats")}</strong> · {t("available")}: {capacity === null ? t("unlimited") : capacity - occupied}</p>)}
     <h3>{t("registrationsByProduct")}</h3>
-    <div className="review-table-scroll" role="region" aria-label={t("productSummary")} aria-describedby="summary-scroll-hint" tabIndex={0}><table className="review-table registration-summary-table"><thead><tr><th>{t("product")}</th><th>Total</th><th>{t("confirmed")}</th><th>{t("cancelled")}</th><th>{t("registrationPrices")}</th><th>{t("discounts")}</th><th>{t("afterDiscounts")}</th><th>{t("received")}</th></tr></thead><tbody>
+    <ReviewTableRegion label={t("productSummary")} describedBy="summary-scroll-hint"><table className="review-table registration-summary-table"><thead><tr><th>{t("product")}</th><th>Total</th><th>{t("confirmed")}</th><th>{t("cancelled")}</th><th>{t("registrationPrices")}</th><th>{t("discounts")}</th><th>{t("afterDiscounts")}</th><th>{t("received")}</th></tr></thead><tbody>
       {rows.map(row => <tr key={row.tournament_product_id ?? "unavailable"}><th scope="row">{row.name ?? tCommon("unavailable")}{!row.consumes_capacity && "*"}</th>{cells(row.counts, row.money)}</tr>)}
-    </tbody><tfoot><tr><th scope="row">Total</th>{cells(summary.counts, summary.money)}</tr></tfoot></table></div>
+    </tbody><tfoot><tr><th scope="row">Total</th>{cells(summary.counts, summary.money)}</tr></tfoot></table></ReviewTableRegion>
     <p id="summary-scroll-hint" className="registration-summary-scroll-hint muted">{t("scrollHint")}</p>
     {exempt.length > 0 && <p className="muted">{exempt.length === 1 ? `* ${exempt[0].name ?? t("thisProduct")} ${t("doesNotOccupySlot")}` : t("productsDoNotOccupySlots")}</p>}
   </section>;

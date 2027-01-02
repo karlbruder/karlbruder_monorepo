@@ -1,3 +1,6 @@
+import { StatusNotice } from "@/components/status-notice";
+import { TextField } from "@/components/text-field";
+import { PrimaryButton } from "@/components/primary-button";
 import { useTranslation } from "react-i18next";
 import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
@@ -51,15 +54,13 @@ export default function PasswordRecoveryForm({ returnTo }: Props) {
     <>
       {serviceUnavailable && <AuthStatusNotice kind="unavailable" />}
       {sent ? (
-        <div className="account-auth-notice success" role="status">
+        <StatusNotice variant="success">
           <strong>{t("sentVerificationInstructions")}</strong>
           <p className="account-auth-muted">{t("emailActivationInstructions")}</p>
-        </div>
+        </StatusNotice>
       ) : (
         <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "password-recovery-form-error" : undefined}>
-          <div className="account-auth-field">
-            <label htmlFor="recover-email">{t("email")}</label>
-            <input
+          <TextField label={t("email")}
               id="recover-email"
               name="email"
               aria-invalid={errorField === "email" || undefined}
@@ -69,11 +70,10 @@ export default function PasswordRecoveryForm({ returnTo }: Props) {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
-            />
-          </div>
-          <button className="account-auth-submit" type="submit" disabled={pending}>
+          />
+          <PrimaryButton type="submit" disabled={pending}>
             {t("sendRecoveryLink")}
-          </button>
+          </PrimaryButton>
         </form>
       )}
       <hr className="account-auth-divider" />

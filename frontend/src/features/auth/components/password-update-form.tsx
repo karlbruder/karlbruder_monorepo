@@ -1,3 +1,5 @@
+import { TextField } from "@/components/text-field";
+import { PrimaryButton } from "@/components/primary-button";
 import { useTranslation } from "react-i18next";
 import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
@@ -51,9 +53,7 @@ export function PasswordUpdateForm({ onSuccess, children }: Props) {
       {children}
       {serviceUnavailable && <AuthStatusNotice kind="unavailable" />}
       <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "password-update-form-error" : undefined}>
-        <div className="account-auth-field">
-          <label htmlFor="matching-password">{t("newPassword")}</label>
-          <input
+        <TextField label={t("newPassword")}
             id="matching-password"
             name="password"
             aria-invalid={errorField === "password" || undefined}
@@ -64,10 +64,7 @@ export function PasswordUpdateForm({ onSuccess, children }: Props) {
             onChange={(event) => setPassword(event.target.value)}
             required
           />
-        </div>
-        <div className="account-auth-field">
-          <label htmlFor="matching-password-repeat">{t("repeatNewPassword")}</label>
-          <input
+        <TextField label={t("repeatNewPassword")}
             id="matching-password-repeat"
             name="passwordRepeat"
             aria-invalid={errorField === "passwordRepeat" || undefined}
@@ -78,10 +75,9 @@ export function PasswordUpdateForm({ onSuccess, children }: Props) {
             onChange={(event) => setPasswordRepeat(event.target.value)}
             required
           />
-        </div>
-        <button className="account-auth-submit" type="submit" disabled={pending}>
+        <PrimaryButton type="submit" disabled={pending}>
           {t("updatePassword")}
-        </button>
+        </PrimaryButton>
       </form>
       {formError && <p id="password-update-form-error" ref={errorRef} tabIndex={-1} className="account-auth-error" role="alert">{formError}</p>}
     </>

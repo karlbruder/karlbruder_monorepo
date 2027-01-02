@@ -1,0 +1,18 @@
+.payment-reviews button,
+.staff-action-button {
+  border: 1px solid var(--control-line);
+  min-height: 44px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding: 12px 17px;
+}
+
+.review-search button[type="submit"],
+.review-search button:not([type]),
+.staff-action-button-primary {
+  background: var(--wine);
+  color: var(--on-shell);
+  border-color: var(--action-line);
+}

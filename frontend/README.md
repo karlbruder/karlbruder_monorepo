@@ -1,7 +1,7 @@
 # Karlbrüder frontend
 
 **Created**: 2026-01-11
-**Last updated**: 2026-12-27
+**Last updated**: 2027-01-01
 
 React and TypeScript application built with Vite. Supabase owns authentication.
 FastAPI owns domain rules and data. The public website lives in `landing/`.
@@ -19,7 +19,9 @@ recipients before sending. Message history is shared across the application and 
 | `src/app/provider.tsx` | Query, auth-session, and language provider composition |
 | `src/app/router.tsx` | URL-to-route mapping |
 | `src/app/routes/` | Screens, navigation, and feature composition |
-| `src/features/` | Auth and tournament registration/payment proofs |
+| `src/features/` | Product capabilities and their feature-owned UI |
+| `src/components/` | Shared production UI |
+| `src/app/global.css` | Current semantic tokens, fonts and global styles |
 | `src/lib/` | Supabase, Query, and request helpers |
 | `src/locales/` | Portuguese and English i18next resources |
 
@@ -159,61 +161,51 @@ Open the address printed by Vite, normally `http://localhost:5173`.
 
 For container-based development and shared service configuration, follow the [root setup](../README.md#local-setup-with-docker-compose). See [local browser requests](../docs/local-development.md#browser-requests) for API forwarding.
 
-## Monomachia visual baseline
+## Application design and component catalog
 
-Follow the [current design guidance](../specs/design/README.md). The wireframes are outdated. The dark guild header and light operational
-surfaces are the default. The shared application tokens use Karlbrüder charcoal,
-ivory, wine, antique gold and steel. Tournament administration follows the
-approved light/dark direction of 2026-12-27 with square components, restrained
-accents and shallow neutral fencing covers (KBUI-039–042). The public catalog
-uses the same cards and a thicker hover boundary without layout movement. Both
-catalogs share a Grenze Gotisch heading and a toolbar for name, status and
-start-date filters, with result counts and pages of 20. Staff filtering loads
-all authorized catalog pages before applying filters. Tournaments without
-an available uploaded cover show a deterministic decorative edition cover
-(CAT-017). Existing uploads take priority.
+The [design index](../specs/design/README.md) links the owning visual contracts.
+[KBWD](../specs/design/web-design-foundations.md) defines brand and theme roles.
+[KBUI](../specs/design/shared-ui-components.md) defines shared controls and
+composition. Historical wireframes are not a current visual baseline.
 
-Administration and tournament workspaces target a contextual sidebar on desktop
-and one contextual drawer on phones. See [the navigation contract](../specs/design/shared-ui-components.md#contextual-workspace-navigation)
-and [pending migration](../docs/implementation-gaps.md#contextual-sidebar-navigation).
+The accepted [catalog direction](../specs/design/frontend-design-system.md)
+places Storybook configuration in `frontend/.storybook/` and stories beside
+production components. The application and catalog must use the same components,
+styles, tokens and licensed fonts. There is no separate root catalog project.
 
-The header offers Light, Dark, and System appearance and Portuguese and English
-language. System follows changes to the device appearance. The app stores both
-choices in local storage on the current origin. A supported `lang` query value
-still takes precedence on entry. The landing site has its own browser preferences
-for now (KBWD-010). Legal document contents remain in Portuguese.
+The catalog is partially implemented. From the repository root, run
+`docker compose up --build -d storybook` and open [Storybook](http://localhost:6006).
+It runs independently of the backend. Alternatively, from `frontend/`, run
+`npm run storybook` to start it or
+`npm run build-storybook` to build it. Run `npm run check-storybook` to type-check
+its sources and `npm run test-storybook` for isolated browser checks after installing
+Playwright Chromium. The [implementation guide](../docs/frontend-design-system-guide.md)
+links examples, records migration coverage and lists outstanding verification.
+The [handoff](../docs/frontend-design-system-handoff.md) retains the full scope.
 
-Interface translations use i18next and react-i18next. Resources are grouped by
-namespace in `src/locales/`. The language provider preserves the URL and saved
-preference when switching languages.
+For UI work, read the relevant design rules, inspect component examples when
+available, and check affected application screens at desktop and phone widths.
+Keep component guidance and supported-state examples with the implementation.
+See [frontend instructions](AGENTS.md#design-system-and-component-catalog).
 
-The account avatar stays at the right end of the header beside the language
-and appearance controls. Its menu shows the name, email, password change and
-sign-out actions. The avatar uses a Google profile photo when available, then
-uppercase first and last initials. Accounts without a saved name use their
-email initial. Navigation only shows
-Administration when the session has the admin role.
+### Current implementation notes
+
+The frontend currently defines tokens and local fonts in `src/app/global.css`.
+The entry point also imports `src/app/app.css`. Catalog examples import the global stylesheet and component-specific styles.
+Remaining route-owned style dependencies still need review. See [the source map](#source-map) for ownership.
+
+The application offers Light, Dark and System appearance and Portuguese and
+English language. System follows device appearance. Preferences currently use
+local storage on the current origin. A supported `lang` query value takes
+precedence on entry. Cross-site preference sharing remains a requirement under
+KBWD-010, not an implemented consequence of adding Storybook. Legal document
+contents remain in Portuguese.
 
 Source Sans 3 and Grenze Gotisch ship as local webfonts. Roboto Slab Black is the
 display substitute while a licensed Schwager W04 Black webfont is unavailable.
 Its rounder letterforms and softer corners can change heading wraps. The
-[font licenses](public/font-licenses/) ship with the application.
-
-| Wireframes | Frontend counterpart |
-| --- | --- |
-| WF-17, WF-07 | Signed-in home and personal registration list |
-| WF-01, WF-02 | Catalog and tournament details exist. The registration action and pre-event presentation need alignment with the catalog rules. |
-| WF-03 | Sign-in, sign-up, email verification, recovery, and password update |
-| WF-04, WF-05, WF-06 | Registration form, Pix and proof, and status panels within the tournament registration route |
-| WF-08, WF-24 | Participant corrections and tag selection within the existing registration journey |
-| WF-18, WF-19, WF-20, WF-12 | Guild panel navigation, tournament list, settings, deletion confirmation, and document publishing. The tournament list is the current staff entry. |
-| WF-27 | Standalone product screen at `/staff/products`, with search, creation, edits, price changes, deactivation, reactivation, and price history |
-| WF-21, WF-22 | User directory with inline role editing and feedback |
-| WF-26, WF-25 | Athlete list and registration management, including staff tag controls |
-| WF-09, WF-10, WF-13 | Payment verification queue and decision, cancellation and refund status, and staff refund recording. Existing access rules and inline confirmations apply. |
-| WF-14, WF-15, WF-16 | Results and directory, membership, and inventory remain concept screens. |
-
-WF-11 provides staff waitlist selection and cancellation. An awaiting refund links to the existing refund queue.
+[font licenses](public/font-licenses/) ship with the application. Stories must
+show the same actual fonts and identify the substitute honestly.
 
 ## Build and checks
 

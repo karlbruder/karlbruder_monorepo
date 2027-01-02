@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { routes } from "@/routes";
+import { TextField } from "@/components/text-field";
+import { PrimaryButton } from "@/components/primary-button";
 
 import { signInWithPassword } from "@/features/auth/api/auth";
 import { isSupabaseAuthServiceUnavailable, supabaseAuthErrorCopyKey, supabaseAuthErrorField } from "@/features/auth/utils/supabase-auth-errors";
@@ -74,9 +76,7 @@ export default function SignInForm({
       <GoogleSignInButton loading={authLoading} onSignIn={onGoogleSignIn} />
       <p className="account-auth-or">{t("useEmail")}</p>
       <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "sign-in-form-error" : undefined}>
-        <div className="account-auth-field">
-          <label htmlFor="sign-in-email">{t("email")}</label>
-          <input
+        <TextField label={t("email")}
             id="sign-in-email"
             name="email"
             aria-invalid={errorField === "email" || undefined}
@@ -87,10 +87,7 @@ export default function SignInForm({
             onChange={(event) => setEmail(event.target.value)}
             required
           />
-        </div>
-        <div className="account-auth-field">
-          <label htmlFor="sign-in-password">{t("password")}</label>
-          <input
+        <TextField label={t("password")}
             id="sign-in-password"
             name="password"
             aria-invalid={errorField === "password" || undefined}
@@ -101,10 +98,9 @@ export default function SignInForm({
             onChange={(event) => setPassword(event.target.value)}
             required
           />
-        </div>
-        <button className="account-auth-submit" type="submit" disabled={pending}>
+        <PrimaryButton type="submit" disabled={pending}>
           {t(pending ? "signingIn" : "signIn")}
-        </button>
+        </PrimaryButton>
       </form>
       <div className="actions" style={{ marginTop: "0.75rem" }}>
         <Link className="account-auth-text-button" to={`${routes.recover}?returnTo=${encodeURIComponent(returnTo)}`}>

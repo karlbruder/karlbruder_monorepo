@@ -1,3 +1,4 @@
+import { RegistrationNotice } from "@/features/tournament/components/registration-notice";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -37,7 +38,7 @@ export function PersonalRegistrationsRoute() {
         <PageHeader eyebrow={tHome("personalArea")} title={tNavigation("myRegistrations")}>
           <p>{t("followPayments")}</p>
         </PageHeader>
-        {query.isPending && <p className="registration-notice" role="status">{t("loading")}</p>}
+        {query.isPending && <RegistrationNotice role="status">{t("loading")}</RegistrationNotice>}
         {query.isError && <div className="error-message" role="alert">
           <p>{t("couldNotLoad")}</p>
           <button className="secondary-button" type="button" onClick={() => void query.refetch()}>{tCommon("retry")}</button>

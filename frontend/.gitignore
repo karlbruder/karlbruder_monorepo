@@ -24,3 +24,8 @@ dist-ssr
 *.sw?
 
 .env
+
+storybook-static
+
+playwright-report/
+test-results/

@@ -1,0 +1,5 @@
+.status-notice { border: 1px solid; border-inline-start-width: 3px; margin-bottom: 18px; padding: 15px 17px; font-size: var(--text-sm); }
+.status-notice-info { background: var(--blue-tint); color: var(--blue); border-color: var(--blue-line); border-inline-start-color: var(--blue-edge); }
+.status-notice-success { background: var(--green-tint); color: var(--green); border-color: var(--green-line); border-inline-start-color: var(--green-edge); }
+.status-notice-error { background: var(--error-tint); color: var(--danger); border-color: var(--danger-line); border-inline-start-color: var(--danger-edge); }
+.status-notice p:last-child { margin-bottom: 0; }

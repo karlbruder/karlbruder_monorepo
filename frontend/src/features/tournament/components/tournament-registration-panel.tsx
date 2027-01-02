@@ -1,3 +1,4 @@
+import { RegistrationNotice } from "@/features/tournament/components/registration-notice";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -76,7 +77,7 @@ export default function TournamentRegistrationPanel({ tournament, user, registra
         cancelled={cancelled || confirmingCancellation}
         onUploaded={() => Promise.all([query.refetch(), client.invalidateQueries({ queryKey: ownTournamentRegistrationsQueryKey(tournament.id) })])}
       />
-      {registration.registration_status === "confirmed" && !registration.parental_consent_required && <p className="registration-notice registration-notice-success" role="status">{t("yourParticipationIsConfirmed")}</p>}
+      {registration.registration_status === "confirmed" && !registration.parental_consent_required && <RegistrationNotice variant="success" role="status">{t("yourParticipationIsConfirmed")}</RegistrationNotice>}
     </section>
     {cancelled ? <RegistrationRefundStatus userId={user.id} tournamentId={tournament.id} number={registrationNumber} /> : <>
       {!confirmingCancellation && <TournamentPaymentPanel tournament={tournament} user={user} registrationNumber={registrationNumber} registrationStatus={registration.registration_status} onProofSubmitted={updateSubmittedStatus} onRegistrationRefresh={() => query.refetch()} />}

@@ -1,3 +1,6 @@
+import { StatusNotice } from "@/components/status-notice";
+import { TextField } from "@/components/text-field";
+import { PrimaryButton } from "@/components/primary-button";
 import { useTranslation } from "react-i18next";
 import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
 import { useState } from "react";
@@ -78,15 +81,13 @@ export default function EmailVerificationForm({ email, returnTo, onVerified }: P
   return (
     <>
       {serviceUnavailable && <AuthStatusNotice kind="unavailable" />}
-      <div className="account-auth-notice success" role="status">
+      <StatusNotice variant="success">
         <strong>{t("sentCodeToEmail")}</strong>
         <p className="account-auth-muted">{t("emailCodeInstructions")}</p>
-      </div>
+      </StatusNotice>
       <p>{email}</p>
       <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "email-verification-form-error" : undefined}>
-        <div className="account-auth-field">
-          <label htmlFor="email-verification-code">{t("verificationCode")}</label>
-          <input
+        <TextField label={t("verificationCode")}
             id="email-verification-code"
             name="code"
             aria-invalid={errorField === "code" || undefined}
@@ -98,10 +99,9 @@ export default function EmailVerificationForm({ email, returnTo, onVerified }: P
             onChange={(event) => setCode(event.target.value)}
             required
           />
-        </div>
-        <button className="account-auth-submit" type="submit" disabled={verifying || resending}>
+        <PrimaryButton type="submit" disabled={verifying || resending}>
           {t("verifyEmail")}
-        </button>
+        </PrimaryButton>
       </form>
       <button className="account-auth-text-button" type="button" onClick={resendCode} disabled={verifying || resending}>
         {t("resendCode")}

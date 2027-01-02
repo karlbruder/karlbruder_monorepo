@@ -1,0 +1,1 @@
+.primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--wine); border: 1px solid var(--action-line); color: var(--on-shell); font-size: var(--text-sm); font-weight: 600; padding: 12px 17px; min-height: 44px; width: 100%; }

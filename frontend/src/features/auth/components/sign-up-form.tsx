@@ -1,3 +1,5 @@
+import { TextField } from "@/components/text-field";
+import { PrimaryButton } from "@/components/primary-button";
 import { useTranslation } from "react-i18next";
 import { type TranslationKey } from "@/lib/i18n";
 import { useAuthFormError } from "@/features/auth/hooks/use-auth-form-error";
@@ -57,9 +59,7 @@ export default function SignUpForm({ returnTo, onSuccess, authLoading, authError
       <GoogleSignInButton loading={authLoading} onSignIn={onGoogleSignIn} />
       <p className="account-auth-or">{t("useEmail")}</p>
       <form ref={formRef} onSubmit={submit} aria-describedby={formError && !errorField ? "sign-up-form-error" : undefined}>
-        <div className="account-auth-field">
-          <label htmlFor="sign-up-email">{t("email")}</label>
-          <input
+        <TextField label={t("email")}
             id="sign-up-email"
             name="email"
             aria-invalid={errorField === "email" || undefined}
@@ -70,10 +70,7 @@ export default function SignUpForm({ returnTo, onSuccess, authLoading, authError
             onChange={(event) => setEmail(event.target.value)}
             required
           />
-        </div>
-        <div className="account-auth-field">
-          <label htmlFor="sign-up-password">{t("password")}</label>
-          <input
+        <TextField label={t("password")}
             id="sign-up-password"
             name="password"
             aria-invalid={errorField === "password" || undefined}
@@ -84,10 +81,9 @@ export default function SignUpForm({ returnTo, onSuccess, authLoading, authError
             onChange={(event) => setPassword(event.target.value)}
             required
           />
-        </div>
-        <button className="account-auth-submit" type="submit" disabled={pending}>
+        <PrimaryButton type="submit" disabled={pending}>
           {t("createMyAccount")}
-        </button>
+        </PrimaryButton>
       </form>
       <hr className="account-auth-divider" />
       <p className="account-auth-switch">

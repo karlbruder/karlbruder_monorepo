@@ -47,7 +47,7 @@ const zones = [
 ]
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'storybook-static']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -73,12 +73,16 @@ export default defineConfig([
   },
   {
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/**/*.test.{ts,tsx}', 'src/testing/**'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/**/*.stories.{ts,tsx}', 'src/testing/**'],
     rules: {
       'import/no-restricted-paths': ['error', {
         basePath: sourceRoot,
         zones: [...zones, ...staffZones, { target: './', from: './testing' }],
       }],
+      'no-restricted-imports': ['error', { patterns: [
+        { group: ['./*', '../*'], message: 'Use the @/ alias for source imports.' },
+        { group: ['**/*.stories', '**/*.stories.*', '**/.storybook/**'], message: 'Production code must not import catalog code.' },
+      ] }],
     },
   },
 ])
