@@ -680,9 +680,13 @@ def _save_competitors(session: Session, bracket: Bracket, state: BracketState) -
                 display_name=person["name"],
                 club=person.get("club") or "",
                 user_id=source.user_id if source else None,
-                identity_document_type=source.identity_document_type if source else None,
+                identity_document_type=(
+                    source.identity_document_type if source else person.get("identity_document_type")
+                ),
                 identity_document_number_normalized=(
-                    source.identity_document_number_normalized if source else None
+                    source.identity_document_number_normalized
+                    if source
+                    else person.get("identity_document_number_normalized")
                 ),
             )
             if athlete.id in athlete_ids:
